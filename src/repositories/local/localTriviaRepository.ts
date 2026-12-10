@@ -5,7 +5,12 @@ import {
   type GoalAnimationId,
   type GoalOutcome,
 } from "@/contracts/game";
-import type { TriviaRepository } from "@/contracts/repositories";
+import type {
+  MatchHintPayload,
+  MissingAnswerReportInput,
+  PostMatchRareExample,
+  TriviaRepository,
+} from "@/contracts/repositories";
 import {
   isSkinBonusActive,
   resolveEffectiveSkinBonuses,
@@ -16,19 +21,17 @@ import type {
   TriviaPromptPublic,
   TriviaPromptServerRecord,
 } from "@/contracts/trivia";
+import { normalizeFootballText } from "@/engine/match/normalize";
+import { createSafeLocalStorage, type KeyValueStore } from "./storage";
 import {
   SYNTHETIC_FIXTURE_PROMPTS,
   SYNTHETIC_FIXTURE_SKINS,
 } from "./syntheticFixtures";
 
-function normalizeAnswerText(input: string): string {
-  return input
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9\s]/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
+export const LOCAL_REPORTS_STORAGE_KEY = "fk_reports";
+
+export interface StoredMissingAnswerReport extends MissingAnswerReportInput {
+  readonly submittedAtIso: string;
 }
 
 function toPublicPrompt(prompt: TriviaPromptServerRecord): TriviaPromptPublic {
@@ -57,7 +60,8 @@ function selectDeterministicAnimationId(
 }
 
 export function createLocalTriviaRepository(
-  prompts: readonly TriviaPromptServerRecord[] = SYNTHETIC_FIXTURE_PROMPTS
+  prompts: readonly TriviaPromptServerRecord[] = SYNTHETIC_FIXTURE_PROMPTS,
+  store: KeyValueStore = createSafeLocalStorage()
 ): TriviaRepository {
   const promptIndexById = new Map(prompts.map((p) => [p.id, p]));
   const skinIndexById = new Map(SYNTHETIC_FIXTURE_SKINS.map((s) => [s.id, s]));
@@ -86,7 +90,7 @@ export function createLocalTriviaRepository(
       submission: AnswerSubmission
     ): Promise<AnswerEvaluationResult> {
       const prompt = promptIndexById.get(submission.promptId);
-      const normalizedInput = normalizeAnswerText(submission.rawInput);
+      const normalizedInput = normalizeFootballText(submission.rawInput);
       const evaluatedAtIso = new Date().toISOString();
 
       if (!prompt || normalizedInput.length === 0) {
@@ -111,11 +115,11 @@ export function createLocalTriviaRepository(
       }
 
       const matched = prompt.answers.find((answer) => {
-        if (normalizeAnswerText(answer.canonicalName) === normalizedInput) {
+        if (normalizeFootballText(answer.canonicalName) === normalizedInput) {
           return true;
         }
         return answer.aliases.some(
-          (alias) => normalizeAnswerText(alias) === normalizedInput
+          (alias) => normalizeFootballText(alias) === normalizedInput
         );
       });
 
@@ -182,6 +186,109 @@ export function createLocalTriviaRepository(
         timedOut: false,
         evaluatedAtIso,
       };
+    },
+
+    async requestHint(
+      _matchId: string,
+      promptId: string
+    ): Promise<MatchHintPayload | null> {
+      void _matchId;
+      const prompt = promptIndexById.get(promptId);
+      if (!prompt || !prompt.hintMetadataAvailable || prompt.answers.length === 0) {
+        return null;
+      }
+
+      // Pick the highest pickCount answer so the hint narrows the field without pointing at a rare answer.
+      let mostPicked = prompt.answers[0]!;
+      for (let i = 1; i < prompt.answers.length; i += 1) {
+        const candidate = prompt.answers[i]!;
+        if (candidate.pickCount > mostPicked.pickCount) {
+          mostPicked = candidate;
+        }
+      }
+
+      const country = mostPicked.hintCountry?.trim();
+      if (country && country.length > 0) {
+        return { kind: "country", value: country };
+      }
+
+      const era = mostPicked.hintEra?.trim();
+      if (era && era.length > 0) {
+        return { kind: "era", value: era };
+      }
+
+      return null;
+    },
+
+    async reportMissingAnswer(input: MissingAnswerReportInput): Promise<void> {
+      const answer = input.answer.trim();
+      if (answer.length === 0) {
+        return;
+      }
+
+      let existing: StoredMissingAnswerReport[] = [];
+      const raw = store.getItem(LOCAL_REPORTS_STORAGE_KEY);
+      if (raw) {
+        try {
+          const parsed: unknown = JSON.parse(raw);
+          if (Array.isArray(parsed)) {
+            existing = parsed as StoredMissingAnswerReport[];
+          }
+        } catch {
+          existing = [];
+        }
+      }
+
+      const entry: StoredMissingAnswerReport = {
+        matchId: input.matchId,
+        promptId: input.promptId,
+        answer,
+        note: input.note.trim(),
+        submittedAtIso: new Date().toISOString(),
+      };
+
+      store.setItem(
+        LOCAL_REPORTS_STORAGE_KEY,
+        JSON.stringify([...existing, entry])
+      );
+    },
+
+    async getPostMatchRareExamples(
+      mode: GameMode,
+      promptIds: readonly string[]
+    ): Promise<Readonly<Record<string, PostMatchRareExample>>> {
+      // Anti-spoiler invariant (PO decision O5): strictly hidden in Daily Challenge.
+      if (mode === "daily") {
+        return {};
+      }
+
+      const examples: Record<string, PostMatchRareExample> = {};
+      for (const promptId of promptIds) {
+        const prompt = promptIndexById.get(promptId);
+        if (!prompt || prompt.answers.length === 0) {
+          continue;
+        }
+
+        let rarest = prompt.answers[0]!;
+        for (let i = 1; i < prompt.answers.length; i += 1) {
+          const candidate = prompt.answers[i]!;
+          const candidatePts = GOAL_TIER_BASE_POINTS[candidate.rarityTier];
+          const rarestPts = GOAL_TIER_BASE_POINTS[rarest.rarityTier];
+          if (
+            candidatePts > rarestPts ||
+            (candidatePts === rarestPts && candidate.pickCount < rarest.pickCount)
+          ) {
+            rarest = candidate;
+          }
+        }
+
+        examples[promptId] = {
+          canonicalName: rarest.canonicalName,
+          tier: rarest.rarityTier,
+        };
+      }
+
+      return examples;
     },
   };
 }

@@ -7,7 +7,7 @@
 | Kontrak produk | `.agent/PRD.md`; aturan kerja di `.agent/rules.md` |
 | Platform | Web-Based Game (Next.js standalone + PixiJS v8 + `pnpm`, local-first → self-hosted home server → scalable cloud) |
 | Backlog | `PB01`–`PB16` dalam 4 Fase Implementasi (ID tidak boleh dinomori ulang) |
-| Fokus saat ini | `PB01` selesai (`done`); siap masuk `PB02` (Original Football Krillion UI Shell & 7-Prompt Match Flow). Audit bug 3-agent dijadwalkan di akhir Phase 1 (setelah `PB05`). |
+| Fokus saat ini | `PB01` & `PB02` selesai (`done`); siap masuk `PB03` (Curated Trivia Engine & Fixed Editorial Rarity Scoring). Audit bug 3-agent dijadwalkan di akhir Phase 1 (setelah `PB05`). |
 
 Dokumen ini menetapkan urutan implementasi, dependency, dan *Definition of Done* (DoD) setiap PBI. Rencana bukan bukti implementasi.
 
@@ -33,11 +33,11 @@ Syarat sebuah PBI berstatus `done`:
 
 | Fase | `done` | `in_progress` | `planned` | `blocked` | Total |
 | --- | :---: | :---: | :---: | :---: | :---: |
-| Phase 1 — MVP Web Core & Pixel Goal Stage | 1 | 0 | 4 | 0 | 5 |
+| Phase 1 — MVP Web Core & Pixel Goal Stage | 2 | 0 | 3 | 0 | 5 |
 | Phase 2 — 4-Category Skins, Modular Rig & Gacha | 0 | 0 | 4 | 0 | 4 |
 | Phase 3 — Ranked Mode, Anti-Cheat & Leaderboards | 0 | 0 | 4 | 0 | 4 |
 | Phase 4 — Christmas Seasonal Event & Launch Polish | 0 | 0 | 3 | 0 | 3 |
-| **Total PBI** | **1** | **0** | **15** | **0** | **16** |
+| **Total PBI** | **2** | **0** | **14** | **0** | **16** |
 
 ---
 
@@ -51,10 +51,11 @@ Syarat sebuah PBI berstatus `done`:
 - **Verifikasi:** `pnpm typecheck` PASS, `pnpm lint` PASS (0 warning), `pnpm test` PASS (8 file / 35 test), `pnpm build` PASS (`.next/standalone/server.js`), smoke test HTTP SSR `GET /` = `200` (`data-theme="christmas"` di Desember). *Catatan jujur:* inspeksi visual interaktif WebGL di browser nyata masih menunggu review langsung pengguna / uji browser Phase 1.
 
 ### `PB02` — Original Football Krillion UI Shell & 7-Prompt Match Flow
-- **Status:** `planned`
-- **Dependency:** `PB01`
+- **Status:** `done` (10 Desember 2026)
+- **Dependency:** `PB01` (`done`)
 - **Skill Prioritas:** `emil-design-eng`, `animate`, `choreograph`, `game-ui-ux`, plugin `ui-ux-pro-max`.
-- **Deliverable:** Layar bermain web orisinal (terinspirasi ergonomi cepat `goalillion.com`, bukan copas): Top HUD, 3s Preview, 25s Countdown Bar, Smart Autocomplete (fuzzy/diacritic/alias), Post-Answer Goal Banner, dan Match Summary + Share Result Card.
+- **Deliverable:** Spesifikasi UI lengkap (`docs/pb02-match-ui-spec.md`), pure match state machine & fuzzy/diacritic/alias autocomplete engine (`src/engine/match/*`), komponen UI 7-prompt lengkap (`src/components/match/*` — Play Lobby, Match HUD + 7-pip shot tracker, 3s Preview, 25s `clip-path` Countdown Bar & whole-second numeral, upward mobile Smart Autocomplete ARIA combobox, StageBanner + RevealPanel, Full Time summary + Share Sheet + Report Missing Answer + anti-spoiler rare examples), serta integrasi penuh di `FootballKrillionShell` & `PixelStadiumStage` (`?debug=1` untuk sandbox PB01).
+- **Verifikasi:** `pnpm typecheck` PASS, `pnpm lint` PASS (0 warning), `pnpm test` PASS (14 test files / 78 tests, mencakup seluruh 7 automated checks §5 + uji anti-spoiler Daily vs Casual/Ranked), `pnpm build` PASS (standalone), smoke test HTTP SSR `GET /` = `200`. *Catatan jujur:* uji visual perangkat fisik/browser nyata `V-1`–`V-8` belum dijalankan otomatis; disiapkan untuk uji manual (`pnpm dev`) dan audit akhir Phase 1.
 
 ### `PB03` — Curated Trivia Engine & Fixed Editorial Rarity Scoring
 - **Status:** `planned`
@@ -64,9 +65,10 @@ Syarat sebuah PBI berstatus `done`:
 
 ### `PB04` — 64-Bit Pixel Art Stadium Stage & 15 Goal Animations (+3 Miss)
 - **Status:** `planned`
-- **Dependency:** `PB01`
+- **Dependency:** `PB01` (`done`)
 - **Skill Prioritas:** `codixel`, `pixelcore`, `pixijs`, `game-feel`, `camera-systems`, `game-development/2d-games`.
-- **Deliverable:** Stadion 64-bit beresolusi tajam + 5 jenis gol × 3 variasi animasi (15 animasi) + 3 animasi Miss/Save dengan *screen shake*, *impact frames*, pan kamera *Half Field Shot*, dan pemilihan variasi tanpa pengulangan beruntun.
+- **Catatan Revisi Visual (Feedback Pengguna — 10 Desember 2026):** Starter stage `PB01` pada `320×180` dengan `fillRect` prosedural masih terlihat terlalu kotak (8-bit/16-bit). Pada `PB04`, panggung wajib di-upgrade ke resolusi logis **hi-bit `640×360`** (4× kepadatan detail, tetap tajam `image-rendering: pixelated`, tinggi karakter ~96–120 px) menggunakan **aset gambar/sprite sheet 64-bit nyata** (bukan `fillRect` kotak-kotak) agar sesuai gaya referensi pengguna, termasuk perbaikan jarak komposisi kiper–gawang dan pencahayaan stadion diagonal yang natural (menghapus oval *light pool* putih datar).
+- **Deliverable:** Revisi art spec `640×360` oleh `claudeAgent/claude-opus-5-5`, aset stadion 64-bit nyata + 5 jenis gol × 3 variasi animasi (15 animasi) + 3 animasi Miss/Save dengan *screen shake*, *impact frames*, pan kamera *Half Field Shot*, dan pemilihan variasi tanpa pengulangan beruntun.
 
 ### `PB05` — Daily Challenge & Casual Mode Dasar + Procedural Audio SFX
 - **Status:** `planned`

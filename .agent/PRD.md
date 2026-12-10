@@ -40,7 +40,7 @@ Setiap jawaban benar langsung divisualisasikan secara real-time di dalam **pangg
 Mengacu pada referensi visual yang ditetapkan:
 - **Detail & Proporsi:** Pixel art beresolusi menengah-tinggi (*hi-bit / modern 64-bit aesthetic*, kanvas karakter sekitar `64×64` hingga `96×128` px per frame). Tetap memiliki tekstur pixel yang tajam (*nearest-neighbor / crisp pixel scaling*), **tidak terlalu kotak/abstrak seperti 8-bit**, sehingga wajah, nomor punggung, detail jersey, ekspresi hewan/maskot, dan gestur tendangan tetap sangat jelas dikenali.
 - **Shading & Pencahayaan:** Menggunakan *multi-tone cel shading*, *subtle dithering*, siluet tegas, bayangan/pantulan di lapangan, serta efek pencahayaan stadion (*floodlight beams*, *rim lighting*).
-- **Konsistensi Pixel:** Seluruh elemen panggung (karakter, bola, kiper, gawang, stadion, partikel) menggunakan *texel density* yang seragam agar bebas *mixels*.
+- **Resolusi & Aset Panggung (`PB04`+):** Target resolusi logis panggung adalah **hi-bit `640×360`** (kelipatan integer bersih untuk 720p/1080p/1440p/4K, tinggi karakter ~96–120 px) menggunakan **aset sprite sheet & background 64-bit nyata**—bukan *placeholder* kotak `fillRect`—sehingga detail wajah, rambut, nomor jersey, dan pencahayaan diagonal stadion benar-benar sesuai referensi 64-bit.
 
 ### 3.2 Prinsip UI Orisinal (Terinspirasi `goalillion.com`, BUKAN Copas)
 > **Aturan Desain UI Wajib:** UI Football Krillion **hanya mengambil inspirasi ergonomi dan alur permainan cepat** dari `goalillion.com` (fokus pada satu prompt, timer jelas, input cepat, dan skor instan), **BUKAN meniru mentah-mentah / copy-paste tampilan, palet warna, tata letak, maupun identitas visualnya.**
@@ -192,3 +192,6 @@ Daftar keputusan/aset yang belum dikunci dan memerlukan konfirmasi pemilik produ
 - **Bahasa UI & Soal Trivia:** English penuh.
 - **Deployment & Database Strategy:** Local-first untuk development/testing → self-host di home server pribadi (skala awal, `output: 'standalone'` + arsitektur repository contract) → migrasi/scale ke cloud ketika bertumbuh.
 - **Package Manager:** `pnpm`.
+- **Timeout tanpa Lock in:** Teks yang belum dikunci saat timer 25 detik habis tidak dihitung (**0 poin / Miss**).
+- **Mythic (UR) `1× Rarity Upgrade` (Casual Mode):** Aktif otomatis pada gol pertama (non-*Half Field Shot*) dalam match.
+- **Contoh Jawaban Langka di Full Time:** Disembunyikan pada **Daily Challenge** (anti-spoiler), dan ditampilkan pada **Casual Mode & Ranked Mode**.

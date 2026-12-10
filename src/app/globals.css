@@ -200,6 +200,7 @@ body {
 
 .font-display {
   font-family: var(--font-display), ui-monospace, monospace;
+  letter-spacing: 0;
   -webkit-font-smoothing: none;
 }
 

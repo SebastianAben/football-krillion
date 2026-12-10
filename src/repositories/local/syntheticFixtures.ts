@@ -176,85 +176,390 @@ export const SYNTHETIC_FIXTURE_BANNERS: readonly GachaBanner[] = [
   },
 ] as const;
 
-function createSyntheticPrompt(index: number): TriviaPromptServerRecord {
-  const id = `fixture-prompt-${index}`;
+interface SyntheticAnswerSeed {
+  readonly canonicalName: string;
+  readonly aliases: readonly string[];
+  readonly hintCountry: string;
+  readonly hintEra: string;
+}
+
+interface SyntheticPromptSeed {
+  readonly index: number;
+  readonly category: TriviaPromptServerRecord["category"];
+  readonly promptText: string;
+  readonly tiers: {
+    readonly tap_in: SyntheticAnswerSeed;
+    readonly inside_box: SyntheticAnswerSeed;
+    readonly outside_box: SyntheticAnswerSeed;
+    readonly screamer: SyntheticAnswerSeed;
+    readonly half_field: SyntheticAnswerSeed;
+  };
+}
+
+function buildSyntheticPrompt(seed: SyntheticPromptSeed): TriviaPromptServerRecord {
+  const id = `fixture-prompt-${seed.index}`;
+  const n = seed.index;
   return {
     id,
-    promptText: `[SYNTHETIC_FIXTURE #${index}] Name a synthetic test football answer for PB01 verification`,
-    category: "player",
+    promptText: `[SYNTHETIC_FIXTURE #${n}] ${seed.promptText}`,
+    category: seed.category,
     eraConstraint: "SYNTHETIC_FIXTURE",
     packId: "fixture-pack-pb01",
-    packLabel: "PB01 Verification Pack (SYNTHETIC_FIXTURE)",
+    packLabel: "PB01/PB02 Verification Pack (SYNTHETIC_FIXTURE)",
     hintMetadataAvailable: true,
     isSyntheticFixture: true,
     answers: [
       {
         id: `${id}-ans-common`,
         promptId: id,
-        canonicalName: `Fixture Tap In Answer ${index}`,
-        aliases: [`tapin ${index}`, `common ${index}`],
+        canonicalName: seed.tiers.tap_in.canonicalName,
+        aliases: [
+          ...seed.tiers.tap_in.aliases,
+          `Fixture Tap In Answer ${n}`,
+          `tapin ${n}`,
+          `common ${n}`,
+        ],
         rarityTier: "tap_in",
         basePoints: GOAL_TIER_BASE_POINTS.tap_in,
         pickCount: 520,
-        hintCountry: "Fixtureland",
-        hintEra: "2020s",
+        hintCountry: seed.tiers.tap_in.hintCountry,
+        hintEra: seed.tiers.tap_in.hintEra,
       },
       {
         id: `${id}-ans-uncommon`,
         promptId: id,
-        canonicalName: `Fixture Inside Box Answer ${index}`,
-        aliases: [`inside ${index}`, `uncommon ${index}`],
+        canonicalName: seed.tiers.inside_box.canonicalName,
+        aliases: [
+          ...seed.tiers.inside_box.aliases,
+          `Fixture Inside Box Answer ${n}`,
+          `inside ${n}`,
+          `uncommon ${n}`,
+        ],
         rarityTier: "inside_box",
         basePoints: GOAL_TIER_BASE_POINTS.inside_box,
         pickCount: 240,
-        hintCountry: "Fixtureland",
-        hintEra: "2010s",
+        hintCountry: seed.tiers.inside_box.hintCountry,
+        hintEra: seed.tiers.inside_box.hintEra,
       },
       {
         id: `${id}-ans-rare`,
         promptId: id,
-        canonicalName: `Fixture Outside Box Answer ${index}`,
-        aliases: [`outside ${index}`, `rare ${index}`],
+        canonicalName: seed.tiers.outside_box.canonicalName,
+        aliases: [
+          ...seed.tiers.outside_box.aliases,
+          `Fixture Outside Box Answer ${n}`,
+          `outside ${n}`,
+          `rare ${n}`,
+        ],
         rarityTier: "outside_box",
         basePoints: GOAL_TIER_BASE_POINTS.outside_box,
         pickCount: 120,
-        hintCountry: "Fixtureland",
-        hintEra: "2000s",
+        hintCountry: seed.tiers.outside_box.hintCountry,
+        hintEra: seed.tiers.outside_box.hintEra,
       },
       {
         id: `${id}-ans-very-rare`,
         promptId: id,
-        canonicalName: `Fixture Screamer Answer ${index}`,
-        aliases: [`screamer ${index}`, `veryrare ${index}`],
+        canonicalName: seed.tiers.screamer.canonicalName,
+        aliases: [
+          ...seed.tiers.screamer.aliases,
+          `Fixture Screamer Answer ${n}`,
+          `screamer ${n}`,
+          `veryrare ${n}`,
+        ],
         rarityTier: "screamer",
         basePoints: GOAL_TIER_BASE_POINTS.screamer,
         pickCount: 45,
-        hintCountry: "Fixtureland",
-        hintEra: "1990s",
+        hintCountry: seed.tiers.screamer.hintCountry,
+        hintEra: seed.tiers.screamer.hintEra,
       },
       {
         id: `${id}-ans-krillion`,
         promptId: id,
-        canonicalName: `Fixture Half Field Answer ${index}`,
-        aliases: [`halffield ${index}`, `krillion ${index}`],
+        canonicalName: seed.tiers.half_field.canonicalName,
+        aliases: [
+          ...seed.tiers.half_field.aliases,
+          `Fixture Half Field Answer ${n}`,
+          `halffield ${n}`,
+          `krillion ${n}`,
+        ],
         rarityTier: "half_field",
         basePoints: GOAL_TIER_BASE_POINTS.half_field,
         pickCount: 5,
-        hintCountry: "Fixtureland",
-        hintEra: "1980s",
+        hintCountry: seed.tiers.half_field.hintCountry,
+        hintEra: seed.tiers.half_field.hintEra,
       },
     ],
   };
 }
 
 export const SYNTHETIC_FIXTURE_PROMPTS: readonly TriviaPromptServerRecord[] = [
-  createSyntheticPrompt(1),
-  createSyntheticPrompt(2),
-  createSyntheticPrompt(3),
-  createSyntheticPrompt(4),
-  createSyntheticPrompt(5),
-  createSyntheticPrompt(6),
-  createSyntheticPrompt(7),
+  buildSyntheticPrompt({
+    index: 1,
+    category: "player",
+    promptText:
+      "Name a synthetic test football player for PB02 match flow verification",
+    tiers: {
+      tap_in: {
+        canonicalName: "Kylian Mbappé",
+        aliases: ["Mbappe", "KM7", "KM9"],
+        hintCountry: "France",
+        hintEra: "2020s",
+      },
+      inside_box: {
+        canonicalName: "Cristiano Ronaldo",
+        aliases: ["CR7", "Ronaldo"],
+        hintCountry: "Portugal",
+        hintEra: "2010s",
+      },
+      outside_box: {
+        canonicalName: "Mesut Özil",
+        aliases: ["Ozil"],
+        hintCountry: "Germany",
+        hintEra: "2010s",
+      },
+      screamer: {
+        canonicalName: "N'Golo Kanté",
+        aliases: ["Kante", "NGolo", "N'Golo"],
+        hintCountry: "France",
+        hintEra: "2010s",
+      },
+      half_field: {
+        canonicalName: "Martin Ødegaard",
+        aliases: ["Odegaard"],
+        hintCountry: "Norway",
+        hintEra: "2020s",
+      },
+    },
+  }),
+  buildSyntheticPrompt({
+    index: 2,
+    category: "club",
+    promptText:
+      "Name a synthetic test football club for PB02 match flow verification",
+    tiers: {
+      tap_in: {
+        canonicalName: "Manchester United",
+        aliases: ["MU", "Man Utd", "Man United", "MUFC"],
+        hintCountry: "England",
+        hintEra: "Modern",
+      },
+      inside_box: {
+        canonicalName: "FC Barcelona",
+        aliases: ["Barca", "Barça", "FCB"],
+        hintCountry: "Spain",
+        hintEra: "Modern",
+      },
+      outside_box: {
+        canonicalName: "Paris Saint-Germain",
+        aliases: ["PSG", "Paris SG"],
+        hintCountry: "France",
+        hintEra: "Modern",
+      },
+      screamer: {
+        canonicalName: "AS Saint-Étienne",
+        aliases: ["St. Etienne", "Saint Etienne", "ASSE"],
+        hintCountry: "France",
+        hintEra: "Classic",
+      },
+      half_field: {
+        canonicalName: "Borussia Mönchengladbach",
+        aliases: ["Gladbach", "BMG", "Monchengladbach"],
+        hintCountry: "Germany",
+        hintEra: "Classic",
+      },
+    },
+  }),
+  buildSyntheticPrompt({
+    index: 3,
+    category: "country",
+    promptText:
+      "Name a synthetic test national team for PB02 match flow verification",
+    tiers: {
+      tap_in: {
+        canonicalName: "Brazil",
+        aliases: ["BRA", "Selecao"],
+        hintCountry: "CONMEBOL",
+        hintEra: "All-Time",
+      },
+      inside_box: {
+        canonicalName: "France",
+        aliases: ["FRA", "Les Bleus"],
+        hintCountry: "UEFA",
+        hintEra: "All-Time",
+      },
+      outside_box: {
+        canonicalName: "Argentina",
+        aliases: ["ARG", "Albiceleste"],
+        hintCountry: "CONMEBOL",
+        hintEra: "All-Time",
+      },
+      screamer: {
+        canonicalName: "Croatia",
+        aliases: ["CRO", "Hrvatska"],
+        hintCountry: "UEFA",
+        hintEra: "Modern",
+      },
+      half_field: {
+        canonicalName: "Côte d'Ivoire",
+        aliases: ["Ivory Coast", "CIV"],
+        hintCountry: "CAF",
+        hintEra: "Modern",
+      },
+    },
+  }),
+  buildSyntheticPrompt({
+    index: 4,
+    category: "manager",
+    promptText:
+      "Name a synthetic test football manager for PB02 match flow verification",
+    tiers: {
+      tap_in: {
+        canonicalName: "Pep Guardiola",
+        aliases: ["Guardiola", "Pep"],
+        hintCountry: "Spain",
+        hintEra: "2010s-2020s",
+      },
+      inside_box: {
+        canonicalName: "Jürgen Klopp",
+        aliases: ["Jurgen Klopp", "Klopp"],
+        hintCountry: "Germany",
+        hintEra: "2010s-2020s",
+      },
+      outside_box: {
+        canonicalName: "José Mourinho",
+        aliases: ["Jose Mourinho", "Mourinho", "Mou"],
+        hintCountry: "Portugal",
+        hintEra: "2000s-2020s",
+      },
+      screamer: {
+        canonicalName: "Arsène Wenger",
+        aliases: ["Arsene Wenger", "Wenger"],
+        hintCountry: "France",
+        hintEra: "1990s-2010s",
+      },
+      half_field: {
+        canonicalName: "Carlo Ancelotti",
+        aliases: ["Ancelotti", "Don Carlo"],
+        hintCountry: "Italy",
+        hintEra: "2000s-2020s",
+      },
+    },
+  }),
+  buildSyntheticPrompt({
+    index: 5,
+    category: "stadium",
+    promptText:
+      "Name a synthetic test football stadium for PB02 match flow verification",
+    tiers: {
+      tap_in: {
+        canonicalName: "Wembley Stadium",
+        aliases: ["Wembley"],
+        hintCountry: "England",
+        hintEra: "Iconic",
+      },
+      inside_box: {
+        canonicalName: "Camp Nou",
+        aliases: ["Nou Camp"],
+        hintCountry: "Spain",
+        hintEra: "Iconic",
+      },
+      outside_box: {
+        canonicalName: "Old Trafford",
+        aliases: ["Theatre of Dreams"],
+        hintCountry: "England",
+        hintEra: "Iconic",
+      },
+      screamer: {
+        canonicalName: "San Siro",
+        aliases: ["Giuseppe Meazza"],
+        hintCountry: "Italy",
+        hintEra: "Iconic",
+      },
+      half_field: {
+        canonicalName: "Estádio do Maracanã",
+        aliases: ["Maracana", "Maracanã"],
+        hintCountry: "Brazil",
+        hintEra: "Iconic",
+      },
+    },
+  }),
+  buildSyntheticPrompt({
+    index: 6,
+    category: "tournament",
+    promptText:
+      "Name a synthetic test football competition for PB02 match flow verification",
+    tiers: {
+      tap_in: {
+        canonicalName: "UEFA Champions League",
+        aliases: ["UCL", "Champions League"],
+        hintCountry: "Europe",
+        hintEra: "Annual",
+      },
+      inside_box: {
+        canonicalName: "FIFA World Cup",
+        aliases: ["World Cup", "WC"],
+        hintCountry: "Global",
+        hintEra: "Quadrennial",
+      },
+      outside_box: {
+        canonicalName: "Premier League",
+        aliases: ["EPL", "PL"],
+        hintCountry: "England",
+        hintEra: "Annual",
+      },
+      screamer: {
+        canonicalName: "UEFA Europa League",
+        aliases: ["UEL", "Europa League"],
+        hintCountry: "Europe",
+        hintEra: "Annual",
+      },
+      half_field: {
+        canonicalName: "Copa Libertadores",
+        aliases: ["Libertadores"],
+        hintCountry: "South America",
+        hintEra: "Annual",
+      },
+    },
+  }),
+  buildSyntheticPrompt({
+    index: 7,
+    category: "trophy",
+    promptText:
+      "Name a synthetic test football trophy or award for PB02 match flow verification",
+    tiers: {
+      tap_in: {
+        canonicalName: "Ballon d'Or",
+        aliases: ["Ballon dOr", "Golden Ball"],
+        hintCountry: "Global",
+        hintEra: "Annual",
+      },
+      inside_box: {
+        canonicalName: "FIFA World Cup Trophy",
+        aliases: ["World Cup Trophy", "Jules Rimet"],
+        hintCountry: "Global",
+        hintEra: "Quadrennial",
+      },
+      outside_box: {
+        canonicalName: "European Golden Shoe",
+        aliases: ["Golden Boot", "Golden Shoe"],
+        hintCountry: "Europe",
+        hintEra: "Annual",
+      },
+      screamer: {
+        canonicalName: "FIFA Puskás Award",
+        aliases: ["Puskas Award", "Puskas"],
+        hintCountry: "Global",
+        hintEra: "Annual",
+      },
+      half_field: {
+        canonicalName: "Yashin Trophy",
+        aliases: ["Lev Yashin Trophy"],
+        hintCountry: "Global",
+        hintEra: "Annual",
+      },
+    },
+  }),
 ];
 
 export const SYNTHETIC_FIXTURE_DAILY_LEADERBOARD: readonly DailyLeaderboardEntry[] =

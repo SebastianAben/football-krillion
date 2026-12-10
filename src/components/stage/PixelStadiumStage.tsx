@@ -7,8 +7,9 @@ import {
   useImperativeHandle,
   useRef,
   useState,
+  type ReactNode,
 } from "react";
-import type { GoalOutcome, ThemeId } from "@/contracts/game";
+import type { ThemeId } from "@/contracts/game";
 import type { ModularSpriteRigSpec } from "@/contracts/skins";
 import {
   DEFAULT_STAGE_VIEWPORT_CONFIG,
@@ -19,17 +20,9 @@ import {
 import {
   StadiumStageController,
   fitStageCanvas,
+  type StageAnimationEvent,
   type StageFitResult,
 } from "@/engine/stage";
-import { GOAL_OUTCOME_TOKENS } from "@/ui/tokens";
-
-export interface StageOverlayBanner {
-  readonly outcome: GoalOutcome;
-  readonly bannerTitle: string;
-  readonly animationLabel: string;
-  readonly basePoints: number;
-  readonly skinBonusPoints: number;
-}
 
 export interface PixelStadiumStageHandle {
   dispatch(command: StageCommand): void;
@@ -41,9 +34,10 @@ export interface PixelStadiumStageProps {
   readonly equippedSkinId: string | null;
   readonly equippedRig: ModularSpriteRigSpec | null;
   readonly skinDisplayName?: string;
-  readonly overlayBanner?: StageOverlayBanner | null;
+  readonly overlay?: ReactNode;
   readonly onStateChange?: (state: StageState) => void;
   readonly onFitChange?: (fit: StageFitResult) => void;
+  readonly onAnimationEvent?: (event: StageAnimationEvent) => void;
 }
 
 export const PixelStadiumStage = forwardRef<
@@ -56,9 +50,10 @@ export const PixelStadiumStage = forwardRef<
     equippedSkinId,
     equippedRig,
     skinDisplayName,
-    overlayBanner,
+    overlay,
     onStateChange,
     onFitChange,
+    onAnimationEvent,
   },
   ref
 ) {
@@ -75,10 +70,12 @@ export const PixelStadiumStage = forwardRef<
 
   const onStateChangeRef = useRef(onStateChange);
   const onFitChangeRef = useRef(onFitChange);
+  const onAnimationEventRef = useRef(onAnimationEvent);
   useEffect(() => {
     onStateChangeRef.current = onStateChange;
     onFitChangeRef.current = onFitChange;
-  }, [onStateChange, onFitChange]);
+    onAnimationEventRef.current = onAnimationEvent;
+  }, [onStateChange, onFitChange, onAnimationEvent]);
 
   const initialPropsRef = useRef({
     theme,
@@ -136,6 +133,12 @@ export const PixelStadiumStage = forwardRef<
         }
         setStageState(next);
         onStateChangeRef.current?.(next);
+      },
+      onAnimationEvent: (event) => {
+        if (cancelled) {
+          return;
+        }
+        onAnimationEventRef.current?.(event);
       },
     });
     controllerRef.current = controller;
@@ -220,10 +223,6 @@ export const PixelStadiumStage = forwardRef<
     };
   }, [applyIntegerFit]);
 
-  const outcomeToken = overlayBanner
-    ? GOAL_OUTCOME_TOKENS[overlayBanner.outcome]
-    : null;
-
   const ariaDescription = `64-bit pixel art stadium stage (${
     theme === "christmas" ? "Winter Krillion theme" : "Matchday Night theme"
   }), equipped striker ${skinDisplayName ?? "Default Striker"}, status ${stageState.phase}`;
@@ -246,7 +245,7 @@ export const PixelStadiumStage = forwardRef<
       {!stageState.isReady && !stageState.errorMessage && (
         <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center bg-canvas/85">
           <div className="notch-chip border border-line-strong bg-surface px-4 py-2 text-center">
-            <p className="font-display text-display-1 tracking-wide text-gold uppercase">
+            <p className="font-display text-display-1 text-gold uppercase">
               WARMING UP FLOODLIGHTS…
             </p>
             <p className="mt-0.5 text-xs text-fg-secondary">
@@ -278,64 +277,12 @@ export const PixelStadiumStage = forwardRef<
         </div>
       )}
 
-      {/* Goal / Miss Celebration Banner Overlay on WCAG-verified --fk-scrim plate (z-10) */}
-      {overlayBanner && outcomeToken && (
-        <div
-          aria-live="polite"
-          className="motion-move pointer-events-none absolute inset-x-0 top-3 z-10 flex justify-center px-3 sm:top-4"
-        >
-          <div
-            className="notch-panel border px-4 py-2 text-center shadow-none"
-            style={{
-              backgroundColor: "var(--fk-scrim)",
-              borderColor: outcomeToken.colorVar,
-            }}
-          >
-            {/* 5-pip heat indicator (never color-only: docs/design-system.md §2.4) */}
-            <div
-              className="mb-1 flex items-center justify-center gap-1.5"
-              aria-hidden="true"
-            >
-              {[1, 2, 3, 4, 5].map((pip) => (
-                <span
-                  key={pip}
-                  className="inline-block h-1.5 w-1.5"
-                  style={{
-                    backgroundColor:
-                      pip <= outcomeToken.pips
-                        ? outcomeToken.colorVar
-                        : "transparent",
-                    border:
-                      pip <= outcomeToken.pips
-                        ? `1px solid ${outcomeToken.colorVar}`
-                        : "1px solid var(--fk-border-strong)",
-                  }}
-                />
-              ))}
-            </div>
-
-            <p
-              className="font-display text-display-2 wordmark-shadow tracking-wide uppercase sm:text-display-3"
-              style={{ color: outcomeToken.colorVar }}
-            >
-              {overlayBanner.bannerTitle}
-            </p>
-
-            <div className="mt-0.5 flex flex-wrap items-center justify-center gap-2 text-xs text-fg-secondary sm:text-sm">
-              <span>{overlayBanner.animationLabel}</span>
-              <span className="text-line-strong">·</span>
-              <span className="tabular font-semibold text-fg">
-                +{overlayBanner.basePoints} pts
-              </span>
-              {overlayBanner.skinBonusPoints > 0 && (
-                <span className="tabular font-semibold text-emerald">
-                  +{overlayBanner.skinBonusPoints} Skin bonus
-                </span>
-              )}
-            </div>
-          </div>
+      {/* Stage DOM overlay slot (z-10): StageBanner, KickOffPlate, EquippedStrikerPlate */}
+      {overlay ? (
+        <div className="pointer-events-none absolute inset-0 z-10">
+          {overlay}
         </div>
-      )}
+      ) : null}
     </div>
   );
 });

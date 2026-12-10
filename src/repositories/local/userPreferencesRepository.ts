@@ -1,4 +1,4 @@
-import { THEME_IDS, type ThemeId } from "@/contracts/game";
+import { GAME_MODES, THEME_IDS, type GameMode, type ThemeId } from "@/contracts/game";
 import type {
   UserPreferences,
   UserPreferencesPatch,
@@ -20,6 +20,13 @@ function isValidThemeId(value: unknown): value is ThemeId {
   return (
     typeof value === "string" &&
     (THEME_IDS as readonly string[]).includes(value)
+  );
+}
+
+function isValidGameMode(value: unknown): value is GameMode {
+  return (
+    typeof value === "string" &&
+    (GAME_MODES as readonly string[]).includes(value)
   );
 }
 
@@ -52,6 +59,9 @@ function sanitizePreferences(raw: unknown): UserPreferences {
       typeof candidate.reducedMotion === "boolean"
         ? candidate.reducedMotion
         : DEFAULT_USER_PREFERENCES.reducedMotion,
+    ...(isValidGameMode(candidate.lastMode)
+      ? { lastMode: candidate.lastMode }
+      : {}),
     updatedAtIso:
       typeof candidate.updatedAtIso === "string"
         ? candidate.updatedAtIso

@@ -20,52 +20,58 @@ import {
   useRef,
   useState,
   useSyncExternalStore,
+  type ReactNode,
 } from "react";
 import {
-  GAME_MODES,
   GOAL_ANIMATIONS,
   GOAL_TIERS,
   getAnimationsForOutcome,
   type GameMode,
+  type GoalAnimationId,
   type GoalOutcome,
   type ThemeId,
 } from "@/contracts/game";
-import {
-  isSkinBonusActive,
-  resolveEffectiveSkinBonuses,
-  type SkinCategory,
-  type SkinDefinition,
-} from "@/contracts/skins";
+import { isSkinBonusActive, type SkinDefinition } from "@/contracts/skins";
 import {
   DEFAULT_STAGE_VIEWPORT_CONFIG,
   INITIAL_STAGE_STATE,
+  type StageCommand,
   type StageState,
 } from "@/contracts/stage";
 import {
-  SYNTHETIC_FIXTURE_SKINS,
-  createLocalUserPreferencesRepository,
-} from "@/repositories/local";
+  EquippedStrikerPlate,
+  KickOffPlate,
+  MatchHud,
+  MatchMenuSheet,
+  MatchScreen,
+  StageBanner,
+  useMatchFlow,
+} from "@/components/match";
+import {
+  PixelStadiumStage,
+  type PixelStadiumStageHandle,
+} from "@/components/stage/PixelStadiumStage";
+import { GachaPreview } from "@/components/tabs/GachaPreview";
+import { LeaderboardPreview } from "@/components/tabs/LeaderboardPreview";
+import { LockerRoomPreview } from "@/components/tabs/LockerRoomPreview";
+import { Toast, type ToastMessage } from "@/components/ui/Toast";
 import {
   computeIntegerStageFit,
   type StageFitResult,
 } from "@/engine/stage/fitStage";
 import {
-  PixelStadiumStage,
-  type PixelStadiumStageHandle,
-  type StageOverlayBanner,
-} from "@/components/stage/PixelStadiumStage";
+  SYNTHETIC_FIXTURE_SKINS,
+  createLocalMatchRepository,
+  createLocalTriviaRepository,
+  createLocalUserPreferencesRepository,
+} from "@/repositories/local";
 import {
   resolveEffectiveReducedMotion,
   setClientMotionPreference,
   setClientTheme,
   type MotionPreference,
 } from "@/ui/theme";
-import {
-  GOAL_OUTCOME_TOKENS,
-  GOAL_TIER_TOKENS,
-  SKIN_RARITY_TOKENS,
-  tintedChipBackground,
-} from "@/ui/tokens";
+import { GOAL_OUTCOME_TOKENS, GOAL_TIER_TOKENS, tintedChipBackground } from "@/ui/tokens";
 import { KrillIcon } from "./KrillIcon";
 
 type NavTabId = "play" | "locker_room" | "gacha" | "leaderboard";
@@ -80,40 +86,6 @@ const NAV_TABS: readonly {
   { id: "gacha", label: "Gacha", icon: Sparkles },
   { id: "leaderboard", label: "Leaderboard", icon: Trophy },
 ] as const;
-
-const MODE_META: Readonly<
-  Record<
-    GameMode,
-    {
-      readonly chip: string;
-      readonly title: string;
-      readonly accentVar: string;
-    }
-  >
-> = {
-  daily: {
-    chip: "DAILY",
-    title: "Daily Challenge",
-    accentVar: "var(--fk-gold)",
-  },
-  casual: {
-    chip: "CASUAL",
-    title: "Casual Mode",
-    accentVar: "var(--fk-emerald)",
-  },
-  ranked: {
-    chip: "RANKED",
-    title: "Ranked Mode",
-    accentVar: "var(--fk-tier-outside-box)",
-  },
-};
-
-const CATEGORY_SHORT_LABELS: Readonly<Record<SkinCategory, string>> = {
-  direct_player: "Direct Player",
-  animal_jersey: "Animal Jersey",
-  team_entity: "Team Entity",
-  mascot_player_jersey: "Mascot Crossover",
-};
 
 const MOTION_CYCLE: readonly MotionPreference[] = ["system", "reduce", "full"];
 
@@ -148,9 +120,20 @@ function getSystemReducedMotionServerSnapshot(): boolean {
   return false;
 }
 
-function getScorePercentBonus(skin: SkinDefinition): number {
-  const match = skin.casualBonuses.find((b) => b.type === "score_percent");
-  return match?.value ?? 0;
+function computeNextUtcMidnightIso(): string {
+  const now = new Date();
+  const next = new Date(
+    Date.UTC(
+      now.getUTCFullYear(),
+      now.getUTCMonth(),
+      now.getUTCDate() + 1,
+      0,
+      0,
+      0,
+      0
+    )
+  );
+  return next.toISOString();
 }
 
 export function FootballKrillionShell({
@@ -159,7 +142,11 @@ export function FootballKrillionShell({
 }: FootballKrillionShellProps) {
   const stageRef = useRef<PixelStadiumStageHandle | null>(null);
   const prefsRepo = useMemo(() => createLocalUserPreferencesRepository(), []);
-  const bannerTimerRef = useRef<number | null>(null);
+  const triviaRepo = useMemo(() => createLocalTriviaRepository(), []);
+  const matchRepo = useMemo(
+    () => createLocalMatchRepository(triviaRepo),
+    [triviaRepo]
+  );
 
   const [theme, setTheme] = useState<ThemeId>(initialTheme);
   const [motionPref, setMotionPref] = useState<MotionPreference>(
@@ -177,10 +164,18 @@ export function FootballKrillionShell({
   const [selectedSkinId, setSelectedSkinId] = useState<string>(
     SYNTHETIC_FIXTURE_SKINS[0]!.id
   );
-  const [sandboxInput, setSandboxInput] = useState("");
-  const [overlayBanner, setOverlayBanner] = useState<StageOverlayBanner | null>(
-    null
-  );
+  const [krillCoins, setKrillCoins] = useState<number>(300);
+  const [leaderboardRefreshKey, setLeaderboardRefreshKey] = useState(0);
+  const [toast, setToast] = useState<ToastMessage | null>(null);
+  const toastSeqRef = useRef(0);
+
+  // Dev debug sandbox gated strictly behind ?debug=1
+  const [debugEnabled, setDebugEnabled] = useState(false);
+  const [debugBanner, setDebugBanner] = useState<{
+    readonly outcome: GoalOutcome;
+    readonly animationId: GoalAnimationId;
+  } | null>(null);
+  const debugBannerTimerRef = useRef<number | null>(null);
 
   const [stageState, setStageState] = useState<StageState>({
     ...INITIAL_STAGE_STATE,
@@ -195,6 +190,8 @@ export function FootballKrillionShell({
     )
   );
 
+  const [dailyResetAtIso] = useState<string>(() => computeNextUtcMidnightIso());
+
   const effectiveReducedMotion = resolveEffectiveReducedMotion(
     motionPref,
     systemPrefersReduced
@@ -207,12 +204,55 @@ export function FootballKrillionShell({
     [selectedSkinId]
   );
 
-  const effectiveBonuses = useMemo(
-    () => resolveEffectiveSkinBonuses(mode, equippedSkin),
-    [mode, equippedSkin]
+  const showToast = useCallback((text: string) => {
+    toastSeqRef.current += 1;
+    setToast({ id: toastSeqRef.current, text });
+  }, []);
+
+  const dismissToast = useCallback(() => {
+    setToast(null);
+  }, []);
+
+  const stageDispatch = useCallback((command: StageCommand) => {
+    stageRef.current?.dispatch(command);
+  }, []);
+
+  const handleSelectMode = useCallback(
+    (nextMode: GameMode) => {
+      setMode(nextMode);
+      void prefsRepo.savePreferences({ lastMode: nextMode });
+    },
+    [prefsRepo]
   );
 
-  // Hydrate persisted sound/skin preferences from local repository
+  const flow = useMatchFlow({
+    mode,
+    theme,
+    equippedSkin,
+    stageDispatch,
+    onSelectMode: handleSelectMode,
+    onToast: showToast,
+    onMatchCompleted: (summary) => {
+      setKrillCoins((prev) => prev + summary.krillCoinsEarned);
+      setLeaderboardRefreshKey((k) => k + 1);
+    },
+    triviaRepo,
+    matchRepo,
+  });
+
+  // Read ?debug=1 client-side without affecting SSR static generation
+  useEffect(() => {
+    if (typeof window === "undefined") {
+      return;
+    }
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("debug") === "1") {
+      const enable = window.setTimeout(() => setDebugEnabled(true), 0);
+      return () => window.clearTimeout(enable);
+    }
+  }, []);
+
+  // Hydrate persisted sound/skin/mode preferences from local repository
   useEffect(() => {
     let cancelled = false;
     void prefsRepo.getPreferences().then((prefs) => {
@@ -226,6 +266,9 @@ export function FootballKrillionShell({
       ) {
         setSelectedSkinId(prefs.equippedSkinId);
       }
+      if (prefs.lastMode) {
+        setMode(prefs.lastMode);
+      }
     });
 
     return () => {
@@ -233,11 +276,10 @@ export function FootballKrillionShell({
     };
   }, [prefsRepo]);
 
-  // Clear banner timeout on unmount
   useEffect(() => {
     return () => {
-      if (bannerTimerRef.current !== null) {
-        window.clearTimeout(bannerTimerRef.current);
+      if (debugBannerTimerRef.current !== null) {
+        window.clearTimeout(debugBannerTimerRef.current);
       }
     };
   }, []);
@@ -248,12 +290,19 @@ export function FootballKrillionShell({
     void setClientTheme(next, prefsRepo);
   }, [theme, prefsRepo]);
 
+  const handleSelectMotion = useCallback(
+    (next: MotionPreference) => {
+      setMotionPref(next);
+      void setClientMotionPreference(next, systemPrefersReduced, prefsRepo);
+    },
+    [systemPrefersReduced, prefsRepo]
+  );
+
   const handleCycleMotion = useCallback(() => {
     const idx = MOTION_CYCLE.indexOf(motionPref);
     const next = MOTION_CYCLE[(idx + 1) % MOTION_CYCLE.length]!;
-    setMotionPref(next);
-    void setClientMotionPreference(next, systemPrefersReduced, prefsRepo);
-  }, [motionPref, systemPrefersReduced, prefsRepo]);
+    handleSelectMotion(next);
+  }, [motionPref, handleSelectMotion]);
 
   const handleToggleSound = useCallback(() => {
     setIsMuted((prev) => {
@@ -271,18 +320,28 @@ export function FootballKrillionShell({
     [prefsRepo]
   );
 
-  const handleTriggerPreview = useCallback(
+  const handleStageStateChange = useCallback(
+    (next: StageState) => {
+      setStageState(next);
+      flow.handleStageStateChange(next);
+    },
+    [flow]
+  );
+
+  const handleDebugPreview = useCallback(
     (outcome: GoalOutcome) => {
       const candidates = getAnimationsForOutcome(outcome);
       const chosen = candidates[0] ?? GOAL_ANIMATIONS.tap_in_back_post;
-      const outcomeToken = GOAL_OUTCOME_TOKENS[outcome];
-      const basePoints = outcomeToken.points;
+      const basePoints = GOAL_OUTCOME_TOKENS[outcome].points;
+      const bonusPct =
+        equippedSkin.casualBonuses.find((b) => b.type === "score_percent")
+          ?.value ?? 0;
       const skinBonusPoints =
         outcome !== "miss" && isSkinBonusActive(mode)
-          ? Math.round((basePoints * getScorePercentBonus(equippedSkin)) / 100)
+          ? Math.round((basePoints * bonusPct) / 100)
           : 0;
 
-      stageRef.current?.dispatch({
+      stageDispatch({
         type: "PLAY_ANIMATION",
         animationId: chosen.id,
         outcome,
@@ -290,37 +349,61 @@ export function FootballKrillionShell({
         skinBonusPoints,
       });
 
-      setOverlayBanner({
-        outcome,
-        bannerTitle: outcomeToken.label,
-        animationLabel: chosen.label,
-        basePoints,
-        skinBonusPoints,
-      });
-
-      if (bannerTimerRef.current !== null) {
-        window.clearTimeout(bannerTimerRef.current);
+      setDebugBanner({ outcome, animationId: chosen.id });
+      if (debugBannerTimerRef.current !== null) {
+        window.clearTimeout(debugBannerTimerRef.current);
       }
-      bannerTimerRef.current = window.setTimeout(() => {
-        setOverlayBanner(null);
+      debugBannerTimerRef.current = window.setTimeout(() => {
+        setDebugBanner(null);
       }, 2200);
     },
-    [equippedSkin, mode]
+    [equippedSkin, mode, stageDispatch]
   );
 
-  const handleTogglePause = useCallback(() => {
-    stageRef.current?.dispatch({
-      type: "SET_PAUSED",
-      paused: !stageState.isPaused,
-    });
-  }, [stageState.isPaused]);
+  // Compose stage DOM overlay cleanly for current beat
+  const showMatchBanner =
+    (flow.ui.beat === "reveal_playing" || flow.ui.beat === "reveal_holding") &&
+    flow.engine.lastResult !== null;
 
-  const handleResetStage = useCallback(() => {
-    setOverlayBanner(null);
-    stageRef.current?.dispatch({ type: "RESET_STAGE" });
-  }, []);
+  let stageOverlay: ReactNode = null;
+  if (flow.isInMatch) {
+    if (showMatchBanner && flow.engine.lastResult) {
+      stageOverlay = (
+        <StageBanner
+          outcome={flow.engine.lastResult.outcome}
+          animationId={flow.engine.lastResult.animationId}
+          stageCssWidth={fitResult.cssWidth}
+          visible
+        />
+      );
+    } else if (flow.ui.kickoffPlateVisible) {
+      stageOverlay = (
+        <KickOffPlate visible stageCssWidth={fitResult.cssWidth} />
+      );
+    }
+  } else if (debugBanner) {
+    stageOverlay = (
+      <StageBanner
+        outcome={debugBanner.outcome}
+        animationId={debugBanner.animationId}
+        stageCssWidth={fitResult.cssWidth}
+        visible
+      />
+    );
+  } else if (activeTab === "play" && flow.ui.beat === "lobby") {
+    stageOverlay = (
+      <EquippedStrikerPlate
+        skin={equippedSkin}
+        mode={mode}
+        onPress={() => setActiveTab("locker_room")}
+      />
+    );
+  }
 
-  const modeMeta = MODE_META[mode];
+  const clockRunning =
+    flow.ui.beat === "preview" ||
+    flow.ui.beat === "answering_typing" ||
+    flow.ui.beat === "answering_submitting";
 
   return (
     <div
@@ -331,124 +414,135 @@ export function FootballKrillionShell({
         paddingLeft: "env(safe-area-inset-left)",
       }}
     >
-      {/* ---------- Top HUD Bar (48px mobile / 64px desktop) ---------- */}
+      {/* ---------- Top Header / Match HUD ---------- */}
       <header className="sticky top-0 z-20 border-b border-line bg-surface">
-        <div className="mx-auto flex h-12 max-w-[1920px] items-center justify-between gap-2 px-3 sm:px-4 lg:h-16 lg:px-6">
-          {/* Wordmark + Mode Chip */}
-          <div className="flex min-w-0 items-center gap-2.5">
-            <span className="font-display wordmark-shadow truncate text-display-1 tracking-wide text-gold uppercase lg:text-display-2">
-              FOOTBALL KRILLION
-            </span>
-            <span
-              className="notch-chip hidden border px-2 py-0.5 font-display text-display-1 uppercase sm:inline-flex"
-              style={{
-                color: modeMeta.accentVar,
-                borderColor: modeMeta.accentVar,
-                backgroundColor: tintedChipBackground(modeMeta.accentVar),
-              }}
-            >
-              {modeMeta.chip}
-            </span>
-          </div>
-
-          {/* Desktop Primary Navigation (lg+) */}
-          <nav
-            aria-label="Primary navigation"
-            className="hidden items-center gap-1 lg:flex"
-          >
-            {NAV_TABS.map((tab) => {
-              const Icon = tab.icon;
-              const isActive = activeTab === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => setActiveTab(tab.id)}
-                  aria-current={isActive ? "page" : undefined}
-                  className={`tactile-press inline-flex h-11 items-center gap-2 rounded-control border px-3.5 text-sm font-semibold ${
-                    isActive
-                      ? "border-gold bg-raised text-gold"
-                      : "border-transparent text-fg-secondary hover:bg-overlay hover:text-fg"
-                  }`}
-                >
-                  <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  <span>{tab.label}</span>
-                </button>
-              );
-            })}
-          </nav>
-
-          {/* Right HUD Controls: Krill Coins + Theme + Sound + Reduce Motion */}
-          <div className="flex items-center gap-1.5 sm:gap-2">
-            {/* Krill Coins Badge */}
-            <div
-              className="notch-chip hidden items-center gap-1.5 border border-line-strong bg-raised px-2.5 py-1 sm:inline-flex"
-              title="Krill Coins (SYNTHETIC_FIXTURE balance)"
-            >
-              <KrillIcon className="h-4 w-4 shrink-0" />
-              <span className="tabular font-display text-display-1 text-krill">
-                300
+        {flow.isInMatch ? (
+          <MatchHud
+            mode={flow.engine.mode}
+            promptIndex={flow.engine.currentPromptIndex}
+            totalPrompts={flow.engine.totalPrompts}
+            shots={flow.shots}
+            baseScore={flow.engine.baseScore}
+            skinBonusScore={flow.engine.skinBonusScore}
+            skinBonusActive={flow.engine.skinBonusActive}
+            compact={false}
+            onOpenMenu={flow.openMenu}
+            theme={theme}
+            isMuted={isMuted}
+            motionPref={motionPref}
+            effectiveReducedMotion={effectiveReducedMotion}
+            onToggleTheme={handleToggleTheme}
+            onToggleSound={handleToggleSound}
+            onCycleMotion={handleCycleMotion}
+          />
+        ) : (
+          <div className="mx-auto flex h-12 max-w-[1920px] items-center justify-between gap-2 px-3 sm:px-4 lg:h-16 lg:px-6">
+            {/* Wordmark (letter-spacing: 0 — never tracking-wide on Jersey 10) */}
+            <div className="flex min-w-0 items-center gap-2.5">
+              <span className="font-display wordmark-shadow truncate text-display-1 text-gold uppercase lg:text-display-2">
+                FOOTBALL KRILLION
               </span>
             </div>
 
-            {/* Winter Krillion Theme Toggle */}
-            <button
-              type="button"
-              onClick={handleToggleTheme}
-              aria-pressed={theme === "christmas"}
-              aria-label={`Winter Krillion theme: ${theme === "christmas" ? "On" : "Off"}`}
-              title="Winter Krillion theme"
-              className={`tactile-press inline-flex h-11 min-w-11 items-center justify-center gap-1.5 rounded-control border px-2.5 text-xs font-semibold ${
-                theme === "christmas"
-                  ? "border-frost bg-raised text-frost"
-                  : "border-line-strong bg-raised text-fg-secondary hover:text-fg"
-              }`}
+            {/* Desktop Primary Navigation (lg+) */}
+            <nav
+              aria-label="Primary navigation"
+              className="hidden items-center gap-1 lg:flex"
             >
-              <Snowflake className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span className="hidden xl:inline">
-                {theme === "christmas" ? "Winter" : "Night"}
-              </span>
-            </button>
+              {NAV_TABS.map((tab) => {
+                const Icon = tab.icon;
+                const isActive = activeTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setActiveTab(tab.id)}
+                    aria-current={isActive ? "page" : undefined}
+                    className={`tactile-press inline-flex h-11 items-center gap-2 rounded-control border px-3.5 text-sm font-semibold ${
+                      isActive
+                        ? "border-gold bg-raised text-gold"
+                        : "border-transparent text-fg-secondary hover:bg-overlay hover:text-fg"
+                    }`}
+                  >
+                    <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span>{tab.label}</span>
+                  </button>
+                );
+              })}
+            </nav>
 
-            {/* Sound Toggle */}
-            <button
-              type="button"
-              onClick={handleToggleSound}
-              aria-pressed={!isMuted}
-              aria-label={`Sound: ${isMuted ? "Muted" : "On"}`}
-              title="Sound"
-              className="tactile-press inline-flex h-11 min-w-11 items-center justify-center rounded-control border border-line-strong bg-raised px-2.5 text-fg-secondary hover:text-fg"
-            >
-              {isMuted ? (
-                <VolumeX className="h-4 w-4 text-danger" aria-hidden="true" />
-              ) : (
-                <Volume2 className="h-4 w-4 text-emerald" aria-hidden="true" />
-              )}
-            </button>
+            {/* Right HUD Controls: Krill Coins + Theme + Sound + Reduce Motion */}
+            <div className="flex items-center gap-1.5 sm:gap-2">
+              <div
+                className="notch-chip hidden items-center gap-1.5 border border-line-strong bg-raised px-2.5 py-1 sm:inline-flex"
+                title="Krill Coins"
+              >
+                <KrillIcon className="h-4 w-4 shrink-0" />
+                <span className="tabular font-display text-display-1 text-krill">
+                  {krillCoins}
+                </span>
+              </div>
 
-            {/* Reduce Motion Toggle (System / On / Off) */}
-            <button
-              type="button"
-              onClick={handleCycleMotion}
-              aria-label={`Reduce motion: ${MOTION_LABELS[motionPref]}`}
-              title={`Reduce motion: ${MOTION_LABELS[motionPref]}`}
-              className={`tactile-press inline-flex h-11 min-w-11 items-center justify-center gap-1.5 rounded-control border px-2.5 text-xs font-semibold ${
-                effectiveReducedMotion
-                  ? "border-gold bg-raised text-gold"
-                  : "border-line-strong bg-raised text-fg-secondary hover:text-fg"
-              }`}
-            >
-              <Wind className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span className="hidden md:inline">
-                Motion: {MOTION_LABELS[motionPref]}
-              </span>
-            </button>
+              <button
+                type="button"
+                onClick={handleToggleTheme}
+                aria-pressed={theme === "christmas"}
+                aria-label={`Winter Krillion theme: ${theme === "christmas" ? "On" : "Off"}`}
+                title="Winter Krillion theme"
+                className={`tactile-press inline-flex h-11 min-w-11 items-center justify-center gap-1.5 rounded-control border px-2.5 text-xs font-semibold ${
+                  theme === "christmas"
+                    ? "border-frost bg-raised text-frost"
+                    : "border-line-strong bg-raised text-fg-secondary hover:text-fg"
+                }`}
+              >
+                <Snowflake className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span className="hidden xl:inline">
+                  {theme === "christmas" ? "Winter" : "Night"}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={handleToggleSound}
+                aria-pressed={!isMuted}
+                aria-label={`Sound: ${isMuted ? "Muted" : "On"}`}
+                title="Sound"
+                className="tactile-press inline-flex h-11 min-w-11 items-center justify-center rounded-control border border-line-strong bg-raised px-2.5 text-fg-secondary hover:text-fg"
+              >
+                {isMuted ? (
+                  <VolumeX className="h-4 w-4 text-danger" aria-hidden="true" />
+                ) : (
+                  <Volume2 className="h-4 w-4 text-emerald" aria-hidden="true" />
+                )}
+              </button>
+
+              <button
+                type="button"
+                onClick={handleCycleMotion}
+                aria-label={`Reduce motion: ${MOTION_LABELS[motionPref]}`}
+                title={`Reduce motion: ${MOTION_LABELS[motionPref]}`}
+                className={`tactile-press hidden h-11 min-w-11 items-center justify-center gap-1.5 rounded-control border px-2.5 text-xs font-semibold lg:inline-flex ${
+                  effectiveReducedMotion
+                    ? "border-gold bg-raised text-gold"
+                    : "border-line-strong bg-raised text-fg-secondary hover:text-fg"
+                }`}
+              >
+                <Wind className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span className="hidden xl:inline">
+                  Motion: {MOTION_LABELS[motionPref]}
+                </span>
+              </button>
+            </div>
           </div>
-        </div>
+        )}
       </header>
 
       {/* ---------- Main Hybrid Shell: Stacked Mobile / Split Desktop (lg+) ---------- */}
-      <main className="mx-auto grid w-full max-w-[1920px] flex-1 grid-cols-1 gap-4 px-0 pt-0 pb-24 md:max-w-[720px] md:px-6 md:pt-4 lg:max-w-[1920px] lg:grid-cols-[1fr_360px] lg:items-start lg:gap-6 lg:px-6 lg:py-6 xl:grid-cols-[1fr_420px]">
+      <main
+        className={`mx-auto grid w-full max-w-[1920px] flex-1 grid-cols-1 gap-3 px-0 pt-0 md:max-w-[720px] md:px-6 md:pt-4 lg:max-w-[1920px] lg:grid-cols-[1fr_360px] lg:items-start lg:gap-6 lg:px-6 lg:py-6 xl:grid-cols-[1fr_420px] ${
+          flow.isInMatch ? "pb-6" : "pb-24 lg:pb-6"
+        }`}
+      >
         {/* Hero Stadium Stage Column */}
         <section
           aria-label="64-bit pixel stadium stage"
@@ -461,424 +555,190 @@ export function FootballKrillionShell({
             equippedSkinId={equippedSkin.id}
             equippedRig={equippedSkin.rig}
             skinDisplayName={equippedSkin.name}
-            overlayBanner={overlayBanner}
-            onStateChange={setStageState}
+            overlay={stageOverlay}
+            onStateChange={handleStageStateChange}
             onFitChange={setFitResult}
+            onAnimationEvent={flow.handleStageAnimationEvent}
           />
 
-          {/* Compact Stage Telemetry Strip */}
-          <div className="mx-3 flex flex-wrap items-center justify-between gap-2 rounded-control border border-line bg-surface px-3 py-2 text-xs md:mx-0">
-            <div className="flex flex-wrap items-center gap-2 font-medium text-fg-secondary">
-              <span className="tabular font-semibold text-fg">
-                {DEFAULT_STAGE_VIEWPORT_CONFIG.logicalWidth}×
-                {DEFAULT_STAGE_VIEWPORT_CONFIG.logicalHeight}
-              </span>
-              <span className="text-line-strong">·</span>
-              <span className="tabular text-gold">×{fitResult.scale}</span>
-              <span className="text-line-strong">·</span>
-              <span className="uppercase">
-                {stageState.rendererBackend === "uninitialized"
-                  ? "BOOT"
-                  : stageState.rendererBackend}
-              </span>
-              <span className="text-line-strong">·</span>
-              <span className="tabular text-emerald">
-                {stageState.fps} FPS
-              </span>
-              <span className="hidden text-line-strong sm:inline">·</span>
-              <span className="hidden text-fg-muted sm:inline">
-                {theme === "christmas" ? "Winter Krillion" : "Matchday Night"}
-              </span>
-            </div>
+          {/* Dev-Only Stage Telemetry & Goal Preview Sandbox (?debug=1) */}
+          {debugEnabled ? (
+            <div
+              data-testid="debug-sandbox"
+              className="mx-3 space-y-2 rounded-control border border-line bg-surface p-3 text-xs md:mx-0"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-2 font-medium text-fg-secondary">
+                  <span className="notch-chip border border-gold bg-raised px-1.5 py-0.5 text-[10px] font-bold text-gold uppercase">
+                    Debug
+                  </span>
+                  <span className="tabular font-semibold text-fg">
+                    {DEFAULT_STAGE_VIEWPORT_CONFIG.logicalWidth}×
+                    {DEFAULT_STAGE_VIEWPORT_CONFIG.logicalHeight}
+                  </span>
+                  <span>·</span>
+                  <span className="tabular text-gold">×{fitResult.scale}</span>
+                  <span>·</span>
+                  <span className="uppercase">{stageState.rendererBackend}</span>
+                  <span>·</span>
+                  <span className="tabular text-emerald">
+                    {stageState.fps} FPS
+                  </span>
+                </div>
 
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                onClick={handleTogglePause}
-                className="tactile-press inline-flex h-11 items-center gap-1.5 rounded-control border border-line-strong bg-raised px-3 text-xs font-semibold text-fg hover:bg-overlay"
-              >
-                {stageState.isPaused ? (
-                  <>
-                    <Play className="h-3.5 w-3.5 text-emerald" aria-hidden="true" />
-                    <span>Resume</span>
-                  </>
-                ) : (
-                  <>
-                    <Pause className="h-3.5 w-3.5 text-gold" aria-hidden="true" />
-                    <span>Pause</span>
-                  </>
-                )}
-              </button>
-              <button
-                type="button"
-                onClick={handleResetStage}
-                aria-label="Reset stage"
-                className="tactile-press inline-flex h-11 items-center gap-1.5 rounded-control border border-line-strong bg-raised px-3 text-xs font-semibold text-fg-secondary hover:bg-overlay hover:text-fg"
-              >
-                <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Reset</span>
-              </button>
-            </div>
-          </div>
-        </section>
-
-        {/* Right / Lower Control Panel (Cabinet Notch Card) */}
-        <aside
-          aria-label="Match and stage sandbox controls"
-          className="px-3 md:px-0"
-        >
-          <div className="notch-panel border border-line bg-surface p-4">
-            {activeTab !== "play" ? (
-              <div className="space-y-3">
-                <div className="flex items-center justify-between border-b border-line pb-3">
-                  <div>
-                    <p className="font-display text-display-1 text-gold uppercase">
-                      {NAV_TABS.find((t) => t.id === activeTab)?.label}
-                    </p>
-                    <p className="text-xs text-fg-secondary">
-                      Scheduled for Phase 2–3 milestone
-                    </p>
-                  </div>
+                <div className="flex items-center gap-1.5">
                   <button
                     type="button"
-                    onClick={() => setActiveTab("play")}
-                    className="btn btn-secondary h-11 text-xs"
+                    onClick={() =>
+                      stageDispatch({
+                        type: "SET_PAUSED",
+                        paused: !stageState.isPaused,
+                      })
+                    }
+                    className="tactile-press inline-flex h-9 items-center gap-1 rounded-control border border-line-strong bg-raised px-2.5 text-xs font-semibold text-fg"
                   >
-                    <span className="btn-face px-3">Back to Play</span>
+                    {stageState.isPaused ? (
+                      <>
+                        <Play className="h-3.5 w-3.5 text-emerald" />
+                        <span>Resume</span>
+                      </>
+                    ) : (
+                      <>
+                        <Pause className="h-3.5 w-3.5 text-gold" />
+                        <span>Pause</span>
+                      </>
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setDebugBanner(null);
+                      stageDispatch({ type: "RESET_STAGE" });
+                    }}
+                    className="tactile-press inline-flex h-9 items-center gap-1 rounded-control border border-line-strong bg-raised px-2.5 text-xs font-semibold text-fg-secondary"
+                  >
+                    <RotateCcw className="h-3.5 w-3.5" />
+                    <span>Reset</span>
                   </button>
                 </div>
-                <p className="text-sm text-fg-secondary">
-                  {activeTab === "locker_room" &&
-                    "Locker Room (PB08) will host full 4-category skin filtering, 96×128 portraits, and live animation previews. Use the Play sandbox below to test all 4 starter modular rigs right now."}
-                  {activeTab === "gacha" &&
-                    "Gacha (PB08) will offer F2P All-Star Mix, Team Entity, Signature Crossover, and Christmas Limited banners using earned Krill Coins and Gacha Tickets with Epic 10-pull guarantee and 50-pull Legendary hard pity."}
-                  {activeTab === "leaderboard" &&
-                    "Leaderboard (PB12) will display Daily Challenge, Weekly Ranked (Monday 00:00 UTC reset), and Global Career rankings."}
-                </p>
               </div>
+
+              <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-6">
+                {GOAL_TIERS.map((tier) => {
+                  const tok = GOAL_TIER_TOKENS[tier];
+                  return (
+                    <button
+                      key={tier}
+                      type="button"
+                      onClick={() => handleDebugPreview(tier)}
+                      className="tactile-press notch-chip h-9 border px-2 font-display text-display-1 uppercase"
+                      style={{
+                        color: tok.colorVar,
+                        borderColor: tok.colorVar,
+                        backgroundColor: tintedChipBackground(tok.colorVar),
+                      }}
+                    >
+                      {tok.shortLabel}
+                    </button>
+                  );
+                })}
+                <button
+                  type="button"
+                  onClick={() => handleDebugPreview("miss")}
+                  className="tactile-press notch-chip h-9 border border-line-strong bg-raised px-2 font-display text-display-1 text-fg-muted uppercase"
+                >
+                  Miss
+                </button>
+              </div>
+            </div>
+          ) : null}
+        </section>
+
+        {/* Right / Lower Trivia & Tab Panel */}
+        <aside aria-label="Match and game controls" className="px-3 md:px-0">
+          <div className="notch-panel border border-line bg-surface p-3 lg:p-4">
+            {activeTab === "play" || flow.isInMatch ? (
+              <MatchScreen
+                flow={flow}
+                selectedMode={mode}
+                onSelectMode={handleSelectMode}
+                equippedSkin={equippedSkin}
+                dailyResetAtIso={dailyResetAtIso}
+                reducedMotion={effectiveReducedMotion}
+                hudHeightPx={48}
+                onToast={showToast}
+              />
+            ) : activeTab === "locker_room" ? (
+              <LockerRoomPreview
+                skins={SYNTHETIC_FIXTURE_SKINS}
+                equippedSkin={equippedSkin}
+                onSelectSkin={handleSelectSkin}
+              />
+            ) : activeTab === "gacha" ? (
+              <GachaPreview />
             ) : (
-              <div className="space-y-4">
-                {/* 1. Mode Selector & Fair Ranked Integrity */}
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <h2 className="text-xs font-bold tracking-wider text-fg-secondary uppercase">
-                      Game Mode
-                    </h2>
-                    <span className="text-xs text-fg-muted">
-                      {modeMeta.title}
-                    </span>
-                  </div>
-
-                  <div
-                    role="radiogroup"
-                    aria-label="Select game mode"
-                    className="grid grid-cols-3 gap-2"
-                  >
-                    {GAME_MODES.map((m) => {
-                      const meta = MODE_META[m];
-                      const selected = mode === m;
-                      return (
-                        <button
-                          key={m}
-                          type="button"
-                          role="radio"
-                          aria-checked={selected}
-                          onClick={() => setMode(m)}
-                          className="tactile-press notch-chip flex h-11 items-center justify-center border font-display text-display-1 uppercase"
-                          style={{
-                            borderColor: selected
-                              ? meta.accentVar
-                              : "var(--fk-border-strong)",
-                            color: selected
-                              ? meta.accentVar
-                              : "var(--fk-text-secondary)",
-                            backgroundColor: selected
-                              ? tintedChipBackground(meta.accentVar)
-                              : "var(--fk-bg-raised)",
-                          }}
-                        >
-                          {meta.chip}
-                        </button>
-                      );
-                    })}
-                  </div>
-
-                  {/* Transparent Mode Integrity Banner */}
-                  <div className="rounded-control border border-line bg-raised px-3 py-2 text-xs">
-                    {mode === "ranked" && (
-                      <p className="font-semibold text-tier-outside-box">
-                        Cosmetic only · no bonus in Ranked
-                      </p>
-                    )}
-                    {mode === "daily" && (
-                      <p className="text-fg-secondary">
-                        Fair 7-prompt global pack · 0 skin bonus · Resets 00:00
-                        UTC
-                      </p>
-                    )}
-                    {mode === "casual" && (
-                      <div className="space-y-1">
-                        <p className="font-semibold text-emerald">
-                          Casual Skin Bonus Active (Base score + Skin bonus)
-                        </p>
-                        <ul className="space-y-0.5 text-fg-secondary">
-                          {effectiveBonuses.map((bonus) => (
-                            <li key={`${bonus.type}-${bonus.value}`}>
-                              · {bonus.description}
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-                    )}
-                  </div>
-                </div>
-
-                {/* 2. Starter 4-Category Modular Rig Switcher */}
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <h2 className="text-xs font-bold tracking-wider text-fg-secondary uppercase">
-                      Modular 64-Bit Striker Rig
-                    </h2>
-                    <span className="text-xs text-fg-muted">
-                      SYNTHETIC_FIXTURE
-                    </span>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-2">
-                    {SYNTHETIC_FIXTURE_SKINS.map((skin) => {
-                      const rarity = SKIN_RARITY_TOKENS[skin.rarity];
-                      const isEquipped = skin.id === equippedSkin.id;
-                      const cleanName = skin.name.replace(
-                        " (SYNTHETIC_FIXTURE)",
-                        ""
-                      );
-                      return (
-                        <button
-                          key={skin.id}
-                          type="button"
-                          onClick={() => handleSelectSkin(skin)}
-                          aria-pressed={isEquipped}
-                          className={`tactile-press relative flex min-h-14 flex-col items-start justify-between rounded-control p-2 text-left ${
-                            rarity.hasGradientFrame && isEquipped
-                              ? "rarity-ur-frame p-[2px]"
-                              : ""
-                          }`}
-                          style={
-                            rarity.hasGradientFrame && isEquipped
-                              ? undefined
-                              : {
-                                  borderWidth:
-                                    rarity.frameTreatment === "solid-1"
-                                      ? "1px"
-                                      : "2px",
-                                  borderStyle: "solid",
-                                  borderColor: isEquipped
-                                    ? rarity.colorVar
-                                    : "var(--fk-border-subtle)",
-                                  backgroundColor: isEquipped
-                                    ? tintedChipBackground(rarity.colorVar)
-                                    : "var(--fk-bg-raised)",
-                                }
-                          }
-                        >
-                          <div
-                            className={`flex w-full flex-col gap-1 rounded-[4px] ${
-                              rarity.hasGradientFrame && isEquipped
-                                ? "bg-raised p-1.5"
-                                : ""
-                            }`}
-                          >
-                            <div className="flex w-full items-center justify-between gap-1">
-                              <span
-                                className="font-display text-display-1 leading-none"
-                                style={{ color: rarity.colorVar }}
-                              >
-                                {rarity.glyph} {skin.rarity}
-                              </span>
-                              <span className="tabular text-xs font-bold text-fg-secondary">
-                                #{skin.rig.jerseyNumber ?? "—"}
-                              </span>
-                            </div>
-                            <span className="truncate text-sm font-semibold text-fg">
-                              {cleanName}
-                            </span>
-                            <span className="text-xs text-fg-muted">
-                              {CATEGORY_SHORT_LABELS[skin.category]}
-                            </span>
-                          </div>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {/* 3. Goal & Miss Tier Banner Previewer */}
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <h2 className="text-xs font-bold tracking-wider text-fg-secondary uppercase">
-                      Stage Goal &amp; Tier Preview
-                    </h2>
-                    <span className="text-xs text-fg-muted">
-                      5 Tiers + Miss
-                    </span>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-1.5">
-                    {GOAL_TIERS.map((tier) => {
-                      const token = GOAL_TIER_TOKENS[tier];
-                      return (
-                        <button
-                          key={tier}
-                          type="button"
-                          onClick={() => handleTriggerPreview(tier)}
-                          className="tactile-press notch-chip flex min-h-11 flex-col justify-between border px-2.5 py-1.5 text-left"
-                          style={{
-                            borderColor: token.colorVar,
-                            backgroundColor: tintedChipBackground(
-                              token.colorVar
-                            ),
-                          }}
-                        >
-                          <div className="flex w-full items-center justify-between gap-1">
-                            <span
-                              className="flex items-center gap-0.5"
-                              aria-hidden="true"
-                            >
-                              {[1, 2, 3, 4, 5].map((pip) => (
-                                <span
-                                  key={pip}
-                                  className="inline-block h-1.5 w-1.5"
-                                  style={{
-                                    backgroundColor:
-                                      pip <= token.pips
-                                        ? token.colorVar
-                                        : "transparent",
-                                    border:
-                                      pip <= token.pips
-                                        ? `1px solid ${token.colorVar}`
-                                        : "1px solid var(--fk-border-strong)",
-                                  }}
-                                />
-                              ))}
-                            </span>
-                            <span className="tabular text-xs font-bold text-fg">
-                              {token.points} pts
-                            </span>
-                          </div>
-                          <span
-                            className="mt-1 font-display text-display-1 uppercase"
-                            style={{ color: token.colorVar }}
-                          >
-                            {token.label}
-                          </span>
-                        </button>
-                      );
-                    })}
-
-                    <button
-                      type="button"
-                      onClick={() => handleTriggerPreview("miss")}
-                      className="tactile-press notch-chip flex min-h-11 flex-col justify-between border border-line-strong bg-raised px-2.5 py-1.5 text-left hover:bg-overlay"
-                    >
-                      <div className="flex w-full items-center justify-between gap-1">
-                        <span
-                          className="flex items-center gap-0.5"
-                          aria-hidden="true"
-                        >
-                          {[1, 2, 3, 4, 5].map((pip) => (
-                            <span
-                              key={pip}
-                              className="inline-block h-1.5 w-1.5 border border-line-strong"
-                            />
-                          ))}
-                        </span>
-                        <span className="tabular text-xs font-bold text-fg-muted">
-                          0 pts
-                        </span>
-                      </div>
-                      <span className="mt-1 font-display text-display-1 text-fg-muted uppercase">
-                        SAVED!
-                      </span>
-                    </button>
-                  </div>
-                </div>
-
-                {/* 4. PB02 Trivia Input Slot & Focus-Freeze Verification */}
-                <div className="space-y-2 border-t border-line pt-3">
-                  <div className="flex items-center justify-between">
-                    <label
-                      htmlFor="pb01-sandbox-input"
-                      className="text-xs font-bold tracking-wider text-fg-secondary uppercase"
-                    >
-                      Trivia Answer Slot (PB02)
-                    </label>
-                    <span className="text-xs text-fg-muted">
-                      Focus freezes stage ×N
-                    </span>
-                  </div>
-
-                  <div className="flex items-center gap-2">
-                    <input
-                      id="pb01-sandbox-input"
-                      type="text"
-                      value={sandboxInput}
-                      onChange={(e) => setSandboxInput(e.target.value)}
-                      placeholder="Type a name…"
-                      aria-describedby="pb02-handoff-note"
-                      className="h-12 min-w-0 flex-1 rounded-control border border-line-strong bg-raised px-3 text-base font-semibold text-fg placeholder:text-fg-muted focus-visible:outline-2 focus-visible:outline-focus"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => handleTriggerPreview("screamer")}
-                      className="btn btn-primary h-[52px] shrink-0 lg:h-12"
-                    >
-                      <span className="btn-face px-4 text-base">Lock in</span>
-                    </button>
-                  </div>
-
-                  <p
-                    id="pb02-handoff-note"
-                    className="text-xs text-fg-muted"
-                  >
-                    PB02 will wire the full 7-prompt trivia loop (3s preview,
-                    25s countdown bar, and fuzzy autocomplete) into this panel.
-                  </p>
-                </div>
-              </div>
+              <LeaderboardPreview
+                matchRepo={matchRepo}
+                refreshKey={leaderboardRefreshKey}
+              />
             )}
           </div>
         </aside>
       </main>
 
-      {/* ---------- Mobile Bottom Tab Bar (64px + safe-area-inset-bottom) ---------- */}
-      <nav
-        aria-label="Mobile primary navigation"
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface lg:hidden"
-        style={{
-          paddingBottom: "env(safe-area-inset-bottom)",
-        }}
-      >
-        <div className="grid h-16 grid-cols-4">
-          {NAV_TABS.map((tab) => {
-            const Icon = tab.icon;
-            const isActive = activeTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setActiveTab(tab.id)}
-                aria-current={isActive ? "page" : undefined}
-                className={`tactile-press flex min-h-11 flex-col items-center justify-center gap-1 px-1 text-xs font-semibold ${
-                  isActive ? "text-gold" : "text-fg-secondary"
-                }`}
-              >
-                <Icon className="h-5 w-5" aria-hidden="true" />
-                <span className="truncate">{tab.label}</span>
-              </button>
-            );
-          })}
-        </div>
-      </nav>
+      {/* ---------- Match Menu Sheet ---------- */}
+      <MatchMenuSheet
+        open={flow.ui.menuOpen}
+        clockRunning={clockRunning}
+        theme={theme}
+        isMuted={isMuted}
+        motionPref={motionPref}
+        onToggleTheme={handleToggleTheme}
+        onToggleSound={handleToggleSound}
+        onSelectMotion={handleSelectMotion}
+        onClose={flow.closeMenu}
+        onQuitConfirmed={flow.quitToLobby}
+      />
+
+      {/* ---------- Mobile Bottom Tab Bar (hidden during active match) ---------- */}
+      {!flow.isInMatch ? (
+        <nav
+          aria-label="Mobile primary navigation"
+          data-testid="mobile-bottom-nav"
+          className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface lg:hidden"
+          style={{
+            paddingBottom: "env(safe-area-inset-bottom)",
+          }}
+        >
+          <div className="grid h-16 grid-cols-4">
+            {NAV_TABS.map((tab) => {
+              const Icon = tab.icon;
+              const isActive = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setActiveTab(tab.id)}
+                  aria-current={isActive ? "page" : undefined}
+                  className={`tactile-press flex min-h-11 flex-col items-center justify-center gap-1 px-1 text-xs font-semibold ${
+                    isActive ? "text-gold" : "text-fg-secondary"
+                  }`}
+                >
+                  <Icon className="h-5 w-5" aria-hidden="true" />
+                  <span className="truncate">{tab.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </nav>
+      ) : null}
+
+      {/* ---------- Global Single Toaster ---------- */}
+      <Toast
+        toast={toast}
+        isInMatch={flow.isInMatch}
+        onDismiss={dismissToast}
+      />
     </div>
   );
 }

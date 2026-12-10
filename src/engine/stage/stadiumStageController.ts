@@ -69,9 +69,15 @@ interface ActivePreviewAnimation {
   burstSpawned: boolean;
 }
 
+export interface StageAnimationEvent {
+  readonly type: "impact" | "complete";
+  readonly animationId: GoalAnimationId;
+}
+
 export interface StadiumStageControllerOptions
   extends InitialStageControllerOptions {
   readonly onStateChange?: (state: StageState) => void;
+  readonly onAnimationEvent?: (event: StageAnimationEvent) => void;
   readonly pauseOnHidden?: boolean;
 }
 
@@ -98,6 +104,7 @@ export class StadiumStageController {
 
   private state: StageControllerState;
   private readonly onStateChange?: (state: StageState) => void;
+  private readonly onAnimationEvent?: (event: StageAnimationEvent) => void;
   private readonly pauseOnHidden: boolean;
 
   private themeTextures: StadiumThemeTextures | null = null;
@@ -163,6 +170,7 @@ export class StadiumStageController {
   constructor(options: StadiumStageControllerOptions = {}) {
     this.state = createInitialStageControllerState(options);
     this.onStateChange = options.onStateChange;
+    this.onAnimationEvent = options.onAnimationEvent;
     this.pauseOnHidden =
       options.pauseOnHidden ?? DEFAULT_STAGE_VIEWPORT_CONFIG.pauseOnHidden;
 
@@ -1087,6 +1095,10 @@ export class StadiumStageController {
       if (flightT > 0.85 && !anim.burstSpawned) {
         anim.burstSpawned = true;
         this.spawnOutcomeBurst(anim.outcome);
+        this.onAnimationEvent?.({
+          type: "impact",
+          animationId: anim.animationId,
+        });
         if (!isMiss && !this.state.reducedMotion) {
           if (anim.outcome === "half_field") {
             this.shakeTrauma = 1.0;
@@ -1102,6 +1114,10 @@ export class StadiumStageController {
       if (!anim.burstSpawned) {
         anim.burstSpawned = true;
         this.spawnOutcomeBurst(anim.outcome);
+        this.onAnimationEvent?.({
+          type: "impact",
+          animationId: anim.animationId,
+        });
       }
       this.strikerSprite.texture = isMiss
         ? this.strikerTextures.idleA
@@ -1124,9 +1140,14 @@ export class StadiumStageController {
     }
 
     if (progress >= 1) {
+      const completedAnimationId = anim.animationId;
       this.resetActorsToRest();
       this.state = completeStageAnimation(this.state);
       this.emitState();
+      this.onAnimationEvent?.({
+        type: "complete",
+        animationId: completedAnimationId,
+      });
     }
   }
 

@@ -1,4 +1,4 @@
-import type { GameMode, ThemeId } from "./game";
+import type { GameMode, GoalTier, ThemeId } from "./game";
 import type {
   DailyLeaderboardEntry,
   GlobalLeaderboardEntry,
@@ -23,6 +23,7 @@ export interface UserPreferences {
   readonly isMuted: boolean;
   readonly equippedSkinId: string | null;
   readonly reducedMotion: boolean;
+  readonly lastMode?: GameMode;
   readonly updatedAtIso: string;
 }
 
@@ -36,6 +37,23 @@ export interface UserPreferencesRepository {
   resetPreferences(): Promise<UserPreferences>;
 }
 
+export interface MatchHintPayload {
+  readonly kind: "country" | "era";
+  readonly value: string;
+}
+
+export interface MissingAnswerReportInput {
+  readonly matchId: string;
+  readonly promptId: string;
+  readonly answer: string;
+  readonly note: string;
+}
+
+export interface PostMatchRareExample {
+  readonly canonicalName: string;
+  readonly tier: GoalTier;
+}
+
 export interface TriviaRepository {
   getDailyPack(dailyDateUtc: string): Promise<readonly TriviaPromptPublic[]>;
   getRandomPack(
@@ -44,6 +62,15 @@ export interface TriviaRepository {
   ): Promise<readonly TriviaPromptPublic[]>;
   getPromptById(promptId: string): Promise<TriviaPromptPublic | null>;
   evaluateAnswer(submission: AnswerSubmission): Promise<AnswerEvaluationResult>;
+  requestHint(
+    matchId: string,
+    promptId: string
+  ): Promise<MatchHintPayload | null>;
+  reportMissingAnswer(input: MissingAnswerReportInput): Promise<void>;
+  getPostMatchRareExamples(
+    mode: GameMode,
+    promptIds: readonly string[]
+  ): Promise<Readonly<Record<string, PostMatchRareExample>>>;
 }
 
 export interface CreateMatchInput {
