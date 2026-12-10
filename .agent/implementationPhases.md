@@ -1,0 +1,152 @@
+# Implementation Phases — Football Krillion
+
+| Atribut | Nilai |
+| --- | --- |
+| Status dokumen | Aktif; status per PBI diperbarui setiap sesi |
+| Tanggal | 10 Desember 2026 |
+| Kontrak produk | `.agent/PRD.md`; aturan kerja di `.agent/rules.md` |
+| Platform | Web-Based Game (Next.js standalone + PixiJS v8 + `pnpm`, local-first → self-hosted home server → scalable cloud) |
+| Backlog | `PB01`–`PB16` dalam 4 Fase Implementasi (ID tidak boleh dinomori ulang) |
+| Fokus saat ini | `PB01` sedang dikerjakan (Web App Scaffolding, Contracts & PixiJS v8 Guest Viewport). |
+
+Dokumen ini menetapkan urutan implementasi, dependency, dan *Definition of Done* (DoD) setiap PBI. Rencana bukan bukti implementasi.
+
+---
+
+## 1. Status & Definition of Done
+
+| Status | Makna |
+| --- | --- |
+| `planned` | Scope dan dependency jelas; belum dimulai |
+| `in_progress` | Sedang dikerjakan |
+| `blocked` | Tertahan dependency atau keputusan pengguna (dicatat jelas) |
+| `deferred` | Ditunda secara eksplisit oleh pemilik produk |
+| `done` | Deliverable tersedia, terintegrasi, dan lulus verifikasi nyata |
+
+Syarat sebuah PBI berstatus `done`:
+- Implementasi frontend/renderer/backend yang terkait sudah terintegrasi (bukan mock permanen).
+- Verifikasi nyata (lint/typecheck/test/browser check) telah dijalankan dan dicatat hasilnya.
+- Skill yang relevan dari `.agent/rules.md` §3 telah diterapkan.
+- Status pada dokumen ini dan `.agent/sessionHandoff.md` diperbarui.
+
+### Rekap Progres — 10 Desember 2026
+
+| Fase | `done` | `in_progress` | `planned` | `blocked` | Total |
+| --- | :---: | :---: | :---: | :---: | :---: |
+| Phase 1 — MVP Web Core & Pixel Goal Stage | 0 | 1 | 4 | 0 | 5 |
+| Phase 2 — 4-Category Skins, Modular Rig & Gacha | 0 | 0 | 4 | 0 | 4 |
+| Phase 3 — Ranked Mode, Anti-Cheat & Leaderboards | 0 | 0 | 4 | 0 | 4 |
+| Phase 4 — Christmas Seasonal Event & Launch Polish | 0 | 0 | 3 | 0 | 3 |
+| **Total PBI** | **0** | **1** | **15** | **0** | **16** |
+
+---
+
+## 2. Phase 1 — MVP Web Core & Pixel Goal Stage
+
+### `PB01` — Web App Scaffolding, Contracts & PixiJS v8 Guest Viewport
+- **Status:** `in_progress`
+- **Dependency:** Keputusan awal sudah dikunci (Full English UI/trivia, `pnpm`, local-first → self-host home server).
+- **Skill Prioritas:** `nextjs-app-router-patterns`, `react-best-practices`, `pixijs`, `game-development/web-games`.
+- **Deliverable:** Project Next.js (App Router, TypeScript, Tailwind), struktur folder modular, kontrak tipe data (`Match`, `Prompt`, `GoalTier`, `Skin`), dan komponen Canvas PixiJS v8 dengan `scaleMode: 'nearest'` yang stabil di desktop & mobile.
+
+### `PB02` — Original Football Krillion UI Shell & 7-Prompt Match Flow
+- **Status:** `planned`
+- **Dependency:** `PB01`
+- **Skill Prioritas:** `emil-design-eng`, `animate`, `choreograph`, `game-ui-ux`, plugin `ui-ux-pro-max`.
+- **Deliverable:** Layar bermain web orisinal (terinspirasi ergonomi cepat `goalillion.com`, bukan copas): Top HUD, 3s Preview, 25s Countdown Bar, Smart Autocomplete (fuzzy/diacritic/alias), Post-Answer Goal Banner, dan Match Summary + Share Result Card.
+
+### `PB03` — Curated Trivia Engine & Fixed Editorial Rarity Scoring
+- **Status:** `planned`
+- **Dependency:** `PB01`
+- **Skill Prioritas:** `postgres-best-practices`, `drizzle-orm-expert`, `test-driven-development`.
+- **Deliverable:** Skema database `prompts` & `prompt_answers`, normalisasi string + alias resolver, penilaian 5 tier (10 / 25 / 50 / 75 / 100 pts, max 700), serta dataset awal terverifikasi (minimal 100+ prompt atau seed awal terlabel).
+
+### `PB04` — 64-Bit Pixel Art Stadium Stage & 15 Goal Animations (+3 Miss)
+- **Status:** `planned`
+- **Dependency:** `PB01`
+- **Skill Prioritas:** `codixel`, `pixelcore`, `pixijs`, `game-feel`, `camera-systems`, `game-development/2d-games`.
+- **Deliverable:** Stadion 64-bit beresolusi tajam + 5 jenis gol × 3 variasi animasi (15 animasi) + 3 animasi Miss/Save dengan *screen shake*, *impact frames*, pan kamera *Half Field Shot*, dan pemilihan variasi tanpa pengulangan beruntun.
+
+### `PB05` — Daily Challenge & Casual Mode Dasar + Procedural Audio SFX
+- **Status:** `planned`
+- **Dependency:** `PB02`, `PB03`, `PB04`
+- **Skill Prioritas:** `ui-sound-design`, `game-development/game-audio`, `progressive-web-app`.
+- **Deliverable:** Daily Challenge (1 paket/hari + streak lokal), Casual Mode replayable, serta Web Audio API / Tone.js SFX (klik, countdown, peluit, tendangan, sorak gol sesuai tier) dengan toggle mute.
+
+---
+
+## 3. Phase 2 — 4-Category Skins, Modular Rig & Gacha
+
+### `PB06` — Modular Layered 64-Bit Sprite Rig
+- **Status:** `planned`
+- **Dependency:** `PB04`
+- **Skill Prioritas:** `codixel`, `pixelcore`, `game-development/game-art`, `pixijs`.
+- **Deliverable:** Sistem layer sprite (base body animasi + kepala/maskot + jersey/warna/nomor punggung + FX) sehingga setiap skin baru otomatis kompatibel dengan seluruh 15 animasi gol.
+
+### `PB07` — Initial Roster 4 Kategori Skin (Stylized Homage)
+- **Status:** `planned`
+- **Dependency:** `PB06`
+- **Skill Prioritas:** `codixel`, `pixelcore`, `game-development/game-art`.
+- **Deliverable:** Roster awal minimal 12–16 skin mencakup 4 kategori: Direct Player (*Messi #10*, *Ronaldo #7*), Animal ber-jersey (*Beruang #10*, dll.), Team Entity (*Setan MU*, *Bango Liverpool*, *Singa Chelsea*, dll.), dan Team Mascot ber-jersey pemain (*Maskot Barça Lamine Yamal #19*, dll.).
+
+### `PB08` — Locker Room & Gacha System (F2P, Pity & Jersey Shards)
+- **Status:** `planned`
+- **Dependency:** `PB03`, `PB07`
+- **Skill Prioritas:** `game-balance-analysis`, `game-design-review`, `emil-design-eng`, `choreograph`, `ui-sound-design`.
+- **Deliverable:** Halaman Locker Room (filter 4 kategori, equip, preview animasi), sistem Gacha server-side (Single/10x pull, Epic+ guarantee per 10 pull, Hard Pity Legendary 50 pull, konversi duplikat → *Jersey Shards* + *Shard Shop*), dan animasi reveal gacha.
+
+### `PB09` — Casual Mode Rarity Skin Bonuses
+- **Status:** `planned`
+- **Dependency:** `PB05`, `PB08`
+- **Skill Prioritas:** `game-balance-analysis`, `game-ui-ux`, `test-driven-development`.
+- **Deliverable:** Aktivasi bonus skin sesuai rarity (C/R/SR/SSR/UR) **khusus di Casual Mode** (`+score%`, `+extra time`, `1x Hint`, `1x Rarity Upgrade`, `+Krill Coins`) dengan tampilan skor transparan (`Base + Skin Bonus`).
+
+---
+
+## 4. Phase 3 — Ranked Mode, Anti-Cheat & Leaderboards
+
+### `PB10` — Lightweight Authentication & Guest-to-Account Migration
+- **Status:** `planned`
+- **Dependency:** `PB03`, `PB08`
+- **Skill Prioritas:** `auth-implementation-patterns`, `nextjs-app-router-patterns`, `postgres-best-practices`.
+- **Deliverable:** Login ringan (Google/Email/Username), migrasi progres & koleksi guest dari `localStorage` ke akun, dan profil pemain.
+
+### `PB11` — Server-Authoritative Ranked Mode (0 Skin Bonus)
+- **Status:** `planned`
+- **Dependency:** `PB09`, `PB10`
+- **Skill Prioritas:** `game-balance-analysis`, `test-driven-development`, `postgres-best-practices`.
+- **Deliverable:** Ranked Mode yang menampilkan skin pemain secara kosmetik dengan **0 bonus gameplay/skor**, validasi jawaban & batas waktu 25 detik di server (toleransi ±1.5s), dan sistem divisi (*Sunday League* → *Krillion Legend*).
+
+### `PB12` — Daily, Weekly Ranked & Global Player Leaderboards
+- **Status:** `planned`
+- **Dependency:** `PB10`, `PB11`
+- **Skill Prioritas:** `postgres-best-practices`, `emil-design-eng`, `game-ui-ux`.
+- **Deliverable:** Halaman Leaderboard dengan tab **Daily**, **Weekly Ranked**, dan **Global Player**; tie-breaker akurat dan pagination cepat.
+
+### `PB13` — Automated Weekly Ranked Reset & Reward Distribution
+- **Status:** `planned`
+- **Dependency:** `PB11`, `PB12`
+- **Skill Prioritas:** `postgres-best-practices`, `test-driven-development`.
+- **Deliverable:** Scheduled job reset mingguan (Senin 00:00 UTC), arsip peringkat akhir pekan, pemberian badge tier, dan distribusi *Gacha Tickets* otomatis.
+
+---
+
+## 5. Phase 4 — Christmas Seasonal Event & Launch Polish
+
+### `PB14` — Christmas 64-Bit Stadium Theme, Snow & Festive Goal FX
+- **Status:** `planned`
+- **Dependency:** `PB04`, `PB05`
+- **Skill Prioritas:** `pixelcore`, `shader-programming-glsl`, `game-feel`, `ui-sound-design`.
+- **Deliverable:** Toggle Tema Natal (default saat Desember): lapangan bersalju, bola oranye hi-vis, partikel salju pixel, *fairy lights* & pohon Natal, tiang gawang *candy cane*, efek gol salju/aurora, palet UI festive, dan SFX/BGM musim dingin.
+
+### `PB15` — Christmas Limited Skins & Festive Trivia Pack
+- **Status:** `planned`
+- **Dependency:** `PB07`, `PB08`, `PB14`
+- **Skill Prioritas:** `codixel`, `game-balance-analysis`, `game-design-review`.
+- **Deliverable:** *Christmas Limited Banner* (*Santa Bear #25*, *Festive Red Devil*, *Winter Liver Bird*, *Snowman Goalkeeper*) dan paket prompt trivia bertema Natal (*Boxing Day Classics*, *Snow Match Legends*).
+
+### `PB16` — Cross-Browser QA, Performance Audit & Production Readiness
+- **Status:** `planned`
+- **Dependency:** `PB01`–`PB15`
+- **Skill Prioritas:** `animation-performance`, `systematic-debugging`, `chrome-browser`, `test-driven-development`.
+- **Deliverable:** Audit 60 FPS di mobile Safari/Chrome & desktop, verifikasi seluruh acceptance criteria `F01`–`F08`, pengecekan security & anti-cheat, dan kesiapan deploy web produksi.
