@@ -146,7 +146,18 @@ Dokumentasi saja tidak menaikkan status implementasi PBI menjadi `done`.
 
 ---
 
-## 9. Penyelesaian Sesi
+## 9. Aturan Orkestrasi PM & Sub-Agent (Keputusan Pengguna — 10 Desember 2026)
+
+1. **Desain (UI/UX, design system, art direction, spesifikasi visual):** wajib diserahkan ke `claudeAgent/claude-opus-5-5`.
+2. **Pekerjaan engineering & implementasi inti lainnya:** diserahkan ke `antigravity/gemini-4-neon`.
+3. **Pekerjaan ringan/murah** (cek versi package, pencarian web, indexing file, dll.): diserahkan ke model hemat seperti `claudeAgent/claude-sonnet-5-5`, `codex/gpt-6.2-sol`, atau `antigravity/gemini-4-hydrogen`.
+4. **Review PM:** Seluruh hasil sub-agent wajib diperiksa, diverifikasi, dan diuji oleh PM sebelum dianggap selesai.
+5. **Bug Search 3-Agent (Per Phase):** Setelah menyelesaikan **setiap Phase** (Phase 1 setelah `PB05`, Phase 2 setelah `PB09`, Phase 3 setelah `PB13`, Phase 4 setelah `PB16`)—bukan setiap PB kecil agar hemat usage—PM wajib men-spawn **3 sub-agent paralel** (`claudeAgent/claude-opus-5-5`, `antigravity/gemini-4-neon`, dan `codex/gpt-6.2-astra`) untuk bug searching, lalu memperbaiki bug temuan sesuai aturan 1–3.
+6. **Dilarang berasumsi:** Jika ada keputusan produk/teknis yang belum jelas, tanyakan ke pengguna terlebih dahulu.
+
+---
+
+## 10. Penyelesaian Sesi
 
 Sebelum mengakhiri sesi kerja:
 

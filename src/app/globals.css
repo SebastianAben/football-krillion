@@ -1,0 +1,379 @@
+@import "tailwindcss";
+
+/* ---------- Theme A: Matchday Night (default) ---------- */
+:root,
+:root[data-theme="matchday"] {
+  color-scheme: dark;
+  --fk-bg-base: #070B14;
+  --fk-bg-surface: #0D1322;
+  --fk-bg-raised: #141C30;
+  --fk-bg-overlay: #1C2640;
+  --fk-border-subtle: #27324C;
+  --fk-border-strong: #6878A0;
+  --fk-text-primary: #F2F5FA;
+  --fk-text-secondary: #B6C0D4;
+  --fk-text-muted: #8D99B3;
+  --fk-gold: #FFC83D;
+  --fk-gold-ink: #1A1300;
+  --fk-emerald: #2FD27F;
+  --fk-emerald-ink: #03140B;
+  --fk-danger: #FF5A6A;
+  --fk-focus: #6FE3FF;
+  --fk-krill: #FF7A6B;
+  --fk-scrim: rgb(9 14 27 / 0.88);
+  /* Christmas accents (same values as Winter; used only by theme preview UI here) */
+  --fk-pine: #1F7A4D;
+  --fk-pine-text: #5FE09A;
+  --fk-crimson: #C8102E;
+  --fk-crimson-text: #FF6B7D;
+  --fk-crimson-ink: #FFFFFF;
+  --fk-frost: #A8ECFF;
+  --fk-festive-gold: #F2C14E;
+  /* Goal tiers */
+  --fk-tier-tap-in: #A9B8CC;
+  --fk-tier-inside-box: #8BE04E;
+  --fk-tier-outside-box: #38CFE8;
+  --fk-tier-screamer: #FF7A2F;
+  --fk-tier-half-field: #FF5FC8;
+  /* Skin rarity */
+  --fk-rarity-c: #B9C2D0;
+  --fk-rarity-r: #4DA3FF;
+  --fk-rarity-sr: #B886FF;
+  --fk-rarity-ssr: #FFB627;
+  --fk-rarity-ur: #FF8AE2;
+  --fk-rarity-ur-gradient: linear-gradient(
+    90deg,
+    #FF8AE2,
+    #FFC83D,
+    #8BE04E,
+    #38CFE8,
+    #B886FF
+  );
+  /* Countdown */
+  --fk-clock-safe: #2FD27F;
+  --fk-clock-warning: #FFB224;
+  --fk-clock-critical: #FF5A6A;
+}
+
+/* ---------- Theme B: Winter Krillion ---------- */
+:root[data-theme="christmas"] {
+  color-scheme: dark;
+  --fk-bg-base: #05110F;
+  --fk-bg-surface: #0A1C18;
+  --fk-bg-raised: #102822;
+  --fk-bg-overlay: #17352D;
+  --fk-border-subtle: #1F3D35;
+  --fk-border-strong: #5C8A7C;
+  --fk-text-primary: #F3F8F6;
+  --fk-text-secondary: #BCD4CC;
+  --fk-text-muted: #8FAEA3;
+  --fk-gold: #F2C14E;
+  --fk-gold-ink: #1A1200;
+  --fk-emerald: #3BCB7E;
+  --fk-emerald-ink: #03140B;
+  --fk-danger: #FF6B7D;
+  --fk-focus: #A8ECFF;
+  --fk-scrim: rgb(6 19 15 / 0.88);
+  --fk-tier-tap-in: #B4C7D0;
+  --fk-tier-outside-box: #5ED6F0;
+  --fk-tier-screamer: #FF8A3D;
+  --fk-tier-half-field: #FF6FD0;
+  --fk-rarity-c: #C0CCCA;
+  --fk-rarity-r: #5AAEFF;
+  --fk-rarity-sr: #BF92FF;
+  --fk-rarity-ssr: #F2C14E;
+  --fk-rarity-ur: #FF95E6;
+  --fk-clock-safe: #5FE09A;
+  --fk-clock-warning: #F2C14E;
+  --fk-clock-critical: #FF6B7D;
+}
+
+/* High contrast override — outranks the theme blocks (0,2,0) and appears after them */
+@media (prefers-contrast: more) {
+  :root[data-theme] {
+    --fk-border-subtle: var(--fk-border-strong);
+    --fk-scrim: var(--fk-bg-base);
+  }
+}
+
+/* ---------- Tailwind v4 mapping (inline = resolves at runtime per theme) ---------- */
+@theme inline {
+  --color-canvas: var(--fk-bg-base);
+  --color-surface: var(--fk-bg-surface);
+  --color-raised: var(--fk-bg-raised);
+  --color-overlay: var(--fk-bg-overlay);
+  --color-line: var(--fk-border-subtle);
+  --color-line-strong: var(--fk-border-strong);
+  --color-fg: var(--fk-text-primary);
+  --color-fg-secondary: var(--fk-text-secondary);
+  --color-fg-muted: var(--fk-text-muted);
+  --color-gold: var(--fk-gold);
+  --color-gold-ink: var(--fk-gold-ink);
+  --color-emerald: var(--fk-emerald);
+  --color-emerald-ink: var(--fk-emerald-ink);
+  --color-danger: var(--fk-danger);
+  --color-focus: var(--fk-focus);
+  --color-krill: var(--fk-krill);
+  --color-scrim: var(--fk-scrim);
+  --color-pine: var(--fk-pine);
+  --color-pine-text: var(--fk-pine-text);
+  --color-crimson: var(--fk-crimson);
+  --color-crimson-text: var(--fk-crimson-text);
+  --color-crimson-ink: var(--fk-crimson-ink);
+  --color-frost: var(--fk-frost);
+  --color-festive-gold: var(--fk-festive-gold);
+  --color-tier-tap-in: var(--fk-tier-tap-in);
+  --color-tier-inside-box: var(--fk-tier-inside-box);
+  --color-tier-outside-box: var(--fk-tier-outside-box);
+  --color-tier-screamer: var(--fk-tier-screamer);
+  --color-tier-half-field: var(--fk-tier-half-field);
+  --color-rarity-c: var(--fk-rarity-c);
+  --color-rarity-r: var(--fk-rarity-r);
+  --color-rarity-sr: var(--fk-rarity-sr);
+  --color-rarity-ssr: var(--fk-rarity-ssr);
+  --color-rarity-ur: var(--fk-rarity-ur);
+  --color-clock-safe: var(--fk-clock-safe);
+  --color-clock-warning: var(--fk-clock-warning);
+  --color-clock-critical: var(--fk-clock-critical);
+
+  /* Easing (docs/design-system.md §5.1) */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+@theme {
+  /* UI text scale (Barlow Semi Condensed) */
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1rem;
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.25rem;
+  --text-base: 1rem;
+  --text-base--line-height: 1.5rem;
+  --text-lg: 1.125rem;
+  --text-lg--line-height: 1.625rem;
+  --text-xl: 1.375rem;
+  --text-xl--line-height: 1.75rem;
+  --text-2xl: 1.75rem;
+  --text-2xl--line-height: 2rem;
+
+  /* Display scale (Jersey 10): integer multiples k of one font pixel = 18.6667px; line box = 20px * k */
+  --text-display-1: 18.6667px;
+  --text-display-1--line-height: 20px;
+  --text-display-2: 37.3333px;
+  --text-display-2--line-height: 40px;
+  --text-display-3: 56px;
+  --text-display-3--line-height: 60px;
+  --text-display-4: 74.6667px;
+  --text-display-4--line-height: 80px;
+
+  /* Radii */
+  --radius-chip: 2px;
+  --radius-control: 6px;
+  --radius-panel: 10px;
+
+  /* Breakpoints (§3.3) */
+  --breakpoint-sm: 30rem; /* 480px */
+  --breakpoint-md: 48rem; /* 768px */
+  --breakpoint-lg: 64rem; /* 1024px */
+  --breakpoint-xl: 90rem; /* 1440px */
+}
+
+:root {
+  --dur-press: 140ms;
+  --dur-fast: 160ms;
+  --dur-base: 220ms;
+  --dur-sheet: 320ms;
+  --notch-panel: 6px;
+  --notch-chip: 2px;
+  --plinth: 3px;
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background: var(--fk-bg-base);
+  color: var(--fk-text-primary);
+  font-family: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
+}
+
+.font-display {
+  font-family: var(--font-display), ui-monospace, monospace;
+  -webkit-font-smoothing: none;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+.wordmark-shadow {
+  text-shadow: 2px 2px 0 var(--fk-bg-base);
+}
+
+/* ---------- PixiJS v8 integer-scaled stage canvas ---------- */
+.stage-canvas {
+  image-rendering: pixelated;
+  display: block;
+}
+
+/* ---------- Cabinet chamfer utilities (§3.6) ---------- */
+.notch-panel {
+  clip-path: polygon(
+    var(--notch-panel) 0,
+    100% 0,
+    100% calc(100% - var(--notch-panel)),
+    calc(100% - var(--notch-panel)) 100%,
+    0 100%,
+    0 var(--notch-panel)
+  );
+}
+
+.notch-chip {
+  clip-path: polygon(
+    var(--notch-chip) 0,
+    100% 0,
+    100% calc(100% - var(--notch-chip)),
+    calc(100% - var(--notch-chip)) 100%,
+    0 100%,
+    0 var(--notch-chip)
+  );
+}
+
+/* ---------- Hard plinth tactile buttons (§5.2) ---------- */
+.btn {
+  position: relative;
+  display: inline-flex;
+  padding: 0 0 var(--plinth) 0;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: color-mix(in srgb, var(--fk-bg-base) 65%, black);
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.btn:disabled {
+  padding-bottom: 0;
+  background: transparent;
+  cursor: not-allowed;
+}
+
+.btn-face {
+  display: inline-flex;
+  width: 100%;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: inherit;
+  transform: translateY(0);
+  transition:
+    transform var(--dur-press) var(--ease-out),
+    background-color var(--dur-fast) ease,
+    border-color var(--dur-fast) ease;
+}
+
+.btn-primary .btn-face {
+  background-color: var(--fk-gold);
+  color: var(--fk-gold-ink);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.btn-secondary .btn-face {
+  background-color: var(--fk-bg-raised);
+  border: 1px solid var(--fk-border-strong);
+  color: var(--fk-text-primary);
+  font-weight: 600;
+}
+
+.btn:disabled .btn-face {
+  background-color: var(--fk-bg-raised);
+  border: 1px solid var(--fk-border-subtle);
+  color: var(--fk-text-muted);
+  transform: none;
+}
+
+.btn:not(:disabled):active .btn-face {
+  transform: translateY(var(--plinth)) scale(0.98);
+}
+
+.tactile-press {
+  transition:
+    transform var(--dur-press) var(--ease-out),
+    background-color var(--dur-fast) ease,
+    border-color var(--dur-fast) ease;
+}
+
+.tactile-press:not(:disabled):active {
+  transform: scale(0.97);
+}
+
+.motion-move {
+  transition:
+    transform var(--dur-base) var(--ease-out),
+    opacity var(--dur-base) var(--ease-out);
+}
+
+.rarity-ur-frame {
+  background: var(--fk-rarity-ur-gradient);
+}
+
+.clock-critical-stripes {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    var(--fk-clock-critical),
+    var(--fk-clock-critical) 6px,
+    color-mix(in srgb, var(--fk-clock-critical) 72%, var(--fk-bg-base)) 6px,
+    color-mix(in srgb, var(--fk-clock-critical) 72%, var(--fk-bg-base)) 12px
+  );
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .btn-primary:not(:disabled):hover .btn-face {
+    background-color: color-mix(in srgb, var(--fk-gold) 88%, white);
+  }
+  .btn-secondary:not(:disabled):hover .btn-face {
+    background-color: var(--fk-bg-overlay);
+  }
+  .row:hover {
+    background-color: var(--fk-bg-overlay);
+  }
+}
+
+:focus-visible {
+  outline: 2px solid var(--fk-focus);
+  outline-offset: 2px;
+}
+
+/* ---------- Reduced motion (§5.4) ---------- */
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion="full"]) .btn:not(:disabled):active .btn-face,
+  :root:not([data-motion="full"]) .tactile-press:not(:disabled):active,
+  :root:not([data-motion="full"]) .motion-move {
+    transform: none;
+  }
+
+  :root:not([data-motion="full"]) .btn-primary:not(:disabled):active .btn-face {
+    background-color: color-mix(in srgb, var(--fk-gold) 92%, black);
+  }
+
+  :root:not([data-motion="full"]) .btn-secondary:not(:disabled):active .btn-face {
+    background-color: color-mix(in srgb, var(--fk-bg-raised) 92%, black);
+  }
+}
+
+:root[data-motion="reduce"] .btn:not(:disabled):active .btn-face,
+:root[data-motion="reduce"] .tactile-press:not(:disabled):active,
+:root[data-motion="reduce"] .motion-move {
+  transform: none;
+}
+
+:root[data-motion="reduce"] .btn-primary:not(:disabled):active .btn-face {
+  background-color: color-mix(in srgb, var(--fk-gold) 92%, black);
+}
+
+:root[data-motion="reduce"] .btn-secondary:not(:disabled):active .btn-face {
+  background-color: color-mix(in srgb, var(--fk-bg-raised) 92%, black);
+}

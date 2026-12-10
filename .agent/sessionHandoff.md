@@ -3,63 +3,56 @@
 | Atribut | Nilai |
 | --- | --- |
 | Terakhir diperbarui | 10 Desember 2026 |
-| Branch aktif | `main` (repository baru diinisialisasi, belum ada commit) |
-| Fase saat ini | Pre-Development / Governance & PRD Complete |
-| PBI berikutnya | `PB01` — Web App Scaffolding, Contracts & PixiJS v8 Guest Viewport |
+| Branch aktif | `main` (HEAD `7e313d1` — initial commit `.agent/` governance; perubahan `PB01` belum di-commit menunggu instruksi pengguna) |
+| Fase saat ini | Phase 1 — MVP Web Core & Pixel Goal Stage (`PB01` selesai) |
+| PBI berikutnya | `PB02` — Original Football Krillion UI Shell & 7-Prompt Match Flow |
 
 ---
 
 ## 1. Ringkasan Sesi Terakhir (10 Desember 2026)
 
 ### Tujuan Sesi
-1. Memahami konteks konsep game **Football Krillion** berdasarkan diskusi pengguna dan referensi mekanisme `goalillion.com`.
-2. Menginisialisasi repository Git.
-3. Menyusun PRD lengkap dengan penegasan **web-based game** dan **UI orisinal** (terinspirasi alur `goalillion.com`, bukan copy-paste).
-4. Meriset, mengaudit skill Claude yang sudah terinstal, dan menginstal skill game development tambahan dengan star GitHub tertinggi.
-5. Membangun folder `.agent/` dan `AGENTS.md` mengikuti struktur `SebastianAben/AGAM`, lengkap dengan aturan wajib pencarian skill.
+Menyelesaikan **`PB01`** (Web App Scaffolding, Contracts, Design System & PixiJS v8 Guest Viewport) dengan peran PM yang mendelegasikan pekerjaan ke worker sesuai aturan routing model pengguna.
 
 ### Yang Sudah Selesai
-- **Git & Hygiene:** Repository diinisialisasi pada branch `main` dengan `.gitignore`.
-- **Governance `.agent/` & `AGENTS.md`:**
-  - `AGENTS.md` (root entry point tunggal).
-  - `.agent/PRD.md` (v1.1: web-based game, UI orisinal terinspirasi `goalillion.com`, 64-bit pixel art, 5 jenis gol × 3 animasi, 4 kategori skin, Gacha F2P + bonus Casual-only, Ranked adil + reset mingguan, Daily/Global Leaderboard, Tema Natal, acceptance `F01`–`F08`, dan TBD).
-  - `.agent/rules.md` (mencakup aturan wajib pencarian & routing skill di §3, anti-halusinasi, batas produk terkunci, verifikasi jujur, dan aturan Git).
-  - `.agent/implementationPhases.md` (backlog `PB01`–`PB16` dalam 4 fase).
-  - `.agent/sessionHandoff.md` (dokumen ini).
-- **Instalasi Claude Game Dev Skills (Global `~/.claude/skills/` via `~/.claude/skill-sources/`):**
-  - `pixelcore` (`xikhar/pixelcore`, 2,255 ★)
-  - `codixel` (`mankidev/codixel`, 439 ★)
-  - `pixijs` (`pixijs/pixijs-skills`, 399 ★)
-  - `game-feel`, `game-ui-ux`, `camera-systems` (`gamedev-skills/awesome-gamedev-agent-skills`, 14,166 ★)
-  - `game-balance-analysis`, `game-design-review` (`Yuki001/game-dev-skills`, 143 ★)
-  - `ui-sound-design` (`dannyjpwilliams/ui-sound-design-skill`, 49 ★)
-  - *(Skill yang sudah terinstal sebelumnya tetap dimanfaatkan: `game-development` + sub-skills, `emil-design-eng` + `emil-skills`, plugin `ui-ux-pro-max`, `design-taste-frontend`, `shader-programming-glsl`, `nextjs-app-router-patterns`, `react-best-practices`, `postgres-best-practices`, `drizzle-orm-expert`, `auth-implementation-patterns`, dll.)*
+1. **Keputusan Produk Dikunci & Initial Commit (`7e313d1`):**
+   - Bahasa UI & soal trivia: **English penuh**.
+   - Strategi hosting/DB: **Local-first** saat dev/testing → **self-host home server pribadi** (`output: 'standalone'`, repository pattern) → migrasi/scale ke cloud saat bertumbuh.
+   - Package manager: **`pnpm` (12.15.0)** dengan Node `22.17.1`.
+   - Aturan orkestrasi PM & **3-agent bug search per Phase** (bukan per PB kecil) dicatat di `.agent/rules.md` §9.
+2. **Verifikasi Versi Package (`codex/gpt-6.2-sol`):**
+   - Mengunci kompatibilitas Node `22.17.1`: `next@16.5.1`, `react@19.3.1`, `pixi.js@8.23.0`, `tailwindcss@4.3.5`, `typescript@6.0.3`, `eslint@9.39.5`, `jsdom@29.1.1`, `vitest@5.1.2`.
+3. **Design System & 64-Bit Stage Spec (`claudeAgent/claude-opus-5-5`):**
+   - Menghasilkan `docs/design-system.md` ("Floodlight Hi-Bit Arcade"): token Matchday Night + Winter Krillion (terverifikasi WCAG AA), tipografi `Jersey 10` + `Barlow Semi Condensed` (`tabular-nums`), layout responsif orisinal, resolusi logis panggung **`320×180`** (integer-scaled penuh dari 360px Android hingga 4K), serta palet hue-shifted codixel.
+4. **Implementasi PB01 (`antigravity/gemini-4-neon` + PM review & polish):**
+   - Scaffolding Next.js 16 standalone + Vitest + ESLint + Tailwind v4 (`@theme inline`).
+   - Domain contracts lengkap di `src/contracts/*` (`game`, `trivia`, `skins`, `leaderboard`, `stage`, `repositories`) + local-first repository adapters di `src/repositories/local/*` (dengan fixture berlabel `SYNTHETIC_FIXTURE`).
+   - Theme & motion cookie SSR (`fk_theme`, default `"christmas"` di bulan Desember) + `src/ui/tokens.ts`.
+   - PixiJS v8 64-bit guest viewport (`src/engine/stage/*`, `src/components/stage/PixelStadiumStage.tsx`) dengan 8 plane stadion Matchday & Winter Krillion, `320×180` integer scaling (`fitStage.ts`), React 19 StrictMode-safe lifecycle, `visibilitychange` auto-pause, serta 4 starter modular striker rig preview.
+   - Shell web orisinal `src/components/shell/FootballKrillionShell.tsx` dengan mode selector (`DAILY`/`CASUAL`/`RANKED`), skin switcher, preview banner 5 tier gol + Miss, dan toggle Tema Natal / Sound / Reduce Motion.
+   - PM memperbaiki bezel `PixelStadiumStage.tsx` ke `aspect-video` berbatas viewport agar tidak membatasi skala integer `ResizeObserver` pada layar besar.
 
-### Keputusan Penting yang Dikunci
-- **Platform:** Web-Based Game (Hybrid DOM UI Next.js + PixiJS v8 64-bit Canvas Stage).
-- **UI:** Terinspirasi ergonomi cepat `goalillion.com`, **BUKAN copas/kloning**; wajib identitas visual orisinal.
-- **Asset Tooling:** Mesin lokal tidak memiliki Aseprite, sehingga pipeline pixel art memakai skill code/Claude-native (`codixel` + `pixelcore`) dan arsitektur *Modular Layered 64-Bit Sprite Rig*.
-- **Git:** Belum melakukan commit karena menunggu instruksi eksplisit pengguna (sesuai `.agent/rules.md` §8).
-
----
-
-## 2. Blocker & Hal Menunggu Keputusan Pengguna (`.agent/PRD.md` §11)
-
-Sebelum implementasi penuh dimulai (`PB01`–`PB03`), item TBD berikut sebaiknya dikonfirmasi (atau dapat memakai default lokal sementara untuk prototipe):
-1. Bahasa utama soal trivia & UI (English global vs bilingual ID/EN).
-2. Backend/DB target untuk produksi (mis. Supabase vs PostgreSQL mandiri + Drizzle).
-3. Apakah pengguna ingin initial commit dibuat sekarang untuk fondasi `.agent/` & `AGENTS.md`.
+### Verifikasi Nyata (PM)
+| Pemeriksaan | Hasil | Catatan |
+| --- | :---: | --- |
+| `pnpm typecheck` (`tsc --noEmit`) | **PASS** | 0 errors |
+| `pnpm lint` (`eslint .`) | **PASS** | 0 errors, 0 warnings |
+| `pnpm test` (`vitest run`) | **PASS** | 8 test files, **35/35 tests passed** |
+| `pnpm build` (`next build`) | **PASS** | Standalone build `.next/standalone/server.js` sukses |
+| Smoke test SSR `GET /` pada standalone server | **PASS** | HTTP `200`, `data-theme="christmas"`, wordmark `FOOTBALL KRILLION` ter-render tanpa error |
+| Inspeksi visual interaktif WebGL di browser nyata | **Belum dijalankan** | Disiapkan untuk uji manual (`pnpm dev`) / uji browser akhir Phase 1 |
 
 ---
 
-## 3. Verifikasi yang Dijalankan
-- Verifikasi instalasi & ketersediaan `SKILL.md` untuk seluruh 9 symlink skill baru di `~/.claude/skills/`: **PASS**.
-- Verifikasi keberadaan Aseprite lokal: **Tidak terinstal** (alasan melewati skill berbasis Aseprite).
-- Verifikasi struktur repository & `git status`: akan dijalankan pada akhir sesi ini.
+## 2. Blocker & Catatan
+- Tidak ada blocker teknis untuk melanjutkan ke **`PB02`**.
+- Perubahan `PB01` belum di-commit ke Git (menunggu instruksi eksplisit pengguna sesuai `.agent/rules.md` §8).
 
 ---
 
-## 4. Langkah Berikutnya
-1. Konfirmasi initial commit (jika diminta pengguna).
-2. Mulai **`PB01`** (scaffolding Next.js + TypeScript + Tailwind + PixiJS v8 guest viewport) setelah membaca skill `nextjs-app-router-patterns`, `pixijs`, dan `game-development/web-games`.
-3. Lanjutkan ke **`PB02`** (Original UI Shell & 7-Prompt Match Flow) dengan skill `emil-design-eng`, `animate`, `game-ui-ux`, dan `ui-ux-pro-max`.
+## 3. Langkah Berikutnya
+1. Konfirmasi apakah pengguna ingin meng-commit `PB01` terlebih dahulu dan/atau langsung lanjut ke **`PB02` (Original Football Krillion UI Shell & 7-Prompt Match Flow)**.
+2. Untuk **`PB02`**:
+   - Serahkan desain detail layar gameplay 7-prompt (Preview 3s, Countdown 25s, Autocomplete dropdown, Goal Celebration Banner, Match Summary & Share Result Card) ke **`claudeAgent/claude-opus-5-5`**.
+   - Serahkan implementasi state machine match & komponen UI ke **`antigravity/gemini-4-neon`**.
+3. Setelah **`PB05`** selesai (menutup Phase 1), jalankan **3-agent bug search paralel** (`claudeAgent/claude-opus-5-5`, `antigravity/gemini-4-neon`, `codex/gpt-6.2-astra`).

@@ -7,7 +7,7 @@
 | Kontrak produk | `.agent/PRD.md`; aturan kerja di `.agent/rules.md` |
 | Platform | Web-Based Game (Next.js standalone + PixiJS v8 + `pnpm`, local-first → self-hosted home server → scalable cloud) |
 | Backlog | `PB01`–`PB16` dalam 4 Fase Implementasi (ID tidak boleh dinomori ulang) |
-| Fokus saat ini | `PB01` sedang dikerjakan (Web App Scaffolding, Contracts & PixiJS v8 Guest Viewport). |
+| Fokus saat ini | `PB01` selesai (`done`); siap masuk `PB02` (Original Football Krillion UI Shell & 7-Prompt Match Flow). Audit bug 3-agent dijadwalkan di akhir Phase 1 (setelah `PB05`). |
 
 Dokumen ini menetapkan urutan implementasi, dependency, dan *Definition of Done* (DoD) setiap PBI. Rencana bukan bukti implementasi.
 
@@ -33,21 +33,22 @@ Syarat sebuah PBI berstatus `done`:
 
 | Fase | `done` | `in_progress` | `planned` | `blocked` | Total |
 | --- | :---: | :---: | :---: | :---: | :---: |
-| Phase 1 — MVP Web Core & Pixel Goal Stage | 0 | 1 | 4 | 0 | 5 |
+| Phase 1 — MVP Web Core & Pixel Goal Stage | 1 | 0 | 4 | 0 | 5 |
 | Phase 2 — 4-Category Skins, Modular Rig & Gacha | 0 | 0 | 4 | 0 | 4 |
 | Phase 3 — Ranked Mode, Anti-Cheat & Leaderboards | 0 | 0 | 4 | 0 | 4 |
 | Phase 4 — Christmas Seasonal Event & Launch Polish | 0 | 0 | 3 | 0 | 3 |
-| **Total PBI** | **0** | **1** | **15** | **0** | **16** |
+| **Total PBI** | **1** | **0** | **15** | **0** | **16** |
 
 ---
 
 ## 2. Phase 1 — MVP Web Core & Pixel Goal Stage
 
 ### `PB01` — Web App Scaffolding, Contracts & PixiJS v8 Guest Viewport
-- **Status:** `in_progress`
+- **Status:** `done` (10 Desember 2026)
 - **Dependency:** Keputusan awal sudah dikunci (Full English UI/trivia, `pnpm`, local-first → self-host home server).
-- **Skill Prioritas:** `nextjs-app-router-patterns`, `react-best-practices`, `pixijs`, `game-development/web-games`.
-- **Deliverable:** Project Next.js (App Router, TypeScript, Tailwind), struktur folder modular, kontrak tipe data (`Match`, `Prompt`, `GoalTier`, `Skin`), dan komponen Canvas PixiJS v8 dengan `scaleMode: 'nearest'` yang stabil di desktop & mobile.
+- **Skill Prioritas:** `nextjs-app-router-patterns`, `react-best-practices`, `pixijs`, `game-development/web-games`, `emil-design-eng`, `game-ui-ux`, `codixel`, `pixelcore`.
+- **Deliverable:** Project Next.js 16.5.1 (`output: 'standalone'`, TypeScript 6.0.3, Tailwind CSS 4.3.5, `pnpm`), Design System (`docs/design-system.md`), domain contracts (`src/contracts/*`), local-first repository adapters (`src/repositories/local/*`), serta PixiJS v8 64-bit guest viewport (`320×180` integer-scaled, `scaleMode: 'nearest'`, Matchday + Winter Krillion starter stadium & 4-category modular rig preview).
+- **Verifikasi:** `pnpm typecheck` PASS, `pnpm lint` PASS (0 warning), `pnpm test` PASS (8 file / 35 test), `pnpm build` PASS (`.next/standalone/server.js`), smoke test HTTP SSR `GET /` = `200` (`data-theme="christmas"` di Desember). *Catatan jujur:* inspeksi visual interaktif WebGL di browser nyata masih menunggu review langsung pengguna / uji browser Phase 1.
 
 ### `PB02` — Original Football Krillion UI Shell & 7-Prompt Match Flow
 - **Status:** `planned`

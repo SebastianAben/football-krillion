@@ -1,0 +1,107 @@
+import { THEME_IDS, type ThemeId } from "@/contracts/game";
+import type {
+  UserPreferences,
+  UserPreferencesPatch,
+  UserPreferencesRepository,
+} from "@/contracts/repositories";
+import { createSafeLocalStorage, type KeyValueStore } from "./storage";
+
+export const LOCAL_PREFERENCES_STORAGE_KEY =
+  "football_krillion:user_preferences:v1";
+
+export const DEFAULT_USER_PREFERENCES: Omit<UserPreferences, "updatedAtIso"> = {
+  theme: "matchday",
+  isMuted: false,
+  equippedSkinId: null,
+  reducedMotion: false,
+} as const;
+
+function isValidThemeId(value: unknown): value is ThemeId {
+  return (
+    typeof value === "string" &&
+    (THEME_IDS as readonly string[]).includes(value)
+  );
+}
+
+function sanitizePreferences(raw: unknown): UserPreferences {
+  const fallback: UserPreferences = {
+    ...DEFAULT_USER_PREFERENCES,
+    updatedAtIso: new Date().toISOString(),
+  };
+
+  if (!raw || typeof raw !== "object") {
+    return fallback;
+  }
+
+  const candidate = raw as Record<string, unknown>;
+
+  return {
+    theme: isValidThemeId(candidate.theme)
+      ? candidate.theme
+      : DEFAULT_USER_PREFERENCES.theme,
+    isMuted:
+      typeof candidate.isMuted === "boolean"
+        ? candidate.isMuted
+        : DEFAULT_USER_PREFERENCES.isMuted,
+    equippedSkinId:
+      typeof candidate.equippedSkinId === "string" ||
+      candidate.equippedSkinId === null
+        ? candidate.equippedSkinId
+        : DEFAULT_USER_PREFERENCES.equippedSkinId,
+    reducedMotion:
+      typeof candidate.reducedMotion === "boolean"
+        ? candidate.reducedMotion
+        : DEFAULT_USER_PREFERENCES.reducedMotion,
+    updatedAtIso:
+      typeof candidate.updatedAtIso === "string"
+        ? candidate.updatedAtIso
+        : fallback.updatedAtIso,
+  };
+}
+
+export function createLocalUserPreferencesRepository(
+  store: KeyValueStore = createSafeLocalStorage()
+): UserPreferencesRepository {
+  return {
+    async getPreferences(): Promise<UserPreferences> {
+      const serialized = store.getItem(LOCAL_PREFERENCES_STORAGE_KEY);
+      if (!serialized) {
+        return {
+          ...DEFAULT_USER_PREFERENCES,
+          updatedAtIso: new Date().toISOString(),
+        };
+      }
+
+      try {
+        const parsed: unknown = JSON.parse(serialized);
+        return sanitizePreferences(parsed);
+      } catch {
+        return {
+          ...DEFAULT_USER_PREFERENCES,
+          updatedAtIso: new Date().toISOString(),
+        };
+      }
+    },
+
+    async savePreferences(
+      patch: UserPreferencesPatch
+    ): Promise<UserPreferences> {
+      const current = await this.getPreferences();
+      const next: UserPreferences = sanitizePreferences({
+        ...current,
+        ...patch,
+        updatedAtIso: new Date().toISOString(),
+      });
+      store.setItem(LOCAL_PREFERENCES_STORAGE_KEY, JSON.stringify(next));
+      return next;
+    },
+
+    async resetPreferences(): Promise<UserPreferences> {
+      store.removeItem(LOCAL_PREFERENCES_STORAGE_KEY);
+      return {
+        ...DEFAULT_USER_PREFERENCES,
+        updatedAtIso: new Date().toISOString(),
+      };
+    },
+  };
+}
