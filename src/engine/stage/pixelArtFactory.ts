@@ -1,6 +1,49 @@
-import { CanvasSource, Texture } from "pixi.js";
+import { CanvasSource, Texture, TextureSource } from "pixi.js";
 import type { ThemeId } from "@/contracts/game";
 import type { ModularSpriteRigSpec } from "@/contracts/skins";
+import {
+  KEEPER_POSE_CYCLES,
+  PADDED_BEAR_CANVAS,
+  PADDED_KEEPER_CANVAS,
+  PADDED_STRIKER_CANVAS,
+  composeArticulatedPoseWithMeta,
+  getStrikerPoseCyclesForRig,
+  segmentActorBuffer,
+  validatePoseAngleLimits,
+  type ArticulatedPoseSpec,
+  type ComposedPoseMeta,
+  type RgbaPixelBuffer,
+} from "./articulatedPixelRig";
+import { BACKVIEW_STAGE_ASSETS } from "./assetManifest";
+import {
+  type BackViewNetGrid,
+  type BackViewNetLatticeState,
+} from "./netLattice";
+import {
+  BOX_HALF_W_M,
+  BOX_Z_M,
+  CENTER_CIRCLE_R_M,
+  GOAL_DEPTH_M,
+  GOAL_HALF_WIDTH_M,
+  GOAL_HEIGHT_M,
+  HALFWAY_Z_M,
+  HORIZON_Y,
+  KEEPER_SIZE_BUCKETS,
+  MOW_STRIPE_Z_M,
+  NEAR_PLANE_M,
+  PENALTY_ARC_R_M,
+  PENALTY_SPOT_Z_M,
+  PITCH_HALF_WIDTH_M,
+  projectPitch,
+  SIX_YARD_HALF_W_M,
+  SIX_YARD_Z_M,
+  VIEWPORT_HEIGHT,
+  VIEWPORT_WIDTH,
+  type BackViewCamera,
+  type BallSizePx,
+  type KeeperSizeBucket,
+  type PitchPoint,
+} from "./pitchProjection";
 import {
   BAYER_4X4,
   CHRISTMAS_RAMPS,
@@ -8,14 +51,168 @@ import {
   buildHueShiftedKitRamp,
   hexToRgb,
 } from "./stagePalette";
-import { createSeededRng } from "./stageState";
 
-export const STAGE_LOGICAL_WIDTH = 320;
-export const STAGE_LOGICAL_HEIGHT = 180;
+export const STAGE_LOGICAL_WIDTH = VIEWPORT_WIDTH; // 640
+export const STAGE_LOGICAL_HEIGHT = VIEWPORT_HEIGHT; // 360
+
+export const BACKVIEW_PITCH_HEIGHT = VIEWPORT_HEIGHT - HORIZON_Y; // 184 (y = 176..359)
+export const BACKVIEW_GOAL_CANVAS_Y = 148;
+export const BACKVIEW_GOAL_CANVAS_HEIGHT = 192; // covers y = 148..339
+
+export const BACKVIEW_STRIKER_CELL_WIDTH = BACKVIEW_STAGE_ASSETS.striker.frameWidth; // 96
+export const BACKVIEW_STRIKER_CELL_HEIGHT = BACKVIEW_STAGE_ASSETS.striker.frameHeight; // 128
+export const BACKVIEW_STRIKER_FEET_Y = BACKVIEW_STAGE_ASSETS.striker.anchor.y; // 124
+
+export const BACKVIEW_BEAR_CELL_WIDTH = BACKVIEW_STAGE_ASSETS.bear.frameWidth; // 112
+export const BACKVIEW_BEAR_CELL_HEIGHT = BACKVIEW_STAGE_ASSETS.bear.frameHeight; // 128
+export const BACKVIEW_BEAR_FEET_Y = BACKVIEW_STAGE_ASSETS.bear.anchor.y; // 124
+
+export const BACKVIEW_BALL_SIZES: readonly BallSizePx[] = [
+  16, 12, 9, 7, 5,
+] as const;
+
+export interface KeeperBucketCellSpec {
+  readonly bucket: KeeperSizeBucket;
+  readonly cellW: number;
+  readonly cellH: number;
+  readonly feetY: number;
+  readonly shadowW: number;
+  readonly shadowH: number;
+}
 
 /**
- * 3x5 pixel bitmap glyphs for LED perimeter boards & jersey numbers.
- * Crisp integer pixels only — never anti-aliased canvas text.
+ * Exact 6 discrete front-view goalkeeper LOD cells & feet anchors (spec §2.7).
+ * Zero runtime fractional sprite scaling — sprites stay strictly at scale ±1.
+ */
+export const BACKVIEW_KEEPER_BUCKET_SPECS: Readonly<
+  Record<KeeperSizeBucket, KeeperBucketCellSpec>
+> = {
+  14: { bucket: 14, cellW: 24, cellH: 18, feetY: 17, shadowW: 10, shadowH: 2 },
+  20: { bucket: 20, cellW: 32, cellH: 24, feetY: 23, shadowW: 14, shadowH: 2 },
+  30: { bucket: 30, cellW: 48, cellH: 36, feetY: 34, shadowW: 20, shadowH: 3 },
+  44: { bucket: 44, cellW: 64, cellH: 52, feetY: 49, shadowW: 28, shadowH: 4 },
+  68: { bucket: 68, cellW: 96, cellH: 80, feetY: 76, shadowW: 40, shadowH: 5 },
+  96: { bucket: 96, cellW: 128, cellH: 112, feetY: 108, shadowW: 52, shadowH: 6 },
+} as const;
+
+/**
+ * Bold 7x9 pixel back-number glyphs (2px strokes, spec §5.2).
+ */
+export const PIXEL_FONT_7X9: Readonly<Record<string, readonly string[]>> = {
+  "0": [
+    ".#####.",
+    "##...##",
+    "##...##",
+    "##...##",
+    "##...##",
+    "##...##",
+    "##...##",
+    "##...##",
+    ".#####.",
+  ],
+  "1": [
+    "...##..",
+    "..###..",
+    ".####..",
+    "...##..",
+    "...##..",
+    "...##..",
+    "...##..",
+    "...##..",
+    ".######",
+  ],
+  "2": [
+    ".#####.",
+    "##...##",
+    ".....##",
+    "....##.",
+    "...##..",
+    "..##...",
+    ".##....",
+    "##.....",
+    "#######",
+  ],
+  "3": [
+    ".#####.",
+    "##...##",
+    ".....##",
+    "..####.",
+    ".....##",
+    ".....##",
+    ".....##",
+    "##...##",
+    ".#####.",
+  ],
+  "4": [
+    "....##.",
+    "...###.",
+    "..####.",
+    ".##.##.",
+    "##..##.",
+    "#######",
+    "....##.",
+    "....##.",
+    "....##.",
+  ],
+  "5": [
+    "#######",
+    "##.....",
+    "##.....",
+    "######.",
+    ".....##",
+    ".....##",
+    ".....##",
+    "##...##",
+    ".#####.",
+  ],
+  "6": [
+    "..####.",
+    ".##....",
+    "##.....",
+    "######.",
+    "##...##",
+    "##...##",
+    "##...##",
+    "##...##",
+    ".#####.",
+  ],
+  "7": [
+    "#######",
+    ".....##",
+    "....##.",
+    "....##.",
+    "...##..",
+    "...##..",
+    "..##...",
+    "..##...",
+    "..##...",
+  ],
+  "8": [
+    ".#####.",
+    "##...##",
+    "##...##",
+    ".#####.",
+    "##...##",
+    "##...##",
+    "##...##",
+    "##...##",
+    ".#####.",
+  ],
+  "9": [
+    ".#####.",
+    "##...##",
+    "##...##",
+    "##...##",
+    ".######",
+    ".....##",
+    ".....##",
+    "....##.",
+    ".####..",
+  ],
+};
+
+/**
+ * 3x5 crisp bitmap glyphs for perimeter LED boards.
  */
 const PIXEL_FONT_3X5: Readonly<Record<string, readonly string[]>> = {
   "0": ["111", "101", "101", "101", "111"],
@@ -56,33 +253,155 @@ const PIXEL_FONT_3X5: Readonly<Record<string, readonly string[]>> = {
   Z: ["111", "001", "010", "100", "111"],
   "!": ["010", "010", "010", "000", "010"],
   "*": ["000", "101", "010", "101", "000"],
-  "-": ["000", "000", "111", "000", "000"],
   " ": ["000", "000", "000", "000", "000"],
 };
+
+export function stampPixelDigits7x9Outlined(
+  buf: RgbaPixelBuffer,
+  cx: number,
+  topY: number,
+  digits: string,
+  inkHex: string,
+  outlineHex: string
+): void {
+  const clean = digits.replace(/[^0-9]/g, "").slice(0, 2);
+  if (clean.length === 0) {
+    return;
+  }
+  const digitW = 7;
+  const digitH = 9;
+  const gap = 1;
+  const totalW = clean.length * digitW + Math.max(0, clean.length - 1) * gap;
+  const startX = Math.round(cx - totalW / 2);
+  const startY = Math.round(topY);
+
+  const mask = new Uint8Array(totalW * digitH);
+  for (let i = 0; i < clean.length; i += 1) {
+    const glyph = PIXEL_FONT_7X9[clean[i] ?? "0"];
+    if (!glyph) {
+      continue;
+    }
+    const ox = i * (digitW + gap);
+    for (let gy = 0; gy < digitH; gy += 1) {
+      const row = glyph[gy]!;
+      for (let gx = 0; gx < digitW; gx += 1) {
+        if (row[gx] === "#") {
+          mask[gy * totalW + (ox + gx)] = 1;
+        }
+      }
+    }
+  }
+
+  const ink = hexToRgb(inkHex);
+  const outline = hexToRgb(outlineHex);
+  const writePx = (px: number, py: number, r: number, g: number, b: number) => {
+    if (px < 0 || px >= buf.width || py < 0 || py >= buf.height) {
+      return;
+    }
+    const idx = (py * buf.width + px) * 4;
+    buf.data[idx] = r;
+    buf.data[idx + 1] = g;
+    buf.data[idx + 2] = b;
+    buf.data[idx + 3] = 255;
+  };
+
+  // 1. 1px contrast outline around every ink pixel (8-neighbor crisp border)
+  for (let gy = -1; gy <= digitH; gy += 1) {
+    for (let gx = -1; gx <= totalW; gx += 1) {
+      const isInk =
+        gx >= 0 &&
+        gx < totalW &&
+        gy >= 0 &&
+        gy < digitH &&
+        mask[gy * totalW + gx] === 1;
+      if (isInk) {
+        continue;
+      }
+      let touchesInk = false;
+      for (let ny = -1; ny <= 1 && !touchesInk; ny += 1) {
+        for (let nx = -1; nx <= 1; nx += 1) {
+          const tx = gx + nx;
+          const ty = gy + ny;
+          if (
+            tx >= 0 &&
+            tx < totalW &&
+            ty >= 0 &&
+            ty < digitH &&
+            mask[ty * totalW + tx] === 1
+          ) {
+            touchesInk = true;
+            break;
+          }
+        }
+      }
+      if (touchesInk) {
+        writePx(startX + gx, startY + gy, outline.r, outline.g, outline.b);
+      }
+    }
+  }
+
+  // 2. Crisp bold 2px-stroke ink pass
+  for (let gy = 0; gy < digitH; gy += 1) {
+    for (let gx = 0; gx < totalW; gx += 1) {
+      if (mask[gy * totalW + gx] === 1) {
+        writePx(startX + gx, startY + gy, ink.r, ink.g, ink.b);
+      }
+    }
+  }
+}
 
 export class PixelBuffer {
   readonly width: number;
   readonly height: number;
   readonly data: Uint8ClampedArray;
 
-  constructor(width: number, height: number) {
+  constructor(width: number, height: number, initialData?: Uint8ClampedArray) {
     this.width = width;
     this.height = height;
-    this.data = new Uint8ClampedArray(width * height * 4);
+    this.data = initialData
+      ? new Uint8ClampedArray(initialData)
+      : new Uint8ClampedArray(width * height * 4);
   }
 
-  setPixel(x: number, y: number, hex: string, alpha: number = 255): void {
+  clone(): PixelBuffer {
+    return new PixelBuffer(this.width, this.height, this.data);
+  }
+
+  clear(): void {
+    this.data.fill(0);
+  }
+
+  setRgba(x: number, y: number, r: number, g: number, b: number, a = 255): void {
     const ix = Math.round(x);
     const iy = Math.round(y);
     if (ix < 0 || ix >= this.width || iy < 0 || iy >= this.height) {
       return;
     }
-    const { r, g, b } = hexToRgb(hex);
     const idx = (iy * this.width + ix) * 4;
     this.data[idx] = r;
     this.data[idx + 1] = g;
     this.data[idx + 2] = b;
-    this.data[idx + 3] = alpha;
+    this.data[idx + 3] = a;
+  }
+
+  getRgba(x: number, y: number): readonly [number, number, number, number] {
+    const ix = Math.round(x);
+    const iy = Math.round(y);
+    if (ix < 0 || ix >= this.width || iy < 0 || iy >= this.height) {
+      return [0, 0, 0, 0];
+    }
+    const idx = (iy * this.width + ix) * 4;
+    return [
+      this.data[idx] ?? 0,
+      this.data[idx + 1] ?? 0,
+      this.data[idx + 2] ?? 0,
+      this.data[idx + 3] ?? 0,
+    ];
+  }
+
+  setPixel(x: number, y: number, hex: string, alpha: number = 255): void {
+    const { r, g, b } = hexToRgb(hex);
+    this.setRgba(x, y, r, g, b, alpha);
   }
 
   hasPixel(x: number, y: number): boolean {
@@ -106,32 +425,20 @@ export class PixelBuffer {
     const y0 = Math.round(y);
     const x1 = x0 + Math.round(w);
     const y1 = y0 + Math.round(h);
+    const { r, g, b } = hexToRgb(hex);
     for (let py = y0; py < y1; py += 1) {
-      for (let px = x0; px < x1; px += 1) {
-        this.setPixel(px, py, hex, alpha);
+      if (py < 0 || py >= this.height) {
+        continue;
       }
-    }
-  }
-
-  fillBayerBand(
-    x: number,
-    y: number,
-    w: number,
-    h: number,
-    hexA: string,
-    hexB: string,
-    ratioB: number = 0.5
-  ): void {
-    const x0 = Math.round(x);
-    const y0 = Math.round(y);
-    const x1 = x0 + Math.round(w);
-    const y1 = y0 + Math.round(h);
-    const threshold = ratioB * 16;
-    for (let py = y0; py < y1; py += 1) {
-      const row = BAYER_4X4[((py % 4) + 4) % 4]!;
       for (let px = x0; px < x1; px += 1) {
-        const bayerVal = row[((px % 4) + 4) % 4]!;
-        this.setPixel(px, py, bayerVal < threshold ? hexB : hexA);
+        if (px < 0 || px >= this.width) {
+          continue;
+        }
+        const idx = (py * this.width + px) * 4;
+        this.data[idx] = r;
+        this.data[idx + 1] = g;
+        this.data[idx + 2] = b;
+        this.data[idx + 3] = alpha;
       }
     }
   }
@@ -148,12 +455,13 @@ export class PixelBuffer {
     const maxX = Math.ceil(cx + rx);
     const minY = Math.floor(cy - ry);
     const maxY = Math.ceil(cy + ry);
+    const { r, g, b } = hexToRgb(hex);
     for (let py = minY; py <= maxY; py += 1) {
       for (let px = minX; px <= maxX; px += 1) {
         const dx = (px - cx) / Math.max(0.5, rx);
         const dy = (py - cy) / Math.max(0.5, ry);
         if (dx * dx + dy * dy <= 1) {
-          this.setPixel(px, py, hex, alpha);
+          this.setRgba(px, py, r, g, b, alpha);
         }
       }
     }
@@ -165,7 +473,8 @@ export class PixelBuffer {
     x1: number,
     y1: number,
     hex: string,
-    thickness: number = 1
+    thickness: number = 1,
+    alpha: number = 255
   ): void {
     let ix0 = Math.round(x0);
     let iy0 = Math.round(y0);
@@ -176,12 +485,13 @@ export class PixelBuffer {
     const dy = -Math.abs(iy1 - iy0);
     const sy = iy0 < iy1 ? 1 : -1;
     let err = dx + dy;
+    const { r, g, b } = hexToRgb(hex);
 
     while (true) {
       if (thickness <= 1) {
-        this.setPixel(ix0, iy0, hex);
+        this.setRgba(ix0, iy0, r, g, b, alpha);
       } else {
-        this.fillRect(ix0, iy0, thickness, thickness, hex);
+        this.fillRect(ix0, iy0, thickness, thickness, hex, alpha);
       }
       if (ix0 === ix1 && iy0 === iy1) {
         break;
@@ -198,7 +508,43 @@ export class PixelBuffer {
     }
   }
 
-  drawPixelText(x: number, y: number, text: string, hex: string): number {
+  blitFrom(
+    src: PixelBuffer,
+    srcX: number,
+    srcY: number,
+    srcW: number,
+    srcH: number,
+    dstX: number,
+    dstY: number,
+    flipX = false
+  ): void {
+    for (let y = 0; y < srcH; y += 1) {
+      const sy = srcY + y;
+      const dy = dstY + y;
+      if (sy < 0 || sy >= src.height || dy < 0 || dy >= this.height) {
+        continue;
+      }
+      for (let x = 0; x < srcW; x += 1) {
+        const sx = flipX ? srcX + (srcW - 1 - x) : srcX + x;
+        const dx = dstX + x;
+        if (sx < 0 || sx >= src.width || dx < 0 || dx >= this.width) {
+          continue;
+        }
+        const si = (sy * src.width + sx) * 4;
+        const a = src.data[si + 3] ?? 0;
+        if (a === 0) {
+          continue;
+        }
+        const di = (dy * this.width + dx) * 4;
+        this.data[di] = src.data[si]!;
+        this.data[di + 1] = src.data[si + 1]!;
+        this.data[di + 2] = src.data[si + 2]!;
+        this.data[di + 3] = a;
+      }
+    }
+  }
+
+  drawPixelText3x5(x: number, y: number, text: string, hex: string): number {
     let cursorX = Math.round(x);
     const upper = text.toUpperCase();
     for (let i = 0; i < upper.length; i += 1) {
@@ -218,60 +564,20 @@ export class PixelBuffer {
   }
 
   /**
-   * Generates a 1px selective outline (selout): lit side (top/left) uses litHex,
-   * shadow side (bottom/right) uses shadowHex. Never pure black.
+   * Stamps bold 7x9 back-view jersey numbers with a crisp 1px contrast outline
+   * (spec §2.8 & §5.2: 2 digits + 1px gap = 15x9; with 1px outline = 17x11).
    */
-  applySelectiveOutline(litHex: string, shadowHex: string): void {
-    const toOutline: Array<{ x: number; y: number; lit: boolean }> = [];
-    for (let y = 1; y < this.height - 1; y += 1) {
-      for (let x = 1; x < this.width - 1; x += 1) {
-        if (this.hasPixel(x, y)) {
-          continue;
-        }
-        const hasRight = this.hasPixel(x + 1, y);
-        const hasBottom = this.hasPixel(x, y + 1);
-        const hasLeft = this.hasPixel(x - 1, y);
-        const hasTop = this.hasPixel(x, y - 1);
-        if (hasRight || hasBottom || hasLeft || hasTop) {
-          // Top-left key light: outline pixels on upper/left edge get litHex
-          const isLitSide = (hasRight || hasBottom) && !(hasLeft && hasTop);
-          toOutline.push({ x, y, lit: isLitSide });
-        }
-      }
-    }
-    for (const px of toOutline) {
-      this.setPixel(px.x, px.y, px.lit ? litHex : shadowHex);
-    }
+  drawPixelDigits7x9Outlined(
+    cx: number,
+    topY: number,
+    digits: string,
+    inkHex: string,
+    outlineHex: string
+  ): void {
+    stampPixelDigits7x9Outlined(this, cx, topY, digits, inkHex, outlineHex);
   }
 
-  /**
-   * Builds a vertically flipped wet-turf reflection (max 10px tall,
-   * row-alternating mask, zero alpha) per docs/design-system.md §4.6.
-   */
-  createWetReflectionBuffer(
-    feetY: number,
-    reflectionHex: string,
-    maxRows: number = 10
-  ): PixelBuffer {
-    const out = new PixelBuffer(this.width, maxRows);
-    for (let row = 0; row < maxRows; row += 1) {
-      if (row % 2 === 1) {
-        continue; // row-alternating mask
-      }
-      const srcY = feetY - row - 1;
-      if (srcY < 0 || srcY >= this.height) {
-        continue;
-      }
-      for (let x = 0; x < this.width; x += 1) {
-        if (this.hasPixel(x, srcY)) {
-          out.setPixel(x, row, reflectionHex);
-        }
-      }
-    }
-    return out;
-  }
-
-  toTexture(): Texture {
+  toCanvas(): HTMLCanvasElement {
     const canvas = document.createElement("canvas");
     canvas.width = this.width;
     canvas.height = this.height;
@@ -282,8 +588,12 @@ export class PixelBuffer {
       imageData.data.set(this.data);
       ctx.putImageData(imageData, 0, 0);
     }
+    return canvas;
+  }
+
+  toTexture(): Texture {
     const source = new CanvasSource({
-      resource: canvas,
+      resource: this.toCanvas(),
       scaleMode: "nearest",
       resolution: 1,
     });
@@ -291,751 +601,1792 @@ export class PixelBuffer {
   }
 }
 
-export interface StadiumThemeTextures {
-  readonly sky: Texture;
-  readonly aurora: Texture | null;
-  readonly auroraBright: Texture | null;
-  readonly towersA: Texture;
-  readonly towersB: Texture;
-  readonly standsA: Texture;
-  readonly standsB: Texture;
-  readonly ledCasing: Texture;
-  readonly ledStrip: Texture;
-  readonly ledStripWidth: number;
-  readonly pitch: Texture;
-  readonly goalBackNet: Texture;
-  readonly goalFrontFrame: Texture;
-  readonly floodlightCones: Texture;
-  readonly ball: Texture;
-  readonly contactShadowSmall: Texture;
-  readonly contactShadowActor: Texture;
-  readonly keeperIdleA: Texture;
-  readonly keeperIdleB: Texture;
-  readonly keeperDive: Texture;
-  readonly keeperReflection: Texture;
-  readonly snowFar: Texture;
-  readonly snowMid: Texture;
-  readonly snowNear: Texture;
+export interface LoadedStageArtSources {
+  readonly matchdayBackdrop: PixelBuffer | null;
+  readonly christmasBackdrop: PixelBuffer | null;
+  readonly strikerBackview: PixelBuffer | null;
+  readonly bearBackview: PixelBuffer | null;
+  readonly keeperFrontview: PixelBuffer | null;
+}
+
+export interface DynamicPixelSurface {
+  readonly canvas: HTMLCanvasElement;
+  readonly buf: PixelBuffer;
+  readonly texture: Texture;
+}
+
+export interface DynamicBackViewGoalTextures {
+  readonly back: DynamicPixelSurface;
+  readonly front: DynamicPixelSurface;
+}
+
+export interface BallLodTextureSet {
+  readonly sizePx: BallSizePx;
+  readonly roll: readonly Texture[];
+  readonly squashH: Texture;
+  readonly squashV: Texture;
+  readonly knuckleA: Texture;
+  readonly knuckleB: Texture;
+  readonly glowPink: Texture;
+  readonly shadow: Texture;
+}
+
+export interface BackViewBallTextureAtlas {
+  readonly bySize: Readonly<Record<BallSizePx, BallLodTextureSet>>;
+}
+
+export interface KeeperBucketTextureSet {
+  readonly spec: KeeperBucketCellSpec;
+  readonly ready: readonly Texture[];
+  readonly set: Texture;
+  readonly rush: readonly Texture[];
+  readonly diveLowLeft: readonly Texture[];
+  readonly diveLowRight: readonly Texture[];
+  readonly diveHighLeft: readonly Texture[];
+  readonly diveHighRight: readonly Texture[];
+  readonly diveFallLowLeft: Texture;
+  readonly diveFallLowRight: Texture;
+  readonly diveFallHighLeft: Texture;
+  readonly diveFallHighRight: Texture;
+  readonly diveLandLowLeft: Texture;
+  readonly diveLandLowRight: Texture;
+  readonly diveLandHighLeft: Texture;
+  readonly diveLandHighRight: Texture;
+  readonly saveLeft: Texture;
+  readonly saveRight: Texture;
+  readonly parry: Texture;
+  readonly beatenLeft: readonly Texture[];
+  readonly beatenRight: readonly Texture[];
+  readonly recover: Texture;
+  readonly shadow: Texture;
+  readonly shadowMid: Texture;
+  readonly shadowSmall: Texture;
+}
+
+export interface BackViewKeeperAtlas {
+  readonly byBucket: Readonly<Record<KeeperSizeBucket, KeeperBucketTextureSet>>;
 }
 
 export interface StrikerRigTextures {
-  readonly idleA: Texture;
-  readonly idleB: Texture;
-  readonly kick: Texture;
-  readonly celebrate: Texture;
-  readonly reflection: Texture;
+  readonly isBear: boolean;
+  readonly cellWidth: number;
+  readonly cellHeight: number;
+  readonly anchorX: number;
+  readonly anchorY: number;
+  readonly feetY: number;
+  readonly frameMeta: ReadonlyMap<Texture, ComposedPoseMeta>;
+  readonly idle: readonly Texture[];
+  readonly run: readonly Texture[];
+  readonly runMirrored: readonly Texture[];
+  readonly windup: readonly Texture[];
+  readonly windupMirrored: readonly Texture[];
+  readonly strike: readonly Texture[];
+  readonly strikeMirrored: readonly Texture[];
+  readonly sidefoot: readonly Texture[];
+  readonly sidefootMirrored: readonly Texture[];
+  readonly chestControl: readonly Texture[];
+  readonly volley: readonly Texture[];
+  readonly volleyMirrored: readonly Texture[];
+  readonly trivela: readonly Texture[];
+  readonly trivelaMirrored: readonly Texture[];
+  readonly rabona: readonly Texture[];
+  readonly rabonaMirrored: readonly Texture[];
+  readonly leanBack: readonly Texture[];
+  readonly headerDive: readonly Texture[];
+  readonly headerDiveMirrored: readonly Texture[];
+  readonly acrobatic: readonly Texture[];
+  readonly acrobaticMirrored: readonly Texture[];
+  readonly auraCharge: readonly Texture[];
+  readonly celebrateRise: readonly Texture[];
+  readonly celebrateRun: readonly Texture[];
+  readonly celebrateFront: readonly Texture[];
+  readonly dejectedFront: readonly Texture[];
+  readonly walkFront: readonly Texture[];
 }
 
-function buildSkyTexture(theme: ThemeId): Texture {
-  const buf = new PixelBuffer(STAGE_LOGICAL_WIDTH, 44);
-  const ramp =
+export interface StadiumThemeTextures {
+  readonly backdrop: Texture;
+  readonly skyTopHex: string;
+  readonly pitch: DynamicPixelSurface;
+  readonly goal: DynamicBackViewGoalTextures;
+  readonly auroraFlash: Texture | null;
+  readonly ledPulseScreamer: Texture;
+  readonly ledPulseHalfField: Texture;
+  readonly ball: BackViewBallTextureAtlas;
+  readonly strikerShadowHuman: Texture;
+  readonly strikerShadowBear: Texture;
+  readonly strikerShadowsHuman: readonly [Texture, Texture, Texture];
+  readonly strikerShadowsBear: readonly [Texture, Texture, Texture];
+  readonly keeper: BackViewKeeperAtlas;
+  readonly snowFar: Texture;
+  readonly snowMid: Texture;
+  readonly snowNear: Texture;
+  readonly snowPuff: readonly Texture[];
+  readonly snowPuffSmall: readonly Texture[];
+  readonly postSpark: readonly Texture[];
+  readonly sleighSilhouette: Texture;
+}
+
+async function loadImageToPixelBuffer(
+  src: string,
+  expectedWidth: number,
+  expectedHeight: number
+): Promise<PixelBuffer | null> {
+  if (typeof window === "undefined" || typeof document === "undefined") {
+    return null;
+  }
+
+  return new Promise<PixelBuffer | null>((resolve) => {
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.decoding = "async";
+    img.onload = () => {
+      try {
+        const w = img.naturalWidth || expectedWidth;
+        const h = img.naturalHeight || expectedHeight;
+        const canvas = document.createElement("canvas");
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) {
+          resolve(null);
+          return;
+        }
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(img, 0, 0, w, h);
+        const imageData = ctx.getImageData(0, 0, w, h);
+        resolve(new PixelBuffer(w, h, imageData.data));
+      } catch {
+        resolve(null);
+      }
+    };
+    img.onerror = () => resolve(null);
+    img.src = src;
+  });
+}
+
+/**
+ * Loads all 5 quantized 64-bit Back-View PNG assets from `public/art/`
+ * with `TextureSource.defaultOptions.scaleMode = "nearest"` strictly set first.
+ */
+export async function loadRealStageArtSources(): Promise<LoadedStageArtSources> {
+  TextureSource.defaultOptions.scaleMode = "nearest";
+
+  const { backdrops, striker, bear, keeper } = BACKVIEW_STAGE_ASSETS;
+  const [
+    matchdayBackdrop,
+    christmasBackdrop,
+    strikerBackview,
+    bearBackview,
+    keeperFrontview,
+  ] = await Promise.all([
+    loadImageToPixelBuffer(
+      backdrops.matchday.path,
+      backdrops.matchday.width,
+      backdrops.matchday.height
+    ),
+    loadImageToPixelBuffer(
+      backdrops.christmas.path,
+      backdrops.christmas.width,
+      backdrops.christmas.height
+    ),
+    loadImageToPixelBuffer(
+      striker.path,
+      striker.frameWidth,
+      striker.frameHeight
+    ),
+    loadImageToPixelBuffer(bear.path, bear.frameWidth, bear.frameHeight),
+    loadImageToPixelBuffer(
+      keeper.path,
+      keeper.frameWidth,
+      keeper.frameHeight
+    ),
+  ]);
+
+  return {
+    matchdayBackdrop,
+    christmasBackdrop,
+    strikerBackview,
+    bearBackview,
+    keeperFrontview,
+  };
+}
+
+/**
+ * Enforces strict binary alpha `{0, 255}` on an actor buffer (spec B-5).
+ */
+export function enforceBinaryAlpha(buf: PixelBuffer): void {
+  const data = buf.data;
+  for (let i = 3; i < data.length; i += 4) {
+    data[i] = (data[i] ?? 0) >= 128 ? 255 : 0;
+  }
+}
+
+export function isBearRig(rig: ModularSpriteRigSpec | null): boolean {
+  if (!rig) {
+    return false;
+  }
+  return (
+    rig.headMascotLayer === "bear_grizzly" ||
+    rig.headMascotLayer.includes("bear") ||
+    rig.bodyLayer.includes("animal")
+  );
+}
+
+/**
+ * Empirically verified coral-red jersey & sock detector for BOTH `striker-backview.png`
+ * and `bear-backview.png`:
+ * - Matches all coral jersey/sock tones (`r - g >= 96 && g - b <= 6 && r > b`, plus deep
+ *   crimson folds `r - g >= 65 && g - b <= -2 && r > b`)
+ * - Strictly excludes ALL grizzly brown fur (which always has `g - b >= 12`, `r - g <= 72`),
+ *   bear ears/arms/tail, human skin (`g - b >= 8`, `r - g <= 95`), dark navy shorts, and boots!
+ */
+export function isBackViewCoralJerseyPixel(
+  y: number,
+  r: number,
+  g: number,
+  b: number
+): boolean {
+  if (y < 23) {
+    return false;
+  }
+  if (r - g >= 96 && g - b <= 6 && r > b) {
+    return true;
+  }
+  if (r - g >= 65 && g - b <= -2 && r > b) {
+    return true;
+  }
+  return false;
+}
+
+function resolveLuminanceIsLight(hex: string): boolean {
+  const { r, g, b } = hexToRgb(hex);
+  return 0.299 * r + 0.587 * g + 0.114 * b > 170;
+}
+
+function resolveBackNumberColors(rig: ModularSpriteRigSpec): {
+  readonly inkHex: string;
+  readonly outlineHex: string;
+} {
+  const isStriped =
+    rig.jerseyLayer.includes("stripe") || rig.jerseyLayer.includes("blaugrana");
+  const primaryLight = resolveLuminanceIsLight(rig.jerseyPrimaryHex);
+  const secondaryLight = resolveLuminanceIsLight(rig.jerseySecondaryHex);
+
+  // Dark navy ink with crisp light border on pale/Argentina-striped kits;
+  // Crisp white ink with bold dark outline on saturated/dark kits (Bear #10, Imp #7, Wildcat #19)
+  if (primaryLight || (isStriped && secondaryLight)) {
+    return { inkHex: "#151929", outlineHex: "#F9F9F6" };
+  }
+  return { inkHex: "#F9F9F6", outlineHex: "#151929" };
+}
+
+function stampBackNumberOnBuffer(
+  buf: PixelBuffer,
+  rig: ModularSpriteRigSpec | null,
+  isBear: boolean,
+  offsetX = 0,
+  offsetY = 0
+): void {
+  if (!rig || rig.jerseyNumber === null) {
+    return;
+  }
+  const { inkHex, outlineHex } = resolveBackNumberColors(rig);
+  const cx = Math.floor(buf.width / 2) + offsetX;
+  const topY = (buf.height >= 128 ? (isBear ? 41 : 42) : 39) + offsetY;
+  buf.drawPixelDigits7x9Outlined(
+    cx,
+    topY,
+    String(rig.jerseyNumber),
+    inkHex,
+    outlineHex
+  );
+}
+
+/**
+ * Generates a crisp nearest-neighbor kit-recolored copy of either `bear-backview.png`
+ * (keeping grizzly fur, ears, paws, and stubby tail untouched!) or `striker-backview.png`
+ * (keeping hair and skin untouched!), supporting vertical stripes and stamping a bold
+ * outlined 7x9 back number with strict binary alpha `{0, 255}`.
+ */
+export function recolorStrikerFromPng(
+  base: PixelBuffer,
+  rig: ModularSpriteRigSpec | null,
+  options: { readonly includeBackNumber?: boolean; readonly forceBear?: boolean } = {}
+): PixelBuffer {
+  const out = base.clone();
+  enforceBinaryAlpha(out);
+
+  const isBear = options.forceBear ?? isBearRig(rig);
+  const includeBackNumber = options.includeBackNumber ?? true;
+
+  if (rig) {
+    const primaryRamp = buildHueShiftedKitRamp(rig.jerseyPrimaryHex);
+    const secondaryRamp = buildHueShiftedKitRamp(rig.jerseySecondaryHex);
+    const primaryRgb = primaryRamp.map(hexToRgb);
+    const secondaryRgb = secondaryRamp.map(hexToRgb);
+
+    const isStriped =
+      rig.jerseyLayer.includes("stripe") ||
+      rig.jerseyLayer.includes("blaugrana");
+    const centerX = Math.floor(out.width / 2);
+
+    for (let y = 0; y < out.height; y += 1) {
+      for (let x = 0; x < out.width; x += 1) {
+        const [r, g, b, a] = out.getRgba(x, y);
+        if (a < 128) {
+          continue;
+        }
+        if (!isBackViewCoralJerseyPixel(y, r, g, b)) {
+          continue;
+        }
+        // Source coral luminance ranges ~85 (#952D3F/#B73639) .. ~142 (#F34D4D/#EF5F64)
+        const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+        const norm = Math.max(0, Math.min(1, (lum - 76) / 72));
+        const rampIdx =
+          norm < 0.16
+            ? 0
+            : norm < 0.38
+              ? 1
+              : norm < 0.72
+                ? 2
+                : norm < 0.9
+                  ? 3
+                  : 4;
+
+        // Apply vertical stripes only on torso jersey (never shorts or socks)
+        const useSecondary =
+          isStriped &&
+          y >= 24 &&
+          y <= 73 &&
+          (((Math.floor((x - centerX) / 4) % 2) + 2) % 2) === 1;
+        const target = (useSecondary ? secondaryRgb : primaryRgb)[rampIdx]!;
+        out.setRgba(x, y, target.r, target.g, target.b, 255);
+      }
+    }
+
+    // Subtle mascot crown cues ONLY for non-bear mascots (real bear uses full bear-backview.png!)
+    if (!isBear) {
+      const headLayer = rig.headMascotLayer;
+      if (headLayer.includes("imp") || headLayer.includes("devil")) {
+        out.fillRect(centerX - 6, 7, 2, 5, "#F3E6C8");
+        out.fillRect(centerX - 7, 5, 2, 3, "#EE4B4B");
+        out.setPixel(centerX - 8, 4, "#FFC83D");
+        out.fillRect(centerX + 4, 7, 2, 5, "#F3E6C8");
+        out.fillRect(centerX + 5, 5, 2, 3, "#EE4B4B");
+        out.setPixel(centerX + 7, 4, "#FFC83D");
+      } else if (headLayer.includes("wildcat") || headLayer.includes("cat")) {
+        out.fillRect(centerX - 7, 8, 4, 5, "#D4882A");
+        out.fillRect(centerX - 6, 6, 2, 2, "#F0B64C");
+        out.setPixel(centerX - 6, 5, "#F7E5B8");
+        out.fillRect(centerX - 6, 9, 2, 3, "#6A3E14");
+        out.fillRect(centerX + 3, 8, 4, 5, "#D4882A");
+        out.fillRect(centerX + 4, 6, 2, 2, "#F0B64C");
+        out.setPixel(centerX + 5, 5, "#F7E5B8");
+        out.fillRect(centerX + 4, 9, 2, 3, "#6A3E14");
+      }
+    }
+
+    // Optional rarity FX micro-sparks (binary alpha, cleanly clear of torso center)
+    if (rig.fxLayer === "fx_epic_spark") {
+      out.fillRect(centerX - 24, 30, 2, 2, "#B886FF");
+      out.setPixel(centerX + 22, 28, "#D4B5FF");
+    } else if (rig.fxLayer === "fx_legendary_gold_trail") {
+      out.fillRect(centerX - 26, 32, 2, 2, "#FFB627");
+      out.setPixel(centerX + 24, 26, "#FFC83D");
+      out.setPixel(centerX - 22, 108, "#FFB627");
+    } else if (rig.fxLayer === "fx_mythic_prism") {
+      out.fillRect(centerX - 26, 28, 2, 2, "#FF8AE2");
+      out.fillRect(centerX + 24, 26, 2, 2, "#38CFE8");
+      out.setPixel(centerX - 24, 64, "#8BE04E");
+      out.setPixel(centerX + 25, 66, "#FFC83D");
+      out.setPixel(centerX, 3, "#B886FF");
+    }
+
+    if (includeBackNumber) {
+      stampBackNumberOnBuffer(out, rig, isBear, 0, 0);
+    }
+  }
+
+  enforceBinaryAlpha(out);
+  return out;
+}
+
+function buildFallbackBackViewStriker(
+  width: number,
+  height: number,
+  primaryHex: string,
+  isBear: boolean
+): PixelBuffer {
+  const buf = new PixelBuffer(width, height);
+  const cx = Math.floor(width / 2);
+  if (isBear) {
+    buf.fillEllipse(cx - 8, 12, 4, 4, "#6E3F2A");
+    buf.fillEllipse(cx + 8, 12, 4, 4, "#6E3F2A");
+    buf.fillEllipse(cx, 18, 12, 11, "#895D3E");
+    buf.fillRect(cx - 18, 28, 36, 42, primaryHex);
+    buf.fillRect(cx - 32, 34, 14, 42, "#573124");
+    buf.fillRect(cx + 18, 34, 14, 42, "#573124");
+    buf.fillRect(cx - 16, 70, 32, 18, "#2E3D5C");
+    buf.fillEllipse(cx, 72, 4, 4, "#6E3F2A");
+    buf.fillRect(cx - 14, 88, 10, 32, primaryHex);
+    buf.fillRect(cx + 4, 88, 10, 32, primaryHex);
+  } else {
+    buf.fillEllipse(cx, 18, 8, 9, "#232740");
+    buf.fillRect(cx - 13, 28, 26, 44, primaryHex);
+    buf.fillRect(cx - 26, 34, 11, 38, "#E4AC91");
+    buf.fillRect(cx + 15, 34, 11, 38, "#E4AC91");
+    buf.fillRect(cx - 12, 72, 24, 16, "#2E3B5D");
+    buf.fillRect(cx - 11, 88, 8, 32, primaryHex);
+    buf.fillRect(cx + 3, 88, 8, 32, primaryHex);
+  }
+  return buf;
+}
+
+function rgbaBufferToTexture(buf: RgbaPixelBuffer): Texture {
+  const pb = new PixelBuffer(buf.width, buf.height, buf.data);
+  enforceBinaryAlpha(pb);
+  return pb.toTexture();
+}
+
+/**
+ * Builds all articulated multi-frame Back-View & reaction pose textures for the equipped striker rig.
+ * - Selects `bear-backview.png` (112x128) for Bear skins (`body_animal_stout` / `bear_grizzly`)
+ * - Selects `striker-backview.png` (96x128) for human / non-bear skins
+ * - Recolors the base sprite first, segments into 6 overlapping anatomical parts, then composes
+ *   fluid multi-frame cycles using inverse-mapped nearest-neighbor rotation + strict binary alpha!
+ * - Stamps unflipped, upright bold 7x9 back numbers cleanly onto the rotated torso center!
+ */
+export function buildStrikerRigTextures(
+  rig: ModularSpriteRigSpec | null,
+  artSources: Pick<LoadedStageArtSources, "strikerBackview" | "bearBackview">
+): StrikerRigTextures {
+  const isBear = isBearRig(rig);
+  const rigKind = isBear ? "bear" : "striker";
+  const srcWidth = isBear
+    ? BACKVIEW_BEAR_CELL_WIDTH
+    : BACKVIEW_STRIKER_CELL_WIDTH;
+  const srcHeight = isBear
+    ? BACKVIEW_BEAR_CELL_HEIGHT
+    : BACKVIEW_STRIKER_CELL_HEIGHT;
+  const pad = isBear ? PADDED_BEAR_CANVAS : PADDED_STRIKER_CANVAS;
+
+  const rawSource =
+    (isBear ? artSources.bearBackview : artSources.strikerBackview) ??
+    buildFallbackBackViewStriker(
+      srcWidth,
+      srcHeight,
+      rig?.jerseyPrimaryHex ?? "#EB5C5F",
+      isBear
+    );
+
+  // 1. Recolor blank jersey first so we can stamp unflipped 7x9 numbers per articulated pose
+  const blankRecolored = recolorStrikerFromPng(rawSource, rig, {
+    includeBackNumber: false,
+    forceBear: isBear,
+  });
+
+  // 2. Segment into 6 overlapping anatomical parts + limb sub-parts with shorts-hem isolation
+  const segments = segmentActorBuffer(blankRecolored, rigKind);
+  const cycles = getStrikerPoseCyclesForRig(rigKind);
+
+  const backNumberColors =
+    rig && rig.jerseyNumber !== null ? resolveBackNumberColors(rig) : null;
+  const backNumberDigits =
+    rig && rig.jerseyNumber !== null ? String(rig.jerseyNumber) : "";
+
+  const stampBackNumber =
+    backNumberColors && backNumberDigits.length > 0
+      ? (out: RgbaPixelBuffer, centerX: number, centerY: number) => {
+          stampPixelDigits7x9Outlined(
+            out,
+            centerX,
+            centerY - 4,
+            backNumberDigits,
+            backNumberColors.inkHex,
+            backNumberColors.outlineHex
+          );
+        }
+      : undefined;
+
+  const frameMeta = new Map<Texture, ComposedPoseMeta>();
+  const isDev = process.env.NODE_ENV !== "production";
+
+  const buildPose = (pose: ArticulatedPoseSpec): Texture => {
+    if (isDev) {
+      const limitErrs = validatePoseAngleLimits(pose, rigKind);
+      if (limitErrs.length > 0) {
+        console.warn(`[PB04 rig bake] Angle limit warning: ${limitErrs.join("; ")}`);
+      }
+    }
+    const { buffer, meta } = composeArticulatedPoseWithMeta(segments, pose, {
+      outWidth: pad.width,
+      outHeight: pad.height,
+      canvasOffsetX: pad.offsetX,
+      canvasOffsetY: pad.offsetY,
+      stampBackNumber,
+      fillInteriorPinholes: true,
+      autoGround: true,
+    });
+    const tex = rgbaBufferToTexture(buffer);
+    frameMeta.set(tex, meta);
+    return tex;
+  };
+
+  const buildCycle = (
+    poses: readonly ArticulatedPoseSpec[],
+    override?: Partial<ArticulatedPoseSpec>
+  ): readonly Texture[] =>
+    poses.map((pose) => buildPose(override ? { ...pose, ...override } : pose));
+
+  return {
+    isBear,
+    cellWidth: pad.width,
+    cellHeight: pad.height,
+    anchorX: pad.anchorX,
+    anchorY: pad.anchorY,
+    feetY: pad.anchorY,
+    frameMeta,
+    idle: buildCycle(cycles.idle),
+    run: buildCycle(cycles.run),
+    runMirrored: buildCycle(cycles.run, { flipX: true }),
+    windup: buildCycle(cycles.windup),
+    windupMirrored: buildCycle(cycles.windup, { flipX: true }),
+    strike: buildCycle(cycles.strike),
+    strikeMirrored: buildCycle(cycles.strike, { flipX: true }),
+    sidefoot: buildCycle(cycles.sidefoot),
+    sidefootMirrored: buildCycle(cycles.sidefoot, { flipX: true }),
+    chestControl: buildCycle(cycles.chestControl),
+    volley: buildCycle(cycles.volley),
+    volleyMirrored: buildCycle(cycles.volley, { flipX: true }),
+    trivela: buildCycle(cycles.trivela),
+    trivelaMirrored: buildCycle(cycles.trivela, { flipX: true }),
+    rabona: buildCycle(cycles.rabona),
+    // Mirrored left-footed rabona: body flipped horizontally, back number stamped UNFLIPPED!
+    rabonaMirrored: buildCycle(cycles.rabona, { flipX: true }),
+    leanBack: buildCycle(cycles.leanBack),
+    headerDive: buildCycle(cycles.headerDive),
+    headerDiveMirrored: buildCycle(cycles.headerDive, { flipX: true }),
+    acrobatic: buildCycle(cycles.acrobatic),
+    acrobaticMirrored: buildCycle(cycles.acrobatic, { flipX: true }),
+    auraCharge: buildCycle(cycles.auraCharge),
+    celebrateRise: buildCycle(cycles.celebrateRise),
+    celebrateRun: buildCycle(cycles.celebrateRun),
+    celebrateFront: buildCycle(cycles.celebrate),
+    dejectedFront: buildCycle(cycles.dejected),
+    walkFront: buildCycle(cycles.walkFront),
+  };
+}
+
+/**
+ * Nearest-neighbor resamples a full-resolution articulated goalkeeper pose buffer
+ * into a discrete LOD bucket cell with strict binary alpha `{0, 255}`, consistent
+ * uniform scale across every pose in the bucket, and exact feet alignment.
+ */
+function resampleKeeperPoseToBucket(
+  src: RgbaPixelBuffer,
+  spec: KeeperBucketCellSpec,
+  refCenterX: number,
+  refFeetY: number,
+  standingFigH: number
+): PixelBuffer {
+  const out = new PixelBuffer(spec.cellW, spec.cellH);
+  const targetFigH = Math.min(spec.feetY - 1, spec.bucket);
+  const scale = targetFigH / Math.max(1, standingFigH);
+  const invScale = 1 / scale;
+  const dstCenterX = spec.cellW / 2;
+
+  for (let dy = 0; dy < spec.cellH; dy += 1) {
+    const sy = Math.round(refFeetY + (dy - spec.feetY) * invScale);
+    if (sy < 0 || sy >= src.height) {
+      continue;
+    }
+    for (let dx = 0; dx < spec.cellW; dx += 1) {
+      const sx = Math.round(refCenterX + (dx - dstCenterX) * invScale);
+      if (sx < 0 || sx >= src.width) {
+        continue;
+      }
+      const si = (sy * src.width + sx) * 4;
+      if ((src.data[si + 3] ?? 0) >= 128) {
+        out.setRgba(dx, dy, src.data[si]!, src.data[si + 1]!, src.data[si + 2]!, 255);
+      }
+    }
+  }
+  enforceBinaryAlpha(out);
+  return out;
+}
+
+function buildFallbackKeeperFrontview(): PixelBuffer {
+  const buf = new PixelBuffer(96, 96);
+  buf.fillEllipse(48, 20, 7, 8, "#E6BBA0");
+  buf.fillRect(36, 28, 24, 28, MATCHDAY_RAMPS.keeper_kit_teal[2]);
+  buf.fillRect(20, 34, 16, 12, MATCHDAY_RAMPS.keeper_kit_teal[2]);
+  buf.fillRect(60, 34, 16, 12, MATCHDAY_RAMPS.keeper_kit_teal[2]);
+  buf.fillRect(14, 42, 8, 10, MATCHDAY_RAMPS.keeper_gloves[1]);
+  buf.fillRect(74, 42, 8, 10, MATCHDAY_RAMPS.keeper_gloves[1]);
+  buf.fillRect(34, 56, 28, 14, "#32333A");
+  buf.fillRect(30, 70, 9, 22, MATCHDAY_RAMPS.keeper_kit_teal[2]);
+  buf.fillRect(57, 70, 9, 22, MATCHDAY_RAMPS.keeper_kit_teal[2]);
+  return buf;
+}
+
+interface FullResKeeperPoseBuffers {
+  readonly refCenterX: number;
+  readonly refFeetY: number;
+  readonly standingFigH: number;
+  readonly ready: readonly RgbaPixelBuffer[];
+  readonly set: RgbaPixelBuffer;
+  readonly rush: readonly RgbaPixelBuffer[];
+  readonly diveLowLeft: readonly RgbaPixelBuffer[];
+  readonly diveLowRight: readonly RgbaPixelBuffer[];
+  readonly diveHighLeft: readonly RgbaPixelBuffer[];
+  readonly diveHighRight: readonly RgbaPixelBuffer[];
+  readonly diveFallLowLeft: RgbaPixelBuffer;
+  readonly diveFallLowRight: RgbaPixelBuffer;
+  readonly diveFallHighLeft: RgbaPixelBuffer;
+  readonly diveFallHighRight: RgbaPixelBuffer;
+  readonly diveLandLowLeft: RgbaPixelBuffer;
+  readonly diveLandLowRight: RgbaPixelBuffer;
+  readonly diveLandHighLeft: RgbaPixelBuffer;
+  readonly diveLandHighRight: RgbaPixelBuffer;
+  readonly saveLeft: RgbaPixelBuffer;
+  readonly saveRight: RgbaPixelBuffer;
+  readonly parry: RgbaPixelBuffer;
+  readonly beatenLeft: readonly RgbaPixelBuffer[];
+  readonly beatenRight: readonly RgbaPixelBuffer[];
+  readonly recover: RgbaPixelBuffer;
+}
+
+function buildFullResArticulatedKeeperPoses(
+  src: PixelBuffer
+): FullResKeeperPoseBuffers {
+  const segments = segmentActorBuffer(src, "keeper");
+  const workW = PADDED_KEEPER_CANVAS.width;
+  const workH = PADDED_KEEPER_CANVAS.height;
+  const canvasOffsetX = PADDED_KEEPER_CANVAS.offsetX;
+  const canvasOffsetY = PADDED_KEEPER_CANVAS.offsetY;
+
+  // Measure standing opaque vertical span from source so all buckets keep exact feet anchor
+  let minY = src.height;
+  let maxY = 0;
+  for (let y = 0; y < src.height; y += 1) {
+    for (let x = 0; x < src.width; x += 1) {
+      if ((src.data[(y * src.width + x) * 4 + 3] ?? 0) >= 128) {
+        if (y < minY) minY = y;
+        if (y > maxY) maxY = y;
+      }
+    }
+  }
+  const standingFigH = Math.max(1, maxY - minY + 1);
+  const refCenterX = segments.bodyPivot.x + canvasOffsetX;
+  const refFeetY = segments.feetY + canvasOffsetY;
+
+  const compose = (pose: ArticulatedPoseSpec): RgbaPixelBuffer =>
+    composeArticulatedPoseWithMeta(segments, pose, {
+      outWidth: workW,
+      outHeight: workH,
+      canvasOffsetX,
+      canvasOffsetY,
+      fillInteriorPinholes: true,
+      autoGround: true,
+    }).buffer;
+
+  return {
+    refCenterX,
+    refFeetY,
+    standingFigH,
+    ready: KEEPER_POSE_CYCLES.ready.map(compose),
+    set: compose(KEEPER_POSE_CYCLES.set[0]!),
+    rush: KEEPER_POSE_CYCLES.rush.map(compose),
+    diveLowLeft: KEEPER_POSE_CYCLES.diveLowLeft.map(compose),
+    diveLowRight: KEEPER_POSE_CYCLES.diveLowRight.map(compose),
+    diveHighLeft: KEEPER_POSE_CYCLES.diveHighLeft.map(compose),
+    diveHighRight: KEEPER_POSE_CYCLES.diveHighRight.map(compose),
+    diveFallLowLeft: compose(KEEPER_POSE_CYCLES.diveFallLowLeft[0]!),
+    diveFallLowRight: compose(KEEPER_POSE_CYCLES.diveFallLowRight[0]!),
+    diveFallHighLeft: compose(KEEPER_POSE_CYCLES.diveFallHighLeft[0]!),
+    diveFallHighRight: compose(KEEPER_POSE_CYCLES.diveFallHighRight[0]!),
+    diveLandLowLeft: compose(KEEPER_POSE_CYCLES.diveLandLowLeft[0]!),
+    diveLandLowRight: compose(KEEPER_POSE_CYCLES.diveLandLowRight[0]!),
+    diveLandHighLeft: compose(KEEPER_POSE_CYCLES.diveLandHighLeft[0]!),
+    diveLandHighRight: compose(KEEPER_POSE_CYCLES.diveLandHighRight[0]!),
+    saveLeft: compose(KEEPER_POSE_CYCLES.saveLeft[0]!),
+    saveRight: compose(KEEPER_POSE_CYCLES.saveRight[0]!),
+    parry: compose(KEEPER_POSE_CYCLES.parry[0]!),
+    beatenLeft: KEEPER_POSE_CYCLES.beatenLeft.map(compose),
+    beatenRight: KEEPER_POSE_CYCLES.beatenRight.map(compose),
+    recover: compose(KEEPER_POSE_CYCLES.recover[0]!),
+  };
+}
+
+function buildKeeperBucketTextureSet(
+  fullPoses: FullResKeeperPoseBuffers,
+  spec: KeeperBucketCellSpec,
+  shadowHex: string
+): KeeperBucketTextureSet {
+  const bake = (buf: RgbaPixelBuffer): Texture =>
+    resampleKeeperPoseToBucket(
+      buf,
+      spec,
+      fullPoses.refCenterX,
+      fullPoses.refFeetY,
+      fullPoses.standingFigH
+    ).toTexture();
+
+  const bakeCycle = (bufs: readonly RgbaPixelBuffer[]): readonly Texture[] =>
+    bufs.map(bake);
+
+  const midW = Math.max(4, Math.round(spec.shadowW * 0.75));
+  const smallW = Math.max(4, Math.round(spec.shadowW * 0.5));
+  const midH = Math.max(2, Math.round(spec.shadowH * 0.8));
+  const smallH = Math.max(2, Math.round(spec.shadowH * 0.65));
+
+  return {
+    spec,
+    ready: bakeCycle(fullPoses.ready),
+    set: bake(fullPoses.set),
+    rush: bakeCycle(fullPoses.rush),
+    diveLowLeft: bakeCycle(fullPoses.diveLowLeft),
+    diveLowRight: bakeCycle(fullPoses.diveLowRight),
+    diveHighLeft: bakeCycle(fullPoses.diveHighLeft),
+    diveHighRight: bakeCycle(fullPoses.diveHighRight),
+    diveFallLowLeft: bake(fullPoses.diveFallLowLeft),
+    diveFallLowRight: bake(fullPoses.diveFallLowRight),
+    diveFallHighLeft: bake(fullPoses.diveFallHighLeft),
+    diveFallHighRight: bake(fullPoses.diveFallHighRight),
+    diveLandLowLeft: bake(fullPoses.diveLandLowLeft),
+    diveLandLowRight: bake(fullPoses.diveLandLowRight),
+    diveLandHighLeft: bake(fullPoses.diveLandHighLeft),
+    diveLandHighRight: bake(fullPoses.diveLandHighRight),
+    saveLeft: bake(fullPoses.saveLeft),
+    saveRight: bake(fullPoses.saveRight),
+    parry: bake(fullPoses.parry),
+    beatenLeft: bakeCycle(fullPoses.beatenLeft),
+    beatenRight: bakeCycle(fullPoses.beatenRight),
+    recover: bake(fullPoses.recover),
+    shadow: buildContactShadowTexture(spec.shadowW, spec.shadowH, shadowHex),
+    shadowMid: buildContactShadowTexture(midW, midH, shadowHex),
+    shadowSmall: buildContactShadowTexture(smallW, smallH, shadowHex),
+  };
+}
+
+function buildBackViewKeeperAtlas(
+  keeperPng: PixelBuffer | null,
+  shadowHex: string
+): BackViewKeeperAtlas {
+  const src = (keeperPng ?? buildFallbackKeeperFrontview()).clone();
+  enforceBinaryAlpha(src);
+  const fullPoses = buildFullResArticulatedKeeperPoses(src);
+
+  const byBucket = {} as Record<KeeperSizeBucket, KeeperBucketTextureSet>;
+  for (const bucket of KEEPER_SIZE_BUCKETS) {
+    byBucket[bucket] = buildKeeperBucketTextureSet(
+      fullPoses,
+      BACKVIEW_KEEPER_BUCKET_SPECS[bucket],
+      shadowHex
+    );
+  }
+  return { byBucket };
+}
+
+/**
+ * Builds the 640x176 Back-View stadium backdrop texture directly from the real
+ * quantized PNG (board bottom strictly at y = 175) plus its top sky hex for
+ * vertical downward parallax fill (y = 0..2).
+ */
+function buildBackViewBackdropTexture(
+  theme: ThemeId,
+  backdropPng: PixelBuffer | null
+): { readonly texture: Texture; readonly skyTopHex: string } {
+  const buf = new PixelBuffer(STAGE_LOGICAL_WIDTH, HORIZON_Y);
+  if (backdropPng) {
+    const copyW = Math.min(STAGE_LOGICAL_WIDTH, backdropPng.width);
+    const copyH = Math.min(HORIZON_Y, backdropPng.height);
+    buf.blitFrom(backdropPng, 0, 0, copyW, copyH, 0, 0);
+    const [r, g, b] = backdropPng.getRgba(Math.floor(copyW / 2), 0);
+    const skyTopHex = `#${r.toString(16).padStart(2, "0")}${g
+      .toString(16)
+      .padStart(2, "0")}${b.toString(16).padStart(2, "0")}`.toUpperCase();
+    return { texture: buf.toTexture(), skyTopHex };
+  }
+
+  // Headless fallback
+  const sky =
     theme === "christmas"
       ? CHRISTMAS_RAMPS.xmas_night_sky
       : MATCHDAY_RAMPS.night_sky;
-
-  // 5 horizontal bands with <=2px Bayer 4x4 transition strips
-  buf.fillRect(0, 0, STAGE_LOGICAL_WIDTH, 9, ramp[0]);
-  buf.fillBayerBand(0, 9, STAGE_LOGICAL_WIDTH, 2, ramp[0], ramp[1], 0.5);
-  buf.fillRect(0, 11, STAGE_LOGICAL_WIDTH, 8, ramp[1]);
-  buf.fillBayerBand(0, 19, STAGE_LOGICAL_WIDTH, 2, ramp[1], ramp[2], 0.5);
-  buf.fillRect(0, 21, STAGE_LOGICAL_WIDTH, 8, ramp[2]);
-  buf.fillBayerBand(0, 29, STAGE_LOGICAL_WIDTH, 2, ramp[2], ramp[3], 0.5);
-  buf.fillRect(0, 31, STAGE_LOGICAL_WIDTH, 7, ramp[3]);
-  buf.fillBayerBand(0, 38, STAGE_LOGICAL_WIDTH, 2, ramp[3], ramp[4], 0.5);
-  buf.fillRect(0, 40, STAGE_LOGICAL_WIDTH, 4, ramp[4]);
-
-  // Deterministic <= 20 lone star pixels in upper sky
-  const rng = createSeededRng(theme === "christmas" ? 1225 : 6410);
-  const starColors =
-    theme === "christmas"
-      ? [CHRISTMAS_RAMPS.xmas_snowflake[1], CHRISTMAS_RAMPS.xmas_snowflake[2]]
-      : [MATCHDAY_RAMPS.floodlight_beam[3], MATCHDAY_RAMPS.goal_frame_white[3]];
-  const starCount = 18;
-  for (let i = 0; i < starCount; i += 1) {
-    const sx = 24 + Math.floor(rng() * (STAGE_LOGICAL_WIDTH - 48));
-    const sy = 2 + Math.floor(rng() * 24);
-    const col = starColors[i % starColors.length]!;
-    buf.setPixel(sx, sy, col);
-  }
-
-  return buf.toTexture();
+  buf.fillRect(0, 0, STAGE_LOGICAL_WIDTH, 88, sky[1]);
+  buf.fillRect(0, 88, STAGE_LOGICAL_WIDTH, 74, MATCHDAY_RAMPS.stand_concrete[1]);
+  buf.fillRect(0, 162, STAGE_LOGICAL_WIDTH, 14, MATCHDAY_RAMPS.led_board_off[0]);
+  return { texture: buf.toTexture(), skyTopHex: sky[1] };
 }
 
-function buildAuroraTexture(bright: boolean): Texture {
-  const width = STAGE_LOGICAL_WIDTH;
-  const height = 34; // y 4..37
+function createDynamicPixelSurface(
+  width: number,
+  height: number
+): DynamicPixelSurface {
   const buf = new PixelBuffer(width, height);
-  const g = CHRISTMAS_RAMPS.xmas_aurora_green;
-  const v = CHRISTMAS_RAMPS.xmas_aurora_violet_tail;
-  const shift = bright ? 1 : 0;
-
-  for (let x = 0; x < width; x += 1) {
-    const waveA = Math.sin((x / width) * Math.PI * 4) * 5;
-    const waveB = Math.cos((x / width) * Math.PI * 2 + 1.1) * 3;
-    const centerY = Math.round(16 + waveA + waveB);
-    const curtainH = Math.round(10 + Math.sin((x / width) * Math.PI * 6) * 3);
-    const topY = Math.max(0, centerY - Math.floor(curtainH / 2));
-    const bottomY = Math.min(height - 1, topY + curtainH);
-
-    for (let y = topY; y <= bottomY; y += 1) {
-      const rel = y - topY;
-      const bayer = BAYER_4X4[y % 4]![x % 4]!;
-      // Top & bottom 2px Bayer edges
-      if (rel <= 1) {
-        if (bayer < 9) {
-          buf.setPixel(x, y, v[Math.min(2, 1 + shift)]!);
-        }
-        continue;
-      }
-      if (bottomY - y <= 1) {
-        if (bayer < 8) {
-          buf.setPixel(x, y, g[Math.min(4, 0 + shift)]!);
-        }
-        continue;
-      }
-      if (rel <= 3) {
-        buf.setPixel(x, y, v[Math.min(2, 2)]!);
-      } else if (rel <= 6) {
-        buf.setPixel(x, y, g[Math.min(4, 2 + shift)]!);
-      } else {
-        buf.setPixel(x, y, g[Math.min(4, 3 + shift)]!);
-      }
-    }
-  }
-  return buf.toTexture();
+  const canvas = buf.toCanvas();
+  const texture = new Texture({
+    source: new CanvasSource({
+      resource: canvas,
+      scaleMode: "nearest",
+      resolution: 1,
+    }),
+  });
+  return { canvas, buf, texture };
 }
 
-function drawFloodlightTower(
+function flushPixelSurface(surface: DynamicPixelSurface): void {
+  const ctx = surface.canvas.getContext("2d");
+  if (!ctx) {
+    return;
+  }
+  ctx.imageSmoothingEnabled = false;
+  const imageData = ctx.createImageData(surface.buf.width, surface.buf.height);
+  imageData.data.set(surface.buf.data);
+  ctx.putImageData(imageData, 0, 0);
+  surface.texture.source.update();
+}
+
+// ============================================================================
+// Dynamic 3D-Projected Perspective Pitch Renderer (y = 176..359, spec §2.3-2.5)
+// ============================================================================
+
+interface FloodlightShaftQuad {
+  readonly zFar: number;
+  readonly zNear: number;
+  readonly xFarL: number;
+  readonly xFarR: number;
+  readonly xNearL: number;
+  readonly xNearR: number;
+}
+
+const BACKVIEW_FLOODLIGHT_SHAFTS: readonly FloodlightShaftQuad[] = [
+  // Key shaft from left floodlight tower (spec §2.5)
+  { zFar: 4, zNear: 24, xFarL: -6.2, xFarR: -4.0, xNearL: -2.4, xNearR: 0.6 },
+  // Fill shaft from right floodlight tower (spec §2.5)
+  { zFar: -2, zNear: 7, xFarL: 2.6, xFarR: 4.4, xNearL: -0.2, xNearR: 1.6 },
+] as const;
+
+function clipSegmentToNearPlane(
+  a: PitchPoint,
+  b: PitchPoint,
+  camZ: number
+): readonly [PitchPoint, PitchPoint] | null {
+  const maxZ = camZ - NEAR_PLANE_M;
+  const aIn = a.zM <= maxZ;
+  const bIn = b.zM <= maxZ;
+  if (!aIn && !bIn) {
+    return null;
+  }
+  if (aIn && bIn) {
+    return [a, b];
+  }
+  const t = (maxZ - a.zM) / (b.zM - a.zM);
+  const clipped: PitchPoint = {
+    xM: a.xM + (b.xM - a.xM) * t,
+    yM: a.yM + (b.yM - a.yM) * t,
+    zM: maxZ,
+  };
+  return aIn ? [a, clipped] : [clipped, b];
+}
+
+function resolveChalkHex(depthM: number): string {
+  return depthM <= 30
+    ? MATCHDAY_RAMPS.pitch_line_chalk[2]
+    : MATCHDAY_RAMPS.pitch_line_chalk[1];
+}
+
+function drawProjectedPitchSegment(
   buf: PixelBuffer,
-  baseX: number,
-  isLeft: boolean
+  a: PitchPoint,
+  b: PitchPoint,
+  cam: Pick<BackViewCamera, "camX" | "camY" | "camZ" | "focalLength" | "horizonY">,
+  theme: ThemeId,
+  options: { readonly thickenNear?: boolean } = {}
 ): void {
-  const c = MATCHDAY_RAMPS.stand_concrete;
-  const f = MATCHDAY_RAMPS.floodlight_beam;
-
-  // Steel truss mast (x..x+12, y 14..60)
-  const mastX = baseX + 4;
-  buf.fillRect(mastX, 16, 4, 44, c[1]);
-  buf.fillRect(mastX, 16, 1, 44, c[3]); // top-left key light edge
-  buf.fillRect(mastX + 3, 16, 1, 44, c[0]); // shadow edge
-
-  // Cross-bracing struts
-  for (let y = 18; y < 56; y += 6) {
-    buf.drawLine(mastX - 1, y, mastX + 4, y + 4, c[2]);
-    buf.drawLine(mastX + 4, y, mastX - 1, y + 4, c[1]);
+  const clipped = clipSegmentToNearPlane(a, b, cam.camZ);
+  if (!clipped) {
+    return;
+  }
+  const [p0, p1] = clipped;
+  const s0 = projectPitch(p0, cam);
+  const s1 = projectPitch(p1, cam);
+  if (!s0.visible || !s1.visible) {
+    return;
+  }
+  const y0 = s0.screenY - HORIZON_Y;
+  const y1 = s1.screenY - HORIZON_Y;
+  if ((y0 < 0 && y1 < 0) || (y0 >= buf.height && y1 >= buf.height)) {
+    return;
   }
 
-  // Lamp bank head (x 8..20 or 300..312, y 4..15)
-  const headX = baseX;
-  buf.fillRect(headX, 4, 13, 12, c[0]);
-  buf.fillRect(headX + 1, 5, 11, 10, c[2]);
-  buf.fillRect(headX, 4, 13, 1, c[4]); // lit roof lip
+  const midDepth = (s0.depthM + s1.depthM) * 0.5;
+  const hex = resolveChalkHex(midDepth);
+  if (theme === "christmas" && y0 === y1) {
+    buf.drawLine(
+      s0.screenX,
+      y0 + 1,
+      s1.screenX,
+      y1 + 1,
+      CHRISTMAS_RAMPS.xmas_snow_pitch[1],
+      1
+    );
+  }
+  buf.drawLine(s0.screenX, y0, s1.screenX, y1, hex, 1);
 
-  // Emissive lamp grid (3 rows x 3 bulbs)
-  for (let row = 0; row < 3; row += 1) {
-    for (let col = 0; col < 3; col += 1) {
-      const lx = headX + 2 + col * 3 + (isLeft ? 0 : 0);
-      const ly = 6 + row * 3;
-      buf.fillRect(lx, ly, 2, 2, f[3]);
-      buf.setPixel(lx, ly, f[4]); // brightest core
-    }
+  if (options.thickenNear && Math.min(s0.depthM, s1.depthM) <= 16 && y0 !== y1) {
+    buf.drawLine(
+      s0.screenX + 1,
+      y0,
+      s1.screenX + 1,
+      y1,
+      MATCHDAY_RAMPS.pitch_line_chalk[1],
+      1
+    );
   }
 }
 
-function buildTowersAndRoofTexture(theme: ThemeId, fairyPhase: 0 | 1): Texture {
-  const buf = new PixelBuffer(STAGE_LOGICAL_WIDTH, 62);
-  const c = MATCHDAY_RAMPS.stand_concrete;
-
-  // Stand roof fascia silhouette across y 35..44
-  buf.fillRect(20, 36, STAGE_LOGICAL_WIDTH - 40, 8, c[0]);
-  buf.fillRect(22, 37, STAGE_LOGICAL_WIDTH - 44, 5, c[1]);
-  buf.fillRect(22, 37, STAGE_LOGICAL_WIDTH - 44, 1, c[3]); // top roof edge highlight
-  buf.fillRect(20, 43, STAGE_LOGICAL_WIDTH - 40, 1, c[2]);
-
-  // Roof support trusses
-  for (let x = 36; x < STAGE_LOGICAL_WIDTH - 36; x += 28) {
-    buf.fillRect(x, 38, 2, 6, c[2]);
-    buf.setPixel(x, 38, c[4]);
+function drawProjectedArc3D(
+  buf: PixelBuffer,
+  centerXM: number,
+  centerZM: number,
+  radiusM: number,
+  minZM: number | null,
+  cam: Pick<BackViewCamera, "camX" | "camY" | "camZ" | "focalLength" | "horizonY">,
+  theme: ThemeId
+): void {
+  const stepDeg = 2;
+  let prev: PitchPoint | null = null;
+  for (let deg = 0; deg <= 360; deg += stepDeg) {
+    const rad = (deg * Math.PI) / 180;
+    const xM = centerXM + Math.cos(rad) * radiusM;
+    const zM = centerZM + Math.sin(rad) * radiusM;
+    if (minZM !== null && zM < minZM) {
+      prev = null;
+      continue;
+    }
+    const cur: PitchPoint = { xM, yM: 0, zM };
+    if (prev) {
+      drawProjectedPitchSegment(buf, prev, cur, cam, theme);
+    }
+    prev = cur;
   }
+}
 
-  // Left & Right floodlight towers at x 8..20 and x 300..312
-  drawFloodlightTower(buf, 8, true);
-  drawFloodlightTower(buf, 300, false);
-
-  // Christmas fairy lights along stand roof edge (1px every 6px, fixed order gold->crimson->pine->frost)
+function drawProjectedSpot(
+  buf: PixelBuffer,
+  xM: number,
+  zM: number,
+  cam: Pick<BackViewCamera, "camX" | "camY" | "camZ" | "focalLength" | "horizonY">,
+  theme: ThemeId
+): void {
+  const p = projectPitch({ xM, yM: 0, zM }, cam);
+  if (!p.visible) {
+    return;
+  }
+  const localY = p.screenY - HORIZON_Y;
+  if (localY < 0 || localY >= buf.height) {
+    return;
+  }
+  const w = p.scale < 12 ? 2 : p.scale < 25 ? 3 : 4;
+  const h = p.scale < 25 ? 1 : 2;
+  const sx = p.screenX - Math.floor(w / 2);
+  const sy = localY - Math.floor(h / 2);
   if (theme === "christmas") {
-    const bulbs = [
-      CHRISTMAS_RAMPS.xmas_fairy_gold,
-      CHRISTMAS_RAMPS.xmas_fairy_crimson,
-      CHRISTMAS_RAMPS.xmas_fairy_pine,
-      CHRISTMAS_RAMPS.xmas_fairy_frost,
-    ] as const;
-    let idx = 0;
-    for (let x = 24; x < STAGE_LOGICAL_WIDTH - 22; x += 6) {
-      const ramp = bulbs[idx % bulbs.length]!;
-      const lit = (idx + fairyPhase) % 2 === 0 ? 1 : 0;
-      buf.setPixel(x, 43, ramp[lit]!);
-      idx += 1;
-    }
+    buf.fillRect(sx, sy + h, w, 1, CHRISTMAS_RAMPS.xmas_snow_pitch[1]);
   }
-
-  return buf.toTexture();
+  buf.fillRect(sx, sy, w, h, resolveChalkHex(p.depthM));
 }
 
-function drawChristmasTree(buf: PixelBuffer, cx: number, baseY: number): void {
-  const p = CHRISTMAS_RAMPS.xmas_pine_tree;
-  // Trunk
-  buf.fillRect(cx - 1, baseY - 2, 3, 3, MATCHDAY_RAMPS.hair_dark[1]);
-
-  // 4 layered triangular tiers
-  const tiers = [
-    { y: baseY - 5, halfW: 6, h: 4 },
-    { y: baseY - 9, halfW: 5, h: 4 },
-    { y: baseY - 13, halfW: 4, h: 4 },
-    { y: baseY - 16, halfW: 2, h: 3 },
-  ];
-  for (const tier of tiers) {
-    for (let dy = 0; dy < tier.h; dy += 1) {
-      const w = Math.max(1, tier.halfW - Math.floor((tier.h - 1 - dy) * 0.9));
-      for (let dx = -w; dx <= w; dx += 1) {
-        const tone = dx < 0 ? p[3] : dx === 0 ? p[2] : dx < w ? p[1] : p[0];
-        buf.setPixel(cx + dx, tier.y + dy, tone);
-      }
-    }
-  }
-  // Festive star & ornaments
-  buf.setPixel(cx, baseY - 18, CHRISTMAS_RAMPS.xmas_fairy_gold[1]);
-  buf.setPixel(cx, baseY - 17, CHRISTMAS_RAMPS.xmas_fairy_gold[0]);
-  buf.setPixel(cx - 2, baseY - 11, CHRISTMAS_RAMPS.xmas_fairy_crimson[1]);
-  buf.setPixel(cx + 2, baseY - 8, CHRISTMAS_RAMPS.xmas_fairy_frost[1]);
-  buf.setPixel(cx - 3, baseY - 5, CHRISTMAS_RAMPS.xmas_fairy_gold[1]);
-  buf.setPixel(cx + 3, baseY - 4, CHRISTMAS_RAMPS.xmas_fairy_crimson[0]);
-}
-
-function buildStandsTexture(theme: ThemeId, bobFrame: 0 | 1): Texture {
-  const buf = new PixelBuffer(STAGE_LOGICAL_WIDTH, 40); // y 44..83
-  const c = MATCHDAY_RAMPS.stand_concrete;
-  const cool = MATCHDAY_RAMPS.crowd_cool;
-  const coral = MATCHDAY_RAMPS.crowd_home_coral;
-
-  // Upper concrete deck (local y 0..23)
-  buf.fillRect(0, 0, STAGE_LOGICAL_WIDTH, 24, c[1]);
-  // Concrete seating step rows
-  for (let row = 0; row < 6; row += 1) {
-    const ry = row * 4;
-    buf.fillRect(0, ry, STAGE_LOGICAL_WIDTH, 1, c[2]);
-    buf.fillRect(0, ry + 3, STAGE_LOGICAL_WIDTH, 1, c[0]);
-  }
-
-  // Tier fascia divider between upper and lower stands (local y 22..25)
-  buf.fillRect(0, 22, STAGE_LOGICAL_WIDTH, 3, c[3]);
-  buf.fillRect(0, 22, STAGE_LOGICAL_WIDTH, 1, c[4]);
-  buf.fillRect(0, 24, STAGE_LOGICAL_WIDTH, 1, c[0]);
-
-  // Lower concrete deck (local y 25..39)
-  buf.fillRect(0, 25, STAGE_LOGICAL_WIDTH, 15, c[1]);
-  for (let row = 0; row < 4; row += 1) {
-    const ry = 25 + row * 4;
-    buf.fillRect(0, ry, STAGE_LOGICAL_WIDTH, 1, c[2]);
-  }
-
-  // Concrete aisle stairways
-  for (const ax of [52, 128, 192, 268]) {
-    buf.fillRect(ax, 0, 5, 22, c[2]);
-    buf.fillRect(ax + 1, 0, 3, 22, c[3]);
-    buf.fillRect(ax, 25, 5, 15, c[2]);
-    buf.fillRect(ax + 1, 25, 3, 15, c[3]);
-  }
-
-  // Seeded crowd clusters (70% calm cool tones / 30% warm accent clusters, never stamped repeats)
-  const rng = createSeededRng(90210);
-  const drawCrowdRow = (rowY: number, density: number) => {
-    for (let x = 6; x < STAGE_LOGICAL_WIDTH - 6; x += 3) {
-      // Leave aisle stairways clear
-      if (
-        (x >= 50 && x <= 57) ||
-        (x >= 126 && x <= 133) ||
-        (x >= 190 && x <= 197) ||
-        (x >= 266 && x <= 273)
-      ) {
-        continue;
-      }
-      if (rng() > density) {
-        continue;
-      }
-      const isAccent = rng() < 0.28;
-      const shouldBob = bobFrame === 1 && rng() < 0.22;
-      const yOff = shouldBob ? -1 : 0;
-      const shirtColor = isAccent
-        ? coral[1 + Math.floor(rng() * 3)]!
-        : cool[1 + Math.floor(rng() * 3)]!;
-      const headColor = isAccent
-        ? MATCHDAY_RAMPS.skin_tone_a[2]
-        : cool[2 + Math.floor(rng() * 2)]!;
-
-      // 2x3 silhouette cluster
-      buf.fillRect(x, rowY + yOff, 2, 2, shirtColor);
-      buf.setPixel(x, rowY - 1 + yOff, headColor);
-    }
-  };
-
-  for (let r = 0; r < 5; r += 1) {
-    drawCrowdRow(3 + r * 4, 0.72);
-  }
-  for (let r = 0; r < 3; r += 1) {
-    drawCrowdRow(28 + r * 4, 0.8);
-  }
-
-  // Christmas trees at stand corners (P2)
-  if (theme === "christmas") {
-    drawChristmasTree(buf, 30, 38);
-    drawChristmasTree(buf, 290, 38);
-  }
-
-  return buf.toTexture();
-}
-
-function buildLedBoards(theme: ThemeId): {
-  casing: Texture;
-  strip: Texture;
-  stripWidth: number;
-} {
-  const casing = new PixelBuffer(STAGE_LOGICAL_WIDTH, 12); // y 84..95
-  const bc = MATCHDAY_RAMPS.board_casing;
-  const off = MATCHDAY_RAMPS.led_board_off;
-
-  casing.fillRect(0, 0, STAGE_LOGICAL_WIDTH, 1, bc[2]);
-  casing.fillRect(0, 1, STAGE_LOGICAL_WIDTH, 10, off[0]);
-  casing.fillRect(0, 11, STAGE_LOGICAL_WIDTH, 1, bc[0]);
-
-  // Subtle vertical LED panel seams every 32px
-  for (let x = 0; x < STAGE_LOGICAL_WIDTH; x += 32) {
-    casing.fillRect(x, 1, 1, 10, bc[1]);
-  }
-
-  // Christmas fairy lights along board top edge
-  if (theme === "christmas") {
-    const bulbs = [
-      CHRISTMAS_RAMPS.xmas_fairy_frost[1],
-      CHRISTMAS_RAMPS.xmas_fairy_gold[1],
-      CHRISTMAS_RAMPS.xmas_fairy_crimson[1],
-      CHRISTMAS_RAMPS.xmas_fairy_pine[1],
-    ] as const;
-    let i = 0;
-    for (let x = 4; x < STAGE_LOGICAL_WIDTH; x += 12) {
-      casing.setPixel(x, 0, bulbs[i % bulbs.length]!);
-      i += 1;
-    }
-  }
-
-  const phrase =
-    theme === "christmas"
-      ? "WINTER KRILLION * BOXING DAY CLASSICS * "
-      : "FOOTBALL KRILLION * ONE IN A KRILLION * ";
-  const stripWidth = phrase.length * 4;
-  const strip = new PixelBuffer(stripWidth * 2, 8);
-  const accentA =
-    theme === "christmas"
-      ? CHRISTMAS_RAMPS.xmas_fairy_gold[1]
-      : MATCHDAY_RAMPS.floodlight_beam[2];
-  const accentB =
-    theme === "christmas"
-      ? CHRISTMAS_RAMPS.xmas_fairy_frost[1]
-      : "#2FD27F";
-
-  for (let copy = 0; copy < 2; copy += 1) {
-    const startX = copy * stripWidth;
-    const parts = phrase.split("*");
-    let cursor = startX + 2;
-    for (let p = 0; p < parts.length; p += 1) {
-      const seg = parts[p]!;
-      const col = p % 2 === 0 ? accentA : accentB;
-      cursor += strip.drawPixelText(cursor, 2, seg, col);
-      if (p < parts.length - 1) {
-        cursor += strip.drawPixelText(cursor, 2, "*", "#FF7A6B");
-      }
-    }
-  }
-
-  return {
-    casing: casing.toTexture(),
-    strip: strip.toTexture(),
-    stripWidth,
-  };
-}
-
-function buildPitchTexture(theme: ThemeId): Texture {
-  const height = 84; // y 96..179
-  const buf = new PixelBuffer(STAGE_LOGICAL_WIDTH, height);
-  const turf = MATCHDAY_RAMPS.turf;
-  const snow = CHRISTMAS_RAMPS.xmas_snow_pitch;
-  const chalk = MATCHDAY_RAMPS.pitch_line_chalk;
-
-  // Far perimeter apron (local y 0..3 -> stage y 96..99)
-  buf.fillRect(
-    0,
-    0,
-    STAGE_LOGICAL_WIDTH,
-    4,
-    theme === "christmas" ? snow[1] : turf[1]
+/**
+ * Pure 3D perspective pitch scanline & chalk-line renderer into a 640x184 PixelBuffer
+ * (rows y = 176..359). Unit-testable without DOM canvas!
+ */
+export function renderBackViewPitchBuffer(
+  buf: PixelBuffer,
+  theme: ThemeId,
+  cam: Pick<
+    BackViewCamera,
+    "camX" | "camY" | "camZ" | "focalLength" | "horizonY" | "backdropOffsetY"
+  >
+): void {
+  const isWinter = theme === "christmas";
+  const apronRgb = hexToRgb(
+    isWinter ? CHRISTMAS_RAMPS.xmas_snow_pitch[1] : MATCHDAY_RAMPS.turf[1]
   );
+  const stripeARgb = hexToRgb(
+    isWinter ? CHRISTMAS_RAMPS.xmas_snow_pitch[2] : MATCHDAY_RAMPS.turf[2]
+  );
+  const stripeBRgb = hexToRgb(
+    isWinter ? CHRISTMAS_RAMPS.xmas_snow_pitch[3] : MATCHDAY_RAMPS.turf[3]
+  );
+  const litARgb = hexToRgb(isWinter ? "#A9C4C3" : "#438D36");
+  const litBRgb = hexToRgb(isWinter ? "#D0DFD2" : "#62A141");
+  const trampledRgb = hexToRgb(CHRISTMAS_RAMPS.xmas_snow_pitch[1]);
 
-  // Orthographic vertical mowing stripes (16px wide) + baked floodlight light pools (+1 step)
-  const poolCenters = [
-    { cx: 112, cy: 48, rx: 68, ry: 28 },
-    { cx: 238, cy: 46, rx: 64, ry: 26 },
-  ];
+  const kConst = cam.focalLength * cam.camY; // 1160
+  const data = buf.data;
+  const width = buf.width;
+  const height = buf.height;
 
-  for (let y = 4; y < height; y += 1) {
-    const bayerRow = BAYER_4X4[y % 4]!;
-    for (let x = 0; x < STAGE_LOGICAL_WIDTH; x += 1) {
-      const stripe = Math.floor(x / 16) % 2;
-      let inPool = false;
+  // 1. Scanline mowing stripes, apron, trampled winter goalmouth, and diagonal floodlight shafts
+  for (let localY = 0; localY < height; localY += 1) {
+    const rowOffset = localY * width * 4;
+    const screenY = HORIZON_Y + localY;
+    const dy = screenY - cam.horizonY;
 
-      for (const pool of poolCenters) {
-        const dx = (x - pool.cx) / pool.rx;
-        const dy = (y - pool.cy) / pool.ry;
-        const dist = Math.sqrt(dx * dx + dy * dy);
-        if (dist <= 0.92) {
-          inPool = true;
-          break;
-        }
-        if (dist <= 1.0) {
-          const bayerVal = bayerRow[x % 4]!;
-          if (bayerVal < 8) {
-            inPool = true;
-            break;
+    if (dy <= 0) {
+      for (let x = 0; x < width; x += 1) {
+        const i = rowOffset + x * 4;
+        data[i] = apronRgb.r;
+        data[i + 1] = apronRgb.g;
+        data[i + 2] = apronRgb.b;
+        data[i + 3] = 255;
+      }
+      continue;
+    }
+
+    const depthM = kConst / dy;
+    const zM = cam.camZ - depthM;
+    const bandHeightRows = (kConst * MOW_STRIPE_Z_M) / (depthM * depthM);
+    const isApronDepth = zM < -MOW_STRIPE_Z_M || bandHeightRows < 2;
+    const stripeParity = ((Math.floor(zM / MOW_STRIPE_Z_M) % 2) + 2) % 2;
+
+    const pxPerM = dy / cam.camY;
+    const leftTouchX = Math.round(
+      VIEWPORT_WIDTH / 2 + (-PITCH_HALF_WIDTH_M - cam.camX) * pxPerM
+    );
+    const rightTouchX = Math.round(
+      VIEWPORT_WIDTH / 2 + (PITCH_HALF_WIDTH_M - cam.camX) * pxPerM
+    );
+
+    // Precompute active floodlight shaft screen-X spans for this row
+    let shaft0L = 1;
+    let shaft0R = -1;
+    let shaft1L = 1;
+    let shaft1R = -1;
+    const s0 = BACKVIEW_FLOODLIGHT_SHAFTS[0]!;
+    if (zM >= s0.zFar && zM <= s0.zNear) {
+      const t = (zM - s0.zFar) / (s0.zNear - s0.zFar);
+      const xl = s0.xFarL + (s0.xNearL - s0.xFarL) * t;
+      const xr = s0.xFarR + (s0.xNearR - s0.xFarR) * t;
+      shaft0L = Math.round(VIEWPORT_WIDTH / 2 + (xl - cam.camX) * pxPerM);
+      shaft0R = Math.round(VIEWPORT_WIDTH / 2 + (xr - cam.camX) * pxPerM);
+    }
+    const s1 = BACKVIEW_FLOODLIGHT_SHAFTS[1]!;
+    if (zM >= s1.zFar && zM <= s1.zNear) {
+      const t = (zM - s1.zFar) / (s1.zNear - s1.zFar);
+      const xl = s1.xFarL + (s1.xNearL - s1.xFarL) * t;
+      const xr = s1.xFarR + (s1.xNearR - s1.xFarR) * t;
+      shaft1L = Math.round(VIEWPORT_WIDTH / 2 + (xl - cam.camX) * pxPerM);
+      shaft1R = Math.round(VIEWPORT_WIDTH / 2 + (xr - cam.camX) * pxPerM);
+    }
+
+    // Christmas subtle trampled snow patch in the goalmouth (zM in [0, 5.5], |xM| <= 5)
+    const inTrampledZ = isWinter && zM >= 0 && zM <= SIX_YARD_Z_M;
+    const trampledL = inTrampledZ
+      ? Math.round(VIEWPORT_WIDTH / 2 + (-5 - cam.camX) * pxPerM)
+      : 1;
+    const trampledR = inTrampledZ
+      ? Math.round(VIEWPORT_WIDTH / 2 + (5 - cam.camX) * pxPerM)
+      : -1;
+
+    const bayerRow = BAYER_4X4[screenY % 4]!;
+    const baseRgb = isApronDepth
+      ? apronRgb
+      : stripeParity === 0
+        ? stripeARgb
+        : stripeBRgb;
+    const litRgb = stripeParity === 0 ? litARgb : litBRgb;
+
+    for (let x = 0; x < width; x += 1) {
+      let col = baseRgb;
+      if (x < leftTouchX || x > rightTouchX) {
+        col = apronRgb;
+      } else if (!isApronDepth) {
+        const bayerVal = bayerRow[x % 4]!;
+        const inS0 =
+          shaft0L <= shaft0R &&
+          x >= shaft0L &&
+          (x <= shaft0R - 2 || (x <= shaft0R && bayerVal < 8));
+        const inS1 =
+          shaft1L <= shaft1R &&
+          x >= shaft1L &&
+          (x <= shaft1R - 2 || (x <= shaft1R && bayerVal < 8));
+
+        if (inS0 || inS1) {
+          col = litRgb;
+        } else if (inTrampledZ && x >= trampledL && x <= trampledR) {
+          const nearEdge = x < trampledL + 2 || x > trampledR - 2;
+          if (!nearEdge || bayerVal < 8) {
+            col = trampledRgb;
           }
         }
       }
 
-      if (theme === "christmas") {
-        const baseStep = stripe === 0 ? 3 : 4;
-        const step = Math.min(5, baseStep + (inPool ? 1 : 0));
-        buf.setPixel(x, y, snow[step]!);
-      } else {
-        const baseStep = stripe === 0 ? 2 : 3;
-        const step = Math.min(5, baseStep + (inPool ? 1 : 0));
-        buf.setPixel(x, y, turf[step]!);
-      }
+      const i = rowOffset + x * 4;
+      data[i] = col.r;
+      data[i + 1] = col.g;
+      data[i + 2] = col.b;
+      data[i + 3] = 255;
     }
   }
 
-  // In Winter Krillion, turf steps 1-2 peek through in goalmouth & striker footprints
-  if (theme === "christmas") {
-    const rng = createSeededRng(1224);
-    for (let i = 0; i < 42; i += 1) {
-      const gx = 250 + Math.floor(rng() * 24);
-      const gy = 46 + Math.floor(rng() * 14);
-      buf.fillRect(gx, gy, 2, 1, i % 2 === 0 ? turf[1] : turf[2]);
+  // 2. Crisp 1px projected white chalk lines using `projectPitch()` with crowding guard (§2.4)
+  const occupiedHorizRows: number[] = [];
+  const tryDrawHorizontalLine = (
+    zM: number,
+    halfWidthM: number,
+    alwaysDraw = false
+  ): boolean => {
+    const center = projectPitch({ xM: 0, yM: 0, zM }, cam);
+    if (!center.visible) {
+      return false;
     }
-    for (let i = 0; i < 16; i += 1) {
-      const sx = 142 + Math.floor(rng() * 24);
-      const sy = 56 + Math.floor(rng() * 10);
-      buf.fillRect(sx, sy, 2, 1, turf[1]);
+    const localY = center.screenY - HORIZON_Y;
+    if (localY < 0 || localY >= height) {
+      return false;
     }
-  }
-
-  // Chalk lines (1px crisp pixel lines)
-  // Far touchline at stage y = 100 (local y = 4)
-  buf.fillRect(0, 4, STAGE_LOGICAL_WIDTH, 1, chalk[1]);
-
-  // Oblique goal line through (262, 150) [local y=54] & (276, 140) [local y=44]
-  buf.drawLine(250, 62, 294, 30, chalk[2]);
-  // Extend goal line to bottom edge
-  buf.drawLine(250, 62, 226, 83, chalk[1]);
-
-  // Penalty box front edge at x = 196 (local y 26..76)
-  buf.drawLine(196, 26, 178, 74, chalk[2]);
-  // Top penalty box line connecting to goal line
-  buf.drawLine(196, 26, 294, 26, chalk[1]);
-  // Bottom penalty box line connecting toward goal line
-  buf.drawLine(178, 74, 236, 74, chalk[1]);
-
-  // 6-yard box outline
-  buf.drawLine(238, 36, 228, 62, chalk[1]);
-  buf.drawLine(238, 36, 286, 36, chalk[1]);
-  buf.drawLine(228, 62, 250, 62, chalk[1]);
-
-  // Penalty spot at stage (214, 152) -> local (214, 56)
-  buf.fillRect(213, 55, 3, 2, chalk[2]);
-
-  // Subtle penalty arc on left of penalty box
-  for (let dy = -12; dy <= 12; dy += 1) {
-    const dx = Math.round(Math.sqrt(Math.max(0, 144 - dy * dy)) * 0.45);
-    buf.setPixel(187 - dx, 50 + dy, chalk[1]);
-  }
-
-  return buf.toTexture();
-}
-
-function drawCandyOrWhitePost(
-  buf: PixelBuffer,
-  x: number,
-  yStart: number,
-  yEnd: number,
-  width: number,
-  theme: ThemeId
-): void {
-  const white = MATCHDAY_RAMPS.goal_frame_white;
-  const crimson = CHRISTMAS_RAMPS.xmas_candy_crimson;
-
-  for (let y = yStart; y <= yEnd; y += 1) {
-    for (let dx = 0; dx < width; dx += 1) {
-      const px = x + dx;
-      if (theme === "christmas") {
-        // 3px diagonal (45 deg) candy-cane stripes alternating crimson & white
-        const band = Math.floor((px + y) / 3) % 2;
-        if (band === 0) {
-          const col = dx === 0 ? crimson[3] : dx === width - 1 ? crimson[0] : crimson[2];
-          buf.setPixel(px, y, col);
-        } else {
-          const col = dx === 0 ? white[3] : dx === width - 1 ? white[0] : white[2];
-          buf.setPixel(px, y, col);
-        }
-      } else {
-        const col = dx === 0 ? white[3] : dx === width - 1 ? white[0] : white[2];
-        buf.setPixel(px, y, col);
-      }
+    if (
+      !alwaysDraw &&
+      occupiedHorizRows.some((usedRow) => Math.abs(usedRow - localY) < 2)
+    ) {
+      return false;
     }
-  }
-}
+    const left = projectPitch({ xM: -halfWidthM, yM: 0, zM }, cam);
+    const right = projectPitch({ xM: halfWidthM, yM: 0, zM }, cam);
+    const x0 = Math.max(0, Math.min(width - 1, left.screenX));
+    const x1 = Math.max(0, Math.min(width - 1, right.screenX));
+    const chalk = resolveChalkHex(center.depthM);
+    const nearWeight = (kConst * 0.12) / (center.depthM * center.depthM) >= 1.5;
 
-function drawCandyOrWhiteCrossbar(
-  buf: PixelBuffer,
-  x0: number,
-  y0: number,
-  x1: number,
-  y1: number,
-  theme: ThemeId
-): void {
-  const white = MATCHDAY_RAMPS.goal_frame_white;
-  const crimson = CHRISTMAS_RAMPS.xmas_candy_crimson;
-  const steps = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0));
-
-  for (let i = 0; i <= steps; i += 1) {
-    const t = steps === 0 ? 0 : i / steps;
-    const px = Math.round(x0 + (x1 - x0) * t);
-    const py = Math.round(y0 + (y1 - y0) * t);
-    for (let dy = 0; dy < 3; dy += 1) {
-      if (theme === "christmas") {
-        const band = Math.floor((px + py + dy) / 3) % 2;
-        buf.setPixel(
-          px,
-          py + dy,
-          band === 0
-            ? dy === 0
-              ? crimson[3]
-              : dy === 2
-                ? crimson[0]
-                : crimson[2]
-            : dy === 0
-              ? white[3]
-              : dy === 2
-                ? white[0]
-                : white[2]
-        );
-      } else {
-        buf.setPixel(
-          px,
-          py + dy,
-          dy === 0 ? white[3] : dy === 2 ? white[0] : white[2]
-        );
-      }
+    if (isWinter) {
+      buf.drawLine(
+        x0,
+        localY + (nearWeight ? 2 : 1),
+        x1,
+        localY + (nearWeight ? 2 : 1),
+        CHRISTMAS_RAMPS.xmas_snow_pitch[1],
+        1
+      );
     }
-  }
-}
+    buf.drawLine(x0, localY, x1, localY, chalk, 1);
+    if (nearWeight && localY + 1 < height) {
+      buf.drawLine(x0, localY + 1, x1, localY + 1, chalk, 1);
+    }
+    occupiedHorizRows.push(localY);
+    return true;
+  };
 
-function buildGoalTextures(theme: ThemeId): {
-  backNet: Texture;
-  frontFrame: Texture;
-} {
-  // Oblique 3/4 goalpost geometry per docs/design-system.md §4.4:
-  // Front post base (262, 150), crossbar height 52px -> front top (262, 98)
-  // Back post offset (+14, -10) -> back base (276, 140), back top (276, 88)
-  // Net extends back (+22, 0) behind posts with 1px mesh every 3px
-  const backBuf = new PixelBuffer(STAGE_LOGICAL_WIDTH, STAGE_LOGICAL_HEIGHT);
-  const frontBuf = new PixelBuffer(STAGE_LOGICAL_WIDTH, STAGE_LOGICAL_HEIGHT);
-  const net = MATCHDAY_RAMPS.goal_net;
+  // Priority order per spec §2.4: goal line > 18-yd > 6-yd > halfway > D > center circle > spots
+  tryDrawHorizontalLine(0, PITCH_HALF_WIDTH_M, true);
+  tryDrawHorizontalLine(BOX_Z_M, BOX_HALF_W_M);
+  tryDrawHorizontalLine(SIX_YARD_Z_M, SIX_YARD_HALF_W_M);
+  tryDrawHorizontalLine(HALFWAY_Z_M, PITCH_HALF_WIDTH_M);
 
-  const frontBaseX = 262;
-  const frontBaseY = 150;
-  const frontTopY = frontBaseY - 52; // 98
-  const backBaseX = frontBaseX + 14; // 276
-  const backBaseY = frontBaseY - 10; // 140
-  const backTopY = frontTopY - 10; // 88
-  const netDepth = 22;
-
-  // Back wall mesh (behind far post & spanning to rear stanchions)
-  for (let y = backTopY + 2; y <= frontBaseY; y += 3) {
-    const frac = (y - backTopY) / (frontBaseY - backTopY);
-    const xLeft = Math.round(backBaseX + (frontBaseX - backBaseX) * Math.min(1, frac * 0.15));
-    const xRight = backBaseX + netDepth - Math.round(frac * 3);
-    backBuf.drawLine(xLeft, y, xRight, y, net[0]);
-  }
-  for (let x = backBaseX; x <= backBaseX + netDepth; x += 3) {
-    const colTop = backTopY + Math.round(((x - backBaseX) / netDepth) * 4);
-    const colBottom = backBaseY + Math.round(((x - backBaseX) / netDepth) * 8);
-    backBuf.drawLine(x, colTop, x, colBottom, net[1]);
-  }
-
-  // Top roof net mesh between front crossbar and rear top bar
-  for (let step = 0; step <= netDepth; step += 3) {
-    backBuf.drawLine(
-      frontBaseX + step,
-      frontTopY + Math.round(step * 0.18),
-      backBaseX + step,
-      backTopY + Math.round(step * 0.18),
-      net[1]
+  // Receding box sides (18-yard box & 6-yard box) + touchlines
+  for (const sideSign of [-1, 1] as const) {
+    drawProjectedPitchSegment(
+      buf,
+      { xM: sideSign * BOX_HALF_W_M, yM: 0, zM: 0 },
+      { xM: sideSign * BOX_HALF_W_M, yM: 0, zM: BOX_Z_M },
+      cam,
+      theme,
+      { thickenNear: true }
+    );
+    drawProjectedPitchSegment(
+      buf,
+      { xM: sideSign * SIX_YARD_HALF_W_M, yM: 0, zM: 0 },
+      { xM: sideSign * SIX_YARD_HALF_W_M, yM: 0, zM: SIX_YARD_Z_M },
+      cam,
+      theme,
+      { thickenNear: true }
+    );
+    drawProjectedPitchSegment(
+      buf,
+      { xM: sideSign * PITCH_HALF_WIDTH_M, yM: 0, zM: 0 },
+      { xM: sideSign * PITCH_HALF_WIDTH_M, yM: 0, zM: HALFWAY_Z_M + 10 },
+      cam,
+      theme
     );
   }
 
-  // Rear net support stanchions
-  backBuf.drawLine(
-    backBaseX + netDepth,
-    backTopY + 4,
-    backBaseX + netDepth,
-    backBaseY + 2,
-    net[2]
-  );
-  backBuf.drawLine(
-    frontBaseX + netDepth,
-    frontTopY + 4,
-    frontBaseX + netDepth,
-    frontBaseY,
-    net[2]
-  );
-  backBuf.drawLine(
-    frontBaseX + netDepth,
-    frontBaseY,
-    backBaseX + netDepth,
-    backBaseY + 2,
-    net[1]
-  );
-
-  // Far/back mouth post (drawn behind keeper/ball)
-  drawCandyOrWhitePost(backBuf, backBaseX, backTopY, backBaseY, 3, theme);
-
-  // Near side net mesh (between front post and near rear stanchion, drawn on front layer)
-  for (let y = frontTopY + 3; y <= frontBaseY; y += 3) {
-    frontBuf.drawLine(frontBaseX + 2, y, frontBaseX + netDepth, y, net[1]);
-  }
-  for (let x = frontBaseX + 3; x <= frontBaseX + netDepth; x += 3) {
-    const topY = frontTopY + Math.round(((x - frontBaseX) / netDepth) * 4);
-    frontBuf.drawLine(x, topY, x, frontBaseY, net[0]);
-  }
-
-  // Front post & crossbar (drawn in front of actors/ball so goals go cleanly into net)
-  drawCandyOrWhitePost(frontBuf, frontBaseX, frontTopY, frontBaseY, 3, theme);
-  drawCandyOrWhiteCrossbar(
-    frontBuf,
-    frontBaseX,
-    frontTopY,
-    backBaseX,
-    backTopY,
+  // Penalty Arc D (only zM >= 16.5 around (0, 11), r = 9.15m)
+  drawProjectedArc3D(
+    buf,
+    0,
+    PENALTY_SPOT_Z_M,
+    PENALTY_ARC_R_M,
+    BOX_Z_M,
+    cam,
     theme
   );
 
-  return {
-    backNet: backBuf.toTexture(),
-    frontFrame: frontBuf.toTexture(),
-  };
+  // Center Circle (around (0, 52.5), r = 9.15m) & Center Spot
+  drawProjectedArc3D(buf, 0, HALFWAY_Z_M, CENTER_CIRCLE_R_M, null, cam, theme);
+  drawProjectedSpot(buf, 0, HALFWAY_Z_M, cam, theme);
+
+  // Penalty Spot (0, 11.0)
+  drawProjectedSpot(buf, 0, PENALTY_SPOT_Z_M, cam, theme);
 }
 
-function buildFloodlightConesTexture(): Texture {
-  const buf = new PixelBuffer(STAGE_LOGICAL_WIDTH, STAGE_LOGICAL_HEIGHT);
-  const beam = MATCHDAY_RAMPS.floodlight_beam;
+export function renderBackViewPitch3D(
+  surface: DynamicPixelSurface,
+  theme: ThemeId,
+  cam: Pick<
+    BackViewCamera,
+    "camX" | "camY" | "camZ" | "focalLength" | "horizonY" | "backdropOffsetY"
+  >
+): void {
+  renderBackViewPitchBuffer(surface.buf, theme, cam);
+  flushPixelSurface(surface);
+}
 
-  const cones = [
-    // Two cones from upper-left tower (x=14, y=10)
-    { ox: 14, oy: 10, tx: 106, ty: 150, halfSpread: 38 },
-    { ox: 16, oy: 12, tx: 174, ty: 138, halfSpread: 30 },
-    // Two cones from upper-right tower (x=306, y=10)
-    { ox: 306, oy: 10, tx: 224, ty: 146, halfSpread: 36 },
-    { ox: 304, oy: 12, tx: 168, ty: 136, halfSpread: 26 },
-  ];
+// ============================================================================
+// Front-View 3D-Projected Goalpost + Damped-Spring Pixel Net (spec §2.6)
+// ============================================================================
 
-  for (let y = 10; y < 164; y += 1) {
+function fillBayerQuad(
+  buf: PixelBuffer,
+  tl: readonly [number, number],
+  tr: readonly [number, number],
+  bl: readonly [number, number],
+  br: readonly [number, number],
+  hex: string
+): void {
+  const minY = Math.max(0, Math.floor(Math.min(tl[1], tr[1], bl[1], br[1])));
+  const maxY = Math.min(
+    buf.height - 1,
+    Math.ceil(Math.max(tl[1], tr[1], bl[1], br[1]))
+  );
+  const { r, g, b } = hexToRgb(hex);
+  const hSpan = Math.max(1, maxY - minY);
+
+  for (let y = minY; y <= maxY; y += 1) {
+    const v = (y - minY) / hSpan;
+    const xL = Math.round(tl[0] + (bl[0] - tl[0]) * v);
+    const xR = Math.round(tr[0] + (br[0] - tr[0]) * v);
+    const startX = Math.max(0, Math.min(xL, xR));
+    const endX = Math.min(buf.width - 1, Math.max(xL, xR));
     const bayerRow = BAYER_4X4[y % 4]!;
-    for (let x = 0; x < STAGE_LOGICAL_WIDTH; x += 1) {
-      let bestBand = 0;
-
-      for (const cone of cones) {
-        if (y < cone.oy || y > cone.ty) {
-          continue;
-        }
-        const t = (y - cone.oy) / Math.max(1, cone.ty - cone.oy);
-        const centerX = cone.ox + (cone.tx - cone.ox) * t;
-        const radius = 5 + cone.halfSpread * t;
-        const dist = Math.abs(x - centerX);
-        if (dist > radius) {
-          continue;
-        }
-        const norm = dist / radius;
-        // 3 discrete bands (steps 1..3) with 2px Bayer edges (zero smooth gradients)
-        if (norm < 0.42) {
-          bestBand = Math.max(bestBand, 3);
-        } else if (norm < 0.72) {
-          bestBand = Math.max(bestBand, 2);
-        } else if (radius - dist > 2) {
-          bestBand = Math.max(bestBand, 1);
-        } else if (bayerRow[x % 4]! < 8) {
-          bestBand = Math.max(bestBand, 1);
-        }
+    for (let x = startX; x <= endX; x += 1) {
+      if (bayerRow[x % 4]! < 4) {
+        buf.setRgba(x, y, r, g, b, 220);
       }
+    }
+  }
+}
 
-      if (bestBand > 0) {
-        buf.setPixel(x, y, beam[bestBand]!);
+function drawBackViewNetGrid(
+  buf: PixelBuffer,
+  grid: BackViewNetGrid,
+  cam: Pick<BackViewCamera, "camX" | "camY" | "camZ" | "focalLength" | "horizonY">,
+  horizHex: string,
+  vertHex: string,
+  originY: number,
+  strideCols: number,
+  strideRows: number
+): void {
+  const { cols, rows, nodes } = grid;
+  const projX = new Int16Array(nodes.length);
+  const projY = new Int16Array(nodes.length);
+  const projVis = new Uint8Array(nodes.length);
+
+  for (let i = 0; i < nodes.length; i += 1) {
+    const node = nodes[i]!;
+    const p = projectPitch({ xM: node.xM, yM: node.yM, zM: node.zM }, cam);
+    if (p.visible) {
+      projX[i] = p.screenX + Math.round(node.dxPx);
+      projY[i] = p.screenY - originY + Math.round(node.dyPx);
+      projVis[i] = 1;
+    }
+  }
+
+  // Horizontal strands
+  for (let r = 0; r < rows; r += strideRows) {
+    for (let c = 0; c < cols - 1; c += 1) {
+      const i0 = r * cols + c;
+      const i1 = r * cols + c + 1;
+      if (projVis[i0] && projVis[i1]) {
+        buf.drawLine(
+          projX[i0]!,
+          projY[i0]!,
+          projX[i1]!,
+          projY[i1]!,
+          horizHex,
+          1,
+          215
+        );
       }
     }
   }
 
-  return buf.toTexture();
+  // Vertical strands
+  for (let c = 0; c < cols; c += strideCols) {
+    for (let r = 0; r < rows - 1; r += 1) {
+      const i0 = r * cols + c;
+      const i1 = (r + 1) * cols + c;
+      if (projVis[i0] && projVis[i1]) {
+        buf.drawLine(
+          projX[i0]!,
+          projY[i0]!,
+          projX[i1]!,
+          projY[i1]!,
+          vertHex,
+          1,
+          215
+        );
+      }
+    }
+  }
 }
 
-function buildBallTexture(theme: ThemeId): Texture {
-  const buf = new PixelBuffer(6, 6);
-  if (theme === "christmas") {
-    // 6x6 Hi-Vis Orange ball with 1px shadow-step selout (#9C2B0C) for 5.52:1 on snow
-    const b = CHRISTMAS_RAMPS.xmas_hivis_ball;
-    const shape = [
-      "..11..",
-      ".1431.",
-      "133211",
-      "122211",
-      ".1111.",
-      "..11..",
-    ];
-    for (let y = 0; y < 6; y += 1) {
-      for (let x = 0; x < 6; x += 1) {
-        const ch = shape[y]![x]!;
-        if (ch !== ".") {
-          buf.setPixel(x, y, b[Number(ch)]!);
-        }
-      }
+/**
+ * Pure Back-View 3D goalpost + damped-spring pixel net renderer into `backBuf` and `frontBuf`
+ * (covering screen rows `BACKVIEW_GOAL_CANVAS_Y .. BACKVIEW_GOAL_CANVAS_Y + BACKVIEW_GOAL_CANVAS_HEIGHT - 1`).
+ *
+ * Flush invariant (§1.5 #1): Left & right front posts run from the crossbar top row down to
+ * `projectPitch({ xM: ±3.66, yM: 0, zM: 0 }, cam).screenY` INCLUSIVE at every camera distance!
+ */
+export function renderBackViewGoalBuffers(
+  backBuf: PixelBuffer,
+  frontBuf: PixelBuffer,
+  lattice: BackViewNetLatticeState,
+  theme: ThemeId,
+  cam: Pick<BackViewCamera, "camX" | "camY" | "camZ" | "focalLength" | "horizonY">,
+  rattleX = 0,
+  rattleY = 0
+): void {
+  backBuf.clear();
+  frontBuf.clear();
+
+  const originY = BACKVIEW_GOAL_CANVAS_Y;
+  const hw = GOAL_HALF_WIDTH_M;
+  const h = GOAL_HEIGHT_M;
+  const d = GOAL_DEPTH_M;
+
+  const frontLBase = projectPitch({ xM: -hw, yM: 0, zM: 0 }, cam);
+  const frontRBase = projectPitch({ xM: hw, yM: 0, zM: 0 }, cam);
+  const frontLTop = projectPitch({ xM: -hw, yM: h, zM: 0 }, cam);
+  const frontRTop = projectPitch({ xM: hw, yM: h, zM: 0 }, cam);
+  const backLBase = projectPitch({ xM: -hw, yM: 0, zM: -d }, cam);
+  const backRBase = projectPitch({ xM: hw, yM: 0, zM: -d }, cam);
+  const backLTop = projectPitch({ xM: -hw, yM: h, zM: -d }, cam);
+  const backRTop = projectPitch({ xM: hw, yM: h, zM: -d }, cam);
+
+  if (!frontLBase.visible || !frontRBase.visible || !frontLTop.visible) {
+    return;
+  }
+
+  const net = MATCHDAY_RAMPS.goal_net;
+  const white = MATCHDAY_RAMPS.goal_frame_white;
+  const crimson = CHRISTMAS_RAMPS.xmas_candy_crimson;
+  const isWinter = theme === "christmas";
+
+  // 1. Back Layer: Net lattice (or 25% Bayer tint at long range >33m) + rear stanchions
+  const nodeSpacingPx = 100 / Math.max(1, cam.camZ);
+  if (nodeSpacingPx < 3.0) {
+    // Spec §2.6.3 far fallback: static 25% Bayer tint, zero sub-3px moiré flicker
+    if (backLTop.visible && backRTop.visible && backLBase.visible && backRBase.visible) {
+      fillBayerQuad(
+        backBuf,
+        [backLTop.screenX, backLTop.screenY - originY],
+        [backRTop.screenX, backRTop.screenY - originY],
+        [backLBase.screenX, backLBase.screenY - originY],
+        [backRBase.screenX, backRBase.screenY - originY],
+        net[0]
+      );
+      fillBayerQuad(
+        backBuf,
+        [frontLTop.screenX, frontLTop.screenY - originY],
+        [backLTop.screenX, backLTop.screenY - originY],
+        [frontLBase.screenX, frontLBase.screenY - originY],
+        [backLBase.screenX, backLBase.screenY - originY],
+        net[0]
+      );
+      fillBayerQuad(
+        backBuf,
+        [backRTop.screenX, backRTop.screenY - originY],
+        [frontRTop.screenX, frontRTop.screenY - originY],
+        [backRBase.screenX, backRBase.screenY - originY],
+        [frontRBase.screenX, frontRBase.screenY - originY],
+        net[0]
+      );
     }
   } else {
-    // 6x6 Classic football with highlight (#F1F3F3) and dark panel seams (#58586A)
-    const b = MATCHDAY_RAMPS.ball_classic;
-    const shape = [
-      "..22..",
-      ".3320.",
-      "330221",
-      "222101",
-      ".1011.",
-      "..00..",
-    ];
-    for (let y = 0; y < 6; y += 1) {
-      for (let x = 0; x < 6; x += 1) {
-        const ch = shape[y]![x]!;
-        if (ch !== ".") {
-          buf.setPixel(x, y, b[Number(ch)]!);
+    // Crisp 1px Bresenham damped-spring pixel net mesh
+    const stride = nodeSpacingPx < 5.5 ? 2 : 1;
+    drawBackViewNetGrid(
+      backBuf,
+      lattice.backWall,
+      cam,
+      net[1],
+      net[1],
+      originY,
+      stride,
+      stride
+    );
+    drawBackViewNetGrid(
+      backBuf,
+      lattice.leftSide,
+      cam,
+      net[0],
+      net[0],
+      originY,
+      stride,
+      stride
+    );
+    drawBackViewNetGrid(
+      backBuf,
+      lattice.rightSide,
+      cam,
+      net[0],
+      net[0],
+      originY,
+      stride,
+      stride
+    );
+    drawBackViewNetGrid(
+      backBuf,
+      lattice.roof,
+      cam,
+      net[2],
+      net[1],
+      originY,
+      stride,
+      stride
+    );
+  }
+
+  // Rear support stanchions & ground/roof frame bars (1px, behind scored balls)
+  const rearBarHex = isWinter ? crimson[2] : white[1];
+  if (backLBase.visible && backRBase.visible && backLTop.visible && backRTop.visible) {
+    backBuf.drawLine(
+      backLTop.screenX,
+      backLTop.screenY - originY,
+      backLBase.screenX,
+      backLBase.screenY - originY,
+      rearBarHex,
+      1
+    );
+    backBuf.drawLine(
+      backRTop.screenX,
+      backRTop.screenY - originY,
+      backRBase.screenX,
+      backRBase.screenY - originY,
+      rearBarHex,
+      1
+    );
+    backBuf.drawLine(
+      backLTop.screenX,
+      backLTop.screenY - originY,
+      backRTop.screenX,
+      backRTop.screenY - originY,
+      rearBarHex,
+      1
+    );
+    backBuf.drawLine(
+      backLBase.screenX,
+      backLBase.screenY - originY,
+      backRBase.screenX,
+      backRBase.screenY - originY,
+      white[0],
+      1
+    );
+    backBuf.drawLine(
+      frontLBase.screenX,
+      frontLBase.screenY - originY,
+      backLBase.screenX,
+      backLBase.screenY - originY,
+      white[0],
+      1
+    );
+    backBuf.drawLine(
+      frontRBase.screenX,
+      frontRBase.screenY - originY,
+      backRBase.screenX,
+      backRBase.screenY - originY,
+      white[0],
+      1
+    );
+    backBuf.drawLine(
+      frontLTop.screenX,
+      frontLTop.screenY - originY,
+      backLTop.screenX,
+      backLTop.screenY - originY,
+      rearBarHex,
+      1
+    );
+    backBuf.drawLine(
+      frontRTop.screenX,
+      frontRTop.screenY - originY,
+      backRTop.screenX,
+      backRTop.screenY - originY,
+      rearBarHex,
+      1
+    );
+  }
+
+  // 2. Front Layer: Left Post, Right Post, Crossbar (100% flush with goal-line row!)
+  const w = Math.max(1, Math.round(48 / Math.max(1, cam.camZ)));
+  const bandPx = Math.max(2, Math.round(0.25 * frontLBase.scale));
+  const postBaseY = frontLBase.screenY - originY + rattleY;
+  const barBottomY = frontLTop.screenY - originY + rattleY;
+  const barTopY = barBottomY - w + 1;
+
+  const leftInnerX = frontLBase.screenX + rattleX;
+  const leftOuterX = leftInnerX - w + 1;
+  const rightInnerX = frontRBase.screenX + rattleX;
+  const rightOuterX = rightInnerX + w - 1;
+
+  const shadowHex = isWinter
+    ? CHRISTMAS_RAMPS.xmas_snow_pitch[0]
+    : MATCHDAY_RAMPS.turf[0];
+
+  // Left post: columns [leftOuterX .. leftInnerX], rows [barTopY .. postBaseY] INCLUSIVE!
+  for (let y = barTopY; y <= postBaseY; y += 1) {
+    for (let dx = 0; dx < w; dx += 1) {
+      const px = leftOuterX + dx;
+      const spiralOffset = w >= 3 ? dx : 0;
+      const isCandyCrimson =
+        isWinter && Math.floor((y + spiralOffset) / bandPx) % 2 === 0;
+      const ramp = isCandyCrimson ? crimson : white;
+      const col =
+        w === 1 ? ramp[3] : dx === 0 ? ramp[3] : dx === w - 1 ? ramp[1] : ramp[2];
+      frontBuf.setPixel(px, y, col);
+    }
+  }
+
+  // Right post: columns [rightInnerX .. rightOuterX], rows [barTopY .. postBaseY] INCLUSIVE!
+  for (let y = barTopY; y <= postBaseY; y += 1) {
+    for (let dx = 0; dx < w; dx += 1) {
+      const px = rightInnerX + dx;
+      const spiralOffset = w >= 3 ? dx : 0;
+      const isCandyCrimson =
+        isWinter && Math.floor((y + spiralOffset) / bandPx) % 2 === 0;
+      const ramp = isCandyCrimson ? crimson : white;
+      const col =
+        w === 1 ? ramp[3] : dx === 0 ? ramp[3] : dx === w - 1 ? ramp[1] : ramp[2];
+      frontBuf.setPixel(px, y, col);
+    }
+  }
+
+  // Crossbar: columns [leftOuterX .. rightOuterX], rows [barTopY .. barBottomY]
+  for (let x = leftOuterX; x <= rightOuterX; x += 1) {
+    for (let dy = 0; dy < w; dy += 1) {
+      const py = barTopY + dy;
+      const spiralOffset = w >= 3 ? dy : 0;
+      const isCandyCrimson =
+        isWinter && Math.floor((x + spiralOffset) / bandPx) % 2 === 0;
+      const ramp = isCandyCrimson ? crimson : white;
+      const col =
+        w === 1 ? ramp[3] : dy === 0 ? ramp[3] : dy === w - 1 ? ramp[1] : ramp[2];
+      frontBuf.setPixel(x, py, col);
+    }
+  }
+
+  // 1px turf contact shadow directly under each post base (never overwriting goal-line row)
+  frontBuf.fillRect(leftOuterX, postBaseY + 1, w, 1, shadowHex, 200);
+  frontBuf.fillRect(rightInnerX, postBaseY + 1, w, 1, shadowHex, 200);
+}
+
+export function renderBackViewGoal3D(
+  goalTextures: DynamicBackViewGoalTextures,
+  lattice: BackViewNetLatticeState,
+  theme: ThemeId,
+  cam: Pick<BackViewCamera, "camX" | "camY" | "camZ" | "focalLength" | "horizonY">,
+  rattleX = 0,
+  rattleY = 0
+): void {
+  renderBackViewGoalBuffers(
+    goalTextures.back.buf,
+    goalTextures.front.buf,
+    lattice,
+    theme,
+    cam,
+    rattleX,
+    rattleY
+  );
+  flushPixelSurface(goalTextures.back);
+  flushPixelSurface(goalTextures.front);
+  lattice.dirty = false;
+}
+
+// ============================================================================
+// 5 Discrete Depth-Scaled Pixel Footballs (16 / 12 / 9 / 7 / 5 px, spec §2.10)
+// ============================================================================
+
+function buildBallFrame(
+  theme: ThemeId,
+  diameter: BallSizePx,
+  options: {
+    readonly rxScale?: number;
+    readonly ryScale?: number;
+    readonly rotStep?: number;
+    readonly knuckleVariant?: "a" | "b";
+    readonly pinkGlow?: boolean;
+  } = {}
+): Texture {
+  // Cell slightly padded so squashed frames never clip; always even for clean center anchor
+  const cell = Math.max(8, Math.ceil((diameter + 4) / 2) * 2);
+  const buf = new PixelBuffer(cell, cell);
+  const cx = (cell - 1) / 2;
+  const cy = (cell - 1) / 2;
+  const rx = (diameter / 2) * (options.rxScale ?? 1);
+  const ry = (diameter / 2) * (options.ryScale ?? 1);
+  const rotAngle = ((options.rotStep ?? 0) * Math.PI) / 4;
+
+  const isWinter = theme === "christmas";
+  const classic = MATCHDAY_RAMPS.ball_classic;
+  const hivis = CHRISTMAS_RAMPS.xmas_hivis_ball;
+  const outlineHex = options.pinkGlow
+    ? "#9E2578"
+    : isWinter
+      ? "#9C2B0C" // Mandatory winter selout (spec §2.10 / B-7)
+      : "#2B2D3E";
+
+  const panelA = [Math.cos(rotAngle) * rx * 0.42, Math.sin(rotAngle) * ry * 0.42];
+  const panelB = [
+    Math.cos(rotAngle + 2.15) * rx * 0.55,
+    Math.sin(rotAngle + 2.15) * ry * 0.55,
+  ];
+  const panelC = [
+    Math.cos(rotAngle + 4.25) * rx * 0.55,
+    Math.sin(rotAngle + 4.25) * ry * 0.55,
+  ];
+
+  const insideMask = new Uint8Array(cell * cell);
+  for (let y = 0; y < cell; y += 1) {
+    for (let x = 0; x < cell; x += 1) {
+      const nx = (x - cx) / rx;
+      const ny = (y - cy) / ry;
+      if (nx * nx + ny * ny <= 1.0) {
+        insideMask[y * cell + x] = 1;
+      }
+    }
+  }
+
+  for (let y = 0; y < cell; y += 1) {
+    for (let x = 0; x < cell; x += 1) {
+      if (!insideMask[y * cell + x]) {
+        continue;
+      }
+      const isEdge =
+        x === 0 ||
+        y === 0 ||
+        x === cell - 1 ||
+        y === cell - 1 ||
+        !insideMask[y * cell + (x - 1)] ||
+        !insideMask[y * cell + (x + 1)] ||
+        !insideMask[(y - 1) * cell + x] ||
+        !insideMask[(y + 1) * cell + x];
+      if (isEdge) {
+        buf.setPixel(x, y, outlineHex);
+        continue;
+      }
+
+      const dx = x - cx;
+      const dy = y - cy;
+      const light = (-dx / rx) * 0.55 + (-dy / ry) * 0.65;
+
+      if (options.pinkGlow) {
+        const hex =
+          light > 0.3 ? "#FAFAE0" : light > -0.15 ? "#FF8AE2" : "#FF5FC8";
+        buf.setPixel(x, y, hex);
+        continue;
+      }
+
+      let isDarkPanel = false;
+      if (options.knuckleVariant === "a") {
+        isDarkPanel = Math.hypot(dx, dy) < rx * 0.36;
+      } else if (options.knuckleVariant === "b") {
+        isDarkPanel = Math.abs(dx) < 1.0 && Math.abs(dy) < ry * 0.6;
+      } else if (diameter >= 7) {
+        const dA = Math.hypot(dx - panelA[0]!, dy - panelA[1]!);
+        const dB = Math.hypot(dx - panelB[0]!, dy - panelB[1]!);
+        const dC = Math.hypot(dx - panelC[0]!, dy - panelC[1]!);
+        isDarkPanel = dA < rx * 0.34 || dB < rx * 0.28 || dC < rx * 0.28;
+      } else {
+        // Crisp 5px two-step spinning glint
+        isDarkPanel =
+          (options.rotStep ?? 0) % 2 === 1 && Math.abs(dx) < 0.8 && Math.abs(dy) < 0.8;
+      }
+
+      if (isWinter) {
+        if (isDarkPanel) {
+          buf.setPixel(x, y, light > 0.2 ? hivis[1] : hivis[0]);
+        } else {
+          const hex =
+            light > 0.42
+              ? hivis[4]
+              : light > 0.05
+                ? hivis[3]
+                : light > -0.35
+                  ? hivis[2]
+                  : hivis[1];
+          buf.setPixel(x, y, hex);
+        }
+      } else {
+        if (isDarkPanel) {
+          buf.setPixel(x, y, light > 0.25 ? classic[1] : classic[0]);
+        } else {
+          const hex =
+            light > 0.38 ? classic[3] : light > -0.1 ? classic[2] : classic[1];
+          buf.setPixel(x, y, hex);
         }
       }
     }
   }
+
   return buf.toTexture();
 }
+
+function buildBackViewBallAtlas(
+  theme: ThemeId,
+  shadowHex: string
+): BackViewBallTextureAtlas {
+  const bySize = {} as Record<BallSizePx, BallLodTextureSet>;
+  for (const sizePx of BACKVIEW_BALL_SIZES) {
+    const rollCount = sizePx === 5 ? 2 : 8;
+    const roll = Array.from({ length: rollCount }, (_, step) =>
+      buildBallFrame(theme, sizePx, { rotStep: step })
+    );
+    const hasSquash = sizePx >= 9;
+    bySize[sizePx] = {
+      sizePx,
+      roll,
+      squashH: hasSquash
+        ? buildBallFrame(theme, sizePx, {
+            rxScale: 1.18,
+            ryScale: 0.82,
+            rotStep: 0,
+          })
+        : roll[0]!,
+      squashV: hasSquash
+        ? buildBallFrame(theme, sizePx, {
+            rxScale: 0.82,
+            ryScale: 1.18,
+            rotStep: 1,
+          })
+        : roll[0]!,
+      knuckleA: buildBallFrame(theme, sizePx, { knuckleVariant: "a" }),
+      knuckleB: buildBallFrame(theme, sizePx, { knuckleVariant: "b" }),
+      glowPink: buildBallFrame(theme, sizePx, { pinkGlow: true }),
+      shadow: buildContactShadowTexture(
+        Math.max(4, sizePx),
+        sizePx >= 12 ? 3 : 2,
+        shadowHex
+      ),
+    };
+  }
+  return { bySize };
+}
+
+// ============================================================================
+// Overlays & FX Textures (Aurora, LED boards, Snow, Snow Puffs, Sparks, Sleigh)
+// ============================================================================
 
 function buildContactShadowTexture(
   width: number,
@@ -1046,10 +2397,47 @@ function buildContactShadowTexture(
   buf.fillEllipse(
     (width - 1) / 2,
     (height - 1) / 2,
-    width / 2 - 0.5,
-    height / 2 - 0.5,
-    hex
+    width / 2 - 0.3,
+    height / 2 - 0.2,
+    hex,
+    210
   );
+  return buf.toTexture();
+}
+
+function buildAuroraFlashOverlay(): Texture {
+  const buf = new PixelBuffer(STAGE_LOGICAL_WIDTH, 88);
+  const g = CHRISTMAS_RAMPS.xmas_aurora_green;
+  const v = CHRISTMAS_RAMPS.xmas_aurora_violet_tail;
+  for (let x = 0; x < STAGE_LOGICAL_WIDTH; x += 1) {
+    const wave =
+      Math.sin((x / STAGE_LOGICAL_WIDTH) * Math.PI * 4) * 8 +
+      Math.cos((x / STAGE_LOGICAL_WIDTH) * Math.PI * 2 + 0.8) * 5;
+    const topY = Math.max(2, Math.round(16 + wave));
+    const botY = Math.min(82, topY + 26);
+    for (let y = topY; y <= botY; y += 1) {
+      const rel = y - topY;
+      const bayer = BAYER_4X4[y % 4]![x % 4]!;
+      if (rel <= 2 && bayer >= 8) {
+        continue;
+      }
+      if (botY - y <= 2 && bayer >= 8) {
+        continue;
+      }
+      const hex = rel <= 7 ? v[2] : rel <= 16 ? g[3] : g[4];
+      buf.setPixel(x, y, hex, 190);
+    }
+  }
+  return buf.toTexture();
+}
+
+function buildLedPulseBanner(text: string, colorHex: string): Texture {
+  const buf = new PixelBuffer(STAGE_LOGICAL_WIDTH, 14);
+  buf.fillRect(0, 0, STAGE_LOGICAL_WIDTH, 14, "#0F121C", 230);
+  buf.fillRect(0, 0, STAGE_LOGICAL_WIDTH, 1, colorHex, 255);
+  buf.fillRect(0, 13, STAGE_LOGICAL_WIDTH, 1, colorHex, 255);
+  const phrase = `  ${text} * ${text} * ${text} * ${text} * `;
+  buf.drawPixelText3x5(8, 4, phrase, colorHex);
   return buf.toTexture();
 }
 
@@ -1059,400 +2447,136 @@ function buildSnowflakeTexture(size: number, hex: string): Texture {
   return buf.toTexture();
 }
 
-function buildGoalkeeperBuffer(pose: "idleA" | "idleB" | "dive"): PixelBuffer {
-  // 64x64 cell, feet anchor (32, 60), facing LEFT toward striker
-  const buf = new PixelBuffer(64, 64);
-  const kit = MATCHDAY_RAMPS.keeper_kit_teal;
-  const gloves = MATCHDAY_RAMPS.keeper_gloves;
-  const shorts = MATCHDAY_RAMPS.striker_shorts_navy;
-  const skin = MATCHDAY_RAMPS.skin_tone_b;
-  const hair = MATCHDAY_RAMPS.hair_dark;
-  const boots = MATCHDAY_RAMPS.boots_dark;
-
-  if (pose === "dive") {
-    // Stretched diving save horizontally toward upper-left
-    buf.fillRect(14, 34, 8, 5, gloves[1]); // lead glove
-    buf.fillRect(14, 34, 4, 2, gloves[2]);
-    buf.fillRect(22, 35, 10, 5, kit[2]); // outstretched arm
-    buf.fillRect(22, 35, 10, 1, kit[3]);
-    buf.fillRect(30, 36, 13, 10, kit[2]); // torso horizontal
-    buf.fillRect(30, 36, 13, 3, kit[3]);
-    buf.fillRect(30, 44, 13, 2, kit[1]);
-    buf.fillRect(43, 38, 8, 8, shorts[2]); // shorts
-    buf.fillRect(51, 40, 7, 4, skin[2]); // trailing legs
-    buf.fillRect(56, 39, 4, 5, boots[2]); // boots
-    // Head
-    buf.fillRect(25, 29, 8, 8, skin[2]);
-    buf.fillRect(25, 29, 4, 3, skin[3]);
-    buf.fillRect(26, 28, 8, 3, hair[1]);
-    buf.setPixel(27, 33, hair[0]); // eye
-    buf.applySelectiveOutline(kit[2], kit[0]);
-    return buf;
-  }
-
-  const crouch = pose === "idleB" ? 1 : 0;
-  const y0 = 17 + crouch; // 43-44px tall standing figure ending at y=60
-
-  // Head (facing left)
-  buf.fillRect(28, y0, 9, 10, skin[2]);
-  buf.fillRect(28, y0, 4, 5, skin[3]); // key light
-  buf.fillRect(35, y0 + 2, 2, 8, skin[1]); // shadow side
-  buf.fillRect(28, y0 - 1, 10, 4, hair[1]);
-  buf.fillRect(29, y0 - 1, 5, 1, hair[2]);
-  buf.setPixel(30, y0 + 5, hair[0]); // eye
-  buf.setPixel(29, y0 + 7, skin[0]); // brow/nose shadow
-
-  // Long-sleeve teal keeper jersey (torso 13px)
-  const torsoY = y0 + 11;
-  buf.fillRect(26, torsoY, 13, 13, kit[2]);
-  buf.fillRect(26, torsoY, 5, 12, kit[3]); // top-left key light
-  buf.fillRect(37, torsoY, 2, 13, kit[1]); // shadow
-  buf.fillRect(38, torsoY + 1, 1, 11, kit[3]); // 1px right rim light
-
-  // Ready-stance arms & gold keeper gloves extended left
-  buf.fillRect(20, torsoY + 2, 6, 4, kit[3]);
-  buf.fillRect(16, torsoY + 1, 5, 5, gloves[1]);
-  buf.fillRect(16, torsoY + 1, 2, 2, gloves[2]);
-  buf.fillRect(23, torsoY + 7, 5, 4, kit[2]);
-  buf.fillRect(19, torsoY + 7, 5, 4, gloves[1]);
-  buf.fillRect(19, torsoY + 7, 2, 2, gloves[2]);
-
-  // Shorts
-  const shortsY = torsoY + 13;
-  buf.fillRect(26, shortsY, 13, 7, shorts[2]);
-  buf.fillRect(26, shortsY, 5, 7, shorts[3]);
-  buf.fillRect(36, shortsY, 3, 7, shorts[1]);
-
-  // Legs + socks + boots ending cleanly at y=60
-  const legY = shortsY + 7;
-  const legH = 60 - legY - 3;
-  buf.fillRect(27, legY, 4, legH, kit[2]);
-  buf.fillRect(27, legY, 2, legH, kit[3]);
-  buf.fillRect(34, legY, 4, legH, kit[1]);
-  buf.fillRect(25, 57, 6, 3, boots[2]);
-  buf.fillRect(33, 57, 6, 3, boots[1]);
-
-  buf.applySelectiveOutline(kit[2], kit[0]);
-  return buf;
+function buildSnowPuffTextures(small = false): readonly Texture[] {
+  const snow = CHRISTMAS_RAMPS.xmas_snow_pitch;
+  const alphas = [220, 180, 120, 70] as const;
+  const w = small ? 8 : 16;
+  const h = small ? 6 : 12;
+  const cx = w / 2;
+  return [0, 1, 2, 3].map((frame) => {
+    const buf = new PixelBuffer(w, h);
+    const spread = (small ? 1 : 2) + frame * (small ? 1 : 2);
+    const a = alphas[frame]!;
+    const r = small ? 1.5 : 3;
+    const ry = small ? 1 : 2;
+    buf.fillEllipse(cx - spread * 0.5, h - 2 - frame * 0.5, r, ry, snow[4], a);
+    buf.fillEllipse(cx + spread * 0.5, h - 2 - frame * 0.5, r, ry, snow[5], a);
+    buf.fillEllipse(cx, h - 3 - frame * 0.5, r, ry, snow[3], a);
+    return buf.toTexture();
+  });
 }
 
-function resolveSkinLuminanceIsLight(hex: string): boolean {
-  const { r, g, b } = hexToRgb(hex);
-  const lum = 0.299 * r + 0.587 * g + 0.114 * b;
-  return lum > 175;
+function buildPostSparkTextures(): readonly Texture[] {
+  const white = MATCHDAY_RAMPS.goal_frame_white;
+  const gold = MATCHDAY_RAMPS.floodlight_beam;
+  return [0, 1, 2, 3].map((frame) => {
+    const buf = new PixelBuffer(8, 8);
+    const r = frame + 1;
+    buf.setPixel(4, 4, gold[4]);
+    buf.setPixel(4 - r, 4, white[3]);
+    buf.setPixel(4 + r, 4, white[3]);
+    buf.setPixel(4, 4 - r, gold[3]);
+    buf.setPixel(4, 4 + r, white[2]);
+    if (frame < 3) {
+      buf.setPixel(4 - Math.max(1, r - 1), 4 - Math.max(1, r - 1), gold[2]);
+      buf.setPixel(4 + Math.max(1, r - 1), 4 + Math.max(1, r - 1), white[2]);
+    }
+    return buf.toTexture();
+  });
 }
 
-function drawStrikerHead(
-  buf: PixelBuffer,
-  headLayer: string,
-  cx: number,
-  topY: number
-): void {
-  if (headLayer.includes("bear")) {
-    // Generic Animal: Bear (stout rounded ears, warm fur ramp, cream snout)
-    const furDark = "#4A2A1A";
-    const furMid = "#8B5432";
-    const furLit = "#B87A4B";
-    const muzzle = "#E6C79C";
-    // Ears
-    buf.fillRect(cx - 6, topY - 2, 4, 4, furMid);
-    buf.fillRect(cx - 5, topY - 1, 2, 2, furDark);
-    buf.fillRect(cx + 2, topY - 2, 4, 4, furMid);
-    buf.fillRect(cx + 3, topY - 1, 2, 2, furDark);
-    // Head
-    buf.fillRect(cx - 6, topY, 12, 11, furMid);
-    buf.fillRect(cx - 6, topY, 5, 9, furLit);
-    buf.fillRect(cx + 4, topY + 2, 2, 9, furDark);
-    // Snout facing right
-    buf.fillRect(cx + 1, topY + 5, 6, 5, muzzle);
-    buf.fillRect(cx + 5, topY + 5, 2, 2, "#1A1412"); // nose
-    buf.setPixel(cx + 2, topY + 3, "#1A1412"); // eye
-    buf.setPixel(cx + 2, topY + 2, "#F9F9F6"); // eye glint
-    return;
+function buildSleighSilhouetteTexture(): Texture {
+  const buf = new PixelBuffer(56, 20);
+  const body = CHRISTMAS_RAMPS.xmas_night_sky[0];
+  const rim = CHRISTMAS_RAMPS.xmas_snowflake[0];
+
+  buf.fillRect(38, 10, 14, 5, body);
+  buf.fillRect(46, 6, 6, 4, body);
+  buf.fillRect(40, 7, 5, 3, body);
+  buf.drawLine(36, 17, 54, 17, body, 1);
+  buf.setPixel(35, 16, body);
+  buf.drawLine(39, 15, 39, 17, body, 1);
+  buf.drawLine(50, 15, 50, 17, body, 1);
+  buf.drawLine(4, 12, 38, 12, rim, 1);
+
+  for (const rx of [4, 12, 20, 28]) {
+    buf.fillRect(rx, 11, 5, 3, body);
+    buf.fillRect(rx - 1, 9, 2, 3, body);
+    buf.setPixel(rx - 2, 7, body);
+    buf.setPixel(rx, 7, body);
+    buf.setPixel(rx, 14, body);
+    buf.setPixel(rx + 4, 14, body);
   }
 
-  if (headLayer.includes("imp") || headLayer.includes("devil")) {
-    // Team Entity: Crimson Imp / Red Devil (horns, crimson ramp, glowing gold eyes)
-    const impDark = "#540E1C";
-    const impMid = "#C81E2B";
-    const impLit = "#EE4B4B";
-    const horn = "#F3E6C8";
-    // Curved horns
-    buf.fillRect(cx - 5, topY - 4, 2, 4, horn);
-    buf.setPixel(cx - 6, topY - 5, horn);
-    buf.fillRect(cx + 2, topY - 4, 2, 4, horn);
-    buf.setPixel(cx + 3, topY - 5, horn);
-    // Pointed face
-    buf.fillRect(cx - 5, topY, 10, 11, impMid);
-    buf.fillRect(cx - 5, topY, 4, 8, impLit);
-    buf.fillRect(cx + 3, topY + 2, 2, 9, impDark);
-    // Glowing gold eyes & smirk
-    buf.fillRect(cx + 1, topY + 4, 2, 2, "#FFC83D");
-    buf.fillRect(cx + 1, topY + 8, 4, 1, "#F9F9F6");
-    return;
-  }
-
-  if (headLayer.includes("wildcat") || headLayer.includes("cat")) {
-    // Mascot Crossover: Wildcat (pointed ears, tabby stripes, whiskers, fierce eyes)
-    const catDark = "#6A3E14";
-    const catMid = "#D4882A";
-    const catLit = "#F0B64C";
-    const cream = "#F7E5B8";
-    // Pointed ears
-    buf.fillRect(cx - 5, topY - 3, 3, 4, catMid);
-    buf.setPixel(cx - 4, topY - 4, catLit);
-    buf.fillRect(cx + 2, topY - 3, 3, 4, catMid);
-    buf.setPixel(cx + 3, topY - 4, catLit);
-    // Head + stripes
-    buf.fillRect(cx - 5, topY, 11, 11, catMid);
-    buf.fillRect(cx - 5, topY, 4, 8, catLit);
-    buf.fillRect(cx - 3, topY + 1, 2, 2, catDark);
-    buf.fillRect(cx, topY + 1, 2, 2, catDark);
-    // Cream cheeks & snout
-    buf.fillRect(cx, topY + 6, 6, 4, cream);
-    buf.setPixel(cx + 5, topY + 6, "#C84B4B"); // pink nose
-    // Fierce emerald/gold eye + whiskers
-    buf.fillRect(cx + 2, topY + 4, 2, 2, "#38CFE8");
-    buf.setPixel(cx + 3, topY + 4, "#120D0D");
-    buf.setPixel(cx + 6, topY + 7, "#F9F9F6");
-    buf.setPixel(cx + 6, topY + 9, "#F9F9F6");
-    return;
-  }
-
-  // Default / Direct Player: athletic human head facing right
-  const skin = MATCHDAY_RAMPS.skin_tone_a;
-  const hair = MATCHDAY_RAMPS.hair_dark;
-  buf.fillRect(cx - 4, topY + 1, 9, 10, skin[2]);
-  buf.fillRect(cx - 4, topY + 1, 4, 6, skin[3]); // key light
-  buf.fillRect(cx + 3, topY + 3, 2, 8, skin[1]);
-  // Styled hair swept forward
-  buf.fillRect(cx - 5, topY - 1, 10, 4, hair[1]);
-  buf.fillRect(cx - 4, topY - 1, 5, 1, hair[2]);
-  buf.fillRect(cx - 5, topY + 2, 2, 4, hair[0]);
-  // Eye + jaw detail
-  buf.setPixel(cx + 2, topY + 5, hair[0]);
-  buf.setPixel(cx + 3, topY + 8, skin[0]);
-}
-
-function buildStrikerBuffer(
-  rig: ModularSpriteRigSpec | null,
-  pose: "idleA" | "idleB" | "kick" | "celebrate"
-): PixelBuffer {
-  // 64x64 cell, feet anchor (32, 60), facing RIGHT toward goal
-  const buf = new PixelBuffer(64, 64);
-
-  const primaryRamp = rig
-    ? buildHueShiftedKitRamp(rig.jerseyPrimaryHex)
-    : MATCHDAY_RAMPS.striker_kit_coral;
-  const secondaryHex = rig ? rig.jerseySecondaryHex : "#F9F9F6";
-  const shorts = MATCHDAY_RAMPS.striker_shorts_navy;
-  const boots = MATCHDAY_RAMPS.boots_dark;
-  const skin = MATCHDAY_RAMPS.skin_tone_a;
-
-  const isStout = rig?.bodyLayer.includes("stout") ?? false;
-  const isStriped =
-    (rig?.jerseyLayer.includes("stripe") ?? false) ||
-    (rig?.jerseyLayer.includes("blaugrana") ?? false);
-  const headLayer = rig?.headMascotLayer ?? "head_human_playmaker";
-  const isImp = headLayer.includes("imp");
-  const isWildcat = headLayer.includes("wildcat");
-
-  const bob = pose === "idleB" ? 1 : pose === "celebrate" ? -2 : 0;
-  const leanX = pose === "kick" ? 3 : 0;
-  const cx = 32 + leanX;
-  const headTopY = 17 + bob;
-  const torsoY = headTopY + 11;
-  const torsoW = isStout ? 15 : 13;
-  const torsoX = cx - Math.floor(torsoW / 2);
-
-  // Mascot tail behind torso (team_entity imp or mascot wildcat)
-  if (isImp) {
-    buf.drawLine(torsoX - 1, torsoY + 12, torsoX - 7, torsoY + 7, "#C81E2B");
-    buf.fillRect(torsoX - 9, torsoY + 5, 3, 3, "#EE4B4B");
-  } else if (isWildcat) {
-    buf.drawLine(torsoX - 1, torsoY + 12, torsoX - 7, torsoY + 8, "#D4882A");
-    buf.fillRect(torsoX - 8, torsoY + 7, 2, 2, "#6A3E14");
-  }
-
-  // Torso / Jersey (13px tall)
-  for (let y = 0; y < 13; y += 1) {
-    for (let x = 0; x < torsoW; x += 1) {
-      const stripeCol = isStriped && Math.floor(x / 3) % 2 === 1;
-      let col: string;
-      if (stripeCol) {
-        col = secondaryHex;
-      } else if (x < 4) {
-        col = primaryRamp[3]; // top-left key light
-      } else if (x >= torsoW - 2) {
-        col = primaryRamp[1]; // shadow
-      } else {
-        col = primaryRamp[2];
+  for (let x = 1; x < 55; x += 1) {
+    for (let y = 1; y < 19; y += 1) {
+      if (buf.hasPixel(x, y) && !buf.hasPixel(x, y - 1)) {
+        buf.setPixel(x, y - 1, rim);
       }
-      buf.setPixel(torsoX + x, torsoY + y, col);
     }
   }
-  // Collar trim & 1px right rim light
-  buf.fillRect(torsoX + 2, torsoY, torsoW - 4, 2, secondaryHex);
-  buf.fillRect(torsoX + torsoW - 1, torsoY + 1, 1, 11, primaryRamp[4]);
-
-  // Arms
-  if (pose === "celebrate") {
-    // Both arms raised high!
-    buf.fillRect(torsoX - 3, torsoY - 7, 3, 9, primaryRamp[3]);
-    buf.fillRect(torsoX - 3, torsoY - 9, 3, 3, skin[3]);
-    buf.fillRect(torsoX + torsoW, torsoY - 7, 3, 9, primaryRamp[2]);
-    buf.fillRect(torsoX + torsoW, torsoY - 9, 3, 3, skin[2]);
-  } else if (pose === "kick") {
-    // Dynamic strike balance arms
-    buf.fillRect(torsoX - 5, torsoY + 1, 5, 4, primaryRamp[3]);
-    buf.fillRect(torsoX - 6, torsoY + 3, 3, 3, skin[2]);
-    buf.fillRect(torsoX + torsoW, torsoY + 3, 5, 4, primaryRamp[2]);
-    buf.fillRect(torsoX + torsoW + 4, torsoY + 4, 3, 3, skin[2]);
-  } else {
-    buf.fillRect(torsoX - 3, torsoY + 2, 3, 8, primaryRamp[3]);
-    buf.fillRect(torsoX - 3, torsoY + 10, 3, 3, skin[2]);
-    buf.fillRect(torsoX + torsoW, torsoY + 2, 3, 8, primaryRamp[1]);
-    buf.fillRect(torsoX + torsoW, torsoY + 10, 3, 3, skin[1]);
-  }
-
-  // Shorts
-  const shortsY = torsoY + 13;
-  buf.fillRect(torsoX, shortsY, torsoW, 7, shorts[2]);
-  buf.fillRect(torsoX, shortsY, 4, 7, shorts[3]);
-  buf.fillRect(torsoX + torsoW - 3, shortsY, 3, 7, shorts[1]);
-
-  // Legs, socks & boots
-  const legY = shortsY + 7;
-  if (pose === "kick") {
-    // Planted left leg + swinging right strike boot forward
-    buf.fillRect(cx - 5, legY, 4, 57 - legY, primaryRamp[2]);
-    buf.fillRect(cx - 6, 57, 6, 3, boots[2]);
-    // Swinging strike leg extended right
-    buf.drawLine(cx + 1, legY, cx + 11, legY + 5, skin[2], 3);
-    buf.fillRect(cx + 10, legY + 4, 6, 4, boots[2]);
-    buf.fillRect(cx + 13, legY + 4, 3, 2, secondaryHex);
-  } else {
-    const footY = pose === "celebrate" ? 55 : 57;
-    const legH = Math.max(4, footY - legY);
-    buf.fillRect(cx - 5, legY, 4, legH, skin[2]);
-    buf.fillRect(cx - 5, legY + Math.floor(legH / 2), 4, Math.ceil(legH / 2), primaryRamp[2]);
-    buf.fillRect(cx + 1, legY, 4, legH, skin[1]);
-    buf.fillRect(cx + 1, legY + Math.floor(legH / 2), 4, Math.ceil(legH / 2), primaryRamp[1]);
-    buf.fillRect(cx - 5, footY, 6, 3, boots[2]);
-    buf.fillRect(cx + 1, footY, 6, 3, boots[1]);
-  }
-
-  // Head / Mascot (overlaps neck by 1px so no seam opens)
-  drawStrikerHead(buf, headLayer, cx, headTopY);
-
-  // Jersey Number layer (3x5 crisp digits, drawn unmirrored)
-  const jerseyNum = rig?.jerseyNumber ?? 10;
-  const numText = String(jerseyNum);
-  const inkHex = resolveSkinLuminanceIsLight(
-    rig ? rig.jerseyPrimaryHex : MATCHDAY_RAMPS.striker_kit_coral[2]
-  )
-    ? "#0E0E1A"
-    : MATCHDAY_RAMPS.jersey_number_ink[2];
-  const numW = numText.length * 4 - 1;
-  buf.drawPixelText(cx - Math.floor(numW / 2), torsoY + 4, numText, inkHex);
-
-  // Selective outline (never pure black)
-  buf.applySelectiveOutline(primaryRamp[2], primaryRamp[0]);
-
-  // Optional rarity FX micro-accents (Epic / Legendary / Mythic)
-  if (rig?.fxLayer === "fx_epic_spark") {
-    buf.setPixel(torsoX - 4, torsoY - 1, "#B886FF");
-    buf.setPixel(torsoX + torsoW + 3, torsoY + 1, "#B886FF");
-  } else if (rig?.fxLayer === "fx_legendary_gold_trail") {
-    buf.fillRect(torsoX - 5, torsoY + 1, 2, 2, "#FFB627");
-    buf.setPixel(torsoX + torsoW + 4, torsoY - 1, "#FFC83D");
-    buf.setPixel(cx - 7, 56, "#FFB627");
-  } else if (rig?.fxLayer === "fx_mythic_prism") {
-    const prism = ["#FF8AE2", "#FFC83D", "#8BE04E", "#38CFE8", "#B886FF"];
-    buf.setPixel(torsoX - 5, torsoY - 2, prism[0]!);
-    buf.setPixel(torsoX + torsoW + 4, torsoY - 1, prism[1]!);
-    buf.setPixel(torsoX - 6, torsoY + 7, prism[2]!);
-    buf.setPixel(torsoX + torsoW + 5, torsoY + 8, prism[3]!);
-    buf.setPixel(cx, headTopY - 6, prism[4]!);
-  }
-
-  return buf;
+  return buf.toTexture();
 }
 
 export function buildStadiumThemeTextures(
-  theme: ThemeId
+  theme: ThemeId,
+  artSources: LoadedStageArtSources
 ): StadiumThemeTextures {
-  const led = buildLedBoards(theme);
-  const goal = buildGoalTextures(theme);
+  const bgPng =
+    theme === "christmas"
+      ? artSources.christmasBackdrop
+      : artSources.matchdayBackdrop;
+  const { texture: backdrop, skyTopHex } = buildBackViewBackdropTexture(
+    theme,
+    bgPng
+  );
   const shadowHex =
     theme === "christmas"
       ? CHRISTMAS_RAMPS.xmas_snow_pitch[0]
       : MATCHDAY_RAMPS.turf[0];
-  const reflectionHex = MATCHDAY_RAMPS.turf[4];
 
-  const keeperIdleABuf = buildGoalkeeperBuffer("idleA");
-  const keeperIdleBBuf = buildGoalkeeperBuffer("idleB");
-  const keeperDiveBuf = buildGoalkeeperBuffer("dive");
-  const keeperReflBuf = keeperIdleABuf.createWetReflectionBuffer(
-    60,
-    reflectionHex,
-    10
-  );
+  const strikerShadowsHuman: readonly [Texture, Texture, Texture] = [
+    buildContactShadowTexture(34, 5, shadowHex),
+    buildContactShadowTexture(26, 4, shadowHex),
+    buildContactShadowTexture(18, 3, shadowHex),
+  ];
+  const strikerShadowsBear: readonly [Texture, Texture, Texture] = [
+    buildContactShadowTexture(46, 6, shadowHex),
+    buildContactShadowTexture(36, 5, shadowHex),
+    buildContactShadowTexture(26, 4, shadowHex),
+  ];
 
   return {
-    sky: buildSkyTexture(theme),
-    aurora: theme === "christmas" ? buildAuroraTexture(false) : null,
-    auroraBright: theme === "christmas" ? buildAuroraTexture(true) : null,
-    towersA: buildTowersAndRoofTexture(theme, 0),
-    towersB: buildTowersAndRoofTexture(theme, 1),
-    standsA: buildStandsTexture(theme, 0),
-    standsB: buildStandsTexture(theme, 1),
-    ledCasing: led.casing,
-    ledStrip: led.strip,
-    ledStripWidth: led.stripWidth,
-    pitch: buildPitchTexture(theme),
-    goalBackNet: goal.backNet,
-    goalFrontFrame: goal.frontFrame,
-    floodlightCones: buildFloodlightConesTexture(),
-    ball: buildBallTexture(theme),
-    contactShadowSmall: buildContactShadowTexture(8, 2, shadowHex),
-    contactShadowActor: buildContactShadowTexture(18, 3, shadowHex),
-    keeperIdleA: keeperIdleABuf.toTexture(),
-    keeperIdleB: keeperIdleBBuf.toTexture(),
-    keeperDive: keeperDiveBuf.toTexture(),
-    keeperReflection: keeperReflBuf.toTexture(),
+    backdrop,
+    skyTopHex,
+    pitch: createDynamicPixelSurface(STAGE_LOGICAL_WIDTH, BACKVIEW_PITCH_HEIGHT),
+    goal: {
+      back: createDynamicPixelSurface(
+        STAGE_LOGICAL_WIDTH,
+        BACKVIEW_GOAL_CANVAS_HEIGHT
+      ),
+      front: createDynamicPixelSurface(
+        STAGE_LOGICAL_WIDTH,
+        BACKVIEW_GOAL_CANVAS_HEIGHT
+      ),
+    },
+    auroraFlash: theme === "christmas" ? buildAuroraFlashOverlay() : null,
+    ledPulseScreamer: buildLedPulseBanner("SCREAMER!", "#FF7A2F"),
+    ledPulseHalfField: buildLedPulseBanner("HALF FIELD SHOT!", "#FF5FC8"),
+    ball: buildBackViewBallAtlas(theme, shadowHex),
+    strikerShadowHuman: strikerShadowsHuman[0],
+    strikerShadowBear: strikerShadowsBear[0],
+    strikerShadowsHuman,
+    strikerShadowsBear,
+    keeper: buildBackViewKeeperAtlas(artSources.keeperFrontview, shadowHex),
     snowFar: buildSnowflakeTexture(1, CHRISTMAS_RAMPS.xmas_snowflake[0]),
     snowMid: buildSnowflakeTexture(1, CHRISTMAS_RAMPS.xmas_snowflake[1]),
     snowNear: buildSnowflakeTexture(2, CHRISTMAS_RAMPS.xmas_snowflake[2]),
+    snowPuff: buildSnowPuffTextures(false),
+    snowPuffSmall: buildSnowPuffTextures(true),
+    postSpark: buildPostSparkTextures(),
+    sleighSilhouette: buildSleighSilhouetteTexture(),
   };
-}
-
-export function buildStrikerRigTextures(
-  rig: ModularSpriteRigSpec | null
-): StrikerRigTextures {
-  const idleABuf = buildStrikerBuffer(rig, "idleA");
-  const idleBBuf = buildStrikerBuffer(rig, "idleB");
-  const kickBuf = buildStrikerBuffer(rig, "kick");
-  const celebrateBuf = buildStrikerBuffer(rig, "celebrate");
-  const reflectionBuf = idleABuf.createWetReflectionBuffer(
-    60,
-    MATCHDAY_RAMPS.turf[4],
-    10
-  );
-
-  return {
-    idleA: idleABuf.toTexture(),
-    idleB: idleBBuf.toTexture(),
-    kick: kickBuf.toTexture(),
-    celebrate: celebrateBuf.toTexture(),
-    reflection: reflectionBuf.toTexture(),
-  };
-}
-
-export function buildSparkTexture(hex: string, size: number = 2): Texture {
-  const buf = new PixelBuffer(size, size);
-  buf.fillRect(0, 0, size, size, hex);
-  return buf.toTexture();
 }
 
 export function destroyStadiumThemeTextures(
@@ -1461,33 +2585,72 @@ export function destroyStadiumThemeTextures(
   if (!textures) {
     return;
   }
-  const list: Array<Texture | null> = [
-    textures.sky,
-    textures.aurora,
-    textures.auroraBright,
-    textures.towersA,
-    textures.towersB,
-    textures.standsA,
-    textures.standsB,
-    textures.ledCasing,
-    textures.ledStrip,
-    textures.pitch,
-    textures.goalBackNet,
-    textures.goalFrontFrame,
-    textures.floodlightCones,
-    textures.ball,
-    textures.contactShadowSmall,
-    textures.contactShadowActor,
-    textures.keeperIdleA,
-    textures.keeperIdleB,
-    textures.keeperDive,
-    textures.keeperReflection,
-    textures.snowFar,
-    textures.snowMid,
-    textures.snowNear,
-  ];
-  for (const tex of list) {
-    tex?.destroy(true);
+  const unique = new Set<Texture>();
+  const push = (t: Texture | null | undefined) => {
+    if (t) unique.add(t);
+  };
+
+  push(textures.backdrop);
+  push(textures.pitch.texture);
+  push(textures.goal.back.texture);
+  push(textures.goal.front.texture);
+  push(textures.auroraFlash);
+  push(textures.ledPulseScreamer);
+  push(textures.ledPulseHalfField);
+  push(textures.strikerShadowHuman);
+  push(textures.strikerShadowBear);
+  for (const t of textures.strikerShadowsHuman) push(t);
+  for (const t of textures.strikerShadowsBear) push(t);
+  push(textures.snowFar);
+  push(textures.snowMid);
+  push(textures.snowNear);
+  push(textures.sleighSilhouette);
+
+  for (const t of textures.snowPuff) push(t);
+  for (const t of textures.snowPuffSmall) push(t);
+  for (const t of textures.postSpark) push(t);
+
+  for (const sizePx of BACKVIEW_BALL_SIZES) {
+    const lod = textures.ball.bySize[sizePx];
+    for (const t of lod.roll) push(t);
+    push(lod.squashH);
+    push(lod.squashV);
+    push(lod.knuckleA);
+    push(lod.knuckleB);
+    push(lod.glowPink);
+    push(lod.shadow);
+  }
+
+  for (const bucket of KEEPER_SIZE_BUCKETS) {
+    const k = textures.keeper.byBucket[bucket];
+    for (const t of k.ready) push(t);
+    push(k.set);
+    for (const t of k.rush) push(t);
+    for (const t of k.diveLowLeft) push(t);
+    for (const t of k.diveLowRight) push(t);
+    for (const t of k.diveHighLeft) push(t);
+    for (const t of k.diveHighRight) push(t);
+    push(k.diveFallLowLeft);
+    push(k.diveFallLowRight);
+    push(k.diveFallHighLeft);
+    push(k.diveFallHighRight);
+    push(k.diveLandLowLeft);
+    push(k.diveLandLowRight);
+    push(k.diveLandHighLeft);
+    push(k.diveLandHighRight);
+    push(k.saveLeft);
+    push(k.saveRight);
+    push(k.parry);
+    for (const t of k.beatenLeft) push(t);
+    for (const t of k.beatenRight) push(t);
+    push(k.recover);
+    push(k.shadow);
+    push(k.shadowMid);
+    push(k.shadowSmall);
+  }
+
+  for (const tex of unique) {
+    tex.destroy(true);
   }
 }
 
@@ -1497,9 +2660,38 @@ export function destroyStrikerRigTextures(
   if (!textures) {
     return;
   }
-  textures.idleA.destroy(true);
-  textures.idleB.destroy(true);
-  textures.kick.destroy(true);
-  textures.celebrate.destroy(true);
-  textures.reflection.destroy(true);
+  const unique = new Set<Texture>();
+  const pushAll = (list: readonly Texture[]) => {
+    for (const t of list) unique.add(t);
+  };
+  pushAll(textures.idle);
+  pushAll(textures.run);
+  pushAll(textures.runMirrored);
+  pushAll(textures.windup);
+  pushAll(textures.windupMirrored);
+  pushAll(textures.strike);
+  pushAll(textures.strikeMirrored);
+  pushAll(textures.sidefoot);
+  pushAll(textures.sidefootMirrored);
+  pushAll(textures.chestControl);
+  pushAll(textures.volley);
+  pushAll(textures.volleyMirrored);
+  pushAll(textures.trivela);
+  pushAll(textures.trivelaMirrored);
+  pushAll(textures.rabona);
+  pushAll(textures.rabonaMirrored);
+  pushAll(textures.leanBack);
+  pushAll(textures.headerDive);
+  pushAll(textures.headerDiveMirrored);
+  pushAll(textures.acrobatic);
+  pushAll(textures.acrobaticMirrored);
+  pushAll(textures.auraCharge);
+  pushAll(textures.celebrateRise);
+  pushAll(textures.celebrateRun);
+  pushAll(textures.celebrateFront);
+  pushAll(textures.dejectedFront);
+  pushAll(textures.walkFront);
+  for (const tex of unique) {
+    tex.destroy(true);
+  }
 }

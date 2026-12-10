@@ -24,7 +24,7 @@ import {
 } from "react";
 import {
   GOAL_ANIMATIONS,
-  GOAL_TIERS,
+  GOAL_OUTCOMES,
   getAnimationsForOutcome,
   type GameMode,
   type GoalAnimationId,
@@ -60,9 +60,10 @@ import {
   type AutocompleteEntity,
 } from "@/engine/match";
 import {
-  computeIntegerStageFit,
+  computeStageFit,
   type StageFitResult,
 } from "@/engine/stage/fitStage";
+import type { StageAnimationEvent } from "@/engine/stage/stadiumStageController";
 import {
   createApiRepositories,
   fetchEntityCatalog,
@@ -182,6 +183,10 @@ export function FootballKrillionShell({
     readonly outcome: GoalOutcome;
     readonly animationId: GoalAnimationId;
   } | null>(null);
+  const pendingDebugAnimRef = useRef<{
+    readonly outcome: GoalOutcome;
+    readonly animationId: GoalAnimationId;
+  } | null>(null);
   const debugBannerTimerRef = useRef<number | null>(null);
 
   const [stageState, setStageState] = useState<StageState>({
@@ -190,7 +195,7 @@ export function FootballKrillionShell({
     equippedSkinId: SYNTHETIC_FIXTURE_SKINS[0]!.id,
   });
   const [fitResult, setFitResult] = useState<StageFitResult>(() =>
-    computeIntegerStageFit(
+    computeStageFit(
       DEFAULT_STAGE_VIEWPORT_CONFIG.logicalWidth,
       DEFAULT_STAGE_VIEWPORT_CONFIG.logicalHeight,
       1
@@ -360,10 +365,10 @@ export function FootballKrillionShell({
     [flow]
   );
 
-  const handleDebugPreview = useCallback(
-    (outcome: GoalOutcome) => {
-      const candidates = getAnimationsForOutcome(outcome);
-      const chosen = candidates[0] ?? GOAL_ANIMATIONS.tap_in_back_post;
+  const handleDebugPreviewAnimation = useCallback(
+    (animationId: GoalAnimationId) => {
+      const meta = GOAL_ANIMATIONS[animationId];
+      const outcome = meta.outcome;
       const basePoints = GOAL_OUTCOME_TOKENS[outcome].points;
       const bonusPct =
         equippedSkin.casualBonuses.find((b) => b.type === "score_percent")
@@ -373,23 +378,49 @@ export function FootballKrillionShell({
           ? Math.round((basePoints * bonusPct) / 100)
           : 0;
 
+      pendingDebugAnimRef.current = { outcome, animationId };
+      setDebugBanner(null);
+      if (debugBannerTimerRef.current !== null) {
+        window.clearTimeout(debugBannerTimerRef.current);
+        debugBannerTimerRef.current = null;
+      }
+
       stageDispatch({
         type: "PLAY_ANIMATION",
-        animationId: chosen.id,
+        animationId,
         outcome,
         pointsAwarded: basePoints,
         skinBonusPoints,
       });
-
-      setDebugBanner({ outcome, animationId: chosen.id });
-      if (debugBannerTimerRef.current !== null) {
-        window.clearTimeout(debugBannerTimerRef.current);
-      }
-      debugBannerTimerRef.current = window.setTimeout(() => {
-        setDebugBanner(null);
-      }, 2200);
     },
     [equippedSkin, mode, stageDispatch]
+  );
+
+  const handleStageAnimationEvent = useCallback(
+    (event: StageAnimationEvent) => {
+      flow.handleStageAnimationEvent(event);
+      const pending = pendingDebugAnimRef.current;
+      if (!pending || pending.animationId !== event.animationId) {
+        return;
+      }
+      if (event.type === "impact") {
+        setDebugBanner(pending);
+        if (debugBannerTimerRef.current !== null) {
+          window.clearTimeout(debugBannerTimerRef.current);
+        }
+        debugBannerTimerRef.current = window.setTimeout(() => {
+          setDebugBanner(null);
+        }, 2400);
+      } else if (event.type === "complete") {
+        pendingDebugAnimRef.current = null;
+        if (debugBannerTimerRef.current !== null) {
+          window.clearTimeout(debugBannerTimerRef.current);
+          debugBannerTimerRef.current = null;
+        }
+        setDebugBanner(null);
+      }
+    },
+    [flow]
   );
 
   // Compose stage DOM overlay cleanly for current beat
@@ -590,26 +621,28 @@ export function FootballKrillionShell({
             overlay={stageOverlay}
             onStateChange={handleStageStateChange}
             onFitChange={setFitResult}
-            onAnimationEvent={flow.handleStageAnimationEvent}
+            onAnimationEvent={handleStageAnimationEvent}
           />
 
-          {/* Dev-Only Stage Telemetry & Goal Preview Sandbox (?debug=1) */}
+          {/* Dev-Only Stage Telemetry & 18-Animation Inspector Sandbox (?debug=1) */}
           {debugEnabled ? (
             <div
               data-testid="debug-sandbox"
-              className="mx-3 space-y-2 rounded-control border border-line bg-surface p-3 text-xs md:mx-0"
+              className="mx-3 space-y-2.5 rounded-control border border-line bg-surface p-3 text-xs md:mx-0"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-2 font-medium text-fg-secondary">
                   <span className="notch-chip border border-gold bg-raised px-1.5 py-0.5 text-[10px] font-bold text-gold uppercase">
-                    Debug
+                    Debug · 18 Anims
                   </span>
                   <span className="tabular font-semibold text-fg">
                     {DEFAULT_STAGE_VIEWPORT_CONFIG.logicalWidth}×
                     {DEFAULT_STAGE_VIEWPORT_CONFIG.logicalHeight}
                   </span>
                   <span>·</span>
-                  <span className="tabular text-gold">×{fitResult.scale}</span>
+                  <span className="tabular text-gold">
+                    {fitResult.mode} ×{fitResult.scaleFactor}
+                  </span>
                   <span>·</span>
                   <span className="uppercase">{stageState.rendererBackend}</span>
                   <span>·</span>
@@ -618,7 +651,35 @@ export function FootballKrillionShell({
                   </span>
                 </div>
 
-                <div className="flex items-center gap-1.5">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={handleToggleTheme}
+                    className={`tactile-press inline-flex h-8 items-center gap-1 rounded-control border px-2 text-xs font-semibold ${
+                      theme === "christmas"
+                        ? "border-frost bg-raised text-frost"
+                        : "border-line-strong bg-raised text-fg-secondary"
+                    }`}
+                  >
+                    <Snowflake className="h-3.5 w-3.5" />
+                    <span>{theme === "christmas" ? "Christmas" : "Matchday"}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      handleSelectMotion(effectiveReducedMotion ? "full" : "reduce")
+                    }
+                    className={`tactile-press inline-flex h-8 items-center gap-1 rounded-control border px-2 text-xs font-semibold ${
+                      effectiveReducedMotion
+                        ? "border-gold bg-raised text-gold"
+                        : "border-line-strong bg-raised text-fg-secondary"
+                    }`}
+                  >
+                    <Wind className="h-3.5 w-3.5" />
+                    <span>
+                      {effectiveReducedMotion ? "Reduced: On" : "Reduced: Off"}
+                    </span>
+                  </button>
                   <button
                     type="button"
                     onClick={() =>
@@ -627,7 +688,7 @@ export function FootballKrillionShell({
                         paused: !stageState.isPaused,
                       })
                     }
-                    className="tactile-press inline-flex h-9 items-center gap-1 rounded-control border border-line-strong bg-raised px-2.5 text-xs font-semibold text-fg"
+                    className="tactile-press inline-flex h-8 items-center gap-1 rounded-control border border-line-strong bg-raised px-2 text-xs font-semibold text-fg"
                   >
                     {stageState.isPaused ? (
                       <>
@@ -644,10 +705,11 @@ export function FootballKrillionShell({
                   <button
                     type="button"
                     onClick={() => {
+                      pendingDebugAnimRef.current = null;
                       setDebugBanner(null);
                       stageDispatch({ type: "RESET_STAGE" });
                     }}
-                    className="tactile-press inline-flex h-9 items-center gap-1 rounded-control border border-line-strong bg-raised px-2.5 text-xs font-semibold text-fg-secondary"
+                    className="tactile-press inline-flex h-8 items-center gap-1 rounded-control border border-line-strong bg-raised px-2 text-xs font-semibold text-fg-secondary"
                   >
                     <RotateCcw className="h-3.5 w-3.5" />
                     <span>Reset</span>
@@ -655,32 +717,65 @@ export function FootballKrillionShell({
                 </div>
               </div>
 
-              <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-6">
-                {GOAL_TIERS.map((tier) => {
-                  const tok = GOAL_TIER_TOKENS[tier];
+              <div className="space-y-1.5">
+                {GOAL_OUTCOMES.map((outcome) => {
+                  const variants = getAnimationsForOutcome(outcome);
+                  const isMiss = outcome === "miss";
+                  const tok = isMiss ? null : GOAL_TIER_TOKENS[outcome];
                   return (
-                    <button
-                      key={tier}
-                      type="button"
-                      onClick={() => handleDebugPreview(tier)}
-                      className="tactile-press notch-chip h-9 border px-2 font-display text-display-1 uppercase"
-                      style={{
-                        color: tok.colorVar,
-                        borderColor: tok.colorVar,
-                        backgroundColor: tintedChipBackground(tok.colorVar),
-                      }}
+                    <div
+                      key={outcome}
+                      className="grid grid-cols-1 gap-1 sm:grid-cols-[88px_1fr] sm:items-center"
                     >
-                      {tok.shortLabel}
-                    </button>
+                      <span
+                        className="font-display text-[11px] font-semibold tracking-normal uppercase"
+                        style={{ color: tok ? tok.colorVar : "var(--fk-text-muted)" }}
+                      >
+                        {tok ? tok.shortLabel : "Miss"}
+                      </span>
+                      <div className="grid grid-cols-3 gap-1">
+                        {variants.map((anim) => {
+                          const isActive =
+                            stageState.activeAnimationId === anim.id;
+                          return (
+                            <button
+                              key={anim.id}
+                              type="button"
+                              onClick={() =>
+                                handleDebugPreviewAnimation(anim.id)
+                              }
+                              title={`${anim.label} (${anim.durationMs}ms, impact @${anim.impactAtMs}ms)`}
+                              className="tactile-press truncate rounded-control border px-2 py-1 text-left text-[11px] font-semibold transition-colors"
+                              style={
+                                tok
+                                  ? {
+                                      color: isActive ? "#070B14" : tok.colorVar,
+                                      borderColor: tok.colorVar,
+                                      backgroundColor: isActive
+                                        ? tok.colorVar
+                                        : tintedChipBackground(tok.colorVar),
+                                    }
+                                  : {
+                                      color: isActive
+                                        ? "#070B14"
+                                        : "var(--fk-text-secondary)",
+                                      borderColor: isActive
+                                        ? "var(--fk-text-primary)"
+                                        : "var(--fk-border-strong)",
+                                      backgroundColor: isActive
+                                        ? "var(--fk-text-primary)"
+                                        : "var(--fk-bg-raised)",
+                                    }
+                              }
+                            >
+                              {anim.variant}. {anim.label}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
                   );
                 })}
-                <button
-                  type="button"
-                  onClick={() => handleDebugPreview("miss")}
-                  className="tactile-press notch-chip h-9 border border-line-strong bg-raised px-2 font-display text-display-1 text-fg-muted uppercase"
-                >
-                  Miss
-                </button>
               </div>
             </div>
           ) : null}
@@ -688,7 +783,7 @@ export function FootballKrillionShell({
 
         {/* Right / Lower Trivia & Tab Panel */}
         <aside aria-label="Match and game controls" className="px-3 md:px-0">
-          <div className="notch-panel border border-line bg-surface p-3 lg:p-4">
+          <div className="notch-panel-frame border border-transparent p-3 lg:p-4">
             {activeTab === "play" || flow.isInMatch ? (
               <MatchScreen
                 flow={flow}

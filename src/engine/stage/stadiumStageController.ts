@@ -1,6 +1,8 @@
 import {
   Application,
   Container,
+  Graphics,
+  RenderTexture,
   Sprite,
   Texture,
   TextureSource,
@@ -18,18 +20,66 @@ import {
   type StageRendererBackend,
   type StageState,
 } from "@/contracts/stage";
+import type { KeeperPose, TrailStyle } from "./animationTimeline";
 import {
+  DEFAULT_BACKVIEW_CAM_Z,
+  createBackViewCamera,
+} from "./backViewCamera";
+import {
+  getBackViewTimeline,
+  sampleBackViewAnimation,
+  type BackViewAnimationSample,
+  type BackViewStrikerPose,
+  type StrikerRigKind,
+} from "./backViewTimeline";
+import type { StageFitResult } from "./fitStage";
+import {
+  applyBackViewNetImpact,
+  createBackViewNetLatticeState,
+  resetBackViewNetLattice,
+  resolvePresentTargetConfig,
+  stepBackViewNetLattice,
+  type BackViewNetLatticeState,
+  type PresentTargetConfig,
+} from "./netLattice";
+import {
+  GOAL_HALF_WIDTH_M,
+  GOAL_HEIGHT_M,
+  HORIZON_Y,
+  KEEPER_SIZE_BUCKETS,
+  projectPitch,
+  selectBallSizePx,
+  selectKeeperSizeBucket,
+  type BackViewCamera,
+  type BallSizePx,
+  type KeeperSizeBucket,
+  type PitchPoint,
+} from "./pitchProjection";
+import {
+  PADDED_STRIKER_CANVAS,
+} from "./articulatedPixelRig";
+import {
+  BACKVIEW_GOAL_CANVAS_Y,
   STAGE_LOGICAL_HEIGHT,
   STAGE_LOGICAL_WIDTH,
-  buildSparkTexture,
   buildStadiumThemeTextures,
   buildStrikerRigTextures,
   destroyStadiumThemeTextures,
   destroyStrikerRigTextures,
+  loadRealStageArtSources,
+  renderBackViewGoal3D,
+  renderBackViewPitch3D,
+  type LoadedStageArtSources,
   type StadiumThemeTextures,
   type StrikerRigTextures,
 } from "./pixelArtFactory";
-import { getStageBackgroundHex, getStageOutcomeHex } from "./stagePalette";
+import {
+  CHRISTMAS_RAMPS,
+  MATCHDAY_RAMPS,
+  getStageBackgroundHex,
+  getStageOutcomeHex,
+  hexToNumber,
+} from "./stagePalette";
 import {
   completeStageAnimation,
   createInitialStageControllerState,
@@ -51,22 +101,85 @@ interface SnowParticle {
   readonly windFactor: number;
 }
 
-interface BurstParticle {
-  readonly sprite: Sprite;
+interface ScreenPixelParticle {
   x: number;
   y: number;
   vx: number;
   vy: number;
+  gravity: number;
+  size: number;
+  color: number;
   lifeMs: number;
   maxLifeMs: number;
+  readonly isStatic?: boolean;
 }
 
-interface ActivePreviewAnimation {
+interface FireworkRing {
+  readonly x: number;
+  readonly y: number;
+  readonly colorPrimary: number;
+  readonly colorSecondary: number;
+  elapsedMs: number;
+  readonly durationMs: number;
+}
+
+interface SpriteFxInstance {
+  readonly sprite: Sprite;
+  readonly frames: readonly Texture[];
+  elapsedMs: number;
+  readonly frameDurationMs: number;
+}
+
+interface KickSwooshFx {
+  readonly x0: number;
+  readonly y0: number;
+  readonly x1: number;
+  readonly y1: number;
+  readonly bowDir: number;
+  readonly tierColor: number;
+  ticksRemaining: number;
+  readonly reducedMotion: boolean;
+}
+
+interface ContactSparkFx {
+  readonly x: number;
+  readonly y: number;
+  readonly tierColor: number;
+  ticksRemaining: number;
+  readonly reducedMotion: boolean;
+}
+
+interface ActiveStageAnimation {
   readonly animationId: GoalAnimationId;
   readonly outcome: GoalOutcome;
   elapsedMs: number;
-  readonly durationMs: number;
-  burstSpawned: boolean;
+  contactTriggered: boolean;
+  parryTriggered: boolean;
+  impactEmitted: boolean;
+  netImpactApplied: boolean;
+  fireworksTriggeredCount: number;
+  squashTicksRemaining: number;
+  squashKind: "none" | "h" | "v";
+  woodworkRattleRemainingMs: number;
+  woodworkRattleAxis: "x" | "y";
+  ledPulseElapsedMs: number;
+  auroraFlashRemainingMs: number;
+  crowdReactRemainingMs: number;
+  crowdReactDir: -1 | 0 | 1;
+  sleighActive: boolean;
+  sleighX: number;
+  sleighPhase: number;
+  trailTickCounter: number;
+  trailPoints3D: PitchPoint[];
+  keeperBucket: KeeperSizeBucket | null;
+  lastKeeperSwapMs: number;
+  lastKeeperSwapDir: number;
+  ballSizePx: BallSizePx;
+  lastStrikerPoseForSwoosh: BackViewStrikerPose | null;
+  lastKickBootScreen: { readonly x: number; readonly y: number } | null;
+  lastAcrobaticIdx: number;
+  swooshes: KickSwooshFx[];
+  contactSpark: ContactSparkFx | null;
 }
 
 export interface StageAnimationEvent {
@@ -81,19 +194,15 @@ export interface StadiumStageControllerOptions
   readonly pauseOnHidden?: boolean;
 }
 
-const HELD_STEP_MS = 1000 / 12; // 12 fps = 5 ticks at 60 Hz
-const LED_SCROLL_STEP_MS = 1000 / 30; // 1 logical px every 2 ticks (30 px/s)
-const FAIRY_SWAP_MS = 600;
-const AURORA_SHIFT_MS = 250;
+const FIXED_TICK_MS = 1000 / 60;
+const FIXED_TICK_SEC = 1 / 60;
+const HELD_STEP_TICKS = 5; // 12 fps held animation steps
 const FPS_SAMPLE_MS = 500;
 
-// Default rest coordinates (docs/design-system.md §4.4)
-const STRIKER_REST_X = 150;
-const STRIKER_REST_Y = 158;
-const KEEPER_REST_X = 264;
-const KEEPER_REST_Y = 150;
-const BALL_REST_X = 160;
-const BALL_REST_Y = 156;
+// Idle Back-View staging (spec §1.7): camZ = 25.2m, striker at (0, 0, 17.5m)
+const IDLE_STRIKER_POS: PitchPoint = { xM: 0, yM: 0, zM: 17.5 };
+const IDLE_BALL_POS: PitchPoint = { xM: 0.45, yM: 0.11, zM: 17.0 };
+const IDLE_KEEPER_POS: PitchPoint = { xM: 0, yM: 0, zM: 0.8 };
 
 export class StadiumStageController {
   private app: Application | null = null;
@@ -107,68 +216,93 @@ export class StadiumStageController {
   private readonly onAnimationEvent?: (event: StageAnimationEvent) => void;
   private readonly pauseOnHidden: boolean;
 
+  private artSources: LoadedStageArtSources = {
+    matchdayBackdrop: null,
+    christmasBackdrop: null,
+    strikerBackview: null,
+    bearBackview: null,
+    keeperFrontview: null,
+  };
   private themeTextures: StadiumThemeTextures | null = null;
   private strikerTextures: StrikerRigTextures | null = null;
-  private sparkTextures: Texture[] = [];
 
-  // Root world container (shifted only in whole logical pixels for shake)
-  private worldRoot: Container | null = null;
-  private p0Sky: Container | null = null;
-  private p1Towers: Container | null = null;
-  private p2Stands: Container | null = null;
-  private p3Led: Container | null = null;
-  private p4Pitch: Container | null = null;
-  private p5BackGoal: Container | null = null;
-  private p5Actors: Container | null = null;
-  private p5FrontGoal: Container | null = null;
-  private p6Cones: Container | null = null;
-  private p7Fx: Container | null = null;
+  // Hybrid integer / sharp-bilinear present pipeline (§4.2)
+  private presentConfig: PresentTargetConfig = {
+    mode: "integer",
+    scaleFactor: 1,
+    backbufferWidth: STAGE_LOGICAL_WIDTH,
+    backbufferHeight: STAGE_LOGICAL_HEIGHT,
+    usesRenderTexture: false,
+  };
+  private pendingFit: StageFitResult | null = null;
+  private sharpRenderTexture: RenderTexture | null = null;
+  private presentSprite: Sprite | null = null;
 
-  // Dynamic sprites
-  private skySprite: Sprite | null = null;
-  private auroraSpriteA: Sprite | null = null;
-  private auroraSpriteB: Sprite | null = null;
-  private towersSprite: Sprite | null = null;
-  private standsSprite: Sprite | null = null;
-  private ledCasingSprite: Sprite | null = null;
-  private ledStripSprite: Sprite | null = null;
+  // 1x 640x360 logical scene root
+  private sceneRoot: Container | null = null;
+  private worldContainer: Container | null = null;
+  private skyTopFillGraphics: Graphics | null = null;
+  private backdropSprite: Sprite | null = null;
   private pitchSprite: Sprite | null = null;
-  private strikerReflectionSprite: Sprite | null = null;
-  private keeperReflectionSprite: Sprite | null = null;
+  private shadowsLayer: Container | null = null;
+  private goalBackSprite: Sprite | null = null;
+  private ballBehindGoalLayer: Container | null = null;
+  private ballTrailBehindGraphics: Graphics | null = null;
+  private goalFrontSprite: Sprite | null = null;
+  private keeperLayer: Container | null = null;
+  private ballInFrontLayer: Container | null = null;
+  private ballTrailFrontGraphics: Graphics | null = null;
+  private strikerLayer: Container | null = null;
+  private worldFxGraphics: Graphics | null = null;
+  private worldFxSprites: Container | null = null;
+  private screenOverlayLayer: Container | null = null;
+  private snowLayer: Container | null = null;
+  private screenFxGraphics: Graphics | null = null;
+  private impactFrameOverlay: Graphics | null = null;
+  private letterboxGraphics: Graphics | null = null;
+
+  // Scene actor & overlay sprites
   private strikerShadowSprite: Sprite | null = null;
   private keeperShadowSprite: Sprite | null = null;
   private ballShadowSprite: Sprite | null = null;
-  private goalBackNetSprite: Sprite | null = null;
-  private goalFrontFrameSprite: Sprite | null = null;
   private keeperSprite: Sprite | null = null;
   private strikerSprite: Sprite | null = null;
   private ballSprite: Sprite | null = null;
-  private conesSprite: Sprite | null = null;
+  private auroraFlashSprite: Sprite | null = null;
+  private sleighSprite: Sprite | null = null;
+  private ledPulseSprite: Sprite | null = null;
 
+  // Runtime Back-View simulation state
+  private cameraState: BackViewCamera;
+  private netLattice: BackViewNetLatticeState;
+  private activeAnimation: ActiveStageAnimation | null = null;
   private snowParticles: SnowParticle[] = [];
-  private burstParticles: BurstParticle[] = [];
-  private activePreview: ActivePreviewAnimation | null = null;
+  private fxParticles: ScreenPixelParticle[] = [];
+  private fireworkRings: FireworkRing[] = [];
+  private spriteFxInstances: SpriteFxInstance[] = [];
 
-  // Timers & deterministic accumulators
-  private heldStepAccumMs = 0;
-  private heldStepCount = 0;
-  private ledScrollAccumMs = 0;
-  private ledScrollPx = 0;
-  private fairyAccumMs = 0;
-  private fairyPhase: 0 | 1 = 0;
-  private auroraAccumMs = 0;
-  private auroraOffsetPx = 0;
+  // Dirty-cache keys so pitch & goal re-render strictly when needed
+  private lastPitchCamKey = "";
+  private lastGoalRenderKey = "";
+
+  // Fixed-timestep 60 Hz simulation clocks
+  private simAccumMs = 0;
+  private simTickCount = 0;
   private windElapsedSec = 0;
   private fpsAccumMs = 0;
   private lastReportedFps = 0;
-  private shakeTrauma = 0;
-  private shakeClock = 0;
+  private rng = createSeededRng(20261210);
 
   private readonly handleVisibilityChangeBound: () => void;
   private readonly handleTickBound: (ticker: Ticker) => void;
 
   constructor(options: StadiumStageControllerOptions = {}) {
     this.state = createInitialStageControllerState(options);
+    this.cameraState = createBackViewCamera(
+      this.state.reducedMotion,
+      DEFAULT_BACKVIEW_CAM_Z
+    );
+    this.netLattice = createBackViewNetLatticeState();
     this.onStateChange = options.onStateChange;
     this.onAnimationEvent = options.onAnimationEvent;
     this.pauseOnHidden =
@@ -189,6 +323,44 @@ export class StadiumStageController {
     return this.app.canvas;
   }
 
+  getPresentConfig(): PresentTargetConfig {
+    return this.presentConfig;
+  }
+
+  /**
+   * Configures the Hybrid Integer / Sharp-Bilinear Present Pipeline (spec §4.2):
+   * - "integer": 640x360 back buffer, scene renders directly to stage.
+   * - "sharp": 1x 640x360 scene renders into nearest-neighbor RenderTexture, then
+   *   1 present Sprite scaled by integer k into 640*k x 360*k back buffer.
+   */
+  setFitMode(fit: StageFitResult): void {
+    this.pendingFit = fit;
+    if (
+      !this.isInitialized ||
+      this.isDestroyed ||
+      !this.app ||
+      !this.sceneRoot
+    ) {
+      return;
+    }
+
+    const next = resolvePresentTargetConfig(fit);
+    const unchanged =
+      next.mode === this.presentConfig.mode &&
+      next.scaleFactor === this.presentConfig.scaleFactor &&
+      next.backbufferWidth === this.presentConfig.backbufferWidth &&
+      next.backbufferHeight === this.presentConfig.backbufferHeight;
+
+    if (unchanged) {
+      return;
+    }
+
+    this.presentConfig = next;
+    this.applyPresentPipeline();
+    this.renderPresentPass();
+    this.app.render();
+  }
+
   async init(hostElement: HTMLElement): Promise<HTMLCanvasElement | null> {
     if (this.isDestroyed) {
       return null;
@@ -200,6 +372,7 @@ export class StadiumStageController {
 
     const runInit = async () => {
       try {
+        // Strictly enforce nearest-neighbor sampling BEFORE creating renderer or loading PNGs
         TextureSource.defaultOptions.scaleMode = "nearest";
 
         const app = new Application();
@@ -226,14 +399,33 @@ export class StadiumStageController {
           return;
         }
 
+        const loadedArt = await loadRealStageArtSources();
+
+        if (this.isDestroyed) {
+          app.destroy(
+            { removeView: true, releaseGlobalResources: true },
+            { children: true, texture: true, textureSource: true }
+          );
+          this.app = null;
+          return;
+        }
+
+        this.artSources = loadedArt;
         this.isInitialized = true;
         app.canvas.className = "stage-canvas";
         app.canvas.setAttribute("data-testid", "stadium-stage-canvas");
         hostElement.appendChild(app.canvas);
 
-        this.buildSceneGraph(app);
+        this.buildSceneGraph();
         this.rebuildThemeAssets(this.state.theme);
         this.rebuildStrikerAssets();
+        this.resetActorsToRest();
+
+        if (this.pendingFit) {
+          this.presentConfig = resolvePresentTargetConfig(this.pendingFit);
+        }
+        this.applyPresentPipeline();
+        this.renderPresentPass();
 
         const backend = this.detectRendererBackend(app);
         this.state = markStageReady(this.state, backend);
@@ -280,11 +472,23 @@ export class StadiumStageController {
       } else if (command.type === "SET_PAUSED") {
         this.syncTickerRunning();
       } else if (command.type === "SET_REDUCED_MOTION") {
+        this.cameraState = {
+          ...this.cameraState,
+          reducedMotion: this.state.reducedMotion,
+          ...(this.state.reducedMotion
+            ? { trauma: 0, shakeOffsetX: 0, shakeOffsetY: 0, zoom: 1 }
+            : {}),
+        };
         this.syncReducedMotionVisuals();
       } else if (command.type === "PLAY_ANIMATION") {
-        this.startPreviewAnimation(command.animationId, command.outcome);
+        this.startGoalAnimation(command.animationId, command.outcome);
       } else if (command.type === "RESET_STAGE") {
         this.resetActorsToRest();
+      }
+
+      if (this.state.isPaused && this.app) {
+        this.renderPresentPass();
+        this.app.render();
       }
     }
 
@@ -310,8 +514,15 @@ export class StadiumStageController {
         this.app.ticker.stop();
       }
 
-      this.clearBurstParticles();
+      this.clearTransientFx();
       this.clearSnowParticles();
+      this.destroySharpPresentTarget();
+
+      if (this.sceneRoot && !this.sceneRoot.parent) {
+        this.sceneRoot.destroy({ children: true });
+      }
+      this.sceneRoot = null;
+
       destroyStadiumThemeTextures(this.themeTextures);
       destroyStrikerRigTextures(this.strikerTextures);
       this.themeTextures = null;
@@ -330,7 +541,6 @@ export class StadiumStageController {
 
     if (this.initPromise && !this.isInitialized) {
       void this.initPromise.finally(() => {
-        // If init saw isDestroyed=true, app was already cleaned up inside init.
         if (this.app && this.isInitialized) {
           teardown();
         }
@@ -339,6 +549,68 @@ export class StadiumStageController {
     }
 
     teardown();
+  }
+
+  private destroySharpPresentTarget(): void {
+    if (this.presentSprite) {
+      this.presentSprite.parent?.removeChild(this.presentSprite);
+      this.presentSprite.destroy();
+      this.presentSprite = null;
+    }
+    if (this.sharpRenderTexture) {
+      this.sharpRenderTexture.destroy(true);
+      this.sharpRenderTexture = null;
+    }
+  }
+
+  private applyPresentPipeline(): void {
+    if (!this.app || !this.sceneRoot) {
+      return;
+    }
+    const cfg = this.presentConfig;
+    this.app.renderer.resize(cfg.backbufferWidth, cfg.backbufferHeight, 1);
+
+    if (cfg.usesRenderTexture) {
+      if (this.sceneRoot.parent === this.app.stage) {
+        this.app.stage.removeChild(this.sceneRoot);
+      }
+      if (!this.sharpRenderTexture) {
+        this.sharpRenderTexture = RenderTexture.create({
+          width: STAGE_LOGICAL_WIDTH,
+          height: STAGE_LOGICAL_HEIGHT,
+          resolution: 1,
+          scaleMode: "nearest",
+        });
+      }
+      if (!this.presentSprite) {
+        this.presentSprite = new Sprite(this.sharpRenderTexture);
+        this.presentSprite.label = "sharp_present_sprite";
+        this.presentSprite.position.set(0, 0);
+        this.app.stage.addChild(this.presentSprite);
+      }
+      this.presentSprite.scale.set(cfg.scaleFactor, cfg.scaleFactor);
+    } else {
+      this.destroySharpPresentTarget();
+      if (this.sceneRoot.parent !== this.app.stage) {
+        this.app.stage.addChild(this.sceneRoot);
+      }
+    }
+  }
+
+  private renderPresentPass(): void {
+    if (
+      !this.app ||
+      !this.sceneRoot ||
+      !this.presentConfig.usesRenderTexture ||
+      !this.sharpRenderTexture
+    ) {
+      return;
+    }
+    this.app.renderer.render({
+      container: this.sceneRoot,
+      target: this.sharpRenderTexture,
+      clear: true,
+    });
   }
 
   private detectRendererBackend(app: Application): StageRendererBackend {
@@ -352,126 +624,145 @@ export class StadiumStageController {
     return "canvas";
   }
 
-  private buildSceneGraph(app: Application): void {
-    this.worldRoot = new Container();
-    this.worldRoot.label = "world_root";
+  /**
+   * Builds the Back-View 640x360 depth-sorted scene graph (spec §2.1):
+   * skyFill -> backdrop -> pitch3D -> shadows -> goalBackNet -> ballBehindGoal
+   * -> goalFrontFrame -> keeper -> ballInFront -> striker (foreground!) -> FX -> overlays
+   */
+  private buildSceneGraph(): void {
+    this.sceneRoot = new Container();
+    this.sceneRoot.label = "scene_root_640x360";
 
-    this.p0Sky = new Container();
-    this.p1Towers = new Container();
-    this.p2Stands = new Container();
-    this.p3Led = new Container();
-    this.p4Pitch = new Container();
-    this.p5BackGoal = new Container();
-    this.p5Actors = new Container();
-    this.p5Actors.sortableChildren = true;
-    this.p5FrontGoal = new Container();
-    this.p6Cones = new Container();
-    this.p7Fx = new Container();
+    this.worldContainer = new Container();
+    this.worldContainer.label = "backview_world_640x360";
 
-    this.worldRoot.addChild(
-      this.p0Sky,
-      this.p1Towers,
-      this.p2Stands,
-      this.p3Led,
-      this.p4Pitch,
-      this.p5BackGoal,
-      this.p5Actors,
-      this.p5FrontGoal,
-      this.p6Cones,
-      this.p7Fx
-    );
-    app.stage.addChild(this.worldRoot);
+    this.skyTopFillGraphics = new Graphics();
+    this.skyTopFillGraphics.label = "sky_top_parallax_fill";
 
-    this.skySprite = new Sprite(Texture.EMPTY);
-    this.skySprite.position.set(0, 0);
-
-    this.auroraSpriteA = new Sprite(Texture.EMPTY);
-    this.auroraSpriteA.position.set(0, 4);
-    this.auroraSpriteA.visible = false;
-
-    this.auroraSpriteB = new Sprite(Texture.EMPTY);
-    this.auroraSpriteB.position.set(STAGE_LOGICAL_WIDTH, 4);
-    this.auroraSpriteB.visible = false;
-
-    this.p0Sky.addChild(this.skySprite, this.auroraSpriteA, this.auroraSpriteB);
-
-    this.towersSprite = new Sprite(Texture.EMPTY);
-    this.towersSprite.position.set(0, 0);
-    this.p1Towers.addChild(this.towersSprite);
-
-    this.standsSprite = new Sprite(Texture.EMPTY);
-    this.standsSprite.position.set(0, 44);
-    this.p2Stands.addChild(this.standsSprite);
-
-    this.ledCasingSprite = new Sprite(Texture.EMPTY);
-    this.ledCasingSprite.position.set(0, 84);
-    this.ledStripSprite = new Sprite(Texture.EMPTY);
-    this.ledStripSprite.position.set(0, 86);
-    this.p3Led.addChild(this.ledCasingSprite, this.ledStripSprite);
+    this.backdropSprite = new Sprite(Texture.EMPTY);
+    this.backdropSprite.label = "backview_backdrop_640x176";
+    this.backdropSprite.position.set(0, 0);
 
     this.pitchSprite = new Sprite(Texture.EMPTY);
-    this.pitchSprite.position.set(0, 96);
+    this.pitchSprite.label = "backview_pitch_3d_640x184";
+    this.pitchSprite.position.set(0, HORIZON_Y);
 
-    this.strikerReflectionSprite = new Sprite(Texture.EMPTY);
-    this.strikerReflectionSprite.anchor.set(0.5, 0);
-    this.strikerReflectionSprite.position.set(STRIKER_REST_X, STRIKER_REST_Y);
+    this.shadowsLayer = new Container();
+    this.shadowsLayer.label = "contact_shadows_layer";
 
-    this.keeperReflectionSprite = new Sprite(Texture.EMPTY);
-    this.keeperReflectionSprite.anchor.set(0.5, 0);
-    this.keeperReflectionSprite.position.set(KEEPER_REST_X, KEEPER_REST_Y);
+    this.goalBackSprite = new Sprite(Texture.EMPTY);
+    this.goalBackSprite.label = "goal_back_net_layer";
+    this.goalBackSprite.position.set(0, BACKVIEW_GOAL_CANVAS_Y);
 
+    this.ballBehindGoalLayer = new Container();
+    this.ballBehindGoalLayer.label = "ball_behind_goal_layer";
+    this.ballTrailBehindGraphics = new Graphics();
+    this.ballBehindGoalLayer.addChild(this.ballTrailBehindGraphics);
+
+    this.goalFrontSprite = new Sprite(Texture.EMPTY);
+    this.goalFrontSprite.label = "goal_front_frame_layer";
+    this.goalFrontSprite.position.set(0, BACKVIEW_GOAL_CANVAS_Y);
+
+    this.keeperLayer = new Container();
+    this.keeperLayer.label = "keeper_frontview_layer";
+
+    this.ballInFrontLayer = new Container();
+    this.ballInFrontLayer.label = "ball_in_front_layer";
+    this.ballTrailFrontGraphics = new Graphics();
+    this.ballInFrontLayer.addChild(this.ballTrailFrontGraphics);
+
+    this.strikerLayer = new Container();
+    this.strikerLayer.label = "striker_backview_foreground";
+
+    this.worldFxGraphics = new Graphics();
+    this.worldFxGraphics.label = "world_fx_graphics";
+
+    this.worldFxSprites = new Container();
+    this.worldFxSprites.label = "world_fx_sprites";
+
+    // Contact shadows
     this.strikerShadowSprite = new Sprite(Texture.EMPTY);
     this.strikerShadowSprite.anchor.set(0.5, 0.5);
-    this.strikerShadowSprite.position.set(STRIKER_REST_X, STRIKER_REST_Y);
-
     this.keeperShadowSprite = new Sprite(Texture.EMPTY);
     this.keeperShadowSprite.anchor.set(0.5, 0.5);
-    this.keeperShadowSprite.position.set(KEEPER_REST_X, KEEPER_REST_Y);
-
     this.ballShadowSprite = new Sprite(Texture.EMPTY);
     this.ballShadowSprite.anchor.set(0.5, 0.5);
-    this.ballShadowSprite.position.set(BALL_REST_X, BALL_REST_Y + 3);
-
-    this.p4Pitch.addChild(
-      this.pitchSprite,
-      this.strikerReflectionSprite,
-      this.keeperReflectionSprite,
-      this.strikerShadowSprite,
+    this.shadowsLayer.addChild(
       this.keeperShadowSprite,
-      this.ballShadowSprite
+      this.ballShadowSprite,
+      this.strikerShadowSprite
     );
 
-    this.goalBackNetSprite = new Sprite(Texture.EMPTY);
-    this.p5BackGoal.addChild(this.goalBackNetSprite);
-
+    // Actors (strict scale ±1, zero fractional sprite scaling!)
     this.keeperSprite = new Sprite(Texture.EMPTY);
-    this.keeperSprite.anchor.set(0.5, 0.9375); // feet anchor (32, 60) in 64x64 cell
-    this.keeperSprite.position.set(KEEPER_REST_X, KEEPER_REST_Y);
-    this.keeperSprite.zIndex = KEEPER_REST_Y;
-
-    this.strikerSprite = new Sprite(Texture.EMPTY);
-    this.strikerSprite.anchor.set(0.5, 0.9375);
-    this.strikerSprite.position.set(STRIKER_REST_X, STRIKER_REST_Y);
-    this.strikerSprite.zIndex = STRIKER_REST_Y;
+    this.keeperSprite.anchor.set(0.5, 34 / 36);
+    this.keeperLayer.addChild(this.keeperSprite);
 
     this.ballSprite = new Sprite(Texture.EMPTY);
     this.ballSprite.anchor.set(0.5, 0.5);
-    this.ballSprite.position.set(BALL_REST_X, BALL_REST_Y);
-    this.ballSprite.zIndex = BALL_REST_Y;
+    this.ballInFrontLayer.addChild(this.ballSprite);
 
-    this.p5Actors.addChild(
-      this.keeperSprite,
-      this.strikerSprite,
-      this.ballSprite
+    this.strikerSprite = new Sprite(Texture.EMPTY);
+    this.strikerSprite.anchor.set(
+      PADDED_STRIKER_CANVAS.anchorX / PADDED_STRIKER_CANVAS.width,
+      PADDED_STRIKER_CANVAS.anchorY / PADDED_STRIKER_CANVAS.height
+    );
+    this.strikerLayer.addChild(this.strikerSprite);
+
+    // Exact Back-View draw order (§2.1)
+    this.worldContainer.addChild(
+      this.skyTopFillGraphics,
+      this.backdropSprite,
+      this.pitchSprite,
+      this.shadowsLayer,
+      this.goalBackSprite,
+      this.ballBehindGoalLayer,
+      this.goalFrontSprite,
+      this.keeperLayer,
+      this.ballInFrontLayer,
+      this.strikerLayer,
+      this.worldFxGraphics,
+      this.worldFxSprites
     );
 
-    this.goalFrontFrameSprite = new Sprite(Texture.EMPTY);
-    this.p5FrontGoal.addChild(this.goalFrontFrameSprite);
+    // Screen-space overlays (640x360)
+    this.screenOverlayLayer = new Container();
+    this.screenOverlayLayer.label = "screen_overlay_640x360";
 
-    this.conesSprite = new Sprite(Texture.EMPTY);
-    this.conesSprite.blendMode = "add";
-    this.conesSprite.alpha = 0.16;
-    this.p6Cones.addChild(this.conesSprite);
+    this.auroraFlashSprite = new Sprite(Texture.EMPTY);
+    this.auroraFlashSprite.position.set(0, 0);
+    this.auroraFlashSprite.visible = false;
+
+    this.sleighSprite = new Sprite(Texture.EMPTY);
+    this.sleighSprite.position.set(660, 26);
+    this.sleighSprite.visible = false;
+
+    this.ledPulseSprite = new Sprite(Texture.EMPTY);
+    this.ledPulseSprite.position.set(0, 162);
+    this.ledPulseSprite.visible = false;
+
+    this.snowLayer = new Container();
+    this.snowLayer.label = "christmas_snow_layer";
+
+    this.screenFxGraphics = new Graphics();
+    this.screenFxGraphics.label = "screen_fx_fireworks";
+
+    this.impactFrameOverlay = new Graphics();
+    this.impactFrameOverlay.visible = false;
+
+    this.letterboxGraphics = new Graphics();
+
+    this.screenOverlayLayer.addChild(
+      this.auroraFlashSprite,
+      this.sleighSprite,
+      this.ledPulseSprite,
+      this.snowLayer,
+      this.screenFxGraphics,
+      this.impactFrameOverlay,
+      this.letterboxGraphics
+    );
+
+    this.sceneRoot.addChild(this.worldContainer, this.screenOverlayLayer);
   }
 
   private applyThemeChange(theme: ThemeId): void {
@@ -484,69 +775,57 @@ export class StadiumStageController {
 
   private rebuildThemeAssets(theme: ThemeId): void {
     const oldTextures = this.themeTextures;
-    const next = buildStadiumThemeTextures(theme);
+    const next = buildStadiumThemeTextures(theme, this.artSources);
     this.themeTextures = next;
 
-    if (this.skySprite) {
-      this.skySprite.texture = next.sky;
+    this.lastPitchCamKey = "";
+    this.lastGoalRenderKey = "";
+
+    if (this.skyTopFillGraphics) {
+      this.skyTopFillGraphics
+        .clear()
+        .rect(0, 0, STAGE_LOGICAL_WIDTH, 6)
+        .fill(hexToNumber(next.skyTopHex));
     }
-    if (this.auroraSpriteA && this.auroraSpriteB) {
-      if (next.aurora) {
-        this.auroraSpriteA.texture = next.aurora;
-        this.auroraSpriteB.texture = next.aurora;
-        this.auroraSpriteA.visible = true;
-        this.auroraSpriteB.visible = true;
-      } else {
-        this.auroraSpriteA.visible = false;
-        this.auroraSpriteB.visible = false;
-      }
-    }
-    if (this.towersSprite) {
-      this.towersSprite.texture =
-        this.fairyPhase === 0 ? next.towersA : next.towersB;
-    }
-    if (this.standsSprite) {
-      this.standsSprite.texture = next.standsA;
-    }
-    if (this.ledCasingSprite) {
-      this.ledCasingSprite.texture = next.ledCasing;
-    }
-    if (this.ledStripSprite) {
-      this.ledStripSprite.texture = next.ledStrip;
-      this.ledScrollPx = 0;
-      this.ledStripSprite.x = 0;
+    if (this.backdropSprite) {
+      this.backdropSprite.texture = next.backdrop;
     }
     if (this.pitchSprite) {
-      this.pitchSprite.texture = next.pitch;
+      this.pitchSprite.texture = next.pitch.texture;
     }
-    if (this.goalBackNetSprite) {
-      this.goalBackNetSprite.texture = next.goalBackNet;
+    if (this.goalBackSprite) {
+      this.goalBackSprite.texture = next.goal.back.texture;
     }
-    if (this.goalFrontFrameSprite) {
-      this.goalFrontFrameSprite.texture = next.goalFrontFrame;
+    if (this.goalFrontSprite) {
+      this.goalFrontSprite.texture = next.goal.front.texture;
     }
-    if (this.conesSprite) {
-      this.conesSprite.texture = next.floodlightCones;
+    if (this.auroraFlashSprite) {
+      this.auroraFlashSprite.texture = next.auroraFlash ?? Texture.EMPTY;
+      this.auroraFlashSprite.visible = false;
     }
-    if (this.ballSprite) {
-      this.ballSprite.texture = next.ball;
+    if (this.sleighSprite) {
+      this.sleighSprite.texture = next.sleighSilhouette;
+      this.sleighSprite.visible = false;
     }
-    if (this.strikerShadowSprite && this.keeperShadowSprite) {
-      this.strikerShadowSprite.texture = next.contactShadowActor;
-      this.keeperShadowSprite.texture = next.contactShadowActor;
+    if (this.ledPulseSprite) {
+      this.ledPulseSprite.texture = next.ledPulseScreamer;
+      this.ledPulseSprite.visible = false;
     }
-    if (this.ballShadowSprite) {
-      this.ballShadowSprite.texture = next.contactShadowSmall;
-    }
-    if (this.keeperSprite) {
-      this.keeperSprite.texture = next.keeperIdleA;
-    }
-    if (this.keeperReflectionSprite) {
-      this.keeperReflectionSprite.texture = next.keeperReflection;
+    if (this.strikerShadowSprite) {
+      this.strikerShadowSprite.texture = this.strikerTextures?.isBear
+        ? next.strikerShadowBear
+        : next.strikerShadowHuman;
     }
 
+    this.netLattice.dirty = true;
+    this.syncDynamicPitchAndGoal(this.cameraState, 0, 0, true);
     this.syncReducedMotionVisuals();
     this.rebuildSnowParticles();
+
+    // Refresh idle actor textures if not currently playing an animation
+    if (!this.activeAnimation) {
+      this.renderIdleFrame(0);
+    }
 
     if (oldTextures) {
       destroyStadiumThemeTextures(oldTextures);
@@ -555,16 +834,25 @@ export class StadiumStageController {
 
   private rebuildStrikerAssets(): void {
     const oldTextures = this.strikerTextures;
-    const next = buildStrikerRigTextures(this.state.equippedRig);
+    const next = buildStrikerRigTextures(
+      this.state.equippedRig,
+      this.artSources
+    );
     this.strikerTextures = next;
 
     if (this.strikerSprite) {
-      this.strikerSprite.texture = next.idleA;
+      this.strikerSprite.texture = next.idle[0]!;
+      this.strikerSprite.anchor.set(
+        next.anchorX / next.cellWidth,
+        next.anchorY / next.cellHeight
+      );
+      this.strikerSprite.scale.set(1, 1);
     }
-    if (this.strikerReflectionSprite) {
-      this.strikerReflectionSprite.texture = next.reflection;
+    if (this.strikerShadowSprite && this.themeTextures) {
+      this.strikerShadowSprite.texture = next.isBear
+        ? this.themeTextures.strikerShadowBear
+        : this.themeTextures.strikerShadowHuman;
     }
-    this.syncReducedMotionVisuals();
 
     if (oldTextures) {
       destroyStrikerRigTextures(oldTextures);
@@ -572,21 +860,15 @@ export class StadiumStageController {
   }
 
   private syncReducedMotionVisuals(): void {
-    const showReflections =
-      this.state.theme === "matchday" && !this.state.reducedMotion;
-    if (this.strikerReflectionSprite) {
-      this.strikerReflectionSprite.visible = showReflections;
-    }
-    if (this.keeperReflectionSprite) {
-      this.keeperReflectionSprite.visible = showReflections;
-    }
     if (this.state.reducedMotion) {
-      this.shakeTrauma = 0;
-      if (this.worldRoot) {
-        this.worldRoot.position.set(0, 0);
+      if (this.sleighSprite) {
+        this.sleighSprite.visible = false;
       }
-      if (this.standsSprite && this.themeTextures) {
-        this.standsSprite.texture = this.themeTextures.standsA;
+      if (this.auroraFlashSprite) {
+        this.auroraFlashSprite.visible = false;
+      }
+      if (this.impactFrameOverlay) {
+        this.impactFrameOverlay.visible = false;
       }
     }
     this.rebuildSnowParticles();
@@ -605,9 +887,7 @@ export class StadiumStageController {
     if (
       this.state.theme !== "christmas" ||
       !this.themeTextures ||
-      !this.p2Stands ||
-      !this.p4Pitch ||
-      !this.p7Fx
+      !this.snowLayer
     ) {
       return;
     }
@@ -615,38 +895,33 @@ export class StadiumStageController {
     const reduced = this.state.reducedMotion;
     const rng = createSeededRng(20261225);
 
-    // Exact snow counts & speeds from docs/design-system.md §4.9
     const specs: Array<{
       layer: "far" | "mid" | "near";
       count: number;
       speedY: number;
       windFactor: number;
       tex: Texture;
-      container: Container;
     }> = [
       {
         layer: "far",
-        count: reduced ? 15 : 60,
-        speedY: reduced ? 5 : 8,
+        count: reduced ? 20 : 75,
+        speedY: reduced ? 10 : 16,
         windFactor: 0.35,
         tex: this.themeTextures.snowFar,
-        container: this.p2Stands,
       },
       {
         layer: "mid",
-        count: reduced ? 10 : 40,
-        speedY: reduced ? 8 : 14,
+        count: reduced ? 14 : 52,
+        speedY: reduced ? 16 : 28,
         windFactor: 0.65,
         tex: this.themeTextures.snowMid,
-        container: this.p4Pitch,
       },
       {
         layer: "near",
-        count: reduced ? 0 : 16,
-        speedY: 24,
+        count: reduced ? 0 : 22,
+        speedY: 46,
         windFactor: 1.0,
         tex: this.themeTextures.snowNear,
-        container: this.p7Fx,
       },
     ];
 
@@ -656,7 +931,7 @@ export class StadiumStageController {
         const y = rng() * STAGE_LOGICAL_HEIGHT;
         const sprite = new Sprite(spec.tex);
         sprite.position.set(Math.round(x), Math.round(y));
-        spec.container.addChild(sprite);
+        this.snowLayer.addChild(sprite);
         this.snowParticles.push({
           sprite,
           layer: spec.layer,
@@ -669,158 +944,247 @@ export class StadiumStageController {
     }
   }
 
-  private clearBurstParticles(): void {
-    for (const p of this.burstParticles) {
-      p.sprite.parent?.removeChild(p.sprite);
-      p.sprite.destroy();
+  private clearTransientFx(): void {
+    this.fxParticles = [];
+    this.fireworkRings = [];
+    for (const fx of this.spriteFxInstances) {
+      fx.sprite.parent?.removeChild(fx.sprite);
+      fx.sprite.destroy();
     }
-    this.burstParticles = [];
-    for (const tex of this.sparkTextures) {
-      tex.destroy(true);
+    this.spriteFxInstances = [];
+    this.ballTrailBehindGraphics?.clear();
+    this.ballTrailFrontGraphics?.clear();
+    this.worldFxGraphics?.clear();
+    this.screenFxGraphics?.clear();
+    this.impactFrameOverlay?.clear();
+    if (this.impactFrameOverlay) {
+      this.impactFrameOverlay.visible = false;
     }
-    this.sparkTextures = [];
-  }
-
-  private spawnOutcomeBurst(outcome: GoalOutcome): void {
-    if (!this.p7Fx) {
-      return;
+    this.letterboxGraphics?.clear();
+    if (this.auroraFlashSprite) {
+      this.auroraFlashSprite.visible = false;
     }
-    this.clearBurstParticles();
-
-    const tierHex = getStageOutcomeHex(this.state.theme, outcome);
-    const primaryTex = buildSparkTexture(tierHex, 2);
-    const accentTex = buildSparkTexture(
-      this.state.theme === "christmas" ? "#FDF4B9" : "#FAFAE0",
-      1
-    );
-    this.sparkTextures.push(primaryTex, accentTex);
-
-    const rng = createSeededRng(this.state.animationSequence * 7919 + 31);
-    const originX = outcome === "miss" ? 260 : 272;
-    const originY = outcome === "miss" ? 114 : 122;
-
-    if (this.state.reducedMotion) {
-      // Reduced motion (§5.4): static tier-colored pixel burst sprite held 600ms, zero flashes
-      for (let i = 0; i < 12; i += 1) {
-        const angle = (i / 12) * Math.PI * 2;
-        const dist = 8 + (i % 2) * 5;
-        const sprite = new Sprite(i % 2 === 0 ? primaryTex : accentTex);
-        const px = originX + Math.cos(angle) * dist;
-        const py = originY + Math.sin(angle) * dist;
-        sprite.position.set(Math.round(px), Math.round(py));
-        this.p7Fx.addChild(sprite);
-        this.burstParticles.push({
-          sprite,
-          x: px,
-          y: py,
-          vx: 0,
-          vy: 0,
-          lifeMs: 0,
-          maxLifeMs: 600,
-        });
-      }
-      return;
+    if (this.sleighSprite) {
+      this.sleighSprite.visible = false;
     }
-
-    const count =
-      outcome === "half_field"
-        ? 28
-        : outcome === "screamer"
-          ? 22
-          : outcome === "miss"
-            ? 8
-            : 14;
-
-    for (let i = 0; i < count; i += 1) {
-      const angle = rng() * Math.PI * 2;
-      const speed = 26 + rng() * 68;
-      const sprite = new Sprite(i % 3 === 0 ? accentTex : primaryTex);
-      sprite.position.set(Math.round(originX), Math.round(originY));
-      this.p7Fx.addChild(sprite);
-      this.burstParticles.push({
-        sprite,
-        x: originX,
-        y: originY,
-        vx: Math.cos(angle) * speed,
-        vy: Math.sin(angle) * speed - 22,
-        lifeMs: 0,
-        maxLifeMs: 480 + rng() * 340,
-      });
+    if (this.ledPulseSprite) {
+      this.ledPulseSprite.visible = false;
+    }
+    if (this.strikerSprite) {
+      this.strikerSprite.tint = 0xffffff;
+    }
+    if (this.ballSprite) {
+      this.ballSprite.tint = 0xffffff;
+    }
+    if (this.keeperSprite) {
+      this.keeperSprite.tint = 0xffffff;
     }
   }
 
-  private startPreviewAnimation(
+  private setBallBehindGoal(behindGoal: boolean): void {
+    if (
+      !this.ballSprite ||
+      !this.ballBehindGoalLayer ||
+      !this.ballInFrontLayer
+    ) {
+      return;
+    }
+    const targetParent = behindGoal
+      ? this.ballBehindGoalLayer
+      : this.ballInFrontLayer;
+    if (this.ballSprite.parent !== targetParent) {
+      this.ballSprite.parent?.removeChild(this.ballSprite);
+      targetParent.addChild(this.ballSprite);
+    }
+  }
+
+  /**
+   * Re-projects the 3D perspective pitch and front-view goalpost/net strictly when
+   * camera depth, theme, woodwork rattle, or spring lattice state changes.
+   */
+  private syncDynamicPitchAndGoal(
+    cam: BackViewCamera,
+    rattleX = 0,
+    rattleY = 0,
+    force = false
+  ): void {
+    if (!this.themeTextures) {
+      return;
+    }
+    const camZKey = cam.camZ.toFixed(3);
+    const camXKey = cam.camX.toFixed(3);
+    const pitchKey = `${this.state.theme}|${camXKey}|${camZKey}|${cam.backdropOffsetY}`;
+    if (force || pitchKey !== this.lastPitchCamKey) {
+      renderBackViewPitch3D(this.themeTextures.pitch, this.state.theme, cam);
+      this.lastPitchCamKey = pitchKey;
+    }
+
+    const goalKey = `${this.state.theme}|${camXKey}|${camZKey}|${rattleX}|${rattleY}`;
+    if (force || goalKey !== this.lastGoalRenderKey || this.netLattice.dirty) {
+      renderBackViewGoal3D(
+        this.themeTextures.goal,
+        this.netLattice,
+        this.state.theme,
+        cam,
+        rattleX,
+        rattleY
+      );
+      this.lastGoalRenderKey = goalKey;
+    }
+  }
+
+  private getActiveRigKind(): StrikerRigKind {
+    return this.strikerTextures?.isBear ? "bear" : "striker";
+  }
+
+  private startGoalAnimation(
     animationId: GoalAnimationId,
     outcome: GoalOutcome
   ): void {
-    const meta = GOAL_ANIMATIONS[animationId];
-    const durationMs = Math.min(1800, Math.max(1200, meta.durationMs * 0.65));
-    this.activePreview = {
+    const rigKind = this.getActiveRigKind();
+    const initialSample = sampleBackViewAnimation(
+      animationId,
+      0,
+      this.state.reducedMotion,
+      rigKind
+    );
+
+    this.clearTransientFx();
+    resetBackViewNetLattice(this.netLattice);
+    this.cameraState = initialSample.camera;
+    this.rng = createSeededRng(this.state.animationSequence * 7919 + 42);
+
+    this.activeAnimation = {
       animationId,
       outcome,
       elapsedMs: 0,
-      durationMs,
-      burstSpawned: false,
+      contactTriggered: false,
+      parryTriggered: false,
+      impactEmitted: false,
+      netImpactApplied: false,
+      fireworksTriggeredCount: 0,
+      squashTicksRemaining: 0,
+      squashKind: "none",
+      woodworkRattleRemainingMs: 0,
+      woodworkRattleAxis: "x",
+      ledPulseElapsedMs: -1,
+      auroraFlashRemainingMs: 0,
+      crowdReactRemainingMs: 0,
+      crowdReactDir: 0,
+      sleighActive: false,
+      sleighX: 660,
+      sleighPhase: 0,
+      trailTickCounter: 0,
+      trailPoints3D: [],
+      keeperBucket: initialSample.keeper.sizeBucket,
+      lastKeeperSwapMs: -1000,
+      lastKeeperSwapDir: 0,
+      ballSizePx: 16,
+      lastStrikerPoseForSwoosh: initialSample.striker.pose,
+      lastKickBootScreen: null,
+      lastAcrobaticIdx: -1,
+      swooshes: [],
+      contactSpark: null,
     };
 
-    // Brighten Winter Aurora during Half Field Shot (docs/design-system.md §4.9)
-    if (
-      this.state.theme === "christmas" &&
-      this.themeTextures?.auroraBright &&
-      this.auroraSpriteA &&
-      this.auroraSpriteB &&
-      outcome === "half_field"
-    ) {
-      this.auroraSpriteA.texture = this.themeTextures.auroraBright;
-      this.auroraSpriteB.texture = this.themeTextures.auroraBright;
-    }
+    this.applyAnimationSampleVisuals(initialSample, this.activeAnimation);
   }
 
   private resetActorsToRest(): void {
-    this.activePreview = null;
-    this.shakeTrauma = 0;
-    this.clearBurstParticles();
+    this.activeAnimation = null;
+    this.clearTransientFx();
+    resetBackViewNetLattice(this.netLattice);
 
-    if (this.worldRoot) {
-      this.worldRoot.position.set(0, 0);
+    this.cameraState = createBackViewCamera(
+      this.state.reducedMotion,
+      DEFAULT_BACKVIEW_CAM_Z
+    );
+
+    if (this.worldContainer) {
+      this.worldContainer.scale.set(1, 1);
+      this.worldContainer.position.set(0, 0);
     }
+
+    this.syncDynamicPitchAndGoal(this.cameraState, 0, 0, true);
+    this.renderIdleFrame(0);
+  }
+
+  private renderIdleFrame(idleFrameIdx: number): void {
+    const cam = this.cameraState;
+    if (this.backdropSprite) {
+      this.backdropSprite.position.set(0, cam.backdropOffsetY);
+    }
+
+    const strikerProj = projectPitch(IDLE_STRIKER_POS, cam);
+    let idleMeta = undefined;
     if (this.strikerSprite && this.strikerTextures) {
-      this.strikerSprite.texture = this.strikerTextures.idleA;
-      this.strikerSprite.position.set(STRIKER_REST_X, STRIKER_REST_Y);
-      this.strikerSprite.zIndex = STRIKER_REST_Y;
+      const idleFrames = this.strikerTextures.idle;
+      const frame = idleFrames[idleFrameIdx % idleFrames.length]!;
+      idleMeta = this.strikerTextures.frameMeta.get(frame);
+      this.strikerSprite.visible = true;
+      this.strikerSprite.texture = frame;
+      this.strikerSprite.anchor.set(
+        this.strikerTextures.anchorX / this.strikerTextures.cellWidth,
+        this.strikerTextures.anchorY / this.strikerTextures.cellHeight
+      );
+      this.strikerSprite.scale.set(1, 1);
+      this.strikerSprite.position.set(strikerProj.screenX, strikerProj.screenY);
     }
-    if (this.strikerShadowSprite) {
-      this.strikerShadowSprite.position.set(STRIKER_REST_X, STRIKER_REST_Y);
+    if (this.strikerShadowSprite && this.themeTextures) {
+      this.strikerShadowSprite.visible = true;
+      this.strikerShadowSprite.texture = this.strikerTextures?.isBear
+        ? this.themeTextures.strikerShadowBear
+        : this.themeTextures.strikerShadowHuman;
+      this.strikerShadowSprite.position.set(
+        strikerProj.screenX + (idleMeta?.groundContactDx ?? 0),
+        strikerProj.screenY
+      );
     }
-    if (this.strikerReflectionSprite) {
-      this.strikerReflectionSprite.position.set(STRIKER_REST_X, STRIKER_REST_Y);
+
+    const keeperProj = projectPitch(IDLE_KEEPER_POS, cam);
+    const keeperBucket = selectKeeperSizeBucket(keeperProj.scale);
+    const keeperSet = this.themeTextures?.keeper.byBucket[keeperBucket];
+    if (this.keeperSprite && keeperSet) {
+      const readyFrames = keeperSet.ready;
+      this.keeperSprite.visible = true;
+      this.keeperSprite.texture =
+        readyFrames[idleFrameIdx % readyFrames.length]!;
+      this.keeperSprite.anchor.set(
+        0.5,
+        keeperSet.spec.feetY / keeperSet.spec.cellH
+      );
+      this.keeperSprite.scale.set(1, 1);
+      this.keeperSprite.position.set(keeperProj.screenX, keeperProj.screenY);
     }
-    if (this.keeperSprite && this.themeTextures) {
-      this.keeperSprite.texture = this.themeTextures.keeperIdleA;
-      this.keeperSprite.position.set(KEEPER_REST_X, KEEPER_REST_Y);
-      this.keeperSprite.zIndex = KEEPER_REST_Y;
+    if (this.keeperShadowSprite && keeperSet) {
+      this.keeperShadowSprite.visible = true;
+      this.keeperShadowSprite.texture = keeperSet.shadow;
+      this.keeperShadowSprite.position.set(
+        keeperProj.screenX,
+        keeperProj.screenY
+      );
     }
-    if (this.keeperShadowSprite) {
-      this.keeperShadowSprite.position.set(KEEPER_REST_X, KEEPER_REST_Y);
+
+    const ballProj = projectPitch(IDLE_BALL_POS, cam);
+    const ballGround = projectPitch(
+      { xM: IDLE_BALL_POS.xM, yM: 0, zM: IDLE_BALL_POS.zM },
+      cam
+    );
+    const ballLod = this.themeTextures?.ball.bySize[16];
+    this.setBallBehindGoal(false);
+    if (this.ballSprite && ballLod) {
+      this.ballSprite.visible = true;
+      this.ballSprite.texture = ballLod.roll[0]!;
+      this.ballSprite.scale.set(1, 1);
+      this.ballSprite.position.set(ballProj.screenX, ballProj.screenY);
     }
-    if (this.keeperReflectionSprite) {
-      this.keeperReflectionSprite.position.set(KEEPER_REST_X, KEEPER_REST_Y);
-    }
-    if (this.ballSprite) {
-      this.ballSprite.position.set(BALL_REST_X, BALL_REST_Y);
-      this.ballSprite.zIndex = BALL_REST_Y;
-    }
-    if (this.ballShadowSprite) {
-      this.ballShadowSprite.position.set(BALL_REST_X, BALL_REST_Y + 3);
-    }
-    if (
-      this.state.theme === "christmas" &&
-      this.themeTextures?.aurora &&
-      this.auroraSpriteA &&
-      this.auroraSpriteB
-    ) {
-      this.auroraSpriteA.texture = this.themeTextures.aurora;
-      this.auroraSpriteB.texture = this.themeTextures.aurora;
+    if (this.ballShadowSprite && ballLod) {
+      this.ballShadowSprite.visible = true;
+      this.ballShadowSprite.texture = ballLod.shadow;
+      this.ballShadowSprite.position.set(
+        ballGround.screenX,
+        ballGround.screenY
+      );
     }
   }
 
@@ -853,9 +1217,7 @@ export class StadiumStageController {
     }
 
     const dtMs = Math.min(50, ticker.deltaMS);
-    const dtSec = dtMs / 1000;
 
-    // 1. Sample FPS periodically without spamming React renders
     this.fpsAccumMs += dtMs;
     if (this.fpsAccumMs >= FPS_SAMPLE_MS) {
       this.fpsAccumMs = 0;
@@ -867,288 +1229,1479 @@ export class StadiumStageController {
       }
     }
 
-    // 2. Fixed held-step animation clock (12 fps = 5 ticks at 60 Hz)
-    this.heldStepAccumMs += dtMs;
-    if (this.heldStepAccumMs >= HELD_STEP_MS) {
-      this.heldStepAccumMs -= HELD_STEP_MS;
-      this.heldStepCount += 1;
-      this.onHeldStep();
+    // Fixed 60 Hz deterministic simulation accumulator
+    this.simAccumMs += dtMs;
+    let steps = 0;
+    while (this.simAccumMs >= FIXED_TICK_MS && steps < 4) {
+      this.simAccumMs -= FIXED_TICK_MS;
+      this.stepSimulationTick();
+      steps += 1;
     }
 
-    // 3. LED perimeter board scroll: 1 logical px every 2 ticks (paused on reducedMotion)
-    if (
-      !this.state.reducedMotion &&
-      this.ledStripSprite &&
-      this.themeTextures
-    ) {
-      this.ledScrollAccumMs += dtMs;
-      while (this.ledScrollAccumMs >= LED_SCROLL_STEP_MS) {
-        this.ledScrollAccumMs -= LED_SCROLL_STEP_MS;
-        this.ledScrollPx =
-          (this.ledScrollPx + 1) % this.themeTextures.ledStripWidth;
-      }
-      this.ledStripSprite.x = -Math.round(this.ledScrollPx);
-    }
+    this.renderPresentPass();
+  }
 
-    // 4. Christmas fairy lights (held 2-state swap every 600ms) & Aurora (1px every 250ms)
-    if (this.state.theme === "christmas" && this.themeTextures) {
-      this.fairyAccumMs += dtMs;
-      if (this.fairyAccumMs >= FAIRY_SWAP_MS) {
-        this.fairyAccumMs -= FAIRY_SWAP_MS;
-        this.fairyPhase = this.fairyPhase === 0 ? 1 : 0;
-        if (this.towersSprite) {
-          this.towersSprite.texture =
-            this.fairyPhase === 0
-              ? this.themeTextures.towersA
-              : this.themeTextures.towersB;
-        }
-      }
+  private stepSimulationTick(): void {
+    this.simTickCount += 1;
 
-      if (
-        !this.state.reducedMotion &&
-        this.auroraSpriteA &&
-        this.auroraSpriteB
-      ) {
-        this.auroraAccumMs += dtMs;
-        if (this.auroraAccumMs >= AURORA_SHIFT_MS) {
-          this.auroraAccumMs -= AURORA_SHIFT_MS;
-          this.auroraOffsetPx =
-            (this.auroraOffsetPx + 1) % STAGE_LOGICAL_WIDTH;
-          this.auroraSpriteA.x = -this.auroraOffsetPx;
-          this.auroraSpriteB.x = STAGE_LOGICAL_WIDTH - this.auroraOffsetPx;
-        }
-      }
-    }
-
-    // 5. Deterministic 3-layer Christmas snowfall (shared slow sine wind, rounded to whole px)
+    // 1. Ambient Christmas 3-layer deterministic snowfall
     if (this.snowParticles.length > 0) {
-      this.windElapsedSec += dtSec;
+      this.windElapsedSec += FIXED_TICK_SEC;
       const windDx =
         Math.sin((this.windElapsedSec / 6) * Math.PI * 2) *
-        (this.state.reducedMotion ? 2 : 6);
+        (this.state.reducedMotion ? 3 : 10);
       for (const p of this.snowParticles) {
-        p.y += p.speedY * dtSec;
+        p.y += p.speedY * FIXED_TICK_SEC;
         if (p.y >= STAGE_LOGICAL_HEIGHT) {
           p.y -= STAGE_LOGICAL_HEIGHT;
         }
         const drawX =
-          ((p.x + windDx * p.windFactor) % STAGE_LOGICAL_WIDTH +
+          (((p.x + windDx * p.windFactor) % STAGE_LOGICAL_WIDTH) +
             STAGE_LOGICAL_WIDTH) %
           STAGE_LOGICAL_WIDTH;
         p.sprite.position.set(Math.round(drawX), Math.round(p.y));
       }
     }
 
-    // 6. Active PLAY_ANIMATION preview choreography
-    if (this.activePreview) {
-      this.updatePreviewAnimation(dtMs);
-    }
-
-    // 7. Burst sparks update
-    if (this.burstParticles.length > 0) {
-      for (let i = this.burstParticles.length - 1; i >= 0; i -= 1) {
-        const p = this.burstParticles[i]!;
-        p.lifeMs += dtMs;
-        if (p.lifeMs >= p.maxLifeMs) {
-          p.sprite.parent?.removeChild(p.sprite);
-          p.sprite.destroy();
-          this.burstParticles.splice(i, 1);
-          continue;
-        }
-        if (!this.state.reducedMotion) {
-          p.vy += 90 * dtSec;
-          p.x += p.vx * dtSec;
-          p.y += p.vy * dtSec;
-          p.sprite.position.set(Math.round(p.x), Math.round(p.y));
-        }
+    // 2. Idle breathing & goalie bounce when no animation is playing (12 fps held-step clock)
+    if (!this.activeAnimation) {
+      if (this.simTickCount % HELD_STEP_TICKS === 0) {
+        const reduced = this.state.reducedMotion;
+        const idleFrame = reduced
+          ? Math.floor(this.simTickCount / (HELD_STEP_TICKS * 4)) % 2
+          : Math.floor(this.simTickCount / (HELD_STEP_TICKS * 2)) % 4;
+        this.renderIdleFrame(idleFrame);
       }
-    }
-
-    // 8. Trauma-based integer-pixel screen shake (game-feel skill; off in reducedMotion)
-    if (this.worldRoot) {
-      if (this.shakeTrauma > 0 && !this.state.reducedMotion) {
-        this.shakeTrauma = Math.max(0, this.shakeTrauma - dtSec * 3.4);
-        this.shakeClock += dtSec * 38;
-        const mag = this.shakeTrauma * this.shakeTrauma;
-        const sx = Math.round(Math.sin(this.shakeClock * 1.7) * 3.5 * mag);
-        const sy = Math.round(Math.sin(this.shakeClock * 2.3) * 2.5 * mag);
-        this.worldRoot.position.set(sx, sy);
-      } else {
-        this.worldRoot.position.set(0, 0);
-      }
-    }
-  }
-
-  private onHeldStep(): void {
-    if (!this.themeTextures || !this.strikerTextures) {
       return;
     }
-    const idleToggle = Math.floor(this.heldStepCount / 4) % 2;
 
-    // Crowd subtle bob (paused on reducedMotion)
-    if (this.standsSprite && !this.state.reducedMotion) {
-      const crowdToggle = Math.floor(this.heldStepCount / 6) % 2;
-      this.standsSprite.texture =
-        crowdToggle === 0
-          ? this.themeTextures.standsA
-          : this.themeTextures.standsB;
-    }
+    // 3. Active Back-View animation tick (all 15 goals + 3 misses)
+    const anim = this.activeAnimation;
+    const rigKind = this.getActiveRigKind();
+    const timeline = getBackViewTimeline(anim.animationId, rigKind);
+    const reduced = this.state.reducedMotion;
+    anim.elapsedMs = Math.min(
+      timeline.durationMs,
+      anim.elapsedMs + FIXED_TICK_MS
+    );
 
-    // Idle breathing when not playing an animation preview
-    if (!this.activePreview) {
-      if (this.strikerSprite) {
-        this.strikerSprite.texture =
-          idleToggle === 0
-            ? this.strikerTextures.idleA
-            : this.strikerTextures.idleB;
-      }
-      if (this.keeperSprite) {
-        this.keeperSprite.texture =
-          idleToggle === 0
-            ? this.themeTextures.keeperIdleA
-            : this.themeTextures.keeperIdleB;
-      }
-    }
-  }
+    const sample = sampleBackViewAnimation(
+      anim.animationId,
+      anim.elapsedMs,
+      reduced,
+      rigKind
+    );
+    this.cameraState = sample.camera;
 
-  private updatePreviewAnimation(dtMs: number): void {
-    const anim = this.activePreview;
+    // 3a. Parry beat (tap_in_rebound_poach)
     if (
-      !anim ||
-      !this.strikerSprite ||
-      !this.strikerTextures ||
-      !this.keeperSprite ||
-      !this.themeTextures ||
-      !this.ballSprite ||
-      !this.ballShadowSprite
+      timeline.parry &&
+      !anim.parryTriggered &&
+      anim.elapsedMs >= timeline.parry.atMs
     ) {
-      return;
+      anim.parryTriggered = true;
+      anim.squashTicksRemaining = 1;
+      anim.squashKind = "v";
+      if (sample.ball.projected.visible) {
+        this.spawnSpriteFx(
+          this.themeTextures?.postSpark ?? [],
+          sample.ball.projected.screenX,
+          sample.ball.projected.screenY,
+          45
+        );
+      }
     }
 
-    anim.elapsedMs += dtMs;
-    const progress = Math.min(1, anim.elapsedMs / anim.durationMs);
-    const isMiss = anim.outcome === "miss";
+    // 3b. Strike beat cues
+    if (!anim.contactTriggered && sample.strikeTriggered) {
+      anim.contactTriggered = true;
+      anim.squashTicksRemaining = 1;
+      anim.squashKind = "h";
 
-    if (progress < 0.22) {
-      // Anticipation & strike contact
-      this.strikerSprite.texture = this.strikerTextures.kick;
-      const stepX = STRIKER_REST_X + Math.round((progress / 0.22) * 6);
-      this.strikerSprite.position.set(stepX, STRIKER_REST_Y);
-      this.strikerShadowSprite?.position.set(stepX, STRIKER_REST_Y);
-      this.strikerReflectionSprite?.position.set(stepX, STRIKER_REST_Y);
-      this.ballSprite.position.set(BALL_REST_X, BALL_REST_Y);
-      this.ballShadowSprite.position.set(BALL_REST_X, BALL_REST_Y + 3);
-    } else if (progress < 0.68) {
-      // Ball flight toward goal / woodwork / over the bar
-      const flightT = (progress - 0.22) / 0.46;
-      const startX =
-        anim.outcome === "half_field"
-          ? 96
-          : anim.outcome === "screamer"
-            ? 124
-            : BALL_REST_X;
-      const targetX = isMiss
-        ? anim.animationId === "miss_skied_over_the_bar"
-          ? 274
-          : 262
-        : 274;
-      const targetY = isMiss
-        ? anim.animationId === "miss_skied_over_the_bar"
-          ? 74
-          : anim.animationId === "miss_hit_the_woodwork"
-            ? 99
-            : 124
-        : anim.outcome === "half_field" || anim.outcome === "screamer"
-          ? 110
-          : anim.outcome === "outside_box"
-            ? 118
-            : 136;
-
-      const arcHeight =
-        anim.outcome === "half_field"
-          ? 44
-          : anim.outcome === "screamer"
-            ? 24
-            : anim.outcome === "outside_box"
-              ? 18
-              : 10;
-
-      const bx = startX + (targetX - startX) * flightT;
-      const linearY = BALL_REST_Y + (targetY - BALL_REST_Y) * flightT;
-      const by = linearY - Math.sin(flightT * Math.PI) * arcHeight;
-
-      this.ballSprite.position.set(Math.round(bx), Math.round(by));
-      this.ballSprite.zIndex = Math.round(linearY);
-      this.ballShadowSprite.position.set(
-        Math.round(bx),
-        Math.round(BALL_REST_Y + (146 - BALL_REST_Y) * flightT)
-      );
-
-      // Goalkeeper dives at flightT > 0.35
-      if (flightT > 0.35) {
-        this.keeperSprite.texture = this.themeTextures.keeperDive;
-        const diveY = KEEPER_REST_Y - Math.round((flightT - 0.35) * 10);
-        const diveX = KEEPER_REST_X - Math.round((flightT - 0.35) * 6);
-        this.keeperSprite.position.set(diveX, diveY);
-      }
-
-      if (flightT > 0.85 && !anim.burstSpawned) {
-        anim.burstSpawned = true;
-        this.spawnOutcomeBurst(anim.outcome);
-        this.onAnimationEvent?.({
-          type: "impact",
-          animationId: anim.animationId,
-        });
-        if (!isMiss && !this.state.reducedMotion) {
-          if (anim.outcome === "half_field") {
-            this.shakeTrauma = 1.0;
-          } else if (anim.outcome === "screamer") {
-            this.shakeTrauma = 0.78;
-          } else if (anim.outcome === "outside_box") {
-            this.shakeTrauma = 0.4;
+      // §2.5.3 Boot-to-ball contact spark (7x7 4-ray star for 2 ticks + 6 debris in 120° fan toward goal)
+      if (sample.ball.projected.visible) {
+        const tierHex = getStageOutcomeHex(this.state.theme, anim.outcome);
+        const tierColor = hexToNumber(tierHex);
+        const cx = sample.ball.projected.screenX;
+        const cy = sample.ball.projected.screenY;
+        anim.contactSpark = {
+          x: cx,
+          y: cy,
+          tierColor,
+          ticksRemaining: 3, // stepFxParticles runs before render -> 2 visible ticks
+          reducedMotion: reduced,
+        };
+        if (!reduced) {
+          for (let i = 0; i < 6; i += 1) {
+            // 120° fan pointing up-toward-goal (-150° to -30° in screen space)
+            const ang = ((-150 + i * 24) * Math.PI) / 180;
+            const speed = 42 + this.rng() * 48;
+            this.fxParticles.push({
+              x: cx,
+              y: cy,
+              vx: Math.cos(ang) * speed,
+              vy: Math.sin(ang) * speed,
+              gravity: 90,
+              size: 1,
+              color: i % 2 === 0 ? 0xffffff : tierColor,
+              lifeMs: 0,
+              maxLifeMs: 4 * FIXED_TICK_MS,
+            });
           }
         }
       }
-    } else {
-      // Celebration or miss aftermath
-      if (!anim.burstSpawned) {
-        anim.burstSpawned = true;
-        this.spawnOutcomeBurst(anim.outcome);
-        this.onAnimationEvent?.({
-          type: "impact",
-          animationId: anim.animationId,
-        });
-      }
-      this.strikerSprite.texture = isMiss
-        ? this.strikerTextures.idleA
-        : this.strikerTextures.celebrate;
 
-      if (isMiss && anim.animationId !== "miss_skied_over_the_bar") {
-        // Deflected ball bounces away from goal
-        const postT = (progress - 0.68) / 0.32;
-        const bx = 262 - postT * 26;
-        const by = 122 + postT * 28;
-        this.ballSprite.position.set(Math.round(bx), Math.round(by));
-        this.ballShadowSprite.position.set(Math.round(bx), 152);
-      } else if (!isMiss) {
-        // Ball settles inside net
-        const settleT = (progress - 0.68) / 0.32;
-        const by = Math.min(144, 118 + settleT * 26);
-        this.ballSprite.position.set(276, Math.round(by));
-        this.ballShadowSprite.position.set(276, 146);
+      // Winter ambient snow_puff at striker's boots on boot-ball contact
+      if (
+        this.state.theme === "christmas" &&
+        this.themeTextures &&
+        sample.striker.projected.visible
+      ) {
+        const puffFrames =
+          sample.striker.projected.depthM > 14
+            ? this.themeTextures.snowPuffSmall
+            : this.themeTextures.snowPuff;
+        this.spawnSpriteFx(
+          puffFrames,
+          sample.striker.projected.screenX + 6,
+          sample.striker.projected.screenY - 2,
+          55
+        );
+      }
+
+      // Winter Half Field Shot sleigh_silhouette launch at strike
+      if (
+        this.state.theme === "christmas" &&
+        !reduced &&
+        sample.fxFlags.christmasSleighSilhouette
+      ) {
+        anim.sleighActive = true;
+        anim.sleighX = 660;
+        anim.sleighPhase = 0;
       }
     }
 
-    if (progress >= 1) {
-      const completedAnimationId = anim.animationId;
+    // 3c. Impact beat cues (emitted ONCE at exact impactAtMs!)
+    if (!anim.impactEmitted && sample.impactTriggered) {
+      anim.impactEmitted = true;
+      this.onAnimationEvent?.({
+        type: "impact",
+        animationId: anim.animationId,
+      });
+
+      anim.squashTicksRemaining = 1;
+      anim.squashKind =
+        sample.fxFlags.woodworkClang || anim.outcome === "miss" ? "v" : "h";
+
+      const isGoal = GOAL_ANIMATIONS[anim.animationId].isGoal;
+      anim.crowdReactRemainingMs =
+        anim.outcome === "screamer" || anim.outcome === "half_field"
+          ? 1200
+          : isGoal
+            ? 600
+            : 300;
+      // Only downward dip or static (never upward seam-breaking shift on backdrop!)
+      anim.crowdReactDir = isGoal ? 1 : -1;
+
+      const impactX = sample.ball.projected.visible
+        ? sample.ball.projected.screenX
+        : 320;
+      const impactY = sample.ball.projected.visible
+        ? sample.ball.projected.screenY
+        : 205;
+
+      // Woodwork clang spark & frame rattle
+      if (sample.fxFlags.woodworkClang) {
+        anim.woodworkRattleRemainingMs =
+          anim.animationId === "screamer_30_yard_thunderbastard" ? 300 : 250;
+        anim.woodworkRattleAxis =
+          anim.animationId === "screamer_30_yard_thunderbastard" ? "y" : "x";
+        if (this.themeTextures) {
+          this.spawnSpriteFx(
+            this.themeTextures.postSpark,
+            impactX,
+            impactY,
+            50
+          );
+        }
+      }
+
+      // Impact sparks or reduced-motion static_burst
+      if (sample.fxFlags.staticBurst) {
+        this.spawnStaticBurst(impactX, impactY, anim.outcome);
+      } else if (sample.fxFlags.sparkBurst) {
+        this.spawnImpactSparks(impactX, impactY, anim.outcome);
+      }
+
+      // Seasonal Christmas special FX
+      if (this.state.theme === "christmas") {
+        if (sample.fxFlags.christmasSnowburst) {
+          this.spawnSnowburst(impactX, impactY);
+        }
+        if (sample.fxFlags.christmasAuroraFlash) {
+          anim.auroraFlashRemainingMs = 700;
+        }
+      }
+
+      // Matchday LED pulse on Screamer & Half Field
+      if (
+        this.state.theme === "matchday" &&
+        !reduced &&
+        sample.fxFlags.ledPulse
+      ) {
+        anim.ledPulseElapsedMs = 0;
+        if (this.ledPulseSprite && this.themeTextures) {
+          this.ledPulseSprite.texture =
+            anim.outcome === "half_field"
+              ? this.themeTextures.ledPulseHalfField
+              : this.themeTextures.ledPulseScreamer;
+        }
+      }
+    }
+
+    // 3d. Apply Back-View 3D damped-spring net impact (+ Winter net_snow_shake)
+    if (!anim.netImpactApplied && sample.netImpactTriggered) {
+      anim.netImpactApplied = true;
+      applyBackViewNetImpact(
+        this.netLattice,
+        sample.netPreset,
+        sample.netImpactPosition,
+        sample.camera,
+        reduced
+      );
+      if (
+        this.state.theme === "christmas" &&
+        sample.fxFlags.christmasNetSnowShake
+      ) {
+        this.spawnNetSnowShake(sample.camera);
+      }
+    }
+
+    // 3e. Scheduled fireworks (Winter screamer +100/+500ms, Meteor +150/+550ms)
+    if (!reduced && anim.impactEmitted) {
+      const sinceImpact = anim.elapsedMs - timeline.impactAtMs;
+      const isWinterScreamer =
+        this.state.theme === "christmas" && anim.outcome === "screamer";
+      const isMeteor = timeline.fireworks === true;
+      if (isWinterScreamer || isMeteor) {
+        const t1 = isMeteor ? 150 : 100;
+        const t2 = isMeteor ? 550 : 500;
+        if (anim.fireworksTriggeredCount === 0 && sinceImpact >= t1) {
+          anim.fireworksTriggeredCount = 1;
+          this.spawnFireworkRing(
+            isMeteor && this.state.theme === "matchday",
+            0
+          );
+        } else if (anim.fireworksTriggeredCount === 1 && sinceImpact >= t2) {
+          anim.fireworksTriggeredCount = 2;
+          this.spawnFireworkRing(
+            isMeteor && this.state.theme === "matchday",
+            1
+          );
+        }
+      }
+    }
+
+    // 3f. Step 3D damped-spring net lattice (respecting slow-motion dilation)
+    stepBackViewNetLattice(
+      this.netLattice,
+      FIXED_TICK_SEC * sample.netTimeScale
+    );
+
+    // 3g. Update sleigh silhouette across sky y 22..34
+    if (anim.sleighActive && this.sleighSprite) {
+      anim.sleighX -= 5;
+      anim.sleighPhase += FIXED_TICK_SEC * 4;
+      const sleighY = Math.round(26 + Math.sin(anim.sleighPhase) * 2);
+      this.sleighSprite.visible = anim.sleighX > -60;
+      this.sleighSprite.position.set(Math.round(anim.sleighX), sleighY);
+      if (anim.sleighX <= -60) {
+        anim.sleighActive = false;
+        this.sleighSprite.visible = false;
+      }
+    }
+
+    // 3h. Update Aurora flash, LED pulse, woodwork rattle, crowd reaction
+    if (anim.auroraFlashRemainingMs > 0) {
+      anim.auroraFlashRemainingMs = Math.max(
+        0,
+        anim.auroraFlashRemainingMs - FIXED_TICK_MS
+      );
+      if (this.auroraFlashSprite) {
+        this.auroraFlashSprite.visible = anim.auroraFlashRemainingMs > 0;
+      }
+    }
+
+    if (anim.ledPulseElapsedMs >= 0 && this.ledPulseSprite) {
+      anim.ledPulseElapsedMs += FIXED_TICK_MS;
+      const pulseOn =
+        (anim.ledPulseElapsedMs >= 0 && anim.ledPulseElapsedMs < 250) ||
+        (anim.ledPulseElapsedMs >= 500 && anim.ledPulseElapsedMs < 750);
+      this.ledPulseSprite.visible = pulseOn;
+      this.ledPulseSprite.y = 162 + sample.camera.backdropOffsetY;
+      if (anim.ledPulseElapsedMs >= 1000) {
+        anim.ledPulseElapsedMs = -1;
+        this.ledPulseSprite.visible = false;
+      }
+    }
+
+    if (anim.woodworkRattleRemainingMs > 0) {
+      anim.woodworkRattleRemainingMs = Math.max(
+        0,
+        anim.woodworkRattleRemainingMs - FIXED_TICK_MS
+      );
+    }
+
+    if (anim.crowdReactRemainingMs > 0) {
+      anim.crowdReactRemainingMs = Math.max(
+        0,
+        anim.crowdReactRemainingMs - FIXED_TICK_MS
+      );
+    }
+
+    // 3i. Step particles & 3D trail ring buffer, then render Back-View frame
+    this.stepFxParticles(anim, sample);
+    this.applyAnimationSampleVisuals(sample, anim);
+
+    // 3j. Complete & settle cleanly back to idle framing
+    if (sample.completed) {
+      const completedId = anim.animationId;
       this.resetActorsToRest();
       this.state = completeStageAnimation(this.state);
       this.emitState();
       this.onAnimationEvent?.({
         type: "complete",
-        animationId: completedAnimationId,
+        animationId: completedId,
       });
     }
+  }
+
+  private resolveStrikerTexture(
+    sample: BackViewAnimationSample,
+    anim: ActiveStageAnimation
+  ): Texture {
+    const tex = this.strikerTextures;
+    if (!tex) {
+      return Texture.EMPTY;
+    }
+    const timeline = getBackViewTimeline(anim.animationId, this.getActiveRigKind());
+    const pose = sample.striker.pose;
+    const poseClockMs = sample.striker.poseClockMs;
+    const reduced = this.state.reducedMotion;
+    const mirrored = timeline.mirror === true;
+
+    const pick = <T,>(normal: readonly T[], flip: readonly T[]): readonly T[] =>
+      mirrored ? flip : normal;
+
+    switch (pose) {
+      case "idle": {
+        if (reduced) {
+          const idx = Math.floor(poseClockMs / 333) % 2 === 0 ? 0 : 2;
+          return tex.idle[idx]!;
+        }
+        const idx = Math.floor(poseClockMs / 167) % tex.idle.length;
+        return tex.idle[idx]!;
+      }
+      case "run": {
+        const frames = pick(tex.run, tex.runMirrored);
+        const idx = Math.floor(poseClockMs / 83) % frames.length;
+        return frames[idx]!;
+      }
+      case "windup": {
+        const frames = pick(tex.windup, tex.windupMirrored);
+        return poseClockMs >= 83 ? frames[1]! : frames[0]!;
+      }
+      case "windup_hold": {
+        const frames = pick(tex.windup, tex.windupMirrored);
+        return frames[1]!;
+      }
+      case "strike": {
+        const frames = pick(tex.strike, tex.strikeMirrored);
+        return frames[0]!;
+      }
+      case "sidefoot": {
+        const frames = pick(tex.sidefoot, tex.sidefootMirrored);
+        return frames[0]!;
+      }
+      case "trivela": {
+        const frames = pick(tex.trivela, tex.trivelaMirrored);
+        return frames[0]!;
+      }
+      case "volley": {
+        const frames = pick(tex.volley, tex.volleyMirrored);
+        return frames[0]!;
+      }
+      case "rabona": {
+        const frames = pick(tex.rabona, tex.rabonaMirrored);
+        return frames[0]!;
+      }
+      case "chest_control":
+        return poseClockMs >= 75 ? tex.chestControl[1]! : tex.chestControl[0]!;
+      case "lean_back":
+        return poseClockMs >= 80 ? tex.leanBack[1]! : tex.leanBack[0]!;
+      case "header_dive": {
+        const frames = pick(tex.headerDive, tex.headerDiveMirrored);
+        return sample.strikeTriggered ? frames[1]! : frames[0]!;
+      }
+      case "acrobatic": {
+        const frames = pick(tex.acrobatic, tex.acrobaticMirrored);
+        if (sample.strikeTriggered) {
+          return frames[3]!; // A3 contact (held through hit-stop)
+        }
+        if (poseClockMs < 74) return frames[0]!; // A0 load
+        if (poseClockMs < 141) return frames[1]!; // A1 spring
+        return frames[2]!; // A2 layout
+      }
+      case "strike_follow": {
+        const settleTex = pick(tex.strike, tex.strikeMirrored)[2]!;
+        switch (timeline.strikePose) {
+          case "acrobatic": {
+            const frames = pick(tex.acrobatic, tex.acrobaticMirrored);
+            if (poseClockMs < 100) return frames[4]!; // A4 follow
+            if (poseClockMs < 240) return frames[5]!; // A5 land
+            return frames[6]!; // A6 rise
+          }
+          case "sidefoot": {
+            const follow = pick(tex.sidefoot, tex.sidefootMirrored)[1]!;
+            return poseClockMs < 168 ? follow : settleTex;
+          }
+          case "trivela": {
+            const frames = pick(tex.trivela, tex.trivelaMirrored);
+            return poseClockMs < 168 ? frames[1]! : frames[2]!;
+          }
+          case "rabona": {
+            const follow = pick(tex.rabona, tex.rabonaMirrored)[1]!;
+            return poseClockMs < 168 ? follow : settleTex;
+          }
+          case "volley": {
+            const follow = pick(tex.volley, tex.volleyMirrored)[1]!;
+            return poseClockMs < 168 ? follow : settleTex;
+          }
+          case "header_dive": {
+            const frames = pick(tex.headerDive, tex.headerDiveMirrored);
+            return poseClockMs < 168 ? frames[1]! : frames[2]!;
+          }
+          case "run": {
+            const frames = pick(tex.run, tex.runMirrored);
+            return frames[1]!;
+          }
+          default: {
+            const frames = pick(tex.strike, tex.strikeMirrored);
+            return poseClockMs < 168 ? frames[1]! : frames[2]!;
+          }
+        }
+      }
+      case "aura_charge": {
+        const idx = reduced ? 0 : Math.floor(poseClockMs / 83) % tex.auraCharge.length;
+        return tex.auraCharge[idx]!;
+      }
+      case "celebrate_rise":
+        return poseClockMs >= 83 ? tex.celebrateRise[1]! : tex.celebrateRise[0]!;
+      case "celebrate_run": {
+        const idx = Math.floor(poseClockMs / 100) % tex.celebrateRun.length;
+        return tex.celebrateRun[idx]!;
+      }
+      case "celebrate_front": {
+        if (reduced) {
+          return Math.floor(poseClockMs / 333) % 2 === 0
+            ? tex.celebrateFront[0]!
+            : tex.celebrateFront[3]!;
+        }
+        const idx = Math.floor(poseClockMs / 83) % tex.celebrateFront.length;
+        return tex.celebrateFront[idx]!;
+      }
+      case "dejected_front": {
+        if (poseClockMs < 100) return tex.dejectedFront[0]!;
+        if (poseClockMs < 200) return tex.dejectedFront[1]!;
+        return tex.dejectedFront[2]!;
+      }
+      case "walk_front": {
+        if (reduced) {
+          return Math.floor(poseClockMs / 250) % 2 === 0
+            ? tex.walkFront[0]!
+            : tex.walkFront[2]!;
+        }
+        const idx = Math.floor(poseClockMs / 100) % tex.walkFront.length;
+        return tex.walkFront[idx]!;
+      }
+    }
+  }
+
+  private resolveStableKeeperBucket(
+    scale: number,
+    anim: ActiveStageAnimation
+  ): KeeperSizeBucket {
+    const candidate = selectKeeperSizeBucket(
+      scale,
+      anim.keeperBucket ?? undefined
+    );
+    if (anim.keeperBucket === null || candidate === anim.keeperBucket) {
+      anim.keeperBucket = candidate;
+      return candidate;
+    }
+    const prevIdx = KEEPER_SIZE_BUCKETS.indexOf(anim.keeperBucket);
+    const nextIdx = KEEPER_SIZE_BUCKETS.indexOf(candidate);
+    const dir = Math.sign(nextIdx - prevIdx);
+    const isReversal =
+      dir !== 0 &&
+      anim.lastKeeperSwapDir !== 0 &&
+      dir !== anim.lastKeeperSwapDir &&
+      anim.elapsedMs - anim.lastKeeperSwapMs < 300;
+    if (isReversal) {
+      return anim.keeperBucket;
+    }
+    anim.keeperBucket = candidate;
+    anim.lastKeeperSwapMs = anim.elapsedMs;
+    anim.lastKeeperSwapDir = dir;
+    return candidate;
+  }
+
+  private resolveKeeperTexture(
+    bucket: KeeperSizeBucket,
+    pose: KeeperPose,
+    diveKind: "low" | "high",
+    poseClockMs: number,
+    diveLeft: boolean
+  ): Texture {
+    const k = this.themeTextures?.keeper.byBucket[bucket];
+    if (!k) {
+      return Texture.EMPTY;
+    }
+    const reduced = this.state.reducedMotion;
+
+    switch (pose) {
+      case "ready": {
+        if (reduced) {
+          return Math.floor(poseClockMs / 333) % 2 === 0
+            ? k.ready[0]!
+            : k.ready[2]!;
+        }
+        const idx = Math.floor(poseClockMs / 167) % k.ready.length;
+        return k.ready[idx]!;
+      }
+      case "set":
+        return k.set;
+      case "rush": {
+        const idx = Math.floor(poseClockMs / 83) % k.rush.length;
+        return k.rush[idx]!;
+      }
+      case "dive_low": {
+        const frames = diveLeft ? k.diveLowLeft : k.diveLowRight;
+        if (poseClockMs < 83) return frames[0]!;
+        // Alternate stretch <-> stretchReach every 167ms so no airborne frame exceeds 250ms (§2.7)
+        return Math.floor((poseClockMs - 83) / 167) % 2 === 0
+          ? frames[1]!
+          : frames[2]!;
+      }
+      case "dive_high": {
+        const frames = diveLeft ? k.diveHighLeft : k.diveHighRight;
+        if (poseClockMs < 83) return frames[0]!;
+        return Math.floor((poseClockMs - 83) / 167) % 2 === 0
+          ? frames[1]!
+          : frames[2]!;
+      }
+      case "dive_fall":
+        if (diveKind === "high") {
+          return diveLeft ? k.diveFallHighLeft : k.diveFallHighRight;
+        }
+        return diveLeft ? k.diveFallLowLeft : k.diveFallLowRight;
+      case "dive_land":
+        if (diveKind === "high") {
+          return diveLeft ? k.diveLandHighLeft : k.diveLandHighRight;
+        }
+        return diveLeft ? k.diveLandLowLeft : k.diveLandLowRight;
+      case "save":
+        return diveLeft ? k.saveLeft : k.saveRight;
+      case "parry":
+        return k.parry;
+      case "beaten": {
+        const frames = diveLeft ? k.beatenLeft : k.beatenRight;
+        return poseClockMs >= 300 ? frames[1]! : frames[0]!;
+      }
+      case "recover":
+        return k.recover;
+    }
+  }
+
+  private resolveBallTexture(
+    sample: BackViewAnimationSample,
+    anim: ActiveStageAnimation
+  ): Texture {
+    const timeline = getBackViewTimeline(anim.animationId, this.getActiveRigKind());
+    if (anim.elapsedMs <= timeline.contactTimeMs) {
+      anim.ballSizePx = 16;
+    } else if (sample.ball.projected.visible) {
+      anim.ballSizePx = selectBallSizePx(
+        sample.ball.projected.scale,
+        anim.ballSizePx
+      );
+    }
+
+    const lod = this.themeTextures?.ball.bySize[anim.ballSizePx];
+    if (!lod) {
+      return Texture.EMPTY;
+    }
+
+    if (anim.squashTicksRemaining > 0) {
+      anim.squashTicksRemaining -= 1;
+      if (anim.squashKind === "h") {
+        return lod.squashH;
+      }
+      if (anim.squashKind === "v") {
+        return lod.squashV;
+      }
+    }
+
+    if (
+      anim.animationId === "outside_box_dipping_knuckleball" &&
+      sample.phase === "flight"
+    ) {
+      return Math.floor(this.simTickCount / 6) % 2 === 0
+        ? lod.knuckleA
+        : lod.knuckleB;
+    }
+
+    if (
+      anim.animationId === "half_field_halfway_meteor_strike" &&
+      sample.fxFlags.chargeAura
+    ) {
+      return lod.glowPink;
+    }
+
+    const frameIdx = sample.ball.spinStep % lod.roll.length;
+    return lod.roll[frameIdx]!;
+  }
+
+  private applyAnimationSampleVisuals(
+    sample: BackViewAnimationSample,
+    anim: ActiveStageAnimation
+  ): void {
+    const reduced = this.state.reducedMotion;
+    const cam = sample.camera;
+    const timeline = getBackViewTimeline(anim.animationId, this.getActiveRigKind());
+
+    // 1. Backdrop downward-only integer parallax (0/1/2 px) + subtle seam-safe crowd pulse
+    if (this.backdropSprite) {
+      const crowdDip =
+        anim.crowdReactRemainingMs > 0 &&
+        anim.crowdReactDir < 0 &&
+        (reduced || Math.floor(this.simTickCount / 6) % 2 === 0)
+          ? 1
+          : 0;
+      this.backdropSprite.position.set(
+        0,
+        Math.min(2, cam.backdropOffsetY + crowdDip)
+      );
+    }
+
+    // 2. Woodwork rattle offset (strictly ±1 px integer)
+    let rattleX = 0;
+    let rattleY = 0;
+    if (anim.woodworkRattleRemainingMs > 0 && !reduced) {
+      const offset = Math.floor(this.simTickCount / 2) % 2 === 0 ? 1 : -1;
+      if (anim.woodworkRattleAxis === "x") rattleX = offset;
+      else rattleY = offset;
+    }
+
+    // 3. Dynamically re-project 3D pitch stripes/lines & 3D goalpost/net!
+    this.syncDynamicPitchAndGoal(cam, rattleX, rattleY, false);
+
+    // 4. Camera trauma² shake & integer 2x Rabona impact punch-in on worldContainer
+    if (this.worldContainer) {
+      if (cam.zoom === 2 && !reduced && sample.ball.projected.visible) {
+        const bx = sample.ball.projected.screenX;
+        const by = sample.ball.projected.screenY;
+        const offsetX =
+          Math.round(STAGE_LOGICAL_WIDTH / 2 - bx * 2) + cam.shakeOffsetX * 2;
+        const offsetY =
+          Math.round(STAGE_LOGICAL_HEIGHT / 2 - by * 2) + cam.shakeOffsetY * 2;
+        this.worldContainer.scale.set(2, 2);
+        this.worldContainer.position.set(offsetX, offsetY);
+      } else {
+        this.worldContainer.scale.set(1, 1);
+        this.worldContainer.position.set(
+          Math.round(cam.shakeOffsetX),
+          Math.round(cam.shakeOffsetY)
+        );
+      }
+    }
+
+    // 5. Striker (foreground back view, strict scale (1, 1), padded anchor + auto-grounded shadow!)
+    let strikerMeta = undefined;
+    if (this.strikerSprite && this.strikerTextures) {
+      this.strikerSprite.visible = sample.striker.visible;
+      if (sample.striker.visible) {
+        const strikerTex = this.resolveStrikerTexture(sample, anim);
+        strikerMeta = this.strikerTextures.frameMeta.get(strikerTex);
+        this.strikerSprite.texture = strikerTex;
+        this.strikerSprite.anchor.set(
+          this.strikerTextures.anchorX / this.strikerTextures.cellWidth,
+          this.strikerTextures.anchorY / this.strikerTextures.cellHeight
+        );
+        this.strikerSprite.scale.set(1, 1);
+        this.strikerSprite.position.set(
+          sample.striker.projected.screenX,
+          sample.striker.projected.screenY
+        );
+
+        // §2.5.3 Kick swoosh arc detection (windup->contact, contact->follow, acrobatic A2->A3->A4)
+        const curBoot = strikerMeta?.kickBoot
+          ? {
+              x: sample.striker.projected.screenX + strikerMeta.kickBoot.dx,
+              y: sample.striker.projected.screenY + strikerMeta.kickBoot.dy,
+            }
+          : null;
+        const curPose = sample.striker.pose;
+        const prevPose = anim.lastStrikerPoseForSwoosh;
+        const tierColor = hexToNumber(
+          getStageOutcomeHex(this.state.theme, anim.outcome)
+        );
+        const bowDir = timeline.mirror ? -1 : 1;
+
+        if (curBoot && anim.lastKickBootScreen && prevPose !== null) {
+          const isContactEntry =
+            prevPose !== curPose &&
+            (curPose === "strike" ||
+              curPose === "sidefoot" ||
+              curPose === "trivela" ||
+              curPose === "volley" ||
+              curPose === "rabona");
+          const isFollowEntry =
+            prevPose !== curPose &&
+            curPose === "strike_follow" &&
+            timeline.strikePose !== "acrobatic";
+
+          let isAcrobaticArc = false;
+          if (timeline.strikePose === "acrobatic") {
+            const acroFrames = timeline.mirror
+              ? this.strikerTextures.acrobaticMirrored
+              : this.strikerTextures.acrobatic;
+            const acroIdx = acroFrames.indexOf(strikerTex);
+            if (
+              acroIdx >= 3 &&
+              acroIdx <= 4 &&
+              anim.lastAcrobaticIdx >= 2 &&
+              acroIdx !== anim.lastAcrobaticIdx
+            ) {
+              isAcrobaticArc = true;
+            }
+            if (acroIdx >= 0) anim.lastAcrobaticIdx = acroIdx;
+          }
+
+          if (isContactEntry || isFollowEntry || isAcrobaticArc) {
+            anim.swooshes.push({
+              x0: anim.lastKickBootScreen.x,
+              y0: anim.lastKickBootScreen.y,
+              x1: curBoot.x,
+              y1: curBoot.y,
+              bowDir,
+              tierColor,
+              ticksRemaining: reduced ? 1 : 3,
+              reducedMotion: reduced,
+            });
+          }
+        }
+        anim.lastStrikerPoseForSwoosh = curPose;
+        if (curBoot) {
+          anim.lastKickBootScreen = curBoot;
+        }
+      }
+    }
+    if (this.strikerShadowSprite && this.themeTextures) {
+      this.strikerShadowSprite.visible = sample.striker.visible;
+      if (sample.striker.visible) {
+        const airPx = strikerMeta?.airOffsetPx ?? 0;
+        const shadowIdx = airPx >= 12 ? 2 : airPx >= 4 ? 1 : 0;
+        const shadows = this.strikerTextures?.isBear
+          ? this.themeTextures.strikerShadowsBear
+          : this.themeTextures.strikerShadowsHuman;
+        this.strikerShadowSprite.texture = shadows[shadowIdx]!;
+        this.strikerShadowSprite.position.set(
+          sample.striker.projected.screenX + (strikerMeta?.groundContactDx ?? 0),
+          sample.striker.projected.screenY
+        );
+      }
+    }
+
+    // 6. Goalkeeper (discrete pre-baked LOD bucket, strict scale (1, 1), ground shadow projected at yM=0!)
+    const keeperVis = sample.keeper.projected.visible;
+    const keeperBucket = keeperVis
+      ? this.resolveStableKeeperBucket(sample.keeper.projected.scale, anim)
+      : (anim.keeperBucket ?? 30);
+    const keeperSet = this.themeTextures?.keeper.byBucket[keeperBucket];
+    const diveLeft = timeline.keeper.to.xM < timeline.keeper.start.xM;
+
+    if (this.keeperSprite && keeperSet) {
+      this.keeperSprite.visible = keeperVis;
+      if (keeperVis) {
+        this.keeperSprite.texture = this.resolveKeeperTexture(
+          keeperBucket,
+          sample.keeper.pose,
+          sample.keeper.diveKind,
+          sample.keeper.poseClockMs,
+          diveLeft
+        );
+        this.keeperSprite.anchor.set(
+          0.5,
+          keeperSet.spec.feetY / keeperSet.spec.cellH
+        );
+        this.keeperSprite.scale.set(1, 1);
+        this.keeperSprite.position.set(
+          sample.keeper.projected.screenX,
+          sample.keeper.projected.screenY
+        );
+      }
+    }
+    if (this.keeperShadowSprite && keeperSet) {
+      const keeperGroundProj = projectPitch(
+        {
+          xM: sample.keeper.position.xM,
+          yM: 0,
+          zM: sample.keeper.position.zM,
+        },
+        cam
+      );
+      this.keeperShadowSprite.visible = keeperVis && keeperGroundProj.visible;
+      if (keeperVis && keeperGroundProj.visible) {
+        const ky = sample.keeper.position.yM;
+        this.keeperShadowSprite.texture =
+          ky < 0.15
+            ? keeperSet.shadow
+            : ky < 0.5
+              ? keeperSet.shadowMid
+              : keeperSet.shadowSmall;
+        this.keeperShadowSprite.position.set(
+          keeperGroundProj.screenX,
+          keeperGroundProj.screenY
+        );
+      }
+    }
+
+    // 7. Ball (discrete 16/12/9/7/5 px LOD, strict scale (1, 1), sorted behind front posts when zM < 0!)
+    const ballBehindGoal = sample.ball.position.zM < 0;
+    this.setBallBehindGoal(ballBehindGoal);
+
+    if (this.ballSprite) {
+      this.ballSprite.visible = sample.ball.visible;
+      if (sample.ball.visible) {
+        this.ballSprite.texture = this.resolveBallTexture(sample, anim);
+        this.ballSprite.scale.set(1, 1);
+        this.ballSprite.position.set(
+          sample.ball.projected.screenX,
+          sample.ball.projected.screenY
+        );
+      }
+    }
+
+    if (this.ballShadowSprite && this.themeTextures) {
+      const groundProj = projectPitch(
+        { xM: sample.ball.position.xM, yM: 0, zM: sample.ball.position.zM },
+        cam
+      );
+      const showShadow =
+        sample.ball.visible &&
+        groundProj.visible &&
+        groundProj.screenY >= HORIZON_Y &&
+        groundProj.screenY < STAGE_LOGICAL_HEIGHT &&
+        sample.ball.position.yM < 6;
+      this.ballShadowSprite.visible = showShadow;
+      if (showShadow) {
+        const elev = Math.max(0, sample.ball.position.yM);
+        const shadowSize: BallSizePx =
+          elev > 3.5
+            ? 5
+            : elev > 1.8
+              ? 7
+              : anim.ballSizePx;
+        this.ballShadowSprite.texture =
+          this.themeTextures.ball.bySize[shadowSize].shadow;
+        this.ballShadowSprite.position.set(
+          groundProj.screenX,
+          groundProj.screenY
+        );
+      }
+    }
+
+    // 8. Impact frame (2-tone silhouette flash on Bicycle & Meteor strike)
+    if (this.impactFrameOverlay) {
+      this.impactFrameOverlay.clear();
+      if (sample.fxFlags.impactFrame && !reduced) {
+        const tierNum = hexToNumber(
+          getStageOutcomeHex(this.state.theme, anim.outcome)
+        );
+        this.impactFrameOverlay
+          .rect(0, 0, STAGE_LOGICAL_WIDTH, STAGE_LOGICAL_HEIGHT)
+          .fill({
+            color: hexToNumber(MATCHDAY_RAMPS.night_sky[0]),
+            alpha: 0.72,
+          });
+        this.impactFrameOverlay.visible = true;
+        if (this.strikerSprite) this.strikerSprite.tint = tierNum;
+        if (this.ballSprite) this.ballSprite.tint = tierNum;
+      } else {
+        this.impactFrameOverlay.visible = false;
+        if (this.strikerSprite) this.strikerSprite.tint = 0xffffff;
+        if (this.ballSprite) this.ballSprite.tint = 0xffffff;
+      }
+    }
+
+    // 9. Cinema Letterbox bars (from sample.letterboxPx)
+    this.renderLetterboxBars(sample);
+
+    // 10. Re-project 3D trails & render particles / charge aura / lightning / fireworks
+    this.renderWorldAndScreenFx(sample, anim);
+  }
+
+  private renderLetterboxBars(sample: BackViewAnimationSample): void {
+    const g = this.letterboxGraphics;
+    if (!g) {
+      return;
+    }
+    g.clear();
+    const barH = sample.letterboxPx;
+    if (barH <= 0) {
+      return;
+    }
+    const barColor = hexToNumber(getStageBackgroundHex(this.state.theme));
+    g.rect(0, 0, STAGE_LOGICAL_WIDTH, barH).fill(barColor);
+    g.rect(0, STAGE_LOGICAL_HEIGHT - barH, STAGE_LOGICAL_WIDTH, barH).fill(
+      barColor
+    );
+  }
+
+  private stepFxParticles(
+    anim: ActiveStageAnimation,
+    sample: BackViewAnimationSample
+  ): void {
+    const reduced = this.state.reducedMotion;
+
+    // 1. Store ball trail samples in 3D pitch metres so trails stay glued through dollies (§2.11)
+    if (
+      sample.ball.visible &&
+      sample.ball.trailIntensity > 0 &&
+      sample.ball.trailStyle !== "none" &&
+      !sample.isFreezeFrame
+    ) {
+      anim.trailTickCounter += 1;
+      const stride = sample.ball.trailStyle === "chalk_streak" ? 2 : 1;
+      if (anim.trailTickCounter % stride === 0) {
+        const maxLen = this.getMaxTrailSamples(sample.ball.trailStyle, reduced);
+        anim.trailPoints3D.unshift({ ...sample.ball.position });
+        if (anim.trailPoints3D.length > maxLen) {
+          anim.trailPoints3D.length = maxLen;
+        }
+
+        // Blaze falling 1px pixel embers
+        if (
+          sample.ball.trailStyle === "blaze" &&
+          !reduced &&
+          anim.trailTickCounter % 2 === 0 &&
+          sample.ball.projected.visible
+        ) {
+          this.fxParticles.push({
+            x:
+              sample.ball.projected.screenX +
+              Math.round((this.rng() - 0.5) * 6),
+            y:
+              sample.ball.projected.screenY +
+              Math.round((this.rng() - 0.5) * 4),
+            vx: (this.rng() - 0.5) * 28,
+            vy: 14 + this.rng() * 18,
+            gravity: 130,
+            size: 1,
+            color: hexToNumber(
+              this.rng() < 0.5
+                ? MATCHDAY_RAMPS.floodlight_beam[2]
+                : "#FF7A2F"
+            ),
+            lifeMs: 0,
+            maxLifeMs: 280,
+          });
+        }
+      }
+    } else if (
+      sample.ball.trailIntensity <= 0 &&
+      anim.trailPoints3D.length > 0
+    ) {
+      anim.trailPoints3D.pop();
+    }
+
+    // 2. Step screen-space pixel particles
+    for (let i = this.fxParticles.length - 1; i >= 0; i -= 1) {
+      const p = this.fxParticles[i]!;
+      p.lifeMs += FIXED_TICK_MS;
+      if (p.lifeMs >= p.maxLifeMs) {
+        this.fxParticles.splice(i, 1);
+        continue;
+      }
+      if (!p.isStatic) {
+        p.vy += p.gravity * FIXED_TICK_SEC;
+        p.x += p.vx * FIXED_TICK_SEC;
+        p.y += p.vy * FIXED_TICK_SEC;
+      }
+    }
+
+    // 3. Step sky firework rings
+    for (let i = this.fireworkRings.length - 1; i >= 0; i -= 1) {
+      const fw = this.fireworkRings[i]!;
+      fw.elapsedMs += FIXED_TICK_MS;
+      if (fw.elapsedMs >= fw.durationMs) {
+        this.fireworkRings.splice(i, 1);
+      }
+    }
+
+    // 4. Step sprite FX instances (snow_puff, post_spark)
+    for (let i = this.spriteFxInstances.length - 1; i >= 0; i -= 1) {
+      const fx = this.spriteFxInstances[i]!;
+      fx.elapsedMs += FIXED_TICK_MS;
+      const frameIdx = Math.floor(fx.elapsedMs / fx.frameDurationMs);
+      if (frameIdx >= fx.frames.length) {
+        fx.sprite.parent?.removeChild(fx.sprite);
+        fx.sprite.destroy();
+        this.spriteFxInstances.splice(i, 1);
+      } else {
+        fx.sprite.texture = fx.frames[frameIdx]!;
+      }
+    }
+
+    // 5. Step kick swoosh arcs & boot-ball impact spark lifetimes
+    for (let i = anim.swooshes.length - 1; i >= 0; i -= 1) {
+      const sw = anim.swooshes[i]!;
+      sw.ticksRemaining -= 1;
+      if (sw.ticksRemaining <= 0) {
+        anim.swooshes.splice(i, 1);
+      }
+    }
+    if (anim.contactSpark) {
+      anim.contactSpark.ticksRemaining -= 1;
+      if (anim.contactSpark.ticksRemaining <= 0) {
+        anim.contactSpark = null;
+      }
+    }
+  }
+
+  private getMaxTrailSamples(style: TrailStyle, reduced: boolean): number {
+    if (reduced) {
+      return style === "none" ? 0 : 3;
+    }
+    switch (style) {
+      case "none":
+        return 0;
+      case "chalk_streak":
+        return 4;
+      case "cyan_ribbon":
+      case "grey_ribbon":
+        return 7;
+      case "blaze":
+        return 11;
+      case "krillion_comet":
+        return 15;
+    }
+  }
+
+  private renderWorldAndScreenFx(
+    sample: BackViewAnimationSample,
+    anim: ActiveStageAnimation
+  ): void {
+    const wg = this.worldFxGraphics;
+    const sg = this.screenFxGraphics;
+    const trailBehind = this.ballTrailBehindGraphics;
+    const trailFront = this.ballTrailFrontGraphics;
+    if (!wg || !sg || !trailBehind || !trailFront) {
+      return;
+    }
+    wg.clear();
+    sg.clear();
+    trailBehind.clear();
+    trailFront.clear();
+
+    const reduced = this.state.reducedMotion;
+    const cam = sample.camera;
+
+    // 1. Charge aura rings on Halfway Meteor Strike
+    if (sample.fxFlags.chargeAura && sample.striker.visible) {
+      const cx = sample.striker.projected.screenX;
+      const cy = sample.striker.projected.screenY - 48;
+      const step = Math.floor(this.simTickCount / 4) % 3;
+      const radius = 16 + step * 10;
+      const ringCol = hexToNumber("#FF5FC8");
+      const coreCol = hexToNumber("#FAFAE0");
+      for (let a = 0; a < 24; a += 1) {
+        const ang = (a / 24) * Math.PI * 2;
+        const px = Math.round(cx + Math.cos(ang) * radius);
+        const py = Math.round(cy + Math.sin(ang) * radius * 0.8);
+        wg.rect(px, py, 2, 2).fill(a % 4 === 0 ? coreCol : ringCol);
+      }
+    }
+
+    // 2. Banded pixel trails re-projected from 3D every frame (split across goal plane!)
+    const trail3D = anim.trailPoints3D;
+    const style = sample.ball.trailStyle;
+    const maxWidthCap = Math.max(1, Math.floor(anim.ballSizePx / 2));
+
+    if (trail3D.length > 0 && style !== "none") {
+      let headScreen: { x: number; y: number } | null = null;
+      let tailScreen: { x: number; y: number } | null = null;
+
+      for (let i = 0; i < trail3D.length; i += 1) {
+        const pt3D = trail3D[i]!;
+        const proj = projectPitch(pt3D, cam);
+        if (!proj.visible) {
+          continue;
+        }
+        const sx = proj.screenX;
+        const sy = proj.screenY;
+        if (!headScreen) headScreen = { x: sx, y: sy };
+        tailScreen = { x: sx, y: sy };
+
+        const targetG = pt3D.zM < 0 ? trailBehind : trailFront;
+        const frac = i / Math.max(1, trail3D.length);
+
+        if (style === "chalk_streak") {
+          const colors = MATCHDAY_RAMPS.pitch_line_chalk;
+          const col =
+            frac < 0.34 ? colors[2] : frac < 0.68 ? colors[1] : colors[0];
+          const w = Math.min(maxWidthCap, 2);
+          targetG.rect(sx - Math.floor(w / 2), sy, w, 1).fill(hexToNumber(col));
+        } else if (style === "cyan_ribbon") {
+          const core =
+            this.state.theme === "christmas" ? "#5ED6F0" : "#38CFE8";
+          const col = frac < 0.35 ? core : frac < 0.7 ? "#218CB8" : "#17577D";
+          const size = Math.min(maxWidthCap, frac < 0.5 ? 2 : 1);
+          targetG
+            .rect(
+              sx - Math.floor(size / 2),
+              sy - Math.floor(size / 2),
+              size,
+              size
+            )
+            .fill(hexToNumber(col));
+        } else if (style === "grey_ribbon") {
+          const col =
+            frac < 0.35 ? "#C7D2E0" : frac < 0.7 ? "#8D99B3" : "#5B657A";
+          const size = Math.min(maxWidthCap, frac < 0.5 ? 2 : 1);
+          targetG
+            .rect(
+              sx - Math.floor(size / 2),
+              sy - Math.floor(size / 2),
+              size,
+              size
+            )
+            .fill(hexToNumber(col));
+        } else if (style === "blaze") {
+          const beam = MATCHDAY_RAMPS.floodlight_beam;
+          const col =
+            frac < 0.2
+              ? beam[4]
+              : frac < 0.45
+                ? beam[2]
+                : frac < 0.75
+                  ? beam[1]
+                  : "#FF7A2F";
+          const specSize =
+            frac < 0.25 ? 4 : frac < 0.55 ? 3 : frac < 0.8 ? 2 : 1;
+          const size = Math.min(maxWidthCap, specSize);
+          targetG
+            .rect(
+              sx - Math.floor(size / 2),
+              sy - Math.floor(size / 2),
+              size,
+              size
+            )
+            .fill(hexToNumber(col));
+        } else if (style === "krillion_comet") {
+          const pink =
+            this.state.theme === "christmas" ? "#FF6FD0" : "#FF5FC8";
+          const specSize =
+            frac < 0.22
+              ? 5
+              : frac < 0.45
+                ? 4
+                : frac < 0.7
+                  ? 3
+                  : frac < 0.88
+                    ? 2
+                    : 1;
+          const size = Math.min(maxWidthCap, specSize);
+          targetG
+            .rect(
+              sx - Math.floor(size / 2),
+              sy - Math.floor(size / 2),
+              size,
+              size
+            )
+            .fill(hexToNumber(pink));
+          if (size >= 3) {
+            targetG
+              .rect(sx - 1, sy - 1, 2, 2)
+              .fill(hexToNumber("#FAFAE0"));
+          }
+          if (!reduced && i > 0 && i % 5 === 0) {
+            const spx = sx + (i % 10 === 0 ? -4 : 4);
+            const spy = sy + (i % 10 === 0 ? -4 : 4);
+            targetG.rect(spx - 1, spy, 3, 1).fill(hexToNumber("#FAFAE0"));
+            targetG.rect(spx, spy - 1, 1, 3).fill(hexToNumber("#FAFAE0"));
+          }
+        }
+      }
+
+      // Meteor jagged 1px lightning along projected flight vector
+      if (
+        sample.ball.hasLightning &&
+        !reduced &&
+        headScreen &&
+        tailScreen &&
+        trail3D.length >= 4
+      ) {
+        const variant = Math.floor(this.simTickCount / 4) % 2;
+        const boltCol = hexToNumber("#FAFAE0");
+        const glowCol = hexToNumber("#FF8AE2");
+        const dx = tailScreen.x - headScreen.x;
+        const dy = tailScreen.y - headScreen.y;
+        const jitter = variant === 0 ? [5, -6, 6, -4] : [-5, 6, -5, 4];
+        let px = headScreen.x;
+        let py = headScreen.y;
+        for (let seg = 1; seg <= 4; seg += 1) {
+          const t = seg / 4;
+          const nx = Math.round(headScreen.x + dx * t + jitter[seg - 1]!);
+          const ny = Math.round(headScreen.y + dy * t + (seg % 2 === 0 ? -3 : 3));
+          this.drawPixelSteppedLine(wg, px, py, nx, ny, glowCol, 2);
+          this.drawPixelSteppedLine(wg, px, py, nx, ny, boltCol, 1);
+          px = nx;
+          py = ny;
+        }
+      }
+    }
+
+    // 3. World pixel particles (sparks, embers, net_snow_shake, snowburst, static_burst)
+    for (const p of this.fxParticles) {
+      wg.rect(Math.round(p.x), Math.round(p.y), p.size, p.size).fill(p.color);
+    }
+
+    // 3b. Kick swoosh crescent arcs (§2.5.3: 2-px crescent bowed 6px away from centreline)
+    for (const sw of anim.swooshes) {
+      const midX = (sw.x0 + sw.x1) / 2 + sw.bowDir * 6;
+      const midY = (sw.y0 + sw.y1) / 2 + 2;
+      const steps = Math.max(8, Math.ceil(Math.hypot(sw.x1 - sw.x0, sw.y1 - sw.y0)));
+      for (let i = 0; i <= steps; i += 1) {
+        const t = i / steps;
+        const omt = 1 - t;
+        const px = Math.round(omt * omt * sw.x0 + 2 * omt * t * midX + t * t * sw.x1);
+        const py = Math.round(omt * omt * sw.y0 + 2 * omt * t * midY + t * t * sw.y1);
+        // 1px dithered tail on the first third of the arc
+        if (t < 0.35) {
+          if (i % 2 === 0) {
+            wg.rect(px, py, 1, 1).fill(sw.tierColor);
+          }
+          continue;
+        }
+        // White core #F4F8FF + outer pixel in tier colour
+        wg.rect(px, py, 1, 1).fill(0xf4f8ff);
+        wg.rect(px + sw.bowDir, py, 1, 1).fill(sw.tierColor);
+      }
+    }
+
+    // 3c. Boot-ball contact spark (§2.5.3: 7x7 four-ray pixel star, core only in reduced motion)
+    if (anim.contactSpark) {
+      const sp = anim.contactSpark;
+      const sx = Math.round(sp.x);
+      const sy = Math.round(sp.y);
+      wg.rect(sx, sy, 1, 1).fill(0xffffff);
+      if (!sp.reducedMotion) {
+        // Horizontal & vertical 3-px rays -> crisp 7x7 four-ray pixel star
+        wg.rect(sx - 3, sy, 2, 1).fill(sp.tierColor);
+        wg.rect(sx + 2, sy, 2, 1).fill(sp.tierColor);
+        wg.rect(sx, sy - 3, 1, 2).fill(sp.tierColor);
+        wg.rect(sx, sy + 2, 1, 2).fill(sp.tierColor);
+        wg.rect(sx - 1, sy, 3, 1).fill(0xffffff);
+        wg.rect(sx, sy - 1, 1, 3).fill(0xffffff);
+      }
+    }
+
+    // 4. Sky firework rings (screen-space y 30..70, 5 held steps)
+    for (const fw of this.fireworkRings) {
+      const step = Math.min(4, Math.floor((fw.elapsedMs / fw.durationMs) * 5));
+      const radius = 12 + step * 2.5;
+      for (let i = 0; i < 16; i += 1) {
+        const angle = (i / 16) * Math.PI * 2;
+        const px = Math.round(fw.x + Math.cos(angle) * radius);
+        const py = Math.round(fw.y + Math.sin(angle) * radius);
+        const col = i % 2 === 0 ? fw.colorPrimary : fw.colorSecondary;
+        const sz = step < 3 ? 2 : 1;
+        sg.rect(px, py, sz, sz).fill(col);
+      }
+    }
+  }
+
+  private drawPixelSteppedLine(
+    g: Graphics,
+    x0: number,
+    y0: number,
+    x1: number,
+    y1: number,
+    color: number,
+    size: number
+  ): void {
+    const steps = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0));
+    const stride = Math.max(1, size);
+    for (let i = 0; i <= steps; i += stride) {
+      const t = steps === 0 ? 0 : i / steps;
+      const px = Math.round(x0 + (x1 - x0) * t);
+      const py = Math.round(y0 + (y1 - y0) * t);
+      g.rect(px, py, size, size).fill(color);
+    }
+  }
+
+  private spawnSpriteFx(
+    frames: readonly Texture[],
+    screenX: number,
+    screenY: number,
+    frameDurationMs: number
+  ): void {
+    if (!this.worldFxSprites || frames.length === 0) {
+      return;
+    }
+    const sprite = new Sprite(frames[0]!);
+    sprite.anchor.set(0.5, 0.5);
+    sprite.position.set(Math.round(screenX), Math.round(screenY));
+    this.worldFxSprites.addChild(sprite);
+    this.spriteFxInstances.push({
+      sprite,
+      frames,
+      elapsedMs: 0,
+      frameDurationMs,
+    });
+  }
+
+  private spawnImpactSparks(
+    screenX: number,
+    screenY: number,
+    outcome: GoalOutcome
+  ): void {
+    const tierCol = hexToNumber(getStageOutcomeHex(this.state.theme, outcome));
+    const accentCol = hexToNumber(
+      this.state.theme === "christmas" ? "#FDF4B9" : "#FAFAE0"
+    );
+    const count =
+      outcome === "half_field"
+        ? 30
+        : outcome === "screamer"
+          ? 24
+          : outcome === "outside_box"
+            ? 16
+            : outcome === "miss"
+              ? 10
+              : 12;
+
+    for (let i = 0; i < count; i += 1) {
+      const ang = this.rng() * Math.PI * 2;
+      const speed = 42 + this.rng() * 110;
+      this.fxParticles.push({
+        x: screenX,
+        y: screenY,
+        vx: Math.cos(ang) * speed,
+        vy: Math.sin(ang) * speed - 35,
+        gravity: 210,
+        size: i % 3 === 0 ? 1 : 2,
+        color: i % 3 === 0 ? accentCol : tierCol,
+        lifeMs: 0,
+        maxLifeMs: 420 + this.rng() * 320,
+      });
+    }
+  }
+
+  private spawnStaticBurst(
+    screenX: number,
+    screenY: number,
+    outcome: GoalOutcome
+  ): void {
+    const tierCol = hexToNumber(getStageOutcomeHex(this.state.theme, outcome));
+    const accentCol = hexToNumber("#FAFAE0");
+    for (let i = 0; i < 16; i += 1) {
+      const ang = (i / 16) * Math.PI * 2;
+      const dist = 12 + (i % 2) * 10;
+      this.fxParticles.push({
+        x: Math.round(screenX + Math.cos(ang) * dist),
+        y: Math.round(screenY + Math.sin(ang) * dist),
+        vx: 0,
+        vy: 0,
+        gravity: 0,
+        size: i % 2 === 0 ? 3 : 2,
+        color: i % 2 === 0 ? tierCol : accentCol,
+        lifeMs: 0,
+        maxLifeMs: 600,
+        isStatic: true,
+      });
+    }
+  }
+
+  private spawnNetSnowShake(cam: BackViewCamera): void {
+    // 16 flakes falling from projected crossbar & roof nodes, gravity 240 px/s², 600ms (§2.11)
+    const snow = CHRISTMAS_RAMPS.xmas_snowflake;
+    const leftBar = projectPitch(
+      { xM: -GOAL_HALF_WIDTH_M, yM: GOAL_HEIGHT_M, zM: 0 },
+      cam
+    );
+    const rightBar = projectPitch(
+      { xM: GOAL_HALF_WIDTH_M, yM: GOAL_HEIGHT_M, zM: 0 },
+      cam
+    );
+    const minX = leftBar.visible ? leftBar.screenX : 260;
+    const spanX =
+      leftBar.visible && rightBar.visible
+        ? Math.max(20, rightBar.screenX - leftBar.screenX)
+        : 120;
+    const barY = leftBar.visible ? leftBar.screenY : 183;
+
+    for (let i = 0; i < 16; i += 1) {
+      this.fxParticles.push({
+        x: minX + Math.round(this.rng() * spanX),
+        y: barY + Math.round(this.rng() * 8),
+        vx: (this.rng() - 0.5) * 24,
+        vy: 8 + this.rng() * 20,
+        gravity: 240,
+        size: i % 2 === 0 ? 2 : 1,
+        color: hexToNumber(snow[1 + (i % 2)]!),
+        lifeMs: 0,
+        maxLifeMs: 600,
+      });
+    }
+  }
+
+  private spawnSnowburst(screenX: number, screenY: number): void {
+    const snow = CHRISTMAS_RAMPS.xmas_snowflake;
+    for (let i = 0; i < 28; i += 1) {
+      const ang = this.rng() * Math.PI * 2;
+      const speed = 60 + this.rng() * 80;
+      this.fxParticles.push({
+        x: screenX,
+        y: screenY,
+        vx: Math.cos(ang) * speed,
+        vy: Math.sin(ang) * speed - 40,
+        gravity: 240,
+        size: i % 2 === 0 ? 2 : 1,
+        color: hexToNumber(snow[1 + (i % 2)]!),
+        lifeMs: 0,
+        maxLifeMs: 600,
+      });
+    }
+  }
+
+  private spawnFireworkRing(matchdayPink: boolean, idx: 0 | 1): void {
+    const x = idx === 0 ? 186 : 454;
+    const y = idx === 0 ? 44 : 56;
+    const primary = matchdayPink
+      ? "#FF5FC8"
+      : CHRISTMAS_RAMPS.xmas_fairy_crimson[0];
+    const secondary = CHRISTMAS_RAMPS.xmas_fairy_gold[1];
+    this.fireworkRings.push({
+      x,
+      y,
+      colorPrimary: hexToNumber(primary),
+      colorSecondary: hexToNumber(secondary),
+      elapsedMs: 0,
+      durationMs: 420,
+    });
   }
 
   private emitState(): void {

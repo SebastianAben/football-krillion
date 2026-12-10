@@ -187,12 +187,145 @@ describe("PB02 Check 2 — Daily & Ranked DOM integrity (no skin bonus pill, Hin
       expect(screen.queryByTestId("hud-skin-bonus-pill-desktop")).toBeNull();
       expect(screen.queryByTestId("reveal-skin-bonus-pill")).toBeNull();
       expect(screen.queryByTestId("hint-button")).toBeNull();
+      expect(screen.queryByTestId("active-hint-badge")).toBeNull();
       expect(screen.queryByTestId("extra-time-chip")).toBeNull();
     }
   );
 });
 
+describe("PromptCard eligibility notes", () => {
+  const hostPrompt = "Name a country that has hosted or co-hosted the men's World Cup (1930–2026 editions)";
+  const hostWindow = "Men’s FIFA World Cup editions from 1930 through 2026, including all co-hosts.";
+  const hostRule = "Germany includes 1974 host West Germany.";
+
+  function renderPrompt(promptText: string, eraConstraint: TriviaPromptPublic["eraConstraint"], hintText: string | null = null) {
+    return render(
+      <PromptCard
+        prompt={{ ...PUBLIC_PROMPTS[0]!, promptText, eraConstraint }}
+        promptIndex={0}
+        totalPrompts={7}
+        phase="answering"
+        hintText={hintText}
+        verdict={null}
+        hintSlot={null}
+        timerSlot={null}
+        bar={null}
+        headingRef={createRef()}
+      />
+    );
+  }
+
+  it.each([
+    [hostPrompt, hostWindow],
+    [`${hostPrompt}. ${hostRule}`, `${hostWindow} ${hostRule}`],
+    ["Name a Premier League Golden Boot winner (2010–11 to 2024–25, shared awards count)", "2010-11 through 2024-25 Premier League. Shared awards count."],
+    ["Name a player who won the Ballon d’Or between 2000 and 2024", "Men’s Ballon d’Or award years 2000 through 2024, inclusive."],
+    ["Name a player who started Brazil's 2002 World Cup final win over Germany", "2002 FIFA World Cup final, 30 June 2002 (Brazil 2–0 Germany)"],
+    ["Name a manager who has won the UEFA European Championship (Euro 1992–2024)", "Men’s UEFA EURO 1992 through EURO 2024. EURO 2020 was played in 2021."],
+    [hostPrompt, "   "],
+    [hostPrompt, null],
+  ] as const)("omits redundant or empty notes for %s", (promptText, eraConstraint) => {
+    renderPrompt(promptText, eraConstraint);
+
+    expect(screen.queryByText(/Era\s*·/)).toBeNull();
+    expect(screen.queryByText("Rules")).toBeNull();
+  });
+
+  it("shows only the extra eligibility rule under an unbreakable Rules label alongside a Casual hint", () => {
+    renderPrompt(hostPrompt, `${hostWindow} ${hostRule}`, "Europe");
+
+    const label = screen.getByText("Rules");
+    expect(label.classList.contains("whitespace-nowrap")).toBe(true);
+    expect(label.classList.contains("shrink-0")).toBe(true);
+    expect(screen.getByText(hostRule)).toBeTruthy();
+    expect(screen.queryByText(hostWindow)).toBeNull();
+    expect(screen.queryByText(/Era\s*·/)).toBeNull();
+    expect(screen.getByTestId("active-hint-badge").textContent).toContain("Hint · Europe");
+  });
+
+  it("preserves an eligibility clause attached to a repeated year window", () => {
+    renderPrompt(
+      "Name a club a player appeared for (1999–2023)",
+      "1999 through 2023, including loans."
+    );
+
+    expect(screen.getByText("Including loans.")).toBeTruthy();
+  });
+});
+
 describe("PB02 Check 4 — AnswerCombobox ARIA & keyboard map", () => {
+  it("keeps all six desktop suggestions in the clipped card's layout and lets the last option be selected", () => {
+    const onSubmitSuggestion = vi.fn();
+    const suggestions = rankAutocompleteSuggestions(
+      "fixture",
+      Array.from({ length: 6 }, (_, index) => ({
+        id: `fixture-${index + 1}`,
+        canonicalName: `Fixture ${index + 1}`,
+        aliases: [],
+        category: "club",
+        isSyntheticFixture: true,
+      })),
+      { limit: 6 }
+    );
+
+    render(
+      <div className="notch-panel">
+        <AnswerCombobox
+          substate="ready"
+          value="fixture"
+          onChange={vi.fn()}
+          suggestions={suggestions}
+          placement="below"
+          maxVisibleRows={6}
+          onSubmitSuggestion={onSubmitSuggestion}
+          onSubmitRaw={vi.fn()}
+          inputRef={createRef()}
+        />
+      </div>
+    );
+
+    const list = screen.getByRole("listbox");
+    const input = screen.getByRole("combobox");
+    const options = screen.getAllByRole("option");
+
+    // jsdom cannot measure clipping. Check that the card's height includes the
+    // list below the input and no internal height cap cuts into the sixth row.
+    expect(list.classList.contains("absolute")).toBe(false);
+    expect(list.style.maxHeight).toBe("");
+    expect(input.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(options).toHaveLength(6);
+
+    fireEvent.pointerDown(options[5]!, { pointerType: "mouse", clientY: 300 });
+    fireEvent.pointerUp(options[5]!, { pointerType: "mouse", clientY: 300 });
+    expect(onSubmitSuggestion).toHaveBeenCalledExactlyOnceWith(suggestions[5]);
+  });
+
+  it.each(["above-card", "above-input"] as const)(
+    "keeps the mobile %s sheet above its anchor with a scrollable row budget",
+    (placement) => {
+      render(
+        <AnswerCombobox
+          substate="ready"
+          value="man"
+          onChange={vi.fn()}
+          suggestions={rankAutocompleteSuggestions("man", SYNTHETIC_ENTITY_CATALOG)}
+          placement={placement}
+          maxVisibleRows={3}
+          onSubmitSuggestion={vi.fn()}
+          onSubmitRaw={vi.fn()}
+          inputRef={createRef()}
+        />
+      );
+
+      const list = screen.getByRole("listbox");
+      expect(list.classList.contains("absolute")).toBe(true);
+      expect(list.classList.contains("bottom-[calc(100%+6px)]")).toBe(true);
+      expect(list.classList.contains("overflow-y-auto")).toBe(true);
+      expect(list.parentElement?.className).toBe(placement === "above-card" ? "static" : "relative");
+      expect(list.style.maxHeight).toBe("140px");
+    }
+  );
+
   it("supports aria-expanded, aria-activedescendant, ArrowDown/ArrowUp/Enter submit, and Escape without clearing text", () => {
     const onSubmitSuggestion = vi.fn();
     const onSubmitRaw = vi.fn();

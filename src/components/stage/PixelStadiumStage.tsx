@@ -84,10 +84,11 @@ export const PixelStadiumStage = forwardRef<
     equippedRig,
   });
 
-  const applyIntegerFit = useCallback(() => {
+  const applyStageFit = useCallback(() => {
     const bezel = bezelRef.current;
-    const canvas = controllerRef.current?.getCanvas();
-    if (!bezel || !canvas) {
+    const controller = controllerRef.current;
+    const canvas = controller?.getCanvas();
+    if (!bezel || !controller || !canvas) {
       return;
     }
     const rect = bezel.getBoundingClientRect();
@@ -98,6 +99,7 @@ export const PixelStadiumStage = forwardRef<
       freezeIfInputFocused: true,
     });
     if (fit) {
+      controller.setFitMode(fit);
       onFitChangeRef.current?.(fit);
     }
   }, []);
@@ -147,7 +149,7 @@ export const PixelStadiumStage = forwardRef<
       if (cancelled || !canvas) {
         return;
       }
-      applyIntegerFit();
+      applyStageFit();
     });
 
     return () => {
@@ -157,7 +159,7 @@ export const PixelStadiumStage = forwardRef<
         controllerRef.current = null;
       }
     };
-  }, [applyIntegerFit, bootNonce]);
+  }, [applyStageFit, bootNonce]);
 
   // Sync theme changes without reloading or remounting
   useEffect(() => {
@@ -195,7 +197,7 @@ export const PixelStadiumStage = forwardRef<
     }
 
     const observer = new ResizeObserver(() => {
-      applyIntegerFit();
+      applyStageFit();
     });
     observer.observe(bezel);
 
@@ -212,7 +214,7 @@ export const PixelStadiumStage = forwardRef<
       mediaQuery.addEventListener("change", onDprChange);
     };
     const onDprChange = () => {
-      applyIntegerFit();
+      applyStageFit();
       attachDprListener();
     };
     attachDprListener();
@@ -221,7 +223,7 @@ export const PixelStadiumStage = forwardRef<
       observer.disconnect();
       mediaQuery?.removeEventListener("change", onDprChange);
     };
-  }, [applyIntegerFit]);
+  }, [applyStageFit]);
 
   const ariaDescription = `64-bit pixel art stadium stage (${
     theme === "christmas" ? "Winter Krillion theme" : "Matchday Night theme"
@@ -249,7 +251,7 @@ export const PixelStadiumStage = forwardRef<
               WARMING UP FLOODLIGHTS…
             </p>
             <p className="mt-0.5 text-xs text-fg-secondary">
-              Initializing 320×180 64-bit WebGL stage
+              Initializing 640×360 64-bit WebGL stage
             </p>
           </div>
         </div>

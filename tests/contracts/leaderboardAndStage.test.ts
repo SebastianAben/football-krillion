@@ -36,9 +36,9 @@ describe("leaderboard & stage contracts", () => {
     expect(window.weekId).toBe("2026-W50");
   });
 
-  it("locks PixiJS v8 viewport defaults to crisp 320x180 nearest-neighbor 60 FPS config", () => {
-    expect(DEFAULT_STAGE_VIEWPORT_CONFIG.logicalWidth).toBe(320);
-    expect(DEFAULT_STAGE_VIEWPORT_CONFIG.logicalHeight).toBe(180);
+  it("locks PixiJS v8 viewport defaults to crisp 640x360 nearest-neighbor 60 FPS config", () => {
+    expect(DEFAULT_STAGE_VIEWPORT_CONFIG.logicalWidth).toBe(640);
+    expect(DEFAULT_STAGE_VIEWPORT_CONFIG.logicalHeight).toBe(360);
     expect(DEFAULT_STAGE_VIEWPORT_CONFIG.pixelScaleMode).toBe("nearest");
     expect(DEFAULT_STAGE_VIEWPORT_CONFIG.targetFps).toBe(60);
     expect(DEFAULT_STAGE_VIEWPORT_CONFIG.pauseOnHidden).toBe(true);

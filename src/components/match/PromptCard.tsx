@@ -3,6 +3,7 @@
 import { Check, X } from "lucide-react";
 import type { ReactNode, Ref } from "react";
 import type { TriviaPromptPublic } from "@/contracts/trivia";
+import { normalizeFootballText } from "@/engine/match/normalize";
 import { tintedChipBackground } from "@/ui/tokens";
 import { PROMPT_CATEGORY_LABELS } from "./useMatchFlow";
 
@@ -23,6 +24,68 @@ export interface PromptCardProps {
   readonly cardRef?: Ref<HTMLDivElement>;
 }
 
+const YEAR_WINDOW = /\b(\d{4}(?:[-–—]\d{2}\b)?)(?:\s*[-–—]\s*|\s+(?:to|through|and)\s+(?:EURO\s+)?)(\d{4}(?:[-–—]\d{2}\b)?)\b/gi;
+const ELIGIBILITY_CLAUSE = /(?:,\s*|\s+)(?=(?:including|excluding|except|with(?:out)?|only)\b)/i;
+const ELIGIBILITY_WORD = /\b(?:competitive|qualifying|includ\w*|exclud\w*|except|only|counts?|must|without|with)\b/i;
+const MATCH_DATE = /,\s+\d{1,2}(?:[-–]\d{1,2})?\s+(?:January|February|March|April|May|June|July|August|September|October|November|December)\s+(\d{4})(?:\s+\([^)]*\))?\.?$/i;
+const EDITION_SCHEDULE = /^(?:the |euro )?\d{4}(?: and \d{4})?(?: editions?)? (?:was|were) played in \d{4}(?: and \d{4})?$/;
+
+function getYearWindows(text: string): string[] {
+  return Array.from(text.matchAll(YEAR_WINDOW), ([, start, end]) =>
+    normalizeFootballText(`${start} to ${end}`)
+  );
+}
+
+function getDistinctRuleNote(promptText: string, eraConstraint: string): string | null {
+  const note = eraConstraint.trim();
+  if (!note || note === "SYNTHETIC_FIXTURE") {
+    return null;
+  }
+
+  const prompt = normalizeFootballText(promptText);
+  const promptWindows = new Set(getYearWindows(promptText));
+  const isStatedInPrompt = (text: string) =>
+    ` ${prompt} `.includes(` ${normalizeFootballText(text)} `);
+
+  const rules: string[] = [];
+  for (const sentence of note.split(/(?<=[.!?;])\s+/)) {
+    if (isStatedInPrompt(sentence) || EDITION_SCHEDULE.test(normalizeFootballText(sentence))) {
+      continue;
+    }
+
+    const [scope = "", ...clauses] = sentence.split(ELIGIBILITY_CLAUSE);
+    const windows = getYearWindows(scope);
+    const matchYear = scope.match(MATCH_DATE)?.[1];
+    const repeatsWindow = windows.length > 0 &&
+      windows.every((window) => promptWindows.has(window));
+    // Match dates and scores add no eligibility criteria when the prompt
+    // already identifies the specific final or round.
+    const repeatsMatch = matchYear !== undefined && isStatedInPrompt(matchYear) &&
+      /\b(?:final|last 16|round of 16)\b/i.test(promptText);
+
+    // Cutoff notes can restate the question's time window before adding rules.
+    // Keep sentences with new windows or eligibility criteria in the scope text.
+    if ((!repeatsWindow && !repeatsMatch) || ELIGIBILITY_WORD.test(scope)) {
+      rules.push(sentence);
+      continue;
+    }
+
+    const extraClauses = clauses.filter((clause) => {
+      const normalized = normalizeFootballText(clause);
+      if (normalized === "including all co hosts" && /\bco hosted\b/.test(prompt)) {
+        return false;
+      }
+      return !isStatedInPrompt(clause);
+    });
+    const extraRule = extraClauses.join(" ");
+    if (extraRule) {
+      rules.push(extraRule.charAt(0).toUpperCase() + extraRule.slice(1));
+    }
+  }
+
+  return rules.join(" ") || null;
+}
+
 export function PromptCard({
   prompt,
   promptIndex,
@@ -38,9 +101,7 @@ export function PromptCard({
   cardRef,
 }: PromptCardProps) {
   const categoryLabel = PROMPT_CATEGORY_LABELS[prompt.category];
-  const hasEraConstraint =
-    typeof prompt.eraConstraint === "string" &&
-    prompt.eraConstraint.trim().length > 0;
+  const ruleNote = getDistinctRuleNote(prompt.promptText, prompt.eraConstraint ?? "");
   const isLongPrompt = prompt.promptText.length > 96;
 
   return (
@@ -121,17 +182,10 @@ export function PromptCard({
           {prompt.promptText}
         </p>
 
-        {/* Era Badge (only if eraConstraint is non-null and non-empty) */}
-        {hasEraConstraint ? (
-          <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-            <span
-              data-testid="era-badge"
-              className="inline-flex items-center gap-1 rounded-[2px] border border-line bg-raised px-2 py-0.5 text-sm font-semibold text-fg"
-              style={{ borderLeftWidth: "3px", borderLeftColor: "var(--fk-gold)" }}
-            >
-              <span className="text-fg-secondary">Era ·</span>
-              <span>{prompt.eraConstraint}</span>
-            </span>
+        {ruleNote ? (
+          <div className="flex items-baseline gap-2 rounded-[2px] border border-line border-l-[3px] border-l-gold bg-raised px-2 py-0.5 text-sm font-semibold text-fg">
+            <span className="shrink-0 whitespace-nowrap text-fg-secondary">Rules</span>
+            <span>{ruleNote}</span>
           </div>
         ) : null}
 

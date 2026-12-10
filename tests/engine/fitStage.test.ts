@@ -1,112 +1,108 @@
 import { describe, expect, it } from "vitest";
 import {
   computeIntegerStageFit,
+  computeStageFit,
   fitStageCanvas,
   isTextInputFocused,
 } from "@/engine/stage/fitStage";
 
-describe("computeIntegerStageFit (320x180 integer-only scaling)", () => {
-  it("matches all reference viewport fits from docs/design-system.md §4.2", () => {
-    // 360x780 Android @3 -> stage box 360x265 -> x3 = 320x180 CSS
-    const android3 = computeIntegerStageFit(360, 265, 3);
-    expect(android3.scale).toBe(3);
-    expect(android3.cssWidth).toBe(320);
-    expect(android3.cssHeight).toBe(180);
-    expect(android3.deviceWidth).toBe(960);
-    expect(android3.deviceHeight).toBe(540);
-
-    // 360x800 Android @2 -> stage box 360x272 -> x2 = 320x180 CSS
-    const android2 = computeIntegerStageFit(360, 272, 2);
-    expect(android2.scale).toBe(2);
-    expect(android2.cssWidth).toBe(320);
-    expect(android2.cssHeight).toBe(180);
-
-    // 390x844 iPhone @3 -> stage box 390x287 -> x3 = 320x180 CSS
-    const iphone3 = computeIntegerStageFit(390, 287, 3);
-    expect(iphone3.scale).toBe(3);
-    expect(iphone3.cssWidth).toBe(320);
-    expect(iphone3.cssHeight).toBe(180);
-
-    // 768x1024 iPad @2 -> stage box 720x461 -> x4 = 640x360 CSS
-    const ipad2 = computeIntegerStageFit(720, 461, 2);
-    expect(ipad2.scale).toBe(4);
-    expect(ipad2.cssWidth).toBe(640);
-    expect(ipad2.cssHeight).toBe(360);
-
-    // 1280x720 laptop @1 -> stage box 848x608 -> x2 = 640x360 CSS
-    const laptop1280 = computeIntegerStageFit(848, 608, 1);
-    expect(laptop1280.scale).toBe(2);
-    expect(laptop1280.cssWidth).toBe(640);
-    expect(laptop1280.cssHeight).toBe(360);
-
-    // 1440x900 MacBook @2 -> stage box 948x788 -> x5 = 800x450 CSS
-    const macbook1440 = computeIntegerStageFit(948, 788, 2);
-    expect(macbook1440.scale).toBe(5);
-    expect(macbook1440.cssWidth).toBe(800);
-    expect(macbook1440.cssHeight).toBe(450);
-
-    // 1920x1080 @1 -> stage box 1428x968 -> x4 = 1280x720 CSS
-    const desktop1080 = computeIntegerStageFit(1428, 968, 1);
-    expect(desktop1080.scale).toBe(4);
-    expect(desktop1080.cssWidth).toBe(1280);
-    expect(desktop1080.cssHeight).toBe(720);
+describe("computeStageFit", () => {
+  // The stage boxes and displayed dimensions come from PB04 spec §4.1.
+  it.each([
+    ["360×780 Android", 360, 265, 3, "sharp", 2, 360, 203],
+    ["360×800 Android", 360, 272, 2, "integer", 1, 320, 180],
+    ["390×844 iPhone", 390, 287, 3, "sharp", 2, 390, 219],
+    ["412×915 Pixel", 412, 311, 2.625, "sharp", 2, 412, 232],
+    ["430×932 iPhone Max", 430, 317, 3, "integer", 2, 427, 240],
+    ["768×1024 iPad", 720, 461, 2, "integer", 2, 640, 360],
+    ["1024×768 iPad landscape", 592, 656, 2, "sharp", 2, 592, 333],
+    ["1280×720 laptop", 848, 608, 1, "integer", 1, 640, 360],
+    ["1366×768 laptop", 934, 656, 1, "integer", 1, 640, 360],
+    ["1440×900 MacBook", 948, 788, 2, "sharp", 3, 948, 533],
+    ["1920×1080 desktop", 1428, 968, 1, "integer", 2, 1280, 720],
+    ["2560×1440 desktop", 2068, 1328, 1, "integer", 3, 1920, 1080],
+  ] as const)("%s fits the spec's stage box", (_, width, height, dpr, mode, k, cssWidth, cssHeight) => {
+    const fit = computeStageFit(width, height, dpr);
+    const backbufferScale = mode === "sharp" ? k : 1;
+    expect(fit).toMatchObject({
+      mode,
+      scaleFactor: k,
+      integerScale: k,
+      backbufferWidth: 640 * backbufferScale,
+      backbufferHeight: 360 * backbufferScale,
+    });
+    const displayScale = mode === "sharp"
+      ? Math.min(width * dpr / 640, height * dpr / 360)
+      : k;
+    // The table rounds CSS dimensions before the device-pixel floor in §4.2.
+    expect(Math.round(640 * displayScale / dpr)).toBe(cssWidth);
+    expect(Math.round(360 * displayScale / dpr)).toBe(cssHeight);
+    expect(fit.deviceWidth).toBe(Math.floor(640 * displayScale));
+    expect(fit.deviceHeight).toBe(Math.floor(360 * displayScale));
+    expect(fit.deviceWidth / dpr).toBe(fit.cssWidth);
+    expect(fit.deviceHeight / dpr).toBe(fit.cssHeight);
+    expect(fit.widthCoverageRatio).toBeCloseTo(fit.cssWidth / width);
+    expect(fit.marginLeftCss * dpr).toBeCloseTo(Math.round((width * dpr - fit.deviceWidth) / 2));
+    expect(fit.marginTopCss * dpr).toBeCloseTo(Math.round((height * dpr - fit.deviceHeight) / 2));
   });
 
-  it("falls back to integer scale n = 1 when stage box is smaller than 320x180", () => {
-    const tiny = computeIntegerStageFit(260, 140, 1);
-    expect(tiny.scale).toBe(1);
-    expect(tiny.deviceWidth).toBe(320);
-    expect(tiny.deviceHeight).toBe(180);
-    expect(tiny.cssWidth).toBe(320);
-    expect(tiny.cssHeight).toBe(180);
-    expect(tiny.marginLeftCss).toBe(0);
-    expect(tiny.marginTopCss).toBe(0);
+  it("uses height-limited scale to choose the mode", () => {
+    expect(computeStageFit(1500, 180, 2)).toMatchObject({
+      mode: "integer",
+      scaleFactor: 1,
+      cssWidth: 320,
+      cssHeight: 180,
+    });
   });
 
-  it("snaps margins to whole physical device pixels", () => {
-    // 390 * 3 = 1170 dev px; 1170 - 960 = 210 dev px -> left = 105 dev px -> 35 CSS px
-    const fit = computeIntegerStageFit(390, 287, 3);
-    expect(Math.round(fit.marginLeftCss * fit.dpr)).toBe(105);
-    expect(fit.marginLeftCss).toBe(35);
+  it("centers the 1× buffer when the box is smaller than the logical viewport", () => {
+    expect(computeStageFit(260, 140, 1)).toMatchObject({
+      mode: "integer",
+      scaleFactor: 1,
+      cssWidth: 640,
+      cssHeight: 360,
+      marginLeftCss: -190,
+      marginTopCss: -110,
+    });
+  });
+
+  it("keeps compatibility fields and custom logical dimensions", () => {
+    const fit = computeIntegerStageFit(360, 265, 3, 320, 180);
+    expect(fit).toEqual(computeStageFit(360, 265, 3, 320, 180));
+    expect(fit).toMatchObject({ scale: 3, logicalWidth: 320, logicalHeight: 180, dpr: 3 });
   });
 });
 
-describe("fitStageCanvas keyboard-focus resize freeze", () => {
-  it("applies snapped CSS dimensions when no text input is focused", () => {
+describe("fitStageCanvas", () => {
+  it("applies crisp integer or sharp presentation styles", () => {
     const canvas = document.createElement("canvas");
-    const result = fitStageCanvas(
-      canvas,
-      { width: 948, height: 788 },
-      { dpr: 2, freezeIfInputFocused: true }
-    );
-    expect(result).not.toBeNull();
-    expect(result?.scale).toBe(5);
-    expect(canvas.style.width).toBe("800px");
-    expect(canvas.style.height).toBe("450px");
+    const fit = fitStageCanvas(canvas, { width: 948, height: 788 }, { dpr: 2 });
+    expect(fit?.mode).toBe("sharp");
+    expect(canvas.style.width).toBe("948px");
+    expect(canvas.style.height).toBe("533px");
+    expect(canvas.style.imageRendering).toBe("auto");
+
+    expect(fitStageCanvas(canvas, { width: 848, height: 608 }, { dpr: 1 })?.mode).toBe("integer");
+    expect(canvas.style.width).toBe("640px");
+    expect(canvas.style.height).toBe("360px");
+    expect(canvas.style.imageRendering).toBe("pixelated");
   });
 
-  it("freezes resizing while a text input or textarea is focused", () => {
+  it.each(["input", "textarea"])("freezes dimensions and mode while a %s owns focus", (tag) => {
     const canvas = document.createElement("canvas");
-    canvas.style.width = "320px";
-    canvas.style.height = "180px";
-
-    const input = document.createElement("input");
-    input.type = "text";
-    document.body.appendChild(input);
+    fitStageCanvas(canvas, { width: 848, height: 608 }, { dpr: 1 });
+    const before = canvas.style.cssText;
+    const input = document.body.appendChild(document.createElement(tag));
     input.focus();
 
-    expect(isTextInputFocused(document)).toBe(true);
+    try {
+      expect(isTextInputFocused(document)).toBe(true);
+      expect(fitStageCanvas(canvas, { width: 948, height: 788 }, { dpr: 2 })).toBeNull();
+      expect(canvas.style.cssText).toBe(before);
+    } finally {
+      input.remove();
+    }
 
-    const frozen = fitStageCanvas(
-      canvas,
-      { width: 948, height: 788 },
-      { dpr: 2, freezeIfInputFocused: true }
-    );
-    expect(frozen).toBeNull();
-    expect(canvas.style.width).toBe("320px");
-    expect(canvas.style.height).toBe("180px");
-
-    input.blur();
-    document.body.removeChild(input);
+    expect(fitStageCanvas(canvas, { width: 948, height: 788 }, { dpr: 2 })?.mode).toBe("sharp");
   });
 });

@@ -30,15 +30,12 @@ export interface StageViewportConfig {
   readonly reducedMotion: boolean;
 }
 
-/**
- * Default 16:9 hi-bit (64-bit pixel art) logical stage resolution.
- * 320x180 integer-scales cleanly across mobile and desktop viewports
- * (e.g., 2x = 640x360, 4x = 1280x720, 6x = 1920x1080) with nearest-neighbor scaling.
- * See docs/design-system.md §§4.2-4.3.
- */
+export type StageScaleMode = "integer" | "sharp";
+
+/** Logical art grid for the PB04 hi-bit stage. */
 export const DEFAULT_STAGE_VIEWPORT_CONFIG: StageViewportConfig = {
-  logicalWidth: 320,
-  logicalHeight: 180,
+  logicalWidth: 640,
+  logicalHeight: 360,
   pixelScaleMode: "nearest",
   maxDevicePixelRatio: 2,
   targetFps: 60,

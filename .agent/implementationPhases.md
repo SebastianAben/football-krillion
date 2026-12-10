@@ -7,7 +7,7 @@
 | Kontrak produk | `.agent/PRD.md`; aturan kerja di `.agent/rules.md` |
 | Platform | Web-Based Game (Next.js standalone + PixiJS v8 + `pnpm`, local-first → self-hosted home server → scalable cloud) |
 | Backlog | `PB01`–`PB16` dalam 4 Fase Implementasi (ID tidak boleh dinomori ulang) |
-| Fokus saat ini | `PB01`–`PB03` selesai (`done`); siap masuk `PB04` (64-Bit Pixel Art Stadium Stage `640×360` & 15 Goal Animations + 3 Miss). Audit bug 3-agent dijadwalkan di akhir Phase 1 (setelah `PB05`). |
+| Fokus saat ini | `PB01`–`PB04` selesai (`done`); siap masuk `PB05` (Daily Challenge, Casual Mode Dasar & Procedural Audio SFX), dilanjutkan **3-agent bug search paralel** menutup Phase 1. |
 
 Dokumen ini menetapkan urutan implementasi, dependency, dan *Definition of Done* (DoD) setiap PBI. Rencana bukan bukti implementasi.
 
@@ -33,11 +33,11 @@ Syarat sebuah PBI berstatus `done`:
 
 | Fase | `done` | `in_progress` | `planned` | `blocked` | Total |
 | --- | :---: | :---: | :---: | :---: | :---: |
-| Phase 1 — MVP Web Core & Pixel Goal Stage | 3 | 0 | 2 | 0 | 5 |
+| Phase 1 — MVP Web Core & Pixel Goal Stage | 4 | 0 | 1 | 0 | 5 |
 | Phase 2 — 4-Category Skins, Modular Rig & Gacha | 0 | 0 | 4 | 0 | 4 |
 | Phase 3 — Ranked Mode, Anti-Cheat & Leaderboards | 0 | 0 | 4 | 0 | 4 |
 | Phase 4 — Christmas Seasonal Event & Launch Polish | 0 | 0 | 3 | 0 | 3 |
-| **Total PBI** | **3** | **0** | **13** | **0** | **16** |
+| **Total PBI** | **4** | **0** | **12** | **0** | **16** |
 
 ---
 
@@ -65,11 +65,12 @@ Syarat sebuah PBI berstatus `done`:
 - **Verifikasi:** `pnpm typecheck` PASS, `pnpm lint` PASS (0 warning), `pnpm test` PASS (**18 test files / 100 tests**, termasuk `curatedDatasetIntegrity.test.ts`), `pnpm build` PASS (standalone mem-bundle `prompts.json` & `entities.json` byte-for-byte), live HTTP smoke test `.next/standalone/server.js` PASS, dan audit fakta independen 35/35 soal oleh `codex/gpt-6.2-sol` (`high`) PASS. *Catatan jujur:* `rarityTier` & `seedPickCount` tetap ditandai sebagai editorial placeholder (belum telemetri pemain nyata), dan `seed.ts` ke PostgreSQL live belum dijalankan karena dev masih local-first tanpa `DATABASE_URL`.
 
 ### `PB04` — 64-Bit Pixel Art Stadium Stage & 15 Goal Animations (+3 Miss)
-- **Status:** `planned`
+- **Status:** `done` (10 Desember 2026)
 - **Dependency:** `PB01` (`done`)
 - **Skill Prioritas:** `codixel`, `pixelcore`, `pixijs`, `game-feel`, `camera-systems`, `game-development/2d-games`.
-- **Catatan Revisi Visual (Feedback Pengguna — 10 Desember 2026):** Starter stage `PB01` pada `320×180` dengan `fillRect` prosedural masih terlihat terlalu kotak (8-bit/16-bit). Pada `PB04`, panggung wajib di-upgrade ke resolusi logis **hi-bit `640×360`** (4× kepadatan detail, tetap tajam `image-rendering: pixelated`, tinggi karakter ~96–120 px) menggunakan **aset gambar/sprite sheet 64-bit nyata** (bukan `fillRect` kotak-kotak) agar sesuai gaya referensi pengguna, termasuk perbaikan jarak komposisi kiper–gawang dan pencahayaan stadion diagonal yang natural (menghapus oval *light pool* putih datar).
-- **Deliverable:** Revisi art spec `640×360` oleh `claudeAgent/claude-opus-5-5`, aset stadion 64-bit nyata + 5 jenis gol × 3 variasi animasi (15 animasi) + 3 animasi Miss/Save dengan *screen shake*, *impact frames*, pan kamera *Half Field Shot*, dan pemilihan variasi tanpa pengulangan beruntun.
+- **Catatan Revisi Visual & Kamera (Feedback Pengguna — 10 Desember 2026):** Di-upgrade penuh ke **64-bit hi-bit `640×360` sudut kamera Back View** (belakang punggung striker menghadap lurus ke gawang & kiper, nomor punggung bold `7×9` terlihat jelas, **Beruang asli ber-jersey pemain** untuk skin hewan, gawang & garis lapangan diproyeksikan dari satu fungsi `projectPitch()` sehingga gawang 100% pas di garis gawang di semua jarak, serta 5 jarak tier gol benar-benar berbeda dari dalam kotak 6 yard hingga lingkaran tengah). Termasuk perbaikan bug UI autocomplete desktop terpotong & penghapusan kotak `Era ·` yang redundan.
+- **Deliverable:** Spec Back-View (`docs/pb04-backview-stage-spec.md`), 5 aset PNG 64-bit Back View (`matchday-backview-backdrop.png`, `christmas-backview-backdrop.png`, `striker-backview.png`, `bear-backview.png`, `keeper-frontview.png`), `pitchProjection.ts`, `backViewCamera.ts`, `backViewTimeline.ts` (18 animasi berjarak akurat), `netLattice.ts` (3D damped-spring 6 preset), `pixelArtFactory.ts` (3D pitch + goal renderer, 6 pre-baked keeper LOD, 5 discrete ball sizes, bold `7×9` back number, real grizzly bear kit recolor), `stadiumStageController.ts` (hybrid `integer`/`sharp-bilinear`, 60 Hz, hit-stop, trail per tier, FX Natal), perbaikan `AnswerCombobox.tsx` & `PromptCard.tsx`, serta `?debug=1` 18-animation inspector.
+- **Verifikasi:** `pnpm typecheck` PASS, `pnpm lint` PASS (0 warning), `pnpm test` PASS (**21 test files / 310 tests**, termasuk 96 test matematis Back View dengan 0 piksel drift tiang-garis di 1.302 posisi kamera), `pnpm build` PASS (standalone), `git diff --check` PASS. *Catatan jujur:* inspeksi visual browser nyata (`BV-1`–`BV-9`) siap dicek langsung oleh pengguna via `pnpm dev` (`http://localhost:3000` & `http://localhost:3000/?debug=1`).
 
 ### `PB05` — Daily Challenge & Casual Mode Dasar + Procedural Audio SFX
 - **Status:** `planned`

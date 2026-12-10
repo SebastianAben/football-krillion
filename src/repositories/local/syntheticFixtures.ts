@@ -40,7 +40,7 @@ export const SYNTHETIC_FIXTURE_SKINS: readonly SkinDefinition[] = [
     rig: {
       rigVersion: "1.0",
       frameWidth: 64,
-      frameHeight: 64,
+      frameHeight: 128,
       bodyLayer: "body_human_striker",
       headMascotLayer: "head_human_playmaker",
       jerseyLayer: "jersey_stripes_sky_white",
@@ -71,9 +71,9 @@ export const SYNTHETIC_FIXTURE_SKINS: readonly SkinDefinition[] = [
     rig: {
       rigVersion: "1.0",
       frameWidth: 64,
-      frameHeight: 64,
+      frameHeight: 128,
       bodyLayer: "body_animal_stout",
-      headMascotLayer: "head_bear_classic",
+      headMascotLayer: "bear_grizzly",
       jerseyLayer: "jersey_classic_v1",
       jerseyPrimaryHex: "#1E88E5",
       jerseySecondaryHex: "#F5F7FA",
@@ -107,7 +107,7 @@ export const SYNTHETIC_FIXTURE_SKINS: readonly SkinDefinition[] = [
     rig: {
       rigVersion: "1.0",
       frameWidth: 64,
-      frameHeight: 64,
+      frameHeight: 128,
       bodyLayer: "body_mascot_agile",
       headMascotLayer: "head_red_imp",
       jerseyLayer: "jersey_crimson_home",
@@ -143,7 +143,7 @@ export const SYNTHETIC_FIXTURE_SKINS: readonly SkinDefinition[] = [
     rig: {
       rigVersion: "1.0",
       frameWidth: 64,
-      frameHeight: 64,
+      frameHeight: 128,
       bodyLayer: "body_mascot_agile",
       headMascotLayer: "head_wildcat_crossover",
       jerseyLayer: "jersey_blaugrana_stripes",

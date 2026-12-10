@@ -1,7 +1,20 @@
-import { DEFAULT_STAGE_VIEWPORT_CONFIG } from "@/contracts/stage";
+import {
+  DEFAULT_STAGE_VIEWPORT_CONFIG,
+  type StageScaleMode,
+} from "@/contracts/stage";
+
+const SHARP_MIN_DPR = 2;
+const INTEGER_MIN_FILL = 0.85;
 
 export interface StageFitResult {
+  readonly mode: StageScaleMode;
+  readonly scaleFactor: number;
+  readonly integerScale: number;
+  /** Compatibility field for the shell’s scale readout. */
   readonly scale: number;
+  readonly backbufferWidth: number;
+  readonly backbufferHeight: number;
+  readonly widthCoverageRatio: number;
   readonly logicalWidth: number;
   readonly logicalHeight: number;
   readonly deviceWidth: number;
@@ -13,17 +26,13 @@ export interface StageFitResult {
   readonly dpr: number;
 }
 
-/**
- * Pure whole-number device-pixel integer fitting per docs/design-system.md §§4.2-4.3.
- * Guarantees every art pixel maps to an exact N x N physical device-pixel block
- * with zero fractional scaling or blur.
- */
-export function computeIntegerStageFit(
+/** Computes nearest-neighbor presentation and the optional browser downsample. */
+export function computeStageFit(
   boxWidth: number,
   boxHeight: number,
   dpr: number,
-  logicalWidth: number = DEFAULT_STAGE_VIEWPORT_CONFIG.logicalWidth,
-  logicalHeight: number = DEFAULT_STAGE_VIEWPORT_CONFIG.logicalHeight
+  logicalWidth = DEFAULT_STAGE_VIEWPORT_CONFIG.logicalWidth,
+  logicalHeight = DEFAULT_STAGE_VIEWPORT_CONFIG.logicalHeight,
 ): StageFitResult {
   const safeDpr = Number.isFinite(dpr) && dpr > 0 ? dpr : 1;
   const safeBoxW = Number.isFinite(boxWidth) && boxWidth > 0 ? boxWidth : 0;
@@ -31,35 +40,34 @@ export function computeIntegerStageFit(
 
   const boxDeviceW = safeBoxW * safeDpr;
   const boxDeviceH = safeBoxH * safeDpr;
-
-  const maxScaleW = Math.floor(boxDeviceW / logicalWidth);
-  const maxScaleH = Math.floor(boxDeviceH / logicalHeight);
-  const scale = Math.max(1, Math.min(maxScaleW, maxScaleH));
-
-  const deviceWidth = logicalWidth * scale;
-  const deviceHeight = logicalHeight * scale;
-  const cssWidth = deviceWidth / safeDpr;
-  const cssHeight = deviceHeight / safeDpr;
-
-  const rawLeftDev = Math.round((boxDeviceW - deviceWidth) / 2);
-  const rawTopDev = Math.round((boxDeviceH - deviceHeight) / 2);
-
-  const marginLeftCss = Math.max(0, rawLeftDev) / safeDpr;
-  const marginTopCss = Math.max(0, rawTopDev) / safeDpr;
+  const exactScale = Math.min(boxDeviceW / logicalWidth, boxDeviceH / logicalHeight);
+  const integerFit = Math.max(1, Math.floor(exactScale));
+  const sharp = safeDpr >= SHARP_MIN_DPR && exactScale > 1 && integerFit / exactScale < INTEGER_MIN_FILL;
+  const scaleFactor = sharp ? Math.ceil(exactScale) : integerFit;
+  const deviceWidth = sharp ? Math.floor(logicalWidth * exactScale) : logicalWidth * integerFit;
+  const deviceHeight = sharp ? Math.floor(logicalHeight * exactScale) : logicalHeight * integerFit;
 
   return {
-    scale,
+    mode: sharp ? "sharp" : "integer",
+    scaleFactor,
+    integerScale: scaleFactor,
+    scale: scaleFactor,
+    backbufferWidth: sharp ? logicalWidth * scaleFactor : logicalWidth,
+    backbufferHeight: sharp ? logicalHeight * scaleFactor : logicalHeight,
     logicalWidth,
     logicalHeight,
     deviceWidth,
     deviceHeight,
-    cssWidth,
-    cssHeight,
-    marginLeftCss,
-    marginTopCss,
+    cssWidth: deviceWidth / safeDpr,
+    cssHeight: deviceHeight / safeDpr,
+    marginLeftCss: Math.round((boxDeviceW - deviceWidth) / 2) / safeDpr,
+    marginTopCss: Math.round((boxDeviceH - deviceHeight) / 2) / safeDpr,
+    widthCoverageRatio: boxDeviceW > 0 ? deviceWidth / boxDeviceW : 0,
     dpr: safeDpr,
   };
 }
+
+export const computeIntegerStageFit = computeStageFit;
 
 const NON_TEXT_INPUT_TYPES = new Set([
   "button",
@@ -76,7 +84,7 @@ const NON_TEXT_INPUT_TYPES = new Set([
 
 /**
  * Detects whether a text-entry control currently owns focus so we freeze stage
- * scale N while a mobile soft keyboard is open (docs/design-system.md §4.2).
+ * fitting while a mobile soft keyboard is open.
  */
 export function isTextInputFocused(
   doc: Document | undefined = typeof document !== "undefined"
@@ -110,7 +118,7 @@ export interface FitStageCanvasOptions {
 }
 
 /**
- * Applies integer-fitted CSS dimensions and device-pixel-snapped margins to a
+ * Applies fitted CSS dimensions and device-pixel-snapped margins to a
  * PixiJS stage canvas. Returns null when frozen due to focused text input.
  */
 export function fitStageCanvas(
@@ -130,7 +138,7 @@ export function fitStageCanvas(
     return null;
   }
 
-  const fit = computeIntegerStageFit(
+  const fit = computeStageFit(
     box.width,
     box.height,
     dpr,
@@ -142,6 +150,7 @@ export function fitStageCanvas(
   canvas.style.height = `${fit.cssHeight}px`;
   canvas.style.marginLeft = `${fit.marginLeftCss}px`;
   canvas.style.marginTop = `${fit.marginTopCss}px`;
+  canvas.style.imageRendering = fit.mode === "sharp" ? "auto" : "pixelated";
 
   return fit;
 }

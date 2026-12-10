@@ -390,100 +390,90 @@ export function AnswerCombobox({
     inputBorderClass = "border-2 border-danger";
   }
 
-  const sheetPositionClass =
-    placement === "below"
-      ? "top-[calc(100%+4px)] origin-top bg-raised"
-      : placement === "above-card"
-        ? "bottom-[calc(100%+6px)] origin-bottom"
-        : "bottom-[calc(100%+6px)] origin-bottom";
+  const suggestionList = isOpen ? (
+    <div
+      ref={listRef}
+      id={LISTBOX_ID}
+      role="listbox"
+      aria-label="Suggestions"
+      data-testid="suggestion-list"
+      data-placement={placement}
+      className={`notch-panel border border-line-strong p-1 ${
+        isUpward
+          ? "absolute inset-x-0 bottom-[calc(100%+6px)] z-30 origin-bottom overflow-y-auto overscroll-contain bg-scrim"
+          : "mt-1 bg-raised"
+      } ${!hasOpenedForPrompt ? "motion-move" : ""}`}
+      style={
+        isUpward ? { maxHeight: `${Math.max(1, maxVisibleRows) * 44 + 8}px` } : undefined
+      }
+    >
+      {suggestions.length === 0 ? (
+        <div className="px-3 py-2.5 text-sm text-fg-secondary">
+          No match in the list. You can still lock in what you typed.
+        </div>
+      ) : (
+        <div className={isUpward ? "flex flex-col-reverse" : "flex flex-col"}>
+          {suggestions.map((suggestion, index) => {
+            const isActive = effectiveActiveIndex === index;
+            const isAliasMatch = suggestion.matchKind.endsWith("_alias");
+            const isFuzzy = suggestion.matchKind.startsWith("fuzzy_");
+            const optionId = `fk-suggestion-opt-${index}`;
 
-  return (
-    <div className={placement === "above-card" ? "static" : "relative"}>
-      {/* Suggestion Listbox Popup */}
-      {isOpen ? (
-        <div
-          ref={listRef}
-          id={LISTBOX_ID}
-          role="listbox"
-          aria-label="Suggestions"
-          data-testid="suggestion-list"
-          data-placement={placement}
-          className={`notch-panel absolute inset-x-0 z-30 overflow-y-auto overscroll-contain border border-line-strong p-1 ${sheetPositionClass} ${
-            !hasOpenedForPrompt
-              ? "motion-move"
-              : ""
-          }`}
-          style={{
-            backgroundColor:
-              placement === "below" ? "var(--fk-bg-raised)" : "var(--fk-scrim)",
-            maxHeight: `${Math.max(1, maxVisibleRows) * 44 + 8}px`,
-          }}
-        >
-          {suggestions.length === 0 ? (
-            <div className="px-3 py-2.5 text-sm text-fg-secondary">
-              No match in the list. You can still lock in what you typed.
-            </div>
-          ) : (
-            <div className={isUpward ? "flex flex-col-reverse" : "flex flex-col"}>
-              {suggestions.map((suggestion, index) => {
-                const isActive = effectiveActiveIndex === index;
-                const isAliasMatch = suggestion.matchKind.endsWith("_alias");
-                const isFuzzy = suggestion.matchKind.startsWith("fuzzy_");
-                const optionId = `fk-suggestion-opt-${index}`;
-
-                return (
-                  <div
-                    key={suggestion.entity.id}
-                    id={optionId}
-                    role="option"
-                    aria-selected={isActive}
-                    aria-label={suggestion.entity.canonicalName}
-                    title={suggestion.entity.canonicalName}
-                    onPointerDown={(e) => handleRowPointerDown(index, e)}
-                    onPointerUp={(e) => handleRowPointerUp(index, suggestion, e)}
-                    onMouseEnter={() => setActiveIndex(index)}
-                    className={`row flex h-11 cursor-pointer flex-col justify-center rounded-[4px] px-3 select-none ${
-                      isActive
-                        ? "border-l-2 border-l-gold bg-overlay pl-2.5"
-                        : ""
-                    }`}
-                  >
-                    <div className="truncate text-base leading-tight font-medium text-fg">
-                      {renderHighlightedText(
-                        suggestion.entity.canonicalName,
-                        suggestion.highlightRanges,
-                        !isAliasMatch && !isFuzzy
-                      )}
-                    </div>
-                    {(suggestion.matchedAlias || suggestion.entity.subtitle) ? (
-                      <div className="mt-0.5 flex items-center gap-1.5 truncate text-xs text-fg-secondary">
-                        {suggestion.matchedAlias ? (
-                          <span className="notch-chip inline-flex shrink-0 items-center border border-line-strong bg-overlay px-1.5 py-0 text-[11px] font-semibold text-fg">
-                            via{" "}
-                            <span className="ml-0.5">
-                              {renderHighlightedText(
-                                suggestion.matchedAlias,
-                                suggestion.aliasHighlightRanges,
-                                !isFuzzy
-                              )}
-                            </span>
-                          </span>
-                        ) : null}
-                        {suggestion.entity.subtitle ? (
-                          <span className="truncate">
-                            {suggestion.entity.subtitle}
-                          </span>
-                        ) : null}
-                      </div>
+            return (
+              <div
+                key={suggestion.entity.id}
+                id={optionId}
+                role="option"
+                aria-selected={isActive}
+                aria-label={suggestion.entity.canonicalName}
+                title={suggestion.entity.canonicalName}
+                onPointerDown={(e) => handleRowPointerDown(index, e)}
+                onPointerUp={(e) => handleRowPointerUp(index, suggestion, e)}
+                onMouseEnter={() => setActiveIndex(index)}
+                className={`row flex h-11 cursor-pointer flex-col justify-center rounded-[4px] px-3 select-none ${
+                  isActive
+                    ? "border-l-2 border-l-gold bg-overlay pl-2.5"
+                    : ""
+                }`}
+              >
+                <div className="truncate text-base leading-tight font-medium text-fg">
+                  {renderHighlightedText(
+                    suggestion.entity.canonicalName,
+                    suggestion.highlightRanges,
+                    !isAliasMatch && !isFuzzy
+                  )}
+                </div>
+                {(suggestion.matchedAlias || suggestion.entity.subtitle) ? (
+                  <div className="mt-0.5 flex items-center gap-1.5 truncate text-xs text-fg-secondary">
+                    {suggestion.matchedAlias ? (
+                      <span className="notch-chip inline-flex shrink-0 items-center border border-line-strong bg-overlay px-1.5 py-0 text-[11px] font-semibold text-fg">
+                        via{" "}
+                        <span className="ml-0.5">
+                          {renderHighlightedText(
+                            suggestion.matchedAlias,
+                            suggestion.aliasHighlightRanges,
+                            !isFuzzy
+                          )}
+                        </span>
+                      </span>
+                    ) : null}
+                    {suggestion.entity.subtitle ? (
+                      <span className="truncate">
+                        {suggestion.entity.subtitle}
+                      </span>
                     ) : null}
                   </div>
-                );
-              })}
-            </div>
-          )}
+                ) : null}
+              </div>
+            );
+          })}
         </div>
-      ) : null}
+      )}
+    </div>
+  ) : null;
 
+  return (
+    <div className={placement === "above-input" ? "relative" : "static"}>
       {/* Screen-reader debounced suggestion count */}
       <span className="sr-only" aria-live="polite" aria-atomic="true">
         {listAnnouncement}
@@ -563,6 +553,8 @@ export function AnswerCombobox({
           }}
         />
       </div>
+
+      {suggestionList}
 
       {/* Slow verdict / Retry helper lines */}
       {isSubmitting && !submitError && checkingSlow ? (

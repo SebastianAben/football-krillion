@@ -40,7 +40,7 @@ Setiap jawaban benar langsung divisualisasikan secara real-time di dalam **pangg
 Mengacu pada referensi visual yang ditetapkan:
 - **Detail & Proporsi:** Pixel art beresolusi menengah-tinggi (*hi-bit / modern 64-bit aesthetic*, kanvas karakter sekitar `64×64` hingga `96×128` px per frame). Tetap memiliki tekstur pixel yang tajam (*nearest-neighbor / crisp pixel scaling*), **tidak terlalu kotak/abstrak seperti 8-bit**, sehingga wajah, nomor punggung, detail jersey, ekspresi hewan/maskot, dan gestur tendangan tetap sangat jelas dikenali.
 - **Shading & Pencahayaan:** Menggunakan *multi-tone cel shading*, *subtle dithering*, siluet tegas, bayangan/pantulan di lapangan, serta efek pencahayaan stadion (*floodlight beams*, *rim lighting*).
-- **Resolusi & Aset Panggung (`PB04`+):** Target resolusi logis panggung adalah **hi-bit `640×360`** (kelipatan integer bersih untuk 720p/1080p/1440p/4K, tinggi karakter ~96–120 px) menggunakan **aset sprite sheet & background 64-bit nyata**—bukan *placeholder* kotak `fillRect`—sehingga detail wajah, rambut, nomor jersey, dan pencahayaan diagonal stadion benar-benar sesuai referensi 64-bit.
+- **Resolusi, Sudut Kamera & Aset Panggung (`PB04`+):** Target resolusi logis panggung adalah **hi-bit `640×360`** menggunakan **sudut kamera Back View (belakang punggung striker menghadap lurus ke gawang & kiper, ala *free kick / penalty kick*)** agar nomor punggung jersey & jarak 5 jenis gol (*Tap In* di kotak 6 yard → *Inside the Box* di kotak penalti 18 yard → *Outside the Box* di luar lengkungan D → *Screamer* 30 yard → *Half Field Shot* lingkaran tengah) terbaca jelas dan gawang selalu 100% tepat di garis gawang horizontal. Menggunakan aset sprite & backdrop stadion 64-bit nyata.
 
 ### 3.2 Prinsip UI Orisinal (Terinspirasi `goalillion.com`, BUKAN Copas)
 > **Aturan Desain UI Wajib:** UI Football Krillion **hanya mengambil inspirasi ergonomi dan alur permainan cepat** dari `goalillion.com` (fokus pada satu prompt, timer jelas, input cepat, dan skor instan), **BUKAN meniru mentah-mentah / copy-paste tampilan, palet warna, tata letak, maupun identitas visualnya.**
@@ -92,7 +92,7 @@ Skala skor dasar adalah **700 poin maksimal** (maksimal 100 poin per prompt) men
 Semua skin dibangun di atas **Modular Layered 64-Bit Sprite Rig** (layer tubuh/animasi dasar + layer kepala/maskot + layer jersey/warna/nomor + layer efek) agar 15 animasi gol dapat digunakan secara skalabel oleh seluruh koleksi skin:
 
 1. **Direct Player Characters (Karakter Manusia Langsung):** Pixel art pemain ikonik beserta jersey & nomor punggung (contoh: *Messi #10*, *Ronaldo #7*, *Zidane #5*, *Ronaldinho #10*).
-2. **Animal / Generic Mascot Wearing Player Jersey:** Karakter hewan umum (*Beruang*, *Rubah*, *Kucing*, *Shiba*, *Penguin*, *Gorila*) memakai jersey pemain bintang (contoh: *Beruang jersey Messi #10*).
+2. **Animal / Generic Mascot Wearing Player Jersey:** Karakter **hewan asli** (*Beruang asli*, *Rubah*, *Kucing*, *Shiba*, *Penguin*, *Gorila* dengan anatomi hewan sungguhan—bukan manusia bertelinga hewan) yang memakai jersey & nomor punggung pemain bintang (contoh: *Beruang asli memakai jersey Messi #10*).
 3. **Team Gacha — Club Entity / Mascot ("Satu Tim Satu Entitas"):** Satu tim diwakili satu hewan atau entitas khas ber-jersey klub tersebut:
    - Manchester United → **Setan Merah (Red Devil)** ber-jersey MU
    - Liverpool → **Bango / Liver Bird** ber-jersey Liverpool

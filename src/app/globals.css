@@ -219,7 +219,8 @@ body {
 }
 
 /* ---------- Cabinet chamfer utilities (§3.6) ---------- */
-.notch-panel {
+.notch-panel,
+.notch-panel-frame::before {
   clip-path: polygon(
     var(--notch-panel) 0,
     100% 0,
@@ -228,6 +229,22 @@ body {
     0 100%,
     0 var(--notch-panel)
   );
+}
+
+/* Only chamfer the frame so the mobile suggestion sheet can extend past it. */
+.notch-panel-frame {
+  position: relative;
+  isolation: isolate;
+}
+
+.notch-panel-frame::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  z-index: -1;
+  pointer-events: none;
+  border: 1px solid var(--fk-border-subtle);
+  background: var(--fk-bg-surface);
 }
 
 .notch-chip {
