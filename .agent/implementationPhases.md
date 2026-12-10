@@ -7,7 +7,7 @@
 | Kontrak produk | `.agent/PRD.md`; aturan kerja di `.agent/rules.md` |
 | Platform | Web-Based Game (Next.js standalone + PixiJS v8 + `pnpm`, local-first → self-hosted home server → scalable cloud) |
 | Backlog | `PB01`–`PB16` dalam 4 Fase Implementasi (ID tidak boleh dinomori ulang) |
-| Fokus saat ini | `PB01` & `PB02` selesai (`done`); siap masuk `PB03` (Curated Trivia Engine & Fixed Editorial Rarity Scoring). Audit bug 3-agent dijadwalkan di akhir Phase 1 (setelah `PB05`). |
+| Fokus saat ini | `PB01`–`PB03` selesai (`done`); siap masuk `PB04` (64-Bit Pixel Art Stadium Stage `640×360` & 15 Goal Animations + 3 Miss). Audit bug 3-agent dijadwalkan di akhir Phase 1 (setelah `PB05`). |
 
 Dokumen ini menetapkan urutan implementasi, dependency, dan *Definition of Done* (DoD) setiap PBI. Rencana bukan bukti implementasi.
 
@@ -33,11 +33,11 @@ Syarat sebuah PBI berstatus `done`:
 
 | Fase | `done` | `in_progress` | `planned` | `blocked` | Total |
 | --- | :---: | :---: | :---: | :---: | :---: |
-| Phase 1 — MVP Web Core & Pixel Goal Stage | 2 | 0 | 3 | 0 | 5 |
+| Phase 1 — MVP Web Core & Pixel Goal Stage | 3 | 0 | 2 | 0 | 5 |
 | Phase 2 — 4-Category Skins, Modular Rig & Gacha | 0 | 0 | 4 | 0 | 4 |
 | Phase 3 — Ranked Mode, Anti-Cheat & Leaderboards | 0 | 0 | 4 | 0 | 4 |
 | Phase 4 — Christmas Seasonal Event & Launch Polish | 0 | 0 | 3 | 0 | 3 |
-| **Total PBI** | **2** | **0** | **14** | **0** | **16** |
+| **Total PBI** | **3** | **0** | **13** | **0** | **16** |
 
 ---
 
@@ -58,10 +58,11 @@ Syarat sebuah PBI berstatus `done`:
 - **Verifikasi:** `pnpm typecheck` PASS, `pnpm lint` PASS (0 warning), `pnpm test` PASS (14 test files / 78 tests, mencakup seluruh 7 automated checks §5 + uji anti-spoiler Daily vs Casual/Ranked), `pnpm build` PASS (standalone), smoke test HTTP SSR `GET /` = `200`. *Catatan jujur:* uji visual perangkat fisik/browser nyata `V-1`–`V-8` belum dijalankan otomatis; disiapkan untuk uji manual (`pnpm dev`) dan audit akhir Phase 1.
 
 ### `PB03` — Curated Trivia Engine & Fixed Editorial Rarity Scoring
-- **Status:** `planned`
-- **Dependency:** `PB01`
-- **Skill Prioritas:** `postgres-best-practices`, `drizzle-orm-expert`, `test-driven-development`.
-- **Deliverable:** Skema database `prompts` & `prompt_answers`, normalisasi string + alias resolver, penilaian 5 tier (10 / 25 / 50 / 75 / 100 pts, max 700), serta dataset awal terverifikasi (minimal 100+ prompt atau seed awal terlabel).
+- **Status:** `done` (10 Desember 2026)
+- **Dependency:** `PB01` (`done`), `PB02` (`done`)
+- **Skill Prioritas:** `postgres-best-practices`, `drizzle-orm-expert`, `nextjs-app-router-patterns`, `test-driven-development`.
+- **Deliverable:** Drizzle ORM PostgreSQL schema siap home-server (`src/db/schema.ts`, `src/db/index.ts`, `src/db/seed.ts`, `drizzle.config.ts`), dataset trivia English terkurasi & terverifikasi penuh (`src/data/trivia/prompts.json`: **35/35 soal terverifikasi catatan resmi FIFA/UEFA/liga/RSSSF**, **434 jawaban** lengkap 5 tier, 8 soal bertag Natal; `src/data/trivia/entities.json`: **449 entitas global**), server-authoritative trivia engine (`src/server/trivia/*`), 8 Next.js API routes (`/api/entities`, `/api/matches/*`, `/api/reports`), client API repositories (`src/repositories/api/*`), perbaikan `answerEntityType` untuk seluruh 35 soal, serta penyambungan penuh ke `FootballKrillionShell` & `useMatchFlow`.
+- **Verifikasi:** `pnpm typecheck` PASS, `pnpm lint` PASS (0 warning), `pnpm test` PASS (**18 test files / 100 tests**, termasuk `curatedDatasetIntegrity.test.ts`), `pnpm build` PASS (standalone mem-bundle `prompts.json` & `entities.json` byte-for-byte), live HTTP smoke test `.next/standalone/server.js` PASS, dan audit fakta independen 35/35 soal oleh `codex/gpt-6.2-sol` (`high`) PASS. *Catatan jujur:* `rarityTier` & `seedPickCount` tetap ditandai sebagai editorial placeholder (belum telemetri pemain nyata), dan `seed.ts` ke PostgreSQL live belum dijalankan karena dev masih local-first tanpa `DATABASE_URL`.
 
 ### `PB04` — 64-Bit Pixel Art Stadium Stage & 15 Goal Animations (+3 Miss)
 - **Status:** `planned`

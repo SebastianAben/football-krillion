@@ -61,7 +61,7 @@ export function LeaderboardPreview({
         .getCurrentWeeklyResetWindow()
         .then((win) => leaderboardRepo.getWeeklyRankedLeaderboard(win.weekId, 10)),
       leaderboardRepo.getGlobalLeaderboard(10),
-      matchRepo.listRecentMatches(5),
+      matchRepo.listRecentMatches(5).catch(() => [] as readonly MatchSummary[]),
     ]).then(([daily, weekly, global, recent]) => {
       if (cancelled) {
         return;

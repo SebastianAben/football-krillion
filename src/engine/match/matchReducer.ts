@@ -1,4 +1,5 @@
 import {
+  GOAL_ANIMATIONS,
   GOAL_OUTCOME_BASE_POINTS,
   MATCH_CONFIG,
   type GameMode,
@@ -87,6 +88,7 @@ export type MatchAction =
       readonly equippedSkin: SkinDefinition | null;
       readonly nowMs: number;
       readonly dailyDateUtc?: string | null;
+      readonly answerDurationMs?: number;
     }
   | {
       readonly type: "BEGIN_ANSWERING";
@@ -101,6 +103,7 @@ export type MatchAction =
       readonly evaluation: AnswerEvaluationResult;
       readonly nowMs: number;
       readonly useRarityUpgrade?: boolean;
+      readonly serverAuthoritative?: boolean;
       readonly rng?: () => number;
     }
   | {
@@ -112,6 +115,10 @@ export type MatchAction =
   | {
       readonly type: "ADVANCE_PROMPT";
       readonly nowMs: number;
+    }
+  | {
+      readonly type: "SYNC_SUMMARY";
+      readonly summary: MatchSummary;
     }
   | { readonly type: "ABORT_MATCH" }
   | { readonly type: "RESET_TO_LOBBY" };
@@ -244,10 +251,12 @@ export function matchReducer(
         return state;
       }
 
-      const answerDurationMs = getEffectiveAnswerDurationMs(
-        action.mode,
-        action.equippedSkin
-      );
+      const answerDurationMs =
+        typeof action.answerDurationMs === "number" &&
+        Number.isFinite(action.answerDurationMs) &&
+        action.answerDurationMs > 0
+          ? action.answerDurationMs
+          : getEffectiveAnswerDurationMs(action.mode, action.equippedSkin);
 
       return {
         matchId: action.matchId,
@@ -346,6 +355,68 @@ export function matchReducer(
       }
 
       const rawEval = action.evaluation;
+
+      if (action.serverAuthoritative) {
+        const serverAnim = GOAL_ANIMATIONS[rawEval.animationId];
+        const fallbackAnim = serverAnim
+          ? null
+          : selectNextGoalAnimation(
+              state.animationSelector,
+              rawEval.outcome,
+              action.rng
+            );
+        const animation = serverAnim ?? fallbackAnim!.animation;
+        const nextAnimationSelector = fallbackAnim
+          ? fallbackAnim.nextState
+          : {
+              lastVariant: animation.variant,
+              lastAnimationByOutcome: {
+                ...state.animationSelector.lastAnimationByOutcome,
+                [animation.outcome]: animation.id,
+              },
+            };
+
+        const finalResult: AnswerEvaluationResult = {
+          ...rawEval,
+          promptId: currentPrompt.id,
+          promptIndex: state.currentPromptIndex,
+          animationId: animation.id,
+          upgradedFromTier: state.skinBonusActive
+            ? rawEval.upgradedFromTier
+            : undefined,
+          evaluatedAtIso:
+            rawEval.evaluatedAtIso || new Date(action.nowMs).toISOString(),
+        };
+
+        const nextBaseScore = state.baseScore + finalResult.basePoints;
+        const nextSkinBonusScore =
+          state.skinBonusScore + finalResult.skinBonusPoints;
+
+        return {
+          ...state,
+          phase: "revealing",
+          phaseStartedAtMs: action.nowMs,
+          phaseDeadlineAtMs: action.nowMs + animation.durationMs,
+          rarityUpgradeUsed:
+            state.rarityUpgradeUsed ||
+            finalResult.upgradedFromTier !== undefined,
+          animationSelector: nextAnimationSelector,
+          results: [...state.results, finalResult],
+          lastResult: finalResult,
+          baseScore: nextBaseScore,
+          skinBonusScore: nextSkinBonusScore,
+          totalScore: nextBaseScore + nextSkinBonusScore,
+          pendingStageCommand: {
+            type: "PLAY_ANIMATION",
+            animationId: animation.id,
+            outcome: finalResult.outcome,
+            pointsAwarded: finalResult.basePoints,
+            skinBonusPoints: finalResult.skinBonusPoints,
+          },
+          stageCommandSeq: state.stageCommandSeq + 1,
+        };
+      }
+
       const shouldAttemptUpgrade =
         action.useRarityUpgrade !== false &&
         rawEval.upgradedFromTier === undefined;
@@ -409,7 +480,10 @@ export function matchReducer(
         phase: "revealing",
         phaseStartedAtMs: action.nowMs,
         phaseDeadlineAtMs: action.nowMs + animation.durationMs,
-        rarityUpgradeUsed: state.rarityUpgradeUsed || upgrade.consumedUpgrade,
+        rarityUpgradeUsed:
+          state.rarityUpgradeUsed ||
+          upgrade.consumedUpgrade ||
+          rawEval.upgradedFromTier !== undefined,
         animationSelector: nextAnimationSelector,
         results: [...state.results, finalResult],
         lastResult: finalResult,
@@ -539,6 +613,25 @@ export function matchReducer(
           phase: "summary",
         },
         stageCommandSeq: state.stageCommandSeq + 1,
+      };
+    }
+
+    case "SYNC_SUMMARY": {
+      if (state.phase !== "summary") {
+        return state;
+      }
+      if (state.matchId && action.summary.matchId !== state.matchId) {
+        return state;
+      }
+      return {
+        ...state,
+        baseScore: action.summary.baseScore,
+        skinBonusScore: action.summary.skinBonusScore,
+        totalScore: action.summary.totalScore,
+        results: action.summary.results,
+        completedAtIso: action.summary.completedAtIso,
+        summary: action.summary,
+        shareText: formatMatchShareText(action.summary),
       };
     }
 

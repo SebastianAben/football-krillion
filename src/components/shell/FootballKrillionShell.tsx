@@ -56,13 +56,19 @@ import { LeaderboardPreview } from "@/components/tabs/LeaderboardPreview";
 import { LockerRoomPreview } from "@/components/tabs/LockerRoomPreview";
 import { Toast, type ToastMessage } from "@/components/ui/Toast";
 import {
+  SYNTHETIC_ENTITY_CATALOG,
+  type AutocompleteEntity,
+} from "@/engine/match";
+import {
   computeIntegerStageFit,
   type StageFitResult,
 } from "@/engine/stage/fitStage";
 import {
+  createApiRepositories,
+  fetchEntityCatalog,
+} from "@/repositories/api";
+import {
   SYNTHETIC_FIXTURE_SKINS,
-  createLocalMatchRepository,
-  createLocalTriviaRepository,
   createLocalUserPreferencesRepository,
 } from "@/repositories/local";
 import {
@@ -142,11 +148,12 @@ export function FootballKrillionShell({
 }: FootballKrillionShellProps) {
   const stageRef = useRef<PixelStadiumStageHandle | null>(null);
   const prefsRepo = useMemo(() => createLocalUserPreferencesRepository(), []);
-  const triviaRepo = useMemo(() => createLocalTriviaRepository(), []);
-  const matchRepo = useMemo(
-    () => createLocalMatchRepository(triviaRepo),
-    [triviaRepo]
-  );
+  const { triviaRepo, matchRepo } = useMemo(() => createApiRepositories(), []);
+  const [entityCatalog, setEntityCatalog] = useState<
+    readonly AutocompleteEntity[]
+  >(SYNTHETIC_ENTITY_CATALOG);
+  const [isSyntheticCatalogFallback, setIsSyntheticCatalogFallback] =
+    useState(false);
 
   const [theme, setTheme] = useState<ThemeId>(initialTheme);
   const [motionPref, setMotionPref] = useState<MotionPreference>(
@@ -238,7 +245,32 @@ export function FootballKrillionShell({
     },
     triviaRepo,
     matchRepo,
+    entityCatalog,
   });
+
+  // Load client-safe curated autocomplete entity catalog from GET /api/entities
+  useEffect(() => {
+    let cancelled = false;
+    void fetchEntityCatalog()
+      .then((res) => {
+        if (cancelled) {
+          return;
+        }
+        if (res.entities.length > 0) {
+          setEntityCatalog(res.entities);
+        }
+        setIsSyntheticCatalogFallback(res.isSyntheticFallback);
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setIsSyntheticCatalogFallback(true);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   // Read ?debug=1 client-side without affecting SSR static generation
   useEffect(() => {
@@ -666,6 +698,10 @@ export function FootballKrillionShell({
                 dailyResetAtIso={dailyResetAtIso}
                 reducedMotion={effectiveReducedMotion}
                 hudHeightPx={48}
+                isPracticeBuild={
+                  isSyntheticCatalogFallback ||
+                  flow.engine.prompts.some((p) => Boolean(p.isSyntheticFixture))
+                }
                 onToast={showToast}
               />
             ) : activeTab === "locker_room" ? (

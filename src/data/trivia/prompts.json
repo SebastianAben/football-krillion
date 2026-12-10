@@ -1,0 +1,5191 @@
+{
+  "version": "1.0.0",
+  "verifiedAt": "2026-12-10",
+  "prompts": [
+    {
+      "id": "prompt-wc-winners",
+      "questionText": "Name a nation that has won the men's FIFA World Cup (1930–2022 tournaments)",
+      "cutoffNote": "Men’s FIFA World Cup editions from 1930 through 2022. Germany includes West Germany.",
+      "category": "country",
+      "answerEntityType": "country",
+      "modePools": [
+        "daily",
+        "casual",
+        "ranked",
+        "christmas"
+      ],
+      "sourceNote": "Verified 2026-12-10 against FIFA’s World Cup champions and runners-up by edition through Qatar 2022 (https://www.fifa.com/en/tournaments/mens/worldcup/articles/world-cup-champions-1930-1978-uruguay-italy-germany-brazil-england-argentina, https://www.fifa.com/en/tournaments/mens/worldcup/articles/world-cup-champions-1982-2026-italy-argentina-germany-brazil-france-spain). The rarityTier and seedPickCount values are editorial placeholders.",
+      "verifiedAt": "2026-12-10",
+      "answers": [
+        {
+          "canonicalName": "Brazil",
+          "aliases": [
+            "Brasil",
+            "Selecao"
+          ],
+          "rarityTier": "tap_in",
+          "hintCountry": "South America",
+          "hintEra": "1958–2002",
+          "seedPickCount": 442
+        },
+        {
+          "canonicalName": "Germany",
+          "aliases": [
+            "West Germany",
+            "Deutschland"
+          ],
+          "rarityTier": "inside_box",
+          "hintCountry": "Europe",
+          "hintEra": "1954–2014",
+          "seedPickCount": 196
+        },
+        {
+          "canonicalName": "Argentina",
+          "aliases": [
+            "Albiceleste"
+          ],
+          "rarityTier": "inside_box",
+          "hintCountry": "South America",
+          "hintEra": "1978–2022",
+          "seedPickCount": 177
+        },
+        {
+          "canonicalName": "France",
+          "aliases": [
+            "Les Bleus"
+          ],
+          "rarityTier": "outside_box",
+          "hintCountry": "Europe",
+          "hintEra": "1998–2018",
+          "seedPickCount": 85
+        },
+        {
+          "canonicalName": "Italy",
+          "aliases": [
+            "Italia",
+            "Azzurri"
+          ],
+          "rarityTier": "outside_box",
+          "hintCountry": "Europe",
+          "hintEra": "1934–2006",
+          "seedPickCount": 77
+        },
+        {
+          "canonicalName": "England",
+          "aliases": [
+            "Three Lions"
+          ],
+          "rarityTier": "screamer",
+          "hintCountry": "Europe",
+          "hintEra": "1966",
+          "seedPickCount": 31
+        },
+        {
+          "canonicalName": "Spain",
+          "aliases": [
+            "La Roja",
+            "Espana"
+          ],
+          "rarityTier": "screamer",
+          "hintCountry": "Europe",
+          "hintEra": "2010",
+          "seedPickCount": 27
+        },
+        {
+          "canonicalName": "Uruguay",
+          "aliases": [
+            "La Celeste"
+          ],
+          "rarityTier": "half_field",
+          "hintCountry": "South America",
+          "hintEra": "1930–1950",
+          "seedPickCount": 7
+        }
+      ]
+    },
+    {
+      "id": "prompt-wc-finalists",
+      "questionText": "Name a nation that has reached a men's World Cup final (1930–2022 tournaments)",
+      "cutoffNote": "Men’s FIFA World Cup editions from 1930 through 2022. The 1950 title decider counts. Germany includes West Germany.",
+      "category": "country",
+      "answerEntityType": "country",
+      "modePools": [
+        "daily",
+        "casual",
+        "ranked"
+      ],
+      "sourceNote": "Verified 2026-12-10 against FIFA’s finalists and results by edition, including the 1950 deciding match; FIFA credits Czechoslovakia’s results in Czechia’s team history (https://www.fifa.com/en/tournaments/mens/worldcup/articles/world-cup-champions-1930-1978-uruguay-italy-germany-brazil-england-argentina, https://www.fifa.com/en/tournaments/mens/worldcup/articles/world-cup-champions-1982-2026-italy-argentina-germany-brazil-france-spain, https://www.fifa.com/en/tournaments/mens/worldcup/articles/teams-reached-final-never-won-trophy-title, https://www.fifa.com/en/tournaments/mens/worldcup/canadamexicousa2026/articles/czechia-team-profile-history). The rarityTier and seedPickCount values are editorial placeholders.",
+      "verifiedAt": "2026-12-10",
+      "answers": [
+        {
+          "canonicalName": "Brazil",
+          "aliases": [
+            "Brasil",
+            "Selecao"
+          ],
+          "rarityTier": "tap_in",
+          "hintCountry": "South America",
+          "hintEra": "1950–2002",
+          "seedPickCount": 569
+        },
+        {
+          "canonicalName": "Argentina",
+          "aliases": [
+            "Albiceleste"
+          ],
+          "rarityTier": "tap_in",
+          "hintCountry": "South America",
+          "hintEra": "1930–2022",
+          "seedPickCount": 520
+        },
+        {
+          "canonicalName": "Germany",
+          "aliases": [
+            "West Germany",
+            "Deutschland"
+          ],
+          "rarityTier": "tap_in",
+          "hintCountry": "Europe",
+          "hintEra": "1954–2014",
+          "seedPickCount": 471
+        },
+        {
+          "canonicalName": "France",
+          "aliases": [
+            "Les Bleus"
+          ],
+          "rarityTier": "inside_box",
+          "hintCountry": "Europe",
+          "hintEra": "1998–2022",
+          "seedPickCount": 252
+        },
+        {
+          "canonicalName": "Italy",
+          "aliases": [
+            "Italia",
+            "Azzurri"
+          ],
+          "rarityTier": "inside_box",
+          "hintCountry": "Europe",
+          "hintEra": "1934–2006",
+          "seedPickCount": 228
+        },
+        {
+          "canonicalName": "England",
+          "aliases": [
+            "Three Lions"
+          ],
+          "rarityTier": "inside_box",
+          "hintCountry": "Europe",
+          "hintEra": "1966",
+          "seedPickCount": 204
+        },
+        {
+          "canonicalName": "Netherlands",
+          "aliases": [
+            "Holland",
+            "Oranje"
+          ],
+          "rarityTier": "inside_box",
+          "hintCountry": "Europe",
+          "hintEra": "1974–2010",
+          "seedPickCount": 180
+        },
+        {
+          "canonicalName": "Spain",
+          "aliases": [
+            "La Roja",
+            "Espana"
+          ],
+          "rarityTier": "outside_box",
+          "hintCountry": "Europe",
+          "hintEra": "2010",
+          "seedPickCount": 110
+        },
+        {
+          "canonicalName": "Croatia",
+          "aliases": [
+            "Hrvatska",
+            "Vatreni"
+          ],
+          "rarityTier": "outside_box",
+          "hintCountry": "Europe",
+          "hintEra": "2018",
+          "seedPickCount": 100
+        },
+        {
+          "canonicalName": "Uruguay",
+          "aliases": [
+            "La Celeste"
+          ],
+          "rarityTier": "outside_box",
+          "hintCountry": "South America",
+          "hintEra": "1930, 1950",
+          "seedPickCount": 90
+        },
+        {
+          "canonicalName": "Hungary",
+          "aliases": [
+            "Magyars"
+          ],
+          "rarityTier": "screamer",
+          "hintCountry": "Europe",
+          "hintEra": "1938–1954",
+          "seedPickCount": 39
+        },
+        {
+          "canonicalName": "Sweden",
+          "aliases": [
+            "Sverige"
+          ],
+          "rarityTier": "screamer",
+          "hintCountry": "Europe",
+          "hintEra": "1958",
+          "seedPickCount": 35
+        },
+        {
+          "canonicalName": "Czechoslovakia",
+          "aliases": [
+            "Czech Republic",
+            "Czechia",
+            "Czechoslovak"
+          ],
+          "rarityTier": "half_field",
+          "hintCountry": "Europe",
+          "hintEra": "1934–1962",
+          "seedPickCount": 9
+        }
+      ]
+    },
+    {
+      "id": "prompt-wc-hosts",
+      "questionText": "Name a country that has hosted or co-hosted the men's World Cup (1930–2026 editions)",
+      "cutoffNote": "Men’s FIFA World Cup editions from 1930 through 2026, including all co-hosts. Germany includes 1974 host West Germany.",
+      "category": "country",
+      "answerEntityType": "country",
+      "modePools": [
+        "daily",
+        "casual",
+        "ranked"
+      ],
+      "sourceNote": "Verified 2026-12-10 against FIFA Archives’ edition hosts and FIFA’s 2026 host-country records (https://www.archives.fifa.com/fifa_world_cup, https://legal.fifa.com/tournament-organisation/fifa-world-cup-2026-by-the-numbers/host-cities). The rarityTier and seedPickCount values are editorial placeholders.",
+      "verifiedAt": "2026-12-10",
+      "answers": [
+        {
+          "canonicalName": "Brazil",
+          "aliases": [
+            "Brasil",
+            "Selecao"
+          ],
+          "rarityTier": "tap_in",
+          "hintCountry": "South America",
+          "hintEra": "1950, 2014",
+          "seedPickCount": 515
+        },
+        {
+          "canonicalName": "England",
+          "aliases": [
+            "Three Lions"
+          ],
+          "rarityTier": "tap_in",
+          "hintCountry": "Europe",
+          "hintEra": "1966",
+          "seedPickCount": 470
+        },
+        {
+          "canonicalName": "Germany",
+          "aliases": [
+            "West Germany",
+            "Deutschland"
+          ],
+          "rarityTier": "tap_in",
+          "hintCountry": "Europe",
+          "hintEra": "1974, 2006",
+          "seedPickCount": 426
+        },
+        {
+          "canonicalName": "USA",
+          "aliases": [
+            "United States",
+            "United States of America",
+            "US",
+            "USMNT"
+          ],
+          "rarityTier": "tap_in",
+          "hintCountry": "North America",
+          "hintEra": "1994, 2026",
+          "seedPickCount": 381
+        },
+        {
+          "canonicalName": "France",
+          "aliases": [
+            "Les Bleus"
+          ],
+          "rarityTier": "inside_box",
+          "hintCountry": "Europe",
+          "hintEra": "1938, 1998",
+          "seedPickCount": 228
+        },
+        {
+          "canonicalName": "Italy",
+          "aliases": [
+            "Italia",
+            "Azzurri"
+          ],
+          "rarityTier": "inside_box",
+          "hintCountry": "Europe",
+          "hintEra": "1934, 1990",
+          "seedPickCount": 206
+        },
+        {
+          "canonicalName": "Spain",
+          "aliases": [
+            "La Roja",
+            "Espana"
+          ],
+          "rarityTier": "inside_box",
+          "hintCountry": "Europe",
+          "hintEra": "1982",
+          "seedPickCount": 184
+        },
+        {
+          "canonicalName": "Mexico",
+          "aliases": [
+            "El Tri"
+          ],
+          "rarityTier": "inside_box",
+          "hintCountry": "North America",
+          "hintEra": "1970, 1986, 2026",
+          "seedPickCount": 162
+        },
+        {
+          "canonicalName": "Argentina",
+          "aliases": [
+            "Albiceleste"
+          ],
+          "rarityTier": "inside_box",
+          "hintCountry": "South America",
+          "hintEra": "1978",
+          "seedPickCount": 141
+        },
+        {
+          "canonicalName": "Russia",
+          "aliases": [],
+          "rarityTier": "outside_box",
+          "hintCountry": "Europe",
+          "hintEra": "2018",
+          "seedPickCount": 99
+        },
+        {
+          "canonicalName": "Qatar",
+          "aliases": [],
+          "rarityTier": "outside_box",
+          "hintCountry": "Asia",
+          "hintEra": "2022",
+          "seedPickCount": 90
+        },
+        {
+          "canonicalName": "South Africa",
+          "aliases": [
+            "Bafana Bafana"
+          ],
+          "rarityTier": "outside_box",
+          "hintCountry": "Africa",
+          "hintEra": "2010",
+          "seedPickCount": 81
+        },
+        {
+          "canonicalName": "Japan",
+          "aliases": [
+            "Samurai Blue"
+          ],
+          "rarityTier": "outside_box",
+          "hintCountry": "Asia",
+          "hintEra": "2002",
+          "seedPickCount": 72
+        },
+        {
+          "canonicalName": "South Korea",
+          "aliases": [
+            "Korea Republic",
+            "Republic of Korea"
+          ],
+          "rarityTier": "outside_box",
+          "hintCountry": "Asia",
+          "hintEra": "2002",
+          "seedPickCount": 63
+        },
+        {
+          "canonicalName": "Sweden",
+          "aliases": [
+            "Sverige"
+          ],
+          "rarityTier": "screamer",
+          "hintCountry": "Europe",
+          "hintEra": "1958",
+          "seedPickCount": 36
+        },
+        {
+          "canonicalName": "Switzerland",
+          "aliases": [
+            "Swiss",
+            "Schweiz"
+          ],
+          "rarityTier": "screamer",
+          "hintCountry": "Europe",
+          "hintEra": "1954",
+          "seedPickCount": 32
+        },
+        {
+          "canonicalName": "Canada",
+          "aliases": [],
+          "rarityTier": "screamer",
+          "hintCountry": "North America",
+          "hintEra": "2026",
+          "seedPickCount": 28
+        },
+        {
+          "canonicalName": "Uruguay",
+          "aliases": [
+            "La Celeste"
+          ],
+          "rarityTier": "screamer",
+          "hintCountry": "South America",
+          "hintEra": "1930",
+          "seedPickCount": 24
+        },
+        {
+          "canonicalName": "Chile",
+          "aliases": [],
+          "rarityTier": "half_field",
+          "hintCountry": "South America",
+          "hintEra": "1962",
+          "seedPickCount": 8
+        }
+      ]
+    },
+    {
+      "id": "prompt-euro-winners",
+      "questionText": "Name a nation that has won the UEFA European Championship (Euro 1980–2024)",
+      "cutoffNote": "Men’s UEFA EURO 1980 through EURO 2024. Germany includes West Germany. EURO 2020 was played in 2021.",
+      "category": "country",
+      "answerEntityType": "country",
+      "modePools": [
+        "daily",
+        "casual",
+        "ranked"
+      ],
+      "sourceNote": "Verified 2026-12-10 against UEFA’s EURO roll of honour and EURO 2024 final result (https://www.uefa.com/news/0253-0d81c56ff408-45bf000cd5b6-1000--euro-roll-of-honour/, https://www.uefa.com/uefaeuro/history/news/0257-0e13b161b2e8-4a3fd5615e0c-1000/). The rarityTier and seedPickCount values are editorial placeholders.",
+      "verifiedAt": "2026-12-10",
+      "answers": [
+        {
+          "canonicalName": "Spain",
+          "aliases": [
+            "La Roja",
+            "Espana"
+          ],
+          "rarityTier": "tap_in",
+          "hintCountry": "Europe",
+          "hintEra": "2008–2024",
+          "seedPickCount": 460
+        },
+        {
+          "canonicalName": "Germany",
+          "aliases": [
+            "West Germany",
+            "Deutschland"
+          ],
+          "rarityTier": "tap_in",
+          "hintCountry": "Europe",
+          "hintEra": "1980, 1996",
+          "seedPickCount": 420
+        },
+        {
+          "canonicalName": "Italy",
+          "aliases": [
+            "Italia",
+            "Azzurri"
+          ],
+          "rarityTier": "inside_box",
+          "hintCountry": "Europe",
+          "hintEra": "2020",
+          "seedPickCount": 204
+        },
+        {
+          "canonicalName": "France",
+          "aliases": [
+            "Les Bleus"
+          ],
+          "rarityTier": "inside_box",
+          "hintCountry": "Europe",
+          "hintEra": "1984, 2000",
+          "seedPickCount": 184
+        },
+        {
+          "canonicalName": "Portugal",
+          "aliases": [],
+          "rarityTier": "outside_box",
+          "hintCountry": "Europe",
+          "hintEra": "2016",
+          "seedPickCount": 89
+        },
+        {
+          "canonicalName": "Netherlands",
+          "aliases": [
+            "Holland",
+            "Oranje"
+          ],
+          "rarityTier": "outside_box",
+          "hintCountry": "Europe",
+          "hintEra": "1988",
+          "seedPickCount": 81
+        },
+        {
+          "canonicalName": "Denmark",
+          "aliases": [
+            "Danmark"
+          ],
+          "rarityTier": "screamer",
+          "hintCountry": "Europe",
+          "hintEra": "1992",
+          "seedPickCount": 32
+        },
+        {
+          "canonicalName": "Greece",
+          "aliases": [
+            "Hellas"
+          ],
+          "rarityTier": "half_field",
+          "hintCountry": "Europe",
+          "hintEra": "2004",
+          "seedPickCount": 7
+        }
+      ]
+    },
+    {
+      "id": "prompt-copa-winners",
+      "questionText": "Name a nation that has won the Copa América (1916–2024 editions)",
+      "cutoffNote": "Men’s South American Championship and Copa América editions from 1916 through 2024.",
+      "category": "country",
+      "answerEntityType": "country",
+      "modePools": [
+        "daily",
+        "casual",
+        "ranked"
+      ],
+      "sourceNote": "Verified 2026-12-10 against CONMEBOL’s champions by edition, including the South American Championship (https://copaamerica.com/en/news/all-of-the-conmebol-copa-america-champions). The rarityTier and seedPickCount values are editorial placeholders.",
+      "verifiedAt": "2026-12-10",
+      "answers": [
+        {
+          "canonicalName": "Argentina",
+          "aliases": [
+            "Albiceleste"
+          ],
+          "rarityTier": "tap_in",
+          "hintCountry": "South America",
+          "hintEra": "1921–2024",
+          "seedPickCount": 588
+        },
+        {
+          "canonicalName": "Brazil",
+          "aliases": [
+            "Brasil",
+            "Selecao"
+          ],
+          "rarityTier": "tap_in",
+          "hintCountry": "South America",
+          "hintEra": "1919–2019",
+          "seedPickCount": 537
+        },
+        {
+          "canonicalName": "Uruguay",
+          "aliases": [
+            "La Celeste"
+          ],
+          "rarityTier": "inside_box",
+          "hintCountry": "South America",
+          "hintEra": "1916–2011",
+          "seedPickCount": 260
+        },
+        {
+          "canonicalName": "Chile",
+          "aliases": [],
+          "rarityTier": "outside_box",
+          "hintCountry": "South America",
+          "hintEra": "2015–2016",
+          "seedPickCount": 113
+        },
+        {
+          "canonicalName": "Paraguay",
+          "aliases": [],
+          "rarityTier": "screamer",
+          "hintCountry": "South America",
+          "hintEra": "1953, 1979",
+          "seedPickCount": 41
+        },
+        {
+          "canonicalName": "Peru",
+          "aliases": [],
+          "rarityTier": "screamer",
+          "hintCountry": "South America",
+          "hintEra": "1939, 1975",
+          "seedPickCount": 36
+        },
+        {
+          "canonicalName": "Colombia",
+          "aliases": [],
+          "rarityTier": "screamer",
+          "hintCountry": "South America",
+          "hintEra": "2001",
+          "seedPickCount": 32
+        },
+        {
+          "canonicalName": "Bolivia",
+          "aliases": [],
+          "rarityTier": "half_field",
+          "hintCountry": "South America",
+          "hintEra": "1963",
+          "seedPickCount": 9
+        }
+      ]
+    },
+    {
+      "id": "prompt-qatar22-last16",
+      "questionText": "Name a nation that reached the knockout round (last 16) at the Qatar 2022 World Cup",
+      "cutoffNote": "Men’s FIFA World Cup Qatar 2022 round-of-16 matches, 3–6 December 2022.",
+      "category": "country",
+      "answerEntityType": "country",
+      "modePools": [
+        "daily",
+        "casual",
+        "ranked",
+        "christmas"
+      ],
+      "sourceNote": "Verified 2026-12-10 against DFB’s match records for all eight Qatar 2022 round-of-16 ties (https://datencenter.dfb.de/en/competitions/fifa-world-cup/seasons/2022-in-qatar/matchday/round-of-sixteen). The rarityTier and seedPickCount values are editorial placeholders.",
+      "verifiedAt": "2026-12-10",
+      "answers": [
+        {
+          "canonicalName": "Argentina",
+          "aliases": [
+            "Albiceleste"
+          ],
+          "rarityTier": "tap_in",
+          "hintCountry": "South America",
+          "hintEra": "2022",
+          "seedPickCount": 533
+        },
+        {
+          "canonicalName": "France",
+          "aliases": [
+            "Les Bleus"
+          ],
+          "rarityTier": "tap_in",
+          "hintCountry": "Europe",
+          "hintEra": "2022",
+          "seedPickCount": 487
+        },
+        {
+          "canonicalName": "Brazil",
+          "aliases": [
+            "Brasil",
+            "Selecao"
+          ],
+          "rarityTier": "tap_in",
+          "hintCountry": "South America",
+          "hintEra": "2022",
+          "seedPickCount": 441
+        },
+        {
+          "canonicalName": "England",
+          "aliases": [
+            "Three Lions"
+          ],
+          "rarityTier": "tap_in",
+          "hintCountry": "Europe",
+          "hintEra": "2022",
+          "seedPickCount": 395
+        },
+        {
+          "canonicalName": "Netherlands",
+          "aliases": [
+            "Holland",
+            "Oranje"
+          ],
+          "rarityTier": "inside_box",
+          "hintCountry": "Europe",
+          "hintEra": "2022",
+          "seedPickCount": 236
+        },
+        {
+          "canonicalName": "Portugal",
+          "aliases": [],
+          "rarityTier": "inside_box",
+          "hintCountry": "Europe",
+          "hintEra": "2022",
+          "seedPickCount": 213
+        },
+        {
+          "canonicalName": "Spain",
+          "aliases": [
+            "La Roja",
+            "Espana"
+          ],
+          "rarityTier": "inside_box",
+          "hintCountry": "Europe",
+          "hintEra": "2022",
+          "seedPickCount": 191
+        },
+        {
+          "canonicalName": "Croatia",
+          "aliases": [
+            "Hrvatska",
+            "Vatreni"
+          ],
+          "rarityTier": "inside_box",
+          "hintCountry": "Europe",
+          "hintEra": "2022",
+          "seedPickCount": 168
+        },
+        {
+          "canonicalName": "Morocco",
+          "aliases": [
+            "Atlas Lions"
+          ],
+          "rarityTier": "outside_box",
+          "hintCountry": "Africa",
+          "hintEra": "2022",
+          "seedPickCount": 102
+        },
+        {
+          "canonicalName": "USA",
+          "aliases": [
+            "United States",
+            "United States of America",
+            "US",
+            "USMNT"
+          ],
+          "rarityTier": "outside_box",
+          "hintCountry": "North America",
+          "hintEra": "2022",
+          "seedPickCount": 93
+        },
+        {
+          "canonicalName": "Japan",
+          "aliases": [
+            "Samurai Blue"
+          ],
+          "rarityTier": "outside_box",
+          "hintCountry": "Asia",
+          "hintEra": "2022",
+          "seedPickCount": 84
+        },
+        {
+          "canonicalName": "South Korea",
+          "aliases": [
+            "Korea Republic",
+            "Republic of Korea"
+          ],
+          "rarityTier": "outside_box",
+          "hintCountry": "Asia",
+          "hintEra": "2022",
+          "seedPickCount": 75
+        },
+        {
+          "canonicalName": "Switzerland",
+          "aliases": [
+            "Swiss",
+            "Schweiz"
+          ],
+          "rarityTier": "screamer",
+          "hintCountry": "Europe",
+          "hintEra": "2022",
+          "seedPickCount": 37
+        },
+        {
+          "canonicalName": "Poland",
+          "aliases": [
+            "Polska"
+          ],
+          "rarityTier": "screamer",
+          "hintCountry": "Europe",
+          "hintEra": "2022",
+          "seedPickCount": 33
+        },
+        {
+          "canonicalName": "Senegal",
+          "aliases": [
+            "Lions of Teranga"
+          ],
+          "rarityTier": "screamer",
+          "hintCountry": "Africa",
+          "hintEra": "2022",
+          "seedPickCount": 29
+        },
+        {
+          "canonicalName": "Australia",
+          "aliases": [
+            "Socceroos"
+          ],
+          "rarityTier": "half_field",
+          "hintCountry": "Oceania",
+          "hintEra": "2022",
+          "seedPickCount": 8
+        }
+      ]
+    },
+    {
+      "id": "prompt-afcon-winners",
+      "questionText": "Name a nation that has won the Africa Cup of Nations (1957–2023 editions)",
+      "cutoffNote": "Men’s Africa Cup of Nations editions from 1957 through 2023. The 2021 and 2023 editions were played in 2022 and 2024.",
+      "category": "country",
+      "answerEntityType": "country",
+      "modePools": [
+        "daily",
+        "casual",
+        "ranked",
+        "christmas"
+      ],
+      "sourceNote": "Verified 2026-12-10 against CAF’s edition winners through AFCON 2023 and RSSSF’s 1959 tournament record for the United Arab Republic (https://www.cafonline.com/afcon2025/news/before-morocco-2025-the-champions-who-built-afcon-s-legacy/, https://www.rsssf.org/tables/59a-det.html). The rarityTier and seedPickCount values are editorial placeholders.",
+      "verifiedAt": "2026-12-10",
+      "answers": [
+        {
+          "canonicalName": "Egypt",
+          "aliases": [
+            "Pharaohs",
+            "United Arab Republic",
+            "UAR"
+          ],
+          "rarityTier": "tap_in",
+          "hintCountry": "Africa",
+          "hintEra": "1957–2010",
+          "seedPickCount": 478
+        },
+        {
+          "canonicalName": "Cameroon",
+          "aliases": [
+            "Indomitable Lions"
+          ],
+          "rarityTier": "tap_in",
+          "hintCountry": "Africa",
+          "hintEra": "1984–2017",
+          "seedPickCount": 437
+        },
+        {
+          "canonicalName": "Nigeria",
+          "aliases": [
+            "Super Eagles"
+          ],
+          "rarityTier": "inside_box",
+          "hintCountry": "Africa",
+          "hintEra": "1980–2013",
+          "seedPickCount": 212
+        },
+        {
+          "canonicalName": "Ghana",
+          "aliases": [
+            "Black Stars"
+          ],
+          "rarityTier": "inside_box",
+          "hintCountry": "Africa",
+          "hintEra": "1963–1982",
+          "seedPickCount": 191
+        },
+        {
+          "canonicalName": "Ivory Coast",
+          "aliases": [
+            "Côte d'Ivoire",
+            "The Elephants"
+          ],
+          "rarityTier": "inside_box",
+          "hintCountry": "Africa",
+          "hintEra": "1992–2023",
+          "seedPickCount": 171
+        },
+        {
+          "canonicalName": "Algeria",
+          "aliases": [
+            "Les Fennecs"
+          ],
+          "rarityTier": "outside_box",
+          "hintCountry": "Africa",
+          "hintEra": "1990, 2019",
+          "seedPickCount": 92
+        },
+        {
+          "canonicalName": "Senegal",
+          "aliases": [
+            "Lions of Teranga"
+          ],
+          "rarityTier": "outside_box",
+          "hintCountry": "Africa",
+          "hintEra": "2021",
+          "seedPickCount": 84
+        },
+        {
+          "canonicalName": "Morocco",
+          "aliases": [
+            "Atlas Lions"
+          ],
+          "rarityTier": "outside_box",
+          "hintCountry": "Africa",
+          "hintEra": "1976",
+          "seedPickCount": 75
+        },
+        {
+          "canonicalName": "Tunisia",
+          "aliases": [
+            "Eagles of Carthage"
+          ],
+          "rarityTier": "screamer",
+          "hintCountry": "Africa",
+          "hintEra": "2004",
+          "seedPickCount": 33
+        },
+        {
+          "canonicalName": "South Africa",
+          "aliases": [
+            "Bafana Bafana"
+          ],
+          "rarityTier": "screamer",
+          "hintCountry": "Africa",
+          "hintEra": "1996",
+          "seedPickCount": 29
+        },
+        {
+          "canonicalName": "Zambia",
+          "aliases": [
+            "Chipolopolo"
+          ],
+          "rarityTier": "screamer",
+          "hintCountry": "Africa",
+          "hintEra": "2012",
+          "seedPickCount": 26
+        },
+        {
+          "canonicalName": "DR Congo",
+          "aliases": [
+            "Zaire",
+            "DRC",
+            "Congo-Kinshasa",
+            "Democratic Republic of the Congo",
+            "Congo DR"
+          ],
+          "rarityTier": "screamer",
+          "hintCountry": "Africa",
+          "hintEra": "1968, 1974",
+          "seedPickCount": 22
+        },
+        {
+          "canonicalName": "Sudan",
+          "aliases": [],
+          "rarityTier": "half_field",
+          "hintCountry": "Africa",
+          "hintEra": "1970",
+          "seedPickCount": 7
+        },
+        {
+          "canonicalName": "Ethiopia",
+          "aliases": [],
+          "rarityTier": "half_field",
+          "hintCountry": "Africa",
+          "hintEra": "1962",
+          "seedPickCount": 6
+        },
+        {
+          "canonicalName": "Republic of the Congo",
+          "aliases": [
+            "Congo-Brazzaville",
+            "Congo Republic"
+          ],
+          "rarityTier": "half_field",
+          "hintCountry": "Africa",
+          "hintEra": "1972",
+          "seedPickCount": 4
+        }
+      ]
+    },
+    {
+      "id": "prompt-european-cup-era",
+      "questionText": "Name a club that won the European Cup before the Champions League era (1955–56 to 1991–92)",
+      "cutoffNote": "1955–56 through 1991–92 European Champion Clubs' Cup",
+      "category": "club",
+      "answerEntityType": "club",
+      "modePools": [
+        "daily",
+        "casual",
+        "ranked"
+      ],
+      "sourceNote": "Verified 2026-12-10 against UEFA’s European Cup roll of honour, through the 1992 final (https://es.uefa.com/MultimediaFiles/Download/Publications/uefaorg/General/02/61/96/22/2619622_DOWNLOAD.pdf#page=49). The rarityTier and seedPickCount values are editorial placeholders.",
+      "verifiedAt": "2026-12-10",
+      "answers": [
+        {
+          "canonicalName": "Real Madrid",
+          "aliases": [
+            "Los Blancos",
+            "Real Madrid CF"
+          ],
+          "rarityTier": "tap_in",
+          "hintCountry": "Spain",
+          "hintEra": "1956–1966",
+          "seedPickCount": 606
+        },
+        {
+          "canonicalName": "Liverpool",
+          "aliases": [
+            "Liverpool FC",
+            "LFC"
+          ],
+          "rarityTier": "tap_in",
+          "hintCountry": "England",
+          "hintEra": "1977–1984",
+          "seedPickCount": 553
+        },
+        {
+          "canonicalName": "Bayern Munich",
+          "aliases": [
+            "Bayern",
+            "FC Bayern",
+            "Bayern München",
+            "FC Bayern Munich"
+          ],
+          "rarityTier": "inside_box",
+          "hintCountry": "Germany",
+          "hintEra": "1974–1976",
+          "seedPickCount": 268
+        },
+        {
+          "canonicalName": "AC Milan",
+          "aliases": [
+            "Milan",
+            "Rossoneri"
+          ],
+          "rarityTier": "inside_box",
+          "hintCountry": "Italy",
+          "hintEra": "1963–1990",
+          "seedPickCount": 242
+        },
+        {
+          "canonicalName": "Manchester United",
+          "aliases": [
+            "Man United",
+            "Man Utd",
+            "MU",
+            "Man U",
+            "Red Devils"
+          ],
+          "rarityTier": "inside_box",
+          "hintCountry": "England",
+          "hintEra": "1968",
+          "seedPickCount": 217
+        },
+        {
+          "canonicalName": "Barcelona",
+          "aliases": [
+            "FC Barcelona",
+            "Barca",
+            "Blaugrana"
+          ],
+          "rarityTier": "inside_box",
+          "hintCountry": "Spain",
+          "hintEra": "1992",
+          "seedPickCount": 191
+        },
+        {
+          "canonicalName": "Juventus",
+          "aliases": [
+            "Juve",
+            "Bianconeri"
+          ],
+          "rarityTier": "outside_box",
+          "hintCountry": "Italy",
+          "hintEra": "1985",
+          "seedPickCount": 117
+        },
+        {
+          "canonicalName": "Inter Milan",
+          "aliases": [
+            "Inter",
+            "Internazionale",
+            "Nerazzurri"
+          ],
+          "rarityTier": "outside_box",
+          "hintCountry": "Italy",
+          "hintEra": "1964–1965",
+          "seedPickCount": 106
+        },
+        {
+          "canonicalName": "Ajax",
+          "aliases": [
+            "AFC Ajax",
+            "Ajax Amsterdam"
+          ],
+          "rarityTier": "outside_box",
+          "hintCountry": "Netherlands",
+          "hintEra": "1971–1973",
+          "seedPickCount": 96
+        },
+        {
+          "canonicalName": "Benfica",
+          "aliases": [
+            "SL Benfica",
+            "Os Encarnados"
+          ],
+          "rarityTier": "outside_box",
+          "hintCountry": "Portugal",
+          "hintEra": "1961–1962",
+          "seedPickCount": 85
+        },
+        {
+          "canonicalName": "Nottingham Forest",
+          "aliases": [
+            "Forest",
+            "NFFC",
+            "Nottingham Forest FC"
+          ],
+          "rarityTier": "screamer",
+          "hintCountry": "England",
+          "hintEra": "1979–1980",
+          "seedPickCount": 42
+        },
+        {
+          "canonicalName": "Celtic",
+          "aliases": [
+            "Celtic FC",
+            "The Bhoys"
+          ],
+          "rarityTier": "screamer",
+          "hintCountry": "Scotland",
+          "hintEra": "1967",
+          "seedPickCount": 37
+        },
+        {
+          "canonicalName": "Feyenoord",
+          "aliases": [
+            "Feyenoord Rotterdam"
+          ],
+          "rarityTier": "screamer",
+          "hintCountry": "Netherlands",
+          "hintEra": "1970",
+          "seedPickCount": 33
+        },
+        {
+          "canonicalName": "Aston Villa",
+          "aliases": [
+            "Villa",
+            "AVFC"
+          ],
+          "rarityTier": "screamer",
+          "hintCountry": "England",
+          "hintEra": "1982",
+          "seedPickCount": 28
+        },
+        {
+          "canonicalName": "Hamburger SV",
+          "aliases": [
+            "Hamburg",
+            "HSV"
+          ],
+          "rarityTier": "screamer",
+          "hintCountry": "Germany",
+          "hintEra": "1983",
+          "seedPickCount": 23
+        },
+        {
+          "canonicalName": "Porto",
+          "aliases": [
+            "FC Porto"
+          ],
+          "rarityTier": "screamer",
+          "hintCountry": "Portugal",
+          "hintEra": "1987",
+          "seedPickCount": 19
+        },
+        {
+          "canonicalName": "PSV Eindhoven",
+          "aliases": [
+            "PSV"
+          ],
+          "rarityTier": "half_field",
+          "hintCountry": "Netherlands",
+          "hintEra": "1988",
+          "seedPickCount": 9
+        },
+        {
+          "canonicalName": "Steaua Bucharest",
+          "aliases": [
+            "Steaua",
+            "Steaua București"
+          ],
+          "rarityTier": "half_field",
+          "hintCountry": "Romania",
+          "hintEra": "1986",
+          "seedPickCount": 7
+        },
+        {
+          "canonicalName": "Red Star Belgrade",
+          "aliases": [
+            "Red Star",
+            "Crvena Zvezda",
+            "Zvezda"
+          ],
+          "rarityTier": "half_field",
+          "hintCountry": "Yugoslavia (now Serbia)",
+          "hintEra": "1991",
+          "seedPickCount": 5
+        }
+      ]
+    },
+    {
+      "id": "prompt-ucl-era-winners",
+      "questionText": "Name a club that has won the UEFA Champions League (1992–93 to 2024–25 seasons)",
+      "cutoffNote": "1992–93 through 2024–25 UEFA Champions League",
+      "category": "club",
+      "answerEntityType": "club",
+      "modePools": [
+        "daily",
+        "casual",
+        "ranked"
+      ],
+      "sourceNote": "Verified 2026-12-10 against UEFA’s list of final-winning clubs by season, from Marseille 1993 through Paris 2025 (https://www.uefa.com/uefachampionsleague/news/0275-15407684c988-5b733e851bf5-1000/, https://www.uefa.com/uefachampionsleague/history/seasons/2025/). The rarityTier and seedPickCount values are editorial placeholders.",
+      "verifiedAt": "2026-12-10",
+      "answers": [
+        {
+          "canonicalName": "Real Madrid",
+          "aliases": [
+            "Los Blancos",
+            "Real Madrid CF"
+          ],
+          "rarityTier": "tap_in",
+          "hintCountry": "Spain",
+          "hintEra": "1998–2024",
+          "seedPickCount": 551
+        },
+        {
+          "canonicalName": "Barcelona",
+          "aliases": [
+            "FC Barcelona",
+            "Barca",
+            "Blaugrana"
+          ],
+          "rarityTier": "tap_in",
+          "hintCountry": "Spain",
+          "hintEra": "2006–2015",
+          "seedPickCount": 504
+        },
+        {
+          "canonicalName": "Bayern Munich",
+          "aliases": [
+            "Bayern",
+            "FC Bayern",
+            "Bayern München",
+            "FC Bayern Munich"
+          ],
+          "rarityTier": "inside_box",
+          "hintCountry": "Germany",
+          "hintEra": "2001–2020",
+          "seedPickCount": 244
+        },
+        {
+          "canonicalName": "Liverpool",
+          "aliases": [
+            "Liverpool FC",
+            "LFC"
+          ],
+          "rarityTier": "inside_box",
+          "hintCountry": "England",
+          "hintEra": "2005, 2019",
+          "seedPickCount": 220
+        },
+        {
+          "canonicalName": "Manchester United",
+          "aliases": [
+            "Man United",
+            "Man Utd",
+            "MU",
+            "Man U",
+            "Red Devils"
+          ],
+          "rarityTier": "inside_box",
+          "hintCountry": "England",
+          "hintEra": "1999, 2008",
+          "seedPickCount": 197
+        },
+        {
+          "canonicalName": "AC Milan",
+          "aliases": [
+            "Milan",
+            "Rossoneri"
+          ],
+          "rarityTier": "inside_box",
+          "hintCountry": "Italy",
+          "hintEra": "1994–2007",
+          "seedPickCount": 174
+        },
+        {
+          "canonicalName": "Chelsea",
+          "aliases": [
+            "Chelsea FC"
+          ],
+          "rarityTier": "outside_box",
+          "hintCountry": "England",
+          "hintEra": "2012, 2021",
+          "seedPickCount": 106
+        },
+        {
+          "canonicalName": "Inter Milan",
+          "aliases": [
+            "Inter",
+            "Internazionale",
+            "Nerazzurri"
+          ],
+          "rarityTier": "outside_box",
+          "hintCountry": "Italy",
+          "hintEra": "2010",
+          "seedPickCount": 96
+        },
+        {
+          "canonicalName": "Manchester City",
+          "aliases": [
+            "Man City",
+            "Manchester City FC"
+          ],
+          "rarityTier": "outside_box",
+          "hintCountry": "England",
+          "hintEra": "2023",
+          "seedPickCount": 87
+        },
+        {
+          "canonicalName": "Paris Saint-Germain",
+          "aliases": [
+            "PSG",
+            "Paris SG"
+          ],
+          "rarityTier": "outside_box",
+          "hintCountry": "France",
+          "hintEra": "2025",
+          "seedPickCount": 77
+        },
+        {
+          "canonicalName": "Juventus",
+          "aliases": [
+            "Juve",
+            "Bianconeri"
+          ],
+          "rarityTier": "screamer",
+          "hintCountry": "Italy",
+          "hintEra": "1996",
+          "seedPickCount": 38
+        },
+        {
+          "canonicalName": "Ajax",
+          "aliases": [
+            "AFC Ajax",
+            "Ajax Amsterdam"
+          ],
+          "rarityTier": "screamer",
+          "hintCountry": "Netherlands",
+          "hintEra": "1995",
+          "seedPickCount": 34
+        },
+        {
+          "canonicalName": "Porto",
+          "aliases": [
+            "FC Porto"
+          ],
+          "rarityTier": "screamer",
+          "hintCountry": "Portugal",
+          "hintEra": "2004",
+          "seedPickCount": 30
+        },
+        {
+          "canonicalName": "Borussia Dortmund",
+          "aliases": [
+            "Dortmund",
+            "BVB"
+          ],
+          "rarityTier": "screamer",
+          "hintCountry": "Germany",
+          "hintEra": "1997",
+          "seedPickCount": 25
+        },
+        {
+          "canonicalName": "Marseille",
+          "aliases": [
+            "Olympique de Marseille",
+            "OM",
+            "Olympique Marseille"
+          ],
+          "rarityTier": "half_field",
+          "hintCountry": "France",
+          "hintEra": "1993",
+          "seedPickCount": 8
+        }
+      ]
+    },
+    {
+      "id": "prompt-english-champions",
+      "questionText": "Name a club that has won the English top-flight title (1950–51 to 2024–25 seasons)",
+      "cutoffNote": "1950–51 through 2024–25 English First Division / Premier League",
+      "category": "club",
+      "answerEntityType": "club",
+      "modePools": [
+        "daily",
+        "casual",
+        "ranked",
+        "christmas"
+      ],
+      "sourceNote": "Verified 2026-12-10 against RSSSF’s Football League First Division and Premier League champion lists and the Premier League’s season records (https://www.rsssf.org/tablese/engchamp.html, https://www.premierleague.com/en/news/58905/premier-league-explained). The rarityTier and seedPickCount values are editorial placeholders.",
+      "verifiedAt": "2026-12-10",
+      "answers": [
+        {
+          "canonicalName": "Liverpool",
+          "aliases": [
+            "Liverpool FC",
+            "LFC"
+          ],
+          "rarityTier": "tap_in",
+          "hintCountry": "England",
+          "hintEra": "1964–2025",
+          "seedPickCount": 497
+        },
+        {
+          "canonicalName": "Manchester United",
+          "aliases": [
+            "Man United",
+            "Man Utd",
+            "MU",
+            "Man U",
+            "Red Devils"
+          ],
+          "rarityTier": "tap_in",
+          "hintCountry": "England",
+          "hintEra": "1952–2013",
+          "seedPickCount": 454
+        },
+        {
+          "canonicalName": "Arsenal",
+          "aliases": [
+            "Arsenal FC",
+            "Gunners"
+          ],
+          "rarityTier": "inside_box",
+          "hintCountry": "England",
+          "hintEra": "1953–2004",
+          "seedPickCount": 220
+        },
+        {
+          "canonicalName": "Manchester City",
+          "aliases": [
+            "Man City",
+            "Manchester City FC"
+          ],
+          "rarityTier": "inside_box",
+          "hintCountry": "England",
+          "hintEra": "1968–2024",
+          "seedPickCount": 199
+        },
+        {
+          "canonicalName": "Chelsea",
+          "aliases": [
+            "Chelsea FC"
+          ],
+          "rarityTier": "inside_box",
+          "hintCountry": "England",
+          "hintEra": "1955–2017",
+          "seedPickCount": 178
+        },
+        {
+          "canonicalName": "Tottenham Hotspur",
+          "aliases": [
+            "Spurs",
+            "Tottenham",
+            "THFC"
+          ],
+          "rarityTier": "outside_box",
+          "hintCountry": "England",
+          "hintEra": "1951, 1961",
+          "seedPickCount": 96
+        },
+        {
+          "canonicalName": "Everton",
+          "aliases": [
+            "Everton FC",
+            "Toffees"
+          ],
+          "rarityTier": "outside_box",
+          "hintCountry": "England",
+          "hintEra": "1963–1987",
+          "seedPickCount": 87
+        },
+        {
+          "canonicalName": "Leeds United",
+          "aliases": [
+            "Leeds",
+            "Leeds Utd"
+          ],
+          "rarityTier": "outside_box",
+          "hintCountry": "England",
+          "hintEra": "1969–1992",
+          "seedPickCount": 78
+        },
+        {
+          "canonicalName": "Leicester City",
+          "aliases": [
+            "Leicester",
+            "Foxes"
+          ],
+          "rarityTier": "outside_box",
+          "hintCountry": "England",
+          "hintEra": "2016",
+          "seedPickCount": 70
+        },
+        {
+          "canonicalName": "Aston Villa",
+          "aliases": [
+            "Villa",
+            "AVFC"
+          ],
+          "rarityTier": "outside_box",
+          "hintCountry": "England",
+          "hintEra": "1981",
+          "seedPickCount": 61
+        },
+        {
+          "canonicalName": "Nottingham Forest",
+          "aliases": [
+            "Forest",
+            "NFFC",
+            "Nottingham Forest FC"
+          ],
+          "rarityTier": "screamer",
+          "hintCountry": "England",
+          "hintEra": "1978",
+          "seedPickCount": 34
+        },
+        {
+          "canonicalName": "Blackburn Rovers",
+          "aliases": [
+            "Blackburn"
+          ],
+          "rarityTier": "screamer",
+          "hintCountry": "England",
+          "hintEra": "1995",
+          "seedPickCount": 31
+        },
+        {
+          "canonicalName": "Wolverhampton Wanderers",
+          "aliases": [
+            "Wolves"
+          ],
+          "rarityTier": "screamer",
+          "hintCountry": "England",
+          "hintEra": "1954–1959",
+          "seedPickCount": 27
+        },
+        {
+          "canonicalName": "Derby County",
+          "aliases": [
+            "Derby",
+            "Derby County FC"
+          ],
+          "rarityTier": "screamer",
+          "hintCountry": "England",
+          "hintEra": "1972, 1975",
+          "seedPickCount": 23
+        },
+        {
+          "canonicalName": "Burnley",
+          "aliases": [
+            "Burnley FC",
+            "Clarets"
+          ],
+          "rarityTier": "half_field",
+          "hintCountry": "England",
+          "hintEra": "1960",
+          "seedPickCount": 8
+        },
+        {
+          "canonicalName": "Ipswich Town",
+          "aliases": [
+            "Ipswich",
+            "Tractor Boys"
+          ],
+          "rarityTier": "half_field",
+          "hintCountry": "England",
+          "hintEra": "1962",
+          "seedPickCount": 6
+        }
+      ]
+    },
+    {
+      "id": "prompt-laliga-champions",
+      "questionText": "Name a club that has won La Liga (1928–29 to 2024–25 seasons)",
+      "cutoffNote": "1928–29 through 2024–25 La Liga",
+      "category": "club",
+      "answerEntityType": "club",
+      "modePools": [
+        "daily",
+        "casual",
+        "ranked"
+      ],
+      "sourceNote": "Verified 2026-12-10 against RSSSF’s Spanish league champions by season and LaLiga’s 2024/25 title report (https://www.rsssf.org/tabless/spanchamp.html, https://www.laliga.com/en-GB/news/fc-barcelona-crowned-champions-of-laliga-ea-sports-2024-25). The rarityTier and seedPickCount values are editorial placeholders.",
+      "verifiedAt": "2026-12-10",
+      "answers": [
+        {
+          "canonicalName": "Real Madrid",
+          "aliases": [
+            "Los Blancos",
+            "Real Madrid CF"
+          ],
+          "rarityTier": "tap_in",
+          "hintCountry": "Spain",
+          "hintEra": "1932–2024",
+          "seedPickCount": 442
+        },
+        {
+          "canonicalName": "Barcelona",
+          "aliases": [
+            "FC Barcelona",
+            "Barca",
+            "Blaugrana"
+          ],
+          "rarityTier": "tap_in",
+          "hintCountry": "Spain",
+          "hintEra": "1929–2025",
+          "seedPickCount": 404
+        },
+        {
+          "canonicalName": "Atlético Madrid",
+          "aliases": [
+            "Atletico",
+            "Atleti",
+            "Club Atlético de Madrid"
+          ],
+          "rarityTier": "inside_box",
+          "hintCountry": "Spain",
+          "hintEra": "1940–2021",
+          "seedPickCount": 196
+        },
+        {
+          "canonicalName": "Valencia",
+          "aliases": [
+            "Valencia CF",
+            "Los Che"
+          ],
+          "rarityTier": "outside_box",
+          "hintCountry": "Spain",
+          "hintEra": "1942–2004",
+          "seedPickCount": 85
+        },
+        {
+          "canonicalName": "Athletic Club",
+          "aliases": [
+            "Athletic Bilbao",
+            "Athletic",
+            "Bilbao"
+          ],
+          "rarityTier": "outside_box",
+          "hintCountry": "Spain",
+          "hintEra": "1930–1984",
+          "seedPickCount": 77
+        },
+        {
+          "canonicalName": "Real Sociedad",
+          "aliases": [
+            "Sociedad",
+            "La Real"
+          ],
+          "rarityTier": "screamer",
+          "hintCountry": "Spain",
+          "hintEra": "1981–1982",
+          "seedPickCount": 31
+        },
+        {
+          "canonicalName": "Sevilla",
+          "aliases": [
+            "Sevilla FC"
+          ],
+          "rarityTier": "screamer",
+          "hintCountry": "Spain",
+          "hintEra": "1946",
+          "seedPickCount": 27
+        },
+        {
+          "canonicalName": "Deportivo La Coruña",
+          "aliases": [
+            "Deportivo",
+            "Depor"
+          ],
+          "rarityTier": "half_field",
+          "hintCountry": "Spain",
+          "hintEra": "2000",
+          "seedPickCount": 7
+        },
+        {
+          "canonicalName": "Real Betis",
+          "aliases": [
+            "Betis"
+          ],
+          "rarityTier": "half_field",
+          "hintCountry": "Spain",
+          "hintEra": "1935",
+          "seedPickCount": 5
+        }
+      ]
+    },
+    {
+      "id": "prompt-bundesliga-champions",
+      "questionText": "Name a club that has won the Bundesliga (1963–64 to 2024–25 seasons)",
+      "cutoffNote": "1963–64 through 2024–25 Bundesliga",
+      "category": "club",
+      "answerEntityType": "club",
+      "modePools": [
+        "daily",
+        "casual",
+        "ranked"
+      ],
+      "sourceNote": "Verified 2026-12-10 against Bundesliga’s official champions by season through 2024/25 (https://www.bundesliga.com/de/bundesliga/news/liste-deutscher-meister-bundesliga-koln-bayern-nurnberg-dortmund-bremen-kaiserslautern-23908). The rarityTier and seedPickCount values are editorial placeholders.",
+      "verifiedAt": "2026-12-10",
+      "answers": [
+        {
+          "canonicalName": "Bayern Munich",
+          "aliases": [
+            "Bayern",
+            "FC Bayern",
+            "Bayern München",
+            "FC Bayern Munich"
+          ],
+          "rarityTier": "tap_in",
+          "hintCountry": "Germany",
+          "hintEra": "1969–2025",
+          "seedPickCount": 569
+        },
+        {
+          "canonicalName": "Borussia Dortmund",
+          "aliases": [
+            "Dortmund",
+            "BVB"
+          ],
+          "rarityTier": "inside_box",
+          "hintCountry": "Germany",
+          "hintEra": "1995–2012",
+          "seedPickCount": 252
+        },
+        {
+          "canonicalName": "Bayer Leverkusen",
+          "aliases": [
+            "Leverkusen",
+            "Bayer 04"
+          ],
+          "rarityTier": "outside_box",
+          "hintCountry": "Germany",
+          "hintEra": "2024",
+          "seedPickCount": 110
+        },
+        {
+          "canonicalName": "Werder Bremen",
+          "aliases": [
+            "Bremen",
+            "SV Werder Bremen"
+          ],
+          "rarityTier": "outside_box",
+          "hintCountry": "Germany",
+          "hintEra": "1965–2004",
+          "seedPickCount": 100
+        },
+        {
+          "canonicalName": "Borussia Mönchengladbach",
+          "aliases": [
+            "Gladbach",
+            "Die Fohlen"
+          ],
+          "rarityTier": "outside_box",
+          "hintCountry": "Germany",
+          "hintEra": "1970–1977",
+          "seedPickCount": 90
+        },
+        {
+          "canonicalName": "Hamburger SV",
+          "aliases": [
+            "Hamburg",
+            "HSV"
+          ],
+          "rarityTier": "outside_box",
+          "hintCountry": "Germany",
+          "hintEra": "1979–1983",
+          "seedPickCount": 80
+        },
+        {
+          "canonicalName": "VfB Stuttgart",
+          "aliases": [
+            "Stuttgart"
+          ],
+          "rarityTier": "outside_box",
+          "hintCountry": "Germany",
+          "hintEra": "1984–2007",
+          "seedPickCount": 70
+        },
+        {
+          "canonicalName": "1. FC Köln",
+          "aliases": [
+            "FC Köln",
+            "Cologne",
+            "1. FC Cologne"
+          ],
+          "rarityTier": "screamer",
+          "hintCountry": "Germany",
+          "hintEra": "1964, 1978",
+          "seedPickCount": 39
+        },
+        {
+          "canonicalName": "1. FC Kaiserslautern",
+          "aliases": [
+            "Kaiserslautern",
+            "FCK"
+          ],
+          "rarityTier": "screamer",
+          "hintCountry": "Germany",
+          "hintEra": "1991, 1998",
+          "seedPickCount": 35
+        },
+        {
+          "canonicalName": "VfL Wolfsburg",
+          "aliases": [
+            "Wolfsburg"
+          ],
+          "rarityTier": "screamer",
+          "hintCountry": "Germany",
+          "hintEra": "2009",
+          "seedPickCount": 31
+        },
+        {
+          "canonicalName": "Eintracht Braunschweig",
+          "aliases": [
+            "Braunschweig",
+            "Eintracht Brunswick"
+          ],
+          "rarityTier": "half_field",
+          "hintCountry": "Germany",
+          "hintEra": "1967",
+          "seedPickCount": 9
+        },
+        {
+          "canonicalName": "TSV 1860 Munich",
+          "aliases": [
+            "1860 Munich",
+            "1860 München",
+            "Munich 1860",
+            "Sechzig"
+          ],
+          "rarityTier": "half_field",
+          "hintCountry": "Germany",
+          "hintEra": "1966",
+          "seedPickCount": 7
+        },
+        {
+          "canonicalName": "1. FC Nürnberg",
+          "aliases": [
+            "Nuremberg",
+            "FC Nürnberg",
+            "FC Nuremberg",
+            "Der Club"
+          ],
+          "rarityTier": "half_field",
+          "hintCountry": "Germany",
+          "hintEra": "1968",
+          "seedPickCount": 4
+        }
+      ]
+    },
+    {
+      "id": "prompt-uefa-cup-europa-league",
+      "questionText": "Name a club that has won the UEFA Cup or Europa League (1999–2000 to 2024–25 seasons)",
+      "cutoffNote": "1999–2000 through 2024–25 UEFA Cup / Europa League",
+      "category": "tournament",
+      "answerEntityType": "club",
+      "modePools": [
+        "daily",
+        "casual",
+        "ranked"
+      ],
+      "sourceNote": "Verified 2026-12-10 against UEFA’s UEFA Cup and Europa League final results and 2024/25 season record (https://editorial.uefa.com/resources/0279-161fb68b3ca5-f10bf774dc62-1000/top-division_clubs_in_europe_2022-23.pdf#page=64, https://www.uefa.com/uefaeuropaleague/news/0275-152d42886a65-efc6ff0e2d60-1000--uefa-cup-uefa-europa-league-roll-of-honour/, https://www.uefa.com/uefaeuropaleague/history/seasons/2025/). The rarityTier and seedPickCount values are editorial placeholders.",
+      "verifiedAt": "2026-12-10",
+      "answers": [
+        {
+          "canonicalName": "Manchester United",
+          "aliases": [
+            "Man United",
+            "Man Utd",
+            "MU",
+            "Man U",
+            "Red Devils"
+          ],
+          "rarityTier": "tap_in",
+          "hintCountry": "England",
+          "hintEra": "2017",
+          "seedPickCount": 515
+        },
+        {
+          "canonicalName": "Chelsea",
+          "aliases": [
+            "Chelsea FC"
+          ],
+          "rarityTier": "tap_in",
+          "hintCountry": "England",
+          "hintEra": "2013, 2019",
+          "seedPickCount": 470
+        },
+        {
+          "canonicalName": "Liverpool",
+          "aliases": [
+            "Liverpool FC",
+            "LFC"
+          ],
+          "rarityTier": "tap_in",
+          "hintCountry": "England",
+          "hintEra": "2001",
+          "seedPickCount": 426
+        },
+        {
+          "canonicalName": "Atlético Madrid",
+          "aliases": [
+            "Atletico",
+            "Atleti",
+            "Club Atlético de Madrid"
+          ],
+          "rarityTier": "inside_box",
+          "hintCountry": "Spain",
+          "hintEra": "2010–2018",
+          "seedPickCount": 228
+        },
+        {
+          "canonicalName": "Tottenham Hotspur",
+          "aliases": [
+            "Spurs",
+            "Tottenham",
+            "THFC"
+          ],
+          "rarityTier": "inside_box",
+          "hintCountry": "England",
+          "hintEra": "2025",
+          "seedPickCount": 206
+        },
+        {
+          "canonicalName": "Sevilla",
+          "aliases": [
+            "Sevilla FC"
+          ],
+          "rarityTier": "inside_box",
+          "hintCountry": "Spain",
+          "hintEra": "2006–2023",
+          "seedPickCount": 184
+        },
+        {
+          "canonicalName": "Porto",
+          "aliases": [
+            "FC Porto"
+          ],
+          "rarityTier": "outside_box",
+          "hintCountry": "Portugal",
+          "hintEra": "2003, 2011",
+          "seedPickCount": 99
+        },
+        {
+          "canonicalName": "Villarreal",
+          "aliases": [
+            "Villarreal CF",
+            "Yellow Submarine"
+          ],
+          "rarityTier": "outside_box",
+          "hintCountry": "Spain",
+          "hintEra": "2021",
+          "seedPickCount": 90
+        },
+        {
+          "canonicalName": "Valencia",
+          "aliases": [
+            "Valencia CF",
+            "Los Che"
+          ],
+          "rarityTier": "outside_box",
+          "hintCountry": "Spain",
+          "hintEra": "2004",
+          "seedPickCount": 81
+        },
+        {
+          "canonicalName": "Eintracht Frankfurt",
+          "aliases": [
+            "Frankfurt",
+            "SGE"
+          ],
+          "rarityTier": "outside_box",
+          "hintCountry": "Germany",
+          "hintEra": "2022",
+          "seedPickCount": 72
+        },
+        {
+          "canonicalName": "Atalanta",
+          "aliases": [
+            "Atalanta BC",
+            "La Dea"
+          ],
+          "rarityTier": "outside_box",
+          "hintCountry": "Italy",
+          "hintEra": "2024",
+          "seedPickCount": 63
+        },
+        {
+          "canonicalName": "Shakhtar Donetsk",
+          "aliases": [
+            "Shakhtar"
+          ],
+          "rarityTier": "screamer",
+          "hintCountry": "Ukraine",
+          "hintEra": "2009",
+          "seedPickCount": 36
+        },
+        {
+          "canonicalName": "Galatasaray",
+          "aliases": [
+            "Gala"
+          ],
+          "rarityTier": "screamer",
+          "hintCountry": "Turkey",
+          "hintEra": "2000",
+          "seedPickCount": 32
+        },
+        {
+          "canonicalName": "Feyenoord",
+          "aliases": [
+            "Feyenoord Rotterdam"
+          ],
+          "rarityTier": "screamer",
+          "hintCountry": "Netherlands",
+          "hintEra": "2002",
+          "seedPickCount": 28
+        },
+        {
+          "canonicalName": "CSKA Moscow",
+          "aliases": [
+            "CSKA"
+          ],
+          "rarityTier": "half_field",
+          "hintCountry": "Russia",
+          "hintEra": "2005",
+          "seedPickCount": 8
+        },
+        {
+          "canonicalName": "Zenit Saint Petersburg",
+          "aliases": [
+            "Zenit",
+            "Zenit St Petersburg",
+            "FC Zenit"
+          ],
+          "rarityTier": "half_field",
+          "hintCountry": "Russia",
+          "hintEra": "2008",
+          "seedPickCount": 6
+        }
+      ]
+    },
+    {
+      "id": "prompt-club-world-cup",
+      "questionText": "Name a club that has won the FIFA Club World Cup (2000–2023 editions)",
+      "cutoffNote": "FIFA Club World Championship and FIFA Club World Cup editions from 2000 through 2023. Excludes the Intercontinental Cup.",
+      "category": "tournament",
+      "answerEntityType": "club",
+      "modePools": [
+        "daily",
+        "casual",
+        "ranked",
+        "christmas"
+      ],
+      "sourceNote": "Verified 2026-12-10 against FIFA’s Club World Cup champions by edition from 2000 to 2023 (https://www.fifa.com/es/tournaments/mens/fifa-club-world-cup/saudi-arabia-2023/articles/fixture-partidos-y-calendario-de-la-copa-mundial-de-clubes-de-la-fifa-2023). The rarityTier and seedPickCount values are editorial placeholders.",
+      "verifiedAt": "2026-12-10",
+      "answers": [
+        {
+          "canonicalName": "Real Madrid",
+          "aliases": [
+            "Los Blancos",
+            "Real Madrid CF"
+          ],
+          "rarityTier": "tap_in",
+          "hintCountry": "Spain",
+          "hintEra": "2014–2022",
+          "seedPickCount": 460
+        },
+        {
+          "canonicalName": "Barcelona",
+          "aliases": [
+            "FC Barcelona",
+            "Barca",
+            "Blaugrana"
+          ],
+          "rarityTier": "tap_in",
+          "hintCountry": "Spain",
+          "hintEra": "2009–2015",
+          "seedPickCount": 420
+        },
+        {
+          "canonicalName": "Bayern Munich",
+          "aliases": [
+            "Bayern",
+            "FC Bayern",
+            "Bayern München",
+            "FC Bayern Munich"
+          ],
+          "rarityTier": "inside_box",
+          "hintCountry": "Germany",
+          "hintEra": "2013, 2020",
+          "seedPickCount": 204
+        },
+        {
+          "canonicalName": "Liverpool",
+          "aliases": [
+            "Liverpool FC",
+            "LFC"
+          ],
+          "rarityTier": "inside_box",
+          "hintCountry": "England",
+          "hintEra": "2019",
+          "seedPickCount": 184
+        },
+        {
+          "canonicalName": "Manchester United",
+          "aliases": [
+            "Man United",
+            "Man Utd",
+            "MU",
+            "Man U",
+            "Red Devils"
+          ],
+          "rarityTier": "inside_box",
+          "hintCountry": "England",
+          "hintEra": "2008",
+          "seedPickCount": 165
+        },
+        {
+          "canonicalName": "Chelsea",
+          "aliases": [
+            "Chelsea FC"
+          ],
+          "rarityTier": "outside_box",
+          "hintCountry": "England",
+          "hintEra": "2021",
+          "seedPickCount": 89
+        },
+        {
+          "canonicalName": "Manchester City",
+          "aliases": [
+            "Man City",
+            "Manchester City FC"
+          ],
+          "rarityTier": "outside_box",
+          "hintCountry": "England",
+          "hintEra": "2023",
+          "seedPickCount": 81
+        },
+        {
+          "canonicalName": "Inter Milan",
+          "aliases": [
+            "Inter",
+            "Internazionale",
+            "Nerazzurri"
+          ],
+          "rarityTier": "outside_box",
+          "hintCountry": "Italy",
+          "hintEra": "2010",
+          "seedPickCount": 73
+        },
+        {
+          "canonicalName": "AC Milan",
+          "aliases": [
+            "Milan",
+            "Rossoneri"
+          ],
+          "rarityTier": "outside_box",
+          "hintCountry": "Italy",
+          "hintEra": "2007",
+          "seedPickCount": 65
+        },
+        {
+          "canonicalName": "Corinthians",
+          "aliases": [
+            "SC Corinthians",
+            "Timão"
+          ],
+          "rarityTier": "screamer",
+          "hintCountry": "Brazil",
+          "hintEra": "2000, 2012",
+          "seedPickCount": 32
+        },
+        {
+          "canonicalName": "São Paulo",
+          "aliases": [
+            "São Paulo FC"
+          ],
+          "rarityTier": "half_field",
+          "hintCountry": "Brazil",
+          "hintEra": "2005",
+          "seedPickCount": 7
+        },
+        {
+          "canonicalName": "Internacional",
+          "aliases": [
+            "SC Internacional",
+            "Colorado"
+          ],
+          "rarityTier": "half_field",
+          "hintCountry": "Brazil",
+          "hintEra": "2006",
+          "seedPickCount": 5
+        }
+      ]
+    },
+    {
+      "id": "prompt-fa-cup-winners",
+      "questionText": "Name a club that has won the FA Cup (1990–91 to 2024–25 seasons)",
+      "cutoffNote": "Men’s FA Cup seasons from 1990–91 through 2024–25, inclusive.",
+      "category": "trophy",
+      "answerEntityType": "club",
+      "modePools": [
+        "daily",
+        "casual",
+        "ranked"
+      ],
+      "sourceNote": "Verified 2026-12-10 against The FA’s results archive and 2025 final report, cross-checked against the season-by-season finals table (https://www.thefa.com/competitions/thefacup/results-archive, https://www.thefa.com/news/2025/may/17/emirates-fa-cup-final-crystal-palace-manchester-city-report-20251705, https://en.wikipedia.org/wiki/List_of_FA_Cup_finals). The rarityTier and seedPickCount values are editorial placeholders.",
+      "verifiedAt": "2026-12-10",
+      "answers": [
+        {
+          "canonicalName": "Manchester United",
+          "aliases": [
+            "Man United",
+            "Man Utd",
+            "MU",
+            "Man U",
+            "Red Devils"
+          ],
+          "rarityTier": "tap_in",
+          "hintCountry": "England",
+          "hintEra": "1994–2024",
+          "seedPickCount": 588
+        },
+        {
+          "canonicalName": "Arsenal",
+          "aliases": [
+            "Arsenal FC",
+            "Gunners"
+          ],
+          "rarityTier": "tap_in",
+          "hintCountry": "England",
+          "hintEra": "1993–2020",
+          "seedPickCount": 537
+        },
+        {
+          "canonicalName": "Chelsea",
+          "aliases": [
+            "Chelsea FC"
+          ],
+          "rarityTier": "tap_in",
+          "hintCountry": "England",
+          "hintEra": "1997–2018",
+          "seedPickCount": 486
+        },
+        {
+          "canonicalName": "Liverpool",
+          "aliases": [
+            "Liverpool FC",
+            "LFC"
+          ],
+          "rarityTier": "tap_in",
+          "hintCountry": "England",
+          "hintEra": "1992–2022",
+          "seedPickCount": 435
+        },
+        {
+          "canonicalName": "Manchester City",
+          "aliases": [
+            "Man City",
+            "Manchester City FC"
+          ],
+          "rarityTier": "inside_box",
+          "hintCountry": "England",
+          "hintEra": "2011–2023",
+          "seedPickCount": 260
+        },
+        {
+          "canonicalName": "Tottenham Hotspur",
+          "aliases": [
+            "Spurs",
+            "Tottenham",
+            "THFC"
+          ],
+          "rarityTier": "inside_box",
+          "hintCountry": "England",
+          "hintEra": "1991",
+          "seedPickCount": 235
+        },
+        {
+          "canonicalName": "Everton",
+          "aliases": [
+            "Everton FC",
+            "Toffees"
+          ],
+          "rarityTier": "outside_box",
+          "hintCountry": "England",
+          "hintEra": "1995",
+          "seedPickCount": 113
+        },
+        {
+          "canonicalName": "Leicester City",
+          "aliases": [
+            "Leicester",
+            "Foxes"
+          ],
+          "rarityTier": "outside_box",
+          "hintCountry": "England",
+          "hintEra": "2021",
+          "seedPickCount": 103
+        },
+        {
+          "canonicalName": "Crystal Palace",
+          "aliases": [
+            "Palace",
+            "Crystal Palace FC"
+          ],
+          "rarityTier": "screamer",
+          "hintCountry": "England",
+          "hintEra": "2025",
+          "seedPickCount": 41
+        },
+        {
+          "canonicalName": "Portsmouth",
+          "aliases": [
+            "Pompey",
+            "Portsmouth FC"
+          ],
+          "rarityTier": "screamer",
+          "hintCountry": "England",
+          "hintEra": "2008",
+          "seedPickCount": 36
+        },
+        {
+          "canonicalName": "Wigan Athletic",
+          "aliases": [
+            "Wigan",
+            "Latics"
+          ],
+          "rarityTier": "half_field",
+          "hintCountry": "England",
+          "hintEra": "2013",
+          "seedPickCount": 9
+        }
+      ]
+    },
+    {
+      "id": "prompt-continental-treble",
+      "questionText": "Name a club that won its top-flight league, main domestic cup and the European Cup or Champions League in one season",
+      "cutoffNote": "1955–56 through 2024–25 seasons. The main national cup counts, such as England’s FA Cup.",
+      "category": "trophy",
+      "answerEntityType": "club",
+      "modePools": [
+        "daily",
+        "casual",
+        "ranked"
+      ],
+      "sourceNote": "Verified 2026-12-10 against UEFA’s list of European Cup and Champions League treble-winning seasons through Paris in 2024/25 (https://www.uefa.com/uefachampionsleague/news/0251-0e99b1ba85da-ec8053dc0a29-1000/). The rarityTier and seedPickCount values are editorial placeholders.",
+      "verifiedAt": "2026-12-10",
+      "answers": [
+        {
+          "canonicalName": "Barcelona",
+          "aliases": [
+            "FC Barcelona",
+            "Barca",
+            "Blaugrana"
+          ],
+          "rarityTier": "tap_in",
+          "hintCountry": "Spain",
+          "hintEra": "2009, 2015",
+          "seedPickCount": 533
+        },
+        {
+          "canonicalName": "Bayern Munich",
+          "aliases": [
+            "Bayern",
+            "FC Bayern",
+            "Bayern München",
+            "FC Bayern Munich"
+          ],
+          "rarityTier": "tap_in",
+          "hintCountry": "Germany",
+          "hintEra": "2013, 2020",
+          "seedPickCount": 487
+        },
+        {
+          "canonicalName": "Manchester United",
+          "aliases": [
+            "Man United",
+            "Man Utd",
+            "MU",
+            "Man U",
+            "Red Devils"
+          ],
+          "rarityTier": "tap_in",
+          "hintCountry": "England",
+          "hintEra": "1999",
+          "seedPickCount": 441
+        },
+        {
+          "canonicalName": "Manchester City",
+          "aliases": [
+            "Man City",
+            "Manchester City FC"
+          ],
+          "rarityTier": "inside_box",
+          "hintCountry": "England",
+          "hintEra": "2023",
+          "seedPickCount": 236
+        },
+        {
+          "canonicalName": "Inter Milan",
+          "aliases": [
+            "Inter",
+            "Internazionale",
+            "Nerazzurri"
+          ],
+          "rarityTier": "inside_box",
+          "hintCountry": "Italy",
+          "hintEra": "2010",
+          "seedPickCount": 213
+        },
+        {
+          "canonicalName": "Paris Saint-Germain",
+          "aliases": [
+            "PSG",
+            "Paris SG"
+          ],
+          "rarityTier": "outside_box",
+          "hintCountry": "France",
+          "hintEra": "2025",
+          "seedPickCount": 102
+        },
+        {
+          "canonicalName": "Ajax",
+          "aliases": [
+            "AFC Ajax",
+            "Ajax Amsterdam"
+          ],
+          "rarityTier": "screamer",
+          "hintCountry": "Netherlands",
+          "hintEra": "1972",
+          "seedPickCount": 37
+        },
+        {
+          "canonicalName": "PSV Eindhoven",
+          "aliases": [
+            "PSV"
+          ],
+          "rarityTier": "screamer",
+          "hintCountry": "Netherlands",
+          "hintEra": "1988",
+          "seedPickCount": 33
+        },
+        {
+          "canonicalName": "Celtic",
+          "aliases": [
+            "Celtic FC",
+            "The Bhoys"
+          ],
+          "rarityTier": "half_field",
+          "hintCountry": "Scotland",
+          "hintEra": "1967",
+          "seedPickCount": 8
+        }
+      ]
+    },
+    {
+      "id": "prompt-english-six-plus-titles",
+      "questionText": "Name a club that has won the English top-flight title at least six times (through 2024–25)",
+      "cutoffNote": "Men’s English top-flight seasons from 1888–89 through 2024–25, including the First Division and Premier League.",
+      "category": "record",
+      "answerEntityType": "club",
+      "modePools": [
+        "daily",
+        "casual",
+        "ranked"
+      ],
+      "sourceNote": "Verified 2026-12-10 against RSSSF’s English top-flight champions and cumulative title totals, counting seasons through 2024/25 (https://www.rsssf.org/tablese/engchamp.html). The rarityTier and seedPickCount values are editorial placeholders.",
+      "verifiedAt": "2026-12-10",
+      "answers": [
+        {
+          "canonicalName": "Manchester United",
+          "aliases": [
+            "Man United",
+            "Man Utd",
+            "MU",
+            "Man U",
+            "Red Devils"
+          ],
+          "rarityTier": "tap_in",
+          "hintCountry": "England",
+          "hintEra": "20 titles",
+          "seedPickCount": 478
+        },
+        {
+          "canonicalName": "Liverpool",
+          "aliases": [
+            "Liverpool FC",
+            "LFC"
+          ],
+          "rarityTier": "tap_in",
+          "hintCountry": "England",
+          "hintEra": "20 titles",
+          "seedPickCount": 437
+        },
+        {
+          "canonicalName": "Arsenal",
+          "aliases": [
+            "Arsenal FC",
+            "Gunners"
+          ],
+          "rarityTier": "inside_box",
+          "hintCountry": "England",
+          "hintEra": "13 titles",
+          "seedPickCount": 212
+        },
+        {
+          "canonicalName": "Manchester City",
+          "aliases": [
+            "Man City",
+            "Manchester City FC"
+          ],
+          "rarityTier": "inside_box",
+          "hintCountry": "England",
+          "hintEra": "10 titles",
+          "seedPickCount": 191
+        },
+        {
+          "canonicalName": "Chelsea",
+          "aliases": [
+            "Chelsea FC"
+          ],
+          "rarityTier": "outside_box",
+          "hintCountry": "England",
+          "hintEra": "6 titles",
+          "seedPickCount": 92
+        },
+        {
+          "canonicalName": "Everton",
+          "aliases": [
+            "Everton FC",
+            "Toffees"
+          ],
+          "rarityTier": "outside_box",
+          "hintCountry": "England",
+          "hintEra": "9 titles",
+          "seedPickCount": 84
+        },
+        {
+          "canonicalName": "Aston Villa",
+          "aliases": [
+            "Villa",
+            "AVFC"
+          ],
+          "rarityTier": "screamer",
+          "hintCountry": "England",
+          "hintEra": "7 titles",
+          "seedPickCount": 33
+        },
+        {
+          "canonicalName": "Sunderland",
+          "aliases": [
+            "Sunderland AFC",
+            "Black Cats"
+          ],
+          "rarityTier": "half_field",
+          "hintCountry": "England",
+          "hintEra": "6 titles",
+          "seedPickCount": 7
+        }
+      ]
+    },
+    {
+      "id": "prompt-pl-golden-boot-twice",
+      "questionText": "Name a player who has won the Premier League Golden Boot at least twice (through 2024–25, shared awards count)",
+      "cutoffNote": "1992–93 through 2024–25 Premier League. Shared awards count.",
+      "category": "record",
+      "answerEntityType": "player",
+      "modePools": [
+        "daily",
+        "casual",
+        "ranked"
+      ],
+      "sourceNote": "Verified 2026-12-10 against The Premier League’s Golden Boot winners by season, counting shared awards through 2024/25 (https://www.premierleague.com/en/news/1206108/premier-league-golden-boot-award-winners-and-top-scorers). The rarityTier and seedPickCount values are editorial placeholders.",
+      "verifiedAt": "2026-12-10",
+      "answers": [
+        {
+          "canonicalName": "Thierry Henry",
+          "aliases": [
+            "Titi Henry"
+          ],
+          "rarityTier": "tap_in",
+          "hintCountry": "France",
+          "hintEra": "2002, 2004–2006",
+          "seedPickCount": 606
+        },
+        {
+          "canonicalName": "Mohamed Salah",
+          "aliases": [
+            "Mo Salah",
+            "Salah"
+          ],
+          "rarityTier": "tap_in",
+          "hintCountry": "Egypt",
+          "hintEra": "2018, 2019, 2022, 2025",
+          "seedPickCount": 553
+        },
+        {
+          "canonicalName": "Alan Shearer",
+          "aliases": [
+            "Shearer"
+          ],
+          "rarityTier": "tap_in",
+          "hintCountry": "England",
+          "hintEra": "1995–1997",
+          "seedPickCount": 501
+        },
+        {
+          "canonicalName": "Harry Kane",
+          "aliases": [
+            "Hurricane Kane"
+          ],
+          "rarityTier": "inside_box",
+          "hintCountry": "England",
+          "hintEra": "2016, 2017, 2021",
+          "seedPickCount": 268
+        },
+        {
+          "canonicalName": "Erling Haaland",
+          "aliases": [
+            "Haaland"
+          ],
+          "rarityTier": "inside_box",
+          "hintCountry": "Norway",
+          "hintEra": "2023–2024",
+          "seedPickCount": 242
+        },
+        {
+          "canonicalName": "Didier Drogba",
+          "aliases": [
+            "Drogba"
+          ],
+          "rarityTier": "outside_box",
+          "hintCountry": "Ivory Coast",
+          "hintEra": "2007, 2010",
+          "seedPickCount": 117
+        },
+        {
+          "canonicalName": "Robin van Persie",
+          "aliases": [
+            "RVP",
+            "Van Persie"
+          ],
+          "rarityTier": "outside_box",
+          "hintCountry": "Netherlands",
+          "hintEra": "2012–2013",
+          "seedPickCount": 106
+        },
+        {
+          "canonicalName": "Michael Owen",
+          "aliases": [
+            "Owen"
+          ],
+          "rarityTier": "screamer",
+          "hintCountry": "England",
+          "hintEra": "1998–1999",
+          "seedPickCount": 42
+        },
+        {
+          "canonicalName": "Jimmy Floyd Hasselbaink",
+          "aliases": [
+            "Hasselbaink",
+            "JFH"
+          ],
+          "rarityTier": "half_field",
+          "hintCountry": "Netherlands",
+          "hintEra": "1999, 2001",
+          "seedPickCount": 9
+        }
+      ]
+    },
+    {
+      "id": "prompt-pl-golden-boot-2010s",
+      "questionText": "Name a player who has won the Premier League Golden Boot (2010–11 to 2024–25 seasons)",
+      "cutoffNote": "2010–11 through 2024–25 Premier League. Shared awards count.",
+      "category": "player",
+      "answerEntityType": "player",
+      "modePools": [
+        "daily",
+        "casual",
+        "ranked",
+        "christmas"
+      ],
+      "sourceNote": "Verified 2026-12-10 against The Premier League’s Golden Boot winners by season, counting shared awards from 2010/11 through 2024/25 (https://www.premierleague.com/en/news/1206108/premier-league-golden-boot-award-winners-and-top-scorers). The rarityTier and seedPickCount values are editorial placeholders.",
+      "verifiedAt": "2026-12-10",
+      "answers": [
+        {
+          "canonicalName": "Mohamed Salah",
+          "aliases": [
+            "Mo Salah",
+            "Salah"
+          ],
+          "rarityTier": "tap_in",
+          "hintCountry": "Egypt",
+          "hintEra": "2018, 2019, 2022, 2025",
+          "seedPickCount": 551
+        },
+        {
+          "canonicalName": "Erling Haaland",
+          "aliases": [
+            "Haaland"
+          ],
+          "rarityTier": "tap_in",
+          "hintCountry": "Norway",
+          "hintEra": "2023–2024",
+          "seedPickCount": 504
+        },
+        {
+          "canonicalName": "Harry Kane",
+          "aliases": [
+            "Hurricane Kane"
+          ],
+          "rarityTier": "tap_in",
+          "hintCountry": "England",
+          "hintEra": "2016, 2017, 2021",
+          "seedPickCount": 456
+        },
+        {
+          "canonicalName": "Luis Suárez",
+          "aliases": [
+            "El Pistolero"
+          ],
+          "rarityTier": "inside_box",
+          "hintCountry": "Uruguay",
+          "hintEra": "2014",
+          "seedPickCount": 244
+        },
+        {
+          "canonicalName": "Sergio Agüero",
+          "aliases": [
+            "Aguero",
+            "Kun Agüero"
+          ],
+          "rarityTier": "inside_box",
+          "hintCountry": "Argentina",
+          "hintEra": "2015",
+          "seedPickCount": 220
+        },
+        {
+          "canonicalName": "Jamie Vardy",
+          "aliases": [
+            "Vardy"
+          ],
+          "rarityTier": "inside_box",
+          "hintCountry": "England",
+          "hintEra": "2020",
+          "seedPickCount": 197
+        },
+        {
+          "canonicalName": "Son Heung-min",
+          "aliases": [
+            "Son",
+            "Sonny",
+            "Heung-min Son"
+          ],
+          "rarityTier": "inside_box",
+          "hintCountry": "South Korea",
+          "hintEra": "2022",
+          "seedPickCount": 174
+        },
+        {
+          "canonicalName": "Robin van Persie",
+          "aliases": [
+            "RVP",
+            "Van Persie"
+          ],
+          "rarityTier": "outside_box",
+          "hintCountry": "Netherlands",
+          "hintEra": "2012–2013",
+          "seedPickCount": 106
+        },
+        {
+          "canonicalName": "Sadio Mané",
+          "aliases": [
+            "Mane"
+          ],
+          "rarityTier": "outside_box",
+          "hintCountry": "Senegal",
+          "hintEra": "2019",
+          "seedPickCount": 96
+        },
+        {
+          "canonicalName": "Pierre-Emerick Aubameyang",
+          "aliases": [
+            "Aubameyang",
+            "Auba"
+          ],
+          "rarityTier": "screamer",
+          "hintCountry": "Gabon",
+          "hintEra": "2019",
+          "seedPickCount": 38
+        },
+        {
+          "canonicalName": "Dimitar Berbatov",
+          "aliases": [
+            "Berbatov"
+          ],
+          "rarityTier": "screamer",
+          "hintCountry": "Bulgaria",
+          "hintEra": "2011",
+          "seedPickCount": 34
+        },
+        {
+          "canonicalName": "Carlos Tévez",
+          "aliases": [
+            "Tevez"
+          ],
+          "rarityTier": "half_field",
+          "hintCountry": "Argentina",
+          "hintEra": "2011",
+          "seedPickCount": 8
+        }
+      ]
+    },
+    {
+      "id": "prompt-ballon-dor-1990s",
+      "questionText": "Name a player who won the men's Ballon d'Or in the 1990s (1990–1999)",
+      "cutoffNote": "1990–1999 Ballon d'Or",
+      "category": "player",
+      "answerEntityType": "player",
+      "modePools": [
+        "daily",
+        "casual",
+        "ranked"
+      ],
+      "sourceNote": "Verified 2026-12-10 against UEFA and France Football’s men’s Ballon d’Or winners for 1990–1999 (https://www.uefa.com/ballondor/news/0292-1c27056169a7-bc88d1fdba43-1000--ballon-d-or-laureates-who-has-won-football-s-most-prestig/). The rarityTier and seedPickCount values are editorial placeholders.",
+      "verifiedAt": "2026-12-10",
+      "answers": [
+        {
+          "canonicalName": "Zinedine Zidane",
+          "aliases": [
+            "Zizou",
+            "Zidane"
+          ],
+          "rarityTier": "tap_in",
+          "hintCountry": "France",
+          "hintEra": "1998",
+          "seedPickCount": 497
+        },
+        {
+          "canonicalName": "Ronaldo Nazário",
+          "aliases": [
+            "R9",
+            "O Fenômeno",
+            "Il Fenomeno"
+          ],
+          "rarityTier": "tap_in",
+          "hintCountry": "Brazil",
+          "hintEra": "1997",
+          "seedPickCount": 454
+        },
+        {
+          "canonicalName": "Roberto Baggio",
+          "aliases": [
+            "Baggio",
+            "Il Divin Codino"
+          ],
+          "rarityTier": "inside_box",
+          "hintCountry": "Italy",
+          "hintEra": "1993",
+          "seedPickCount": 220
+        },
+        {
+          "canonicalName": "Rivaldo",
+          "aliases": [],
+          "rarityTier": "inside_box",
+          "hintCountry": "Brazil",
+          "hintEra": "1999",
+          "seedPickCount": 199
+        },
+        {
+          "canonicalName": "Marco van Basten",
+          "aliases": [
+            "Van Basten"
+          ],
+          "rarityTier": "outside_box",
+          "hintCountry": "Netherlands",
+          "hintEra": "1992",
+          "seedPickCount": 96
+        },
+        {
+          "canonicalName": "Lothar Matthäus",
+          "aliases": [
+            "Matthaus"
+          ],
+          "rarityTier": "outside_box",
+          "hintCountry": "Germany",
+          "hintEra": "1990",
+          "seedPickCount": 87
+        },
+        {
+          "canonicalName": "George Weah",
+          "aliases": [
+            "Weah"
+          ],
+          "rarityTier": "outside_box",
+          "hintCountry": "Liberia",
+          "hintEra": "1995",
+          "seedPickCount": 78
+        },
+        {
+          "canonicalName": "Hristo Stoichkov",
+          "aliases": [
+            "Stoichkov",
+            "Stoitchkov"
+          ],
+          "rarityTier": "screamer",
+          "hintCountry": "Bulgaria",
+          "hintEra": "1994",
+          "seedPickCount": 34
+        },
+        {
+          "canonicalName": "Matthias Sammer",
+          "aliases": [
+            "Sammer"
+          ],
+          "rarityTier": "screamer",
+          "hintCountry": "Germany",
+          "hintEra": "1996",
+          "seedPickCount": 31
+        },
+        {
+          "canonicalName": "Jean-Pierre Papin",
+          "aliases": [
+            "Papin",
+            "JPP"
+          ],
+          "rarityTier": "half_field",
+          "hintCountry": "France",
+          "hintEra": "1991",
+          "seedPickCount": 8
+        }
+      ]
+    },
+    {
+      "id": "prompt-ballon-dor-2000-2024",
+      "questionText": "Name a player who won the men's Ballon d'Or between 2000 and 2024",
+      "cutoffNote": "Men’s Ballon d’Or award years 2000 through 2024, inclusive. No award in 2020.",
+      "category": "player",
+      "answerEntityType": "player",
+      "modePools": [
+        "daily",
+        "casual",
+        "ranked",
+        "christmas"
+      ],
+      "sourceNote": "Verified 2026-12-10 against UEFA and France Football’s men’s Ballon d’Or winners for 2000–2024, with no award in 2020 (https://www.uefa.com/ballondor/news/0292-1c27056169a7-bc88d1fdba43-1000--ballon-d-or-laureates-who-has-won-football-s-most-prestig/). The rarityTier and seedPickCount values are editorial placeholders.",
+      "verifiedAt": "2026-12-10",
+      "answers": [
+        {
+          "canonicalName": "Lionel Messi",
+          "aliases": [
+            "Leo Messi",
+            "La Pulga",
+            "Messi"
+          ],
+          "rarityTier": "tap_in",
+          "hintCountry": "Argentina",
+          "hintEra": "2009–2012, 2015, 2019, 2021, 2023",
+          "seedPickCount": 442
+        },
+        {
+          "canonicalName": "Cristiano Ronaldo",
+          "aliases": [
+            "CR7"
+          ],
+          "rarityTier": "tap_in",
+          "hintCountry": "Portugal",
+          "hintEra": "2008, 2013–2014, 2016–2017",
+          "seedPickCount": 404
+        },
+        {
+          "canonicalName": "Ronaldinho",
+          "aliases": [
+            "Ronaldinho Gaúcho",
+            "R10"
+          ],
+          "rarityTier": "inside_box",
+          "hintCountry": "Brazil",
+          "hintEra": "2005",
+          "seedPickCount": 196
+        },
+        {
+          "canonicalName": "Luka Modrić",
+          "aliases": [
+            "Modric"
+          ],
+          "rarityTier": "inside_box",
+          "hintCountry": "Croatia",
+          "hintEra": "2018",
+          "seedPickCount": 177
+        },
+        {
+          "canonicalName": "Karim Benzema",
+          "aliases": [
+            "Benzema",
+            "KB9"
+          ],
+          "rarityTier": "inside_box",
+          "hintCountry": "France",
+          "hintEra": "2022",
+          "seedPickCount": 158
+        },
+        {
+          "canonicalName": "Ronaldo Nazário",
+          "aliases": [
+            "R9",
+            "O Fenômeno",
+            "Il Fenomeno"
+          ],
+          "rarityTier": "inside_box",
+          "hintCountry": "Brazil",
+          "hintEra": "2002",
+          "seedPickCount": 139
+        },
+        {
+          "canonicalName": "Kaká",
+          "aliases": [
+            "Ricardo Kaká"
+          ],
+          "rarityTier": "outside_box",
+          "hintCountry": "Brazil",
+          "hintEra": "2007",
+          "seedPickCount": 85
+        },
+        {
+          "canonicalName": "Luís Figo",
+          "aliases": [
+            "Figo"
+          ],
+          "rarityTier": "outside_box",
+          "hintCountry": "Portugal",
+          "hintEra": "2000",
+          "seedPickCount": 77
+        },
+        {
+          "canonicalName": "Andriy Shevchenko",
+          "aliases": [
+            "Shevchenko",
+            "Sheva"
+          ],
+          "rarityTier": "outside_box",
+          "hintCountry": "Ukraine",
+          "hintEra": "2004",
+          "seedPickCount": 70
+        },
+        {
+          "canonicalName": "Rodri",
+          "aliases": [
+            "Rodrigo Hernández"
+          ],
+          "rarityTier": "outside_box",
+          "hintCountry": "Spain",
+          "hintEra": "2024",
+          "seedPickCount": 62
+        },
+        {
+          "canonicalName": "Fabio Cannavaro",
+          "aliases": [
+            "Cannavaro"
+          ],
+          "rarityTier": "screamer",
+          "hintCountry": "Italy",
+          "hintEra": "2006",
+          "seedPickCount": 31
+        },
+        {
+          "canonicalName": "Michael Owen",
+          "aliases": [
+            "Owen"
+          ],
+          "rarityTier": "screamer",
+          "hintCountry": "England",
+          "hintEra": "2001",
+          "seedPickCount": 27
+        },
+        {
+          "canonicalName": "Pavel Nedvěd",
+          "aliases": [
+            "Nedved"
+          ],
+          "rarityTier": "half_field",
+          "hintCountry": "Czech Republic",
+          "hintEra": "2003",
+          "seedPickCount": 7
+        }
+      ]
+    },
+    {
+      "id": "prompt-wc-golden-boot",
+      "questionText": "Name a player FIFA lists as a men’s World Cup Golden Boot winner (1970–2022)",
+      "cutoffNote": "1970 through 2022 editions, following FIFA’s historical Golden Boot list. Shared awards count.",
+      "category": "player",
+      "answerEntityType": "player",
+      "modePools": [
+        "daily",
+        "casual",
+        "ranked"
+      ],
+      "sourceNote": "Verified 2026-12-10 against FIFA’s historical Golden Boot list, including the shared 1994 award, and its Qatar 2022 awards report (https://www.fifa.com/en/member-associations/france/articles/top-goalscorers-leading-marksmen-golden-boot-fifa-world-cup-qatar-2022, https://publications.fifa.com/en/annual-report-2022/2022-at-a-glance/fifa-world-cup-qatar-2022-summary). The rarityTier and seedPickCount values are editorial placeholders.",
+      "verifiedAt": "2026-12-10",
+      "answers": [
+        {
+          "canonicalName": "Kylian Mbappé",
+          "aliases": [
+            "Mbappe"
+          ],
+          "rarityTier": "tap_in",
+          "hintCountry": "France",
+          "hintEra": "2022",
+          "seedPickCount": 569
+        },
+        {
+          "canonicalName": "Harry Kane",
+          "aliases": [
+            "Hurricane Kane"
+          ],
+          "rarityTier": "tap_in",
+          "hintCountry": "England",
+          "hintEra": "2018",
+          "seedPickCount": 520
+        },
+        {
+          "canonicalName": "Ronaldo Nazário",
+          "aliases": [
+            "R9",
+            "O Fenômeno",
+            "Il Fenomeno"
+          ],
+          "rarityTier": "inside_box",
+          "hintCountry": "Brazil",
+          "hintEra": "2002",
+          "seedPickCount": 252
+        },
+        {
+          "canonicalName": "James Rodríguez",
+          "aliases": [],
+          "rarityTier": "inside_box",
+          "hintCountry": "Colombia",
+          "hintEra": "2014",
+          "seedPickCount": 228
+        },
+        {
+          "canonicalName": "Gary Lineker",
+          "aliases": [
+            "Lineker"
+          ],
+          "rarityTier": "inside_box",
+          "hintCountry": "England",
+          "hintEra": "1986",
+          "seedPickCount": 204
+        },
+        {
+          "canonicalName": "Thomas Müller",
+          "aliases": [],
+          "rarityTier": "outside_box",
+          "hintCountry": "Germany",
+          "hintEra": "2010",
+          "seedPickCount": 110
+        },
+        {
+          "canonicalName": "Miroslav Klose",
+          "aliases": [
+            "Klose"
+          ],
+          "rarityTier": "outside_box",
+          "hintCountry": "Germany",
+          "hintEra": "2006",
+          "seedPickCount": 100
+        },
+        {
+          "canonicalName": "Paolo Rossi",
+          "aliases": [
+            "Pablito"
+          ],
+          "rarityTier": "outside_box",
+          "hintCountry": "Italy",
+          "hintEra": "1982",
+          "seedPickCount": 90
+        },
+        {
+          "canonicalName": "Hristo Stoichkov",
+          "aliases": [
+            "Stoichkov",
+            "Stoitchkov"
+          ],
+          "rarityTier": "outside_box",
+          "hintCountry": "Bulgaria",
+          "hintEra": "1994",
+          "seedPickCount": 80
+        },
+        {
+          "canonicalName": "Gerd Müller",
+          "aliases": [
+            "Der Bomber"
+          ],
+          "rarityTier": "screamer",
+          "hintCountry": "West Germany",
+          "hintEra": "1970",
+          "seedPickCount": 39
+        },
+        {
+          "canonicalName": "Mario Kempes",
+          "aliases": [
+            "Kempes"
+          ],
+          "rarityTier": "screamer",
+          "hintCountry": "Argentina",
+          "hintEra": "1978",
+          "seedPickCount": 35
+        },
+        {
+          "canonicalName": "Davor Šuker",
+          "aliases": [
+            "Suker"
+          ],
+          "rarityTier": "screamer",
+          "hintCountry": "Croatia",
+          "hintEra": "1998",
+          "seedPickCount": 31
+        },
+        {
+          "canonicalName": "Salvatore Schillaci",
+          "aliases": [
+            "Totò Schillaci",
+            "Schillaci"
+          ],
+          "rarityTier": "screamer",
+          "hintCountry": "Italy",
+          "hintEra": "1990",
+          "seedPickCount": 26
+        },
+        {
+          "canonicalName": "Grzegorz Lato",
+          "aliases": [
+            "Lato"
+          ],
+          "rarityTier": "half_field",
+          "hintCountry": "Poland",
+          "hintEra": "1974",
+          "seedPickCount": 9
+        },
+        {
+          "canonicalName": "Oleg Salenko",
+          "aliases": [
+            "Salenko"
+          ],
+          "rarityTier": "half_field",
+          "hintCountry": "Russia",
+          "hintEra": "1994",
+          "seedPickCount": 7
+        }
+      ]
+    },
+    {
+      "id": "prompt-wc-golden-ball",
+      "questionText": "Name a player who won the World Cup Golden Ball (best player) between 1982 and 2022",
+      "cutoffNote": "1982–2022 FIFA World Cup Golden Ball",
+      "category": "player",
+      "answerEntityType": "player",
+      "modePools": [
+        "daily",
+        "casual",
+        "ranked"
+      ],
+      "sourceNote": "Verified 2026-12-10 against FIFA’s Golden Ball winners by edition, limited to 1982–2022 (https://www.fifa.com/it/tournaments/mens/worldcup/articles/golden-ball-vincitori-highlights). The rarityTier and seedPickCount values are editorial placeholders.",
+      "verifiedAt": "2026-12-10",
+      "answers": [
+        {
+          "canonicalName": "Lionel Messi",
+          "aliases": [
+            "Leo Messi",
+            "La Pulga",
+            "Messi"
+          ],
+          "rarityTier": "tap_in",
+          "hintCountry": "Argentina",
+          "hintEra": "2014, 2022",
+          "seedPickCount": 515
+        },
+        {
+          "canonicalName": "Diego Maradona",
+          "aliases": [
+            "Maradona",
+            "El Pibe de Oro"
+          ],
+          "rarityTier": "tap_in",
+          "hintCountry": "Argentina",
+          "hintEra": "1986",
+          "seedPickCount": 470
+        },
+        {
+          "canonicalName": "Zinedine Zidane",
+          "aliases": [
+            "Zizou",
+            "Zidane"
+          ],
+          "rarityTier": "inside_box",
+          "hintCountry": "France",
+          "hintEra": "2006",
+          "seedPickCount": 228
+        },
+        {
+          "canonicalName": "Ronaldo Nazário",
+          "aliases": [
+            "R9",
+            "O Fenômeno",
+            "Il Fenomeno"
+          ],
+          "rarityTier": "inside_box",
+          "hintCountry": "Brazil",
+          "hintEra": "1998",
+          "seedPickCount": 206
+        },
+        {
+          "canonicalName": "Luka Modrić",
+          "aliases": [
+            "Modric"
+          ],
+          "rarityTier": "inside_box",
+          "hintCountry": "Croatia",
+          "hintEra": "2018",
+          "seedPickCount": 184
+        },
+        {
+          "canonicalName": "Romário",
+          "aliases": [],
+          "rarityTier": "outside_box",
+          "hintCountry": "Brazil",
+          "hintEra": "1994",
+          "seedPickCount": 99
+        },
+        {
+          "canonicalName": "Diego Forlán",
+          "aliases": [
+            "Forlan"
+          ],
+          "rarityTier": "outside_box",
+          "hintCountry": "Uruguay",
+          "hintEra": "2010",
+          "seedPickCount": 90
+        },
+        {
+          "canonicalName": "Paolo Rossi",
+          "aliases": [
+            "Pablito"
+          ],
+          "rarityTier": "screamer",
+          "hintCountry": "Italy",
+          "hintEra": "1982",
+          "seedPickCount": 36
+        },
+        {
+          "canonicalName": "Oliver Kahn",
+          "aliases": [
+            "Kahn"
+          ],
+          "rarityTier": "screamer",
+          "hintCountry": "Germany",
+          "hintEra": "2002",
+          "seedPickCount": 32
+        },
+        {
+          "canonicalName": "Salvatore Schillaci",
+          "aliases": [
+            "Totò Schillaci",
+            "Schillaci"
+          ],
+          "rarityTier": "half_field",
+          "hintCountry": "Italy",
+          "hintEra": "1990",
+          "seedPickCount": 8
+        }
+      ]
+    },
+    {
+      "id": "prompt-wc-golden-glove",
+      "questionText": "Name a goalkeeper who won the World Cup best goalkeeper award (Yashin Award / Golden Glove, 1994–2022)",
+      "cutoffNote": "1994–2022 FIFA World Cup best goalkeeper award",
+      "category": "player",
+      "answerEntityType": "player",
+      "modePools": [
+        "daily",
+        "casual",
+        "ranked"
+      ],
+      "sourceNote": "Verified 2026-12-10 against FIFA’s Golden Glove and Yashin Award winners by edition, limited to 1994–2022 (https://www.fifa.com/en/tournaments/mens/worldcup/canadamexicousa2026/articles/unai-simon-adidas-golden-glove). The rarityTier and seedPickCount values are editorial placeholders.",
+      "verifiedAt": "2026-12-10",
+      "answers": [
+        {
+          "canonicalName": "Manuel Neuer",
+          "aliases": [
+            "Neuer"
+          ],
+          "rarityTier": "tap_in",
+          "hintCountry": "Germany",
+          "hintEra": "2014",
+          "seedPickCount": 460
+        },
+        {
+          "canonicalName": "Gianluigi Buffon",
+          "aliases": [
+            "Buffon",
+            "Gigi Buffon"
+          ],
+          "rarityTier": "tap_in",
+          "hintCountry": "Italy",
+          "hintEra": "2006",
+          "seedPickCount": 420
+        },
+        {
+          "canonicalName": "Iker Casillas",
+          "aliases": [
+            "Casillas",
+            "San Iker"
+          ],
+          "rarityTier": "inside_box",
+          "hintCountry": "Spain",
+          "hintEra": "2010",
+          "seedPickCount": 204
+        },
+        {
+          "canonicalName": "Thibaut Courtois",
+          "aliases": [
+            "Courtois"
+          ],
+          "rarityTier": "inside_box",
+          "hintCountry": "Belgium",
+          "hintEra": "2018",
+          "seedPickCount": 184
+        },
+        {
+          "canonicalName": "Emiliano Martínez",
+          "aliases": [
+            "Dibu",
+            "Dibu Martínez"
+          ],
+          "rarityTier": "outside_box",
+          "hintCountry": "Argentina",
+          "hintEra": "2022",
+          "seedPickCount": 89
+        },
+        {
+          "canonicalName": "Oliver Kahn",
+          "aliases": [
+            "Kahn"
+          ],
+          "rarityTier": "outside_box",
+          "hintCountry": "Germany",
+          "hintEra": "2002",
+          "seedPickCount": 81
+        },
+        {
+          "canonicalName": "Fabien Barthez",
+          "aliases": [
+            "Barthez"
+          ],
+          "rarityTier": "screamer",
+          "hintCountry": "France",
+          "hintEra": "1998",
+          "seedPickCount": 32
+        },
+        {
+          "canonicalName": "Michel Preud'homme",
+          "aliases": [
+            "Preudhomme"
+          ],
+          "rarityTier": "half_field",
+          "hintCountry": "Belgium",
+          "hintEra": "1994",
+          "seedPickCount": 7
+        }
+      ]
+    },
+    {
+      "id": "prompt-brazil-2002-final-xi",
+      "questionText": "Name a player who started Brazil's 2002 World Cup final win over Germany",
+      "cutoffNote": "2002 FIFA World Cup final, 30 June 2002 (Brazil 2–0 Germany)",
+      "category": "player",
+      "answerEntityType": "player",
+      "modePools": [
+        "daily",
+        "casual",
+        "ranked"
+      ],
+      "sourceNote": "Verified 2026-12-10 against FIFA’s published starting line-ups for the 2002 final (https://inside.fifa.com/de/tournaments/mens/worldcup/2002korea-japan/news/18-uhr-im-stream-ronaldo-fuhrt-brasilien-zum-funften-stern). The rarityTier and seedPickCount values are editorial placeholders.",
+      "verifiedAt": "2026-12-10",
+      "answers": [
+        {
+          "canonicalName": "Ronaldo Nazário",
+          "aliases": [
+            "R9",
+            "O Fenômeno",
+            "Il Fenomeno"
+          ],
+          "rarityTier": "tap_in",
+          "hintCountry": "Brazil",
+          "hintEra": "2002",
+          "seedPickCount": 588
+        },
+        {
+          "canonicalName": "Ronaldinho",
+          "aliases": [
+            "Ronaldinho Gaúcho",
+            "R10"
+          ],
+          "rarityTier": "tap_in",
+          "hintCountry": "Brazil",
+          "hintEra": "2002",
+          "seedPickCount": 537
+        },
+        {
+          "canonicalName": "Cafu",
+          "aliases": [],
+          "rarityTier": "tap_in",
+          "hintCountry": "Brazil",
+          "hintEra": "2002",
+          "seedPickCount": 486
+        },
+        {
+          "canonicalName": "Roberto Carlos",
+          "aliases": [],
+          "rarityTier": "inside_box",
+          "hintCountry": "Brazil",
+          "hintEra": "2002",
+          "seedPickCount": 260
+        },
+        {
+          "canonicalName": "Rivaldo",
+          "aliases": [],
+          "rarityTier": "inside_box",
+          "hintCountry": "Brazil",
+          "hintEra": "2002",
+          "seedPickCount": 235
+        },
+        {
+          "canonicalName": "Lúcio",
+          "aliases": [],
+          "rarityTier": "outside_box",
+          "hintCountry": "Brazil",
+          "hintEra": "2002",
+          "seedPickCount": 113
+        },
+        {
+          "canonicalName": "Gilberto Silva",
+          "aliases": [],
+          "rarityTier": "outside_box",
+          "hintCountry": "Brazil",
+          "hintEra": "2002",
+          "seedPickCount": 103
+        },
+        {
+          "canonicalName": "Edmílson",
+          "aliases": [],
+          "rarityTier": "outside_box",
+          "hintCountry": "Brazil",
+          "hintEra": "2002",
+          "seedPickCount": 93
+        },
+        {
+          "canonicalName": "Marcos",
+          "aliases": [
+            "Marcos Roberto Silveira Reis"
+          ],
+          "rarityTier": "screamer",
+          "hintCountry": "Brazil",
+          "hintEra": "2002",
+          "seedPickCount": 41
+        },
+        {
+          "canonicalName": "Kléberson",
+          "aliases": [],
+          "rarityTier": "screamer",
+          "hintCountry": "Brazil",
+          "hintEra": "2002",
+          "seedPickCount": 36
+        },
+        {
+          "canonicalName": "Roque Júnior",
+          "aliases": [],
+          "rarityTier": "half_field",
+          "hintCountry": "Brazil",
+          "hintEra": "2002",
+          "seedPickCount": 9
+        }
+      ]
+    },
+    {
+      "id": "prompt-england-1966-final-xi",
+      "questionText": "Name a player who started England's 1966 World Cup final win over West Germany",
+      "cutoffNote": "1966 FIFA World Cup final, 30 July 1966 (England 4–2 West Germany, a.e.t.)",
+      "category": "player",
+      "answerEntityType": "player",
+      "modePools": [
+        "daily",
+        "casual",
+        "ranked"
+      ],
+      "sourceNote": "Verified 2026-12-10 against The FA and DFB’s published starting line-ups for the 1966 final (https://www.thefa.com/news/2014/jul/29/england-west-germany-world-cup-final-1966-4-2, https://datencenter.dfb.de/datencenter/weltmeisterschaft/1966-in-england/finale/136976). The rarityTier and seedPickCount values are editorial placeholders.",
+      "verifiedAt": "2026-12-10",
+      "answers": [
+        {
+          "canonicalName": "Bobby Moore",
+          "aliases": [],
+          "rarityTier": "tap_in",
+          "hintCountry": "England",
+          "hintEra": "1966",
+          "seedPickCount": 533
+        },
+        {
+          "canonicalName": "Geoff Hurst",
+          "aliases": [
+            "Sir Geoff Hurst"
+          ],
+          "rarityTier": "tap_in",
+          "hintCountry": "England",
+          "hintEra": "1966",
+          "seedPickCount": 487
+        },
+        {
+          "canonicalName": "Bobby Charlton",
+          "aliases": [
+            "Sir Bobby Charlton"
+          ],
+          "rarityTier": "tap_in",
+          "hintCountry": "England",
+          "hintEra": "1966",
+          "seedPickCount": 441
+        },
+        {
+          "canonicalName": "Gordon Banks",
+          "aliases": [],
+          "rarityTier": "inside_box",
+          "hintCountry": "England",
+          "hintEra": "1966",
+          "seedPickCount": 236
+        },
+        {
+          "canonicalName": "Martin Peters",
+          "aliases": [],
+          "rarityTier": "inside_box",
+          "hintCountry": "England",
+          "hintEra": "1966",
+          "seedPickCount": 213
+        },
+        {
+          "canonicalName": "Alan Ball",
+          "aliases": [],
+          "rarityTier": "inside_box",
+          "hintCountry": "England",
+          "hintEra": "1966",
+          "seedPickCount": 191
+        },
+        {
+          "canonicalName": "Jack Charlton",
+          "aliases": [
+            "Jackie Charlton"
+          ],
+          "rarityTier": "outside_box",
+          "hintCountry": "England",
+          "hintEra": "1966",
+          "seedPickCount": 102
+        },
+        {
+          "canonicalName": "Nobby Stiles",
+          "aliases": [],
+          "rarityTier": "outside_box",
+          "hintCountry": "England",
+          "hintEra": "1966",
+          "seedPickCount": 93
+        },
+        {
+          "canonicalName": "Roger Hunt",
+          "aliases": [],
+          "rarityTier": "outside_box",
+          "hintCountry": "England",
+          "hintEra": "1966",
+          "seedPickCount": 84
+        },
+        {
+          "canonicalName": "Ray Wilson",
+          "aliases": [],
+          "rarityTier": "screamer",
+          "hintCountry": "England",
+          "hintEra": "1966",
+          "seedPickCount": 37
+        },
+        {
+          "canonicalName": "George Cohen",
+          "aliases": [],
+          "rarityTier": "half_field",
+          "hintCountry": "England",
+          "hintEra": "1966",
+          "seedPickCount": 8
+        }
+      ]
+    },
+    {
+      "id": "prompt-ucl-winning-managers",
+      "questionText": "Name a manager who has won the UEFA Champions League (1992–93 to 2024–25 seasons)",
+      "cutoffNote": "1992–93 through 2024–25 UEFA Champions League seasons. The head coach who led the winning club in the final counts.",
+      "category": "manager",
+      "answerEntityType": "manager",
+      "modePools": [
+        "daily",
+        "casual",
+        "ranked"
+      ],
+      "sourceNote": "Verified 2026-12-10 against UEFA’s final-winning coaches by season, from 1992/93 through 2024/25 (https://www.uefa.com/uefachampionsleague/news/0275-15407684c988-5b733e851bf5-1000/). The rarityTier and seedPickCount values are editorial placeholders.",
+      "verifiedAt": "2026-12-10",
+      "answers": [
+        {
+          "canonicalName": "Pep Guardiola",
+          "aliases": [
+            "Guardiola",
+            "Josep Guardiola"
+          ],
+          "rarityTier": "tap_in",
+          "hintCountry": "Spain",
+          "hintEra": "2009–2023",
+          "seedPickCount": 478
+        },
+        {
+          "canonicalName": "José Mourinho",
+          "aliases": [
+            "Mourinho",
+            "The Special One"
+          ],
+          "rarityTier": "tap_in",
+          "hintCountry": "Portugal",
+          "hintEra": "2004, 2010",
+          "seedPickCount": 437
+        },
+        {
+          "canonicalName": "Carlo Ancelotti",
+          "aliases": [
+            "Ancelotti",
+            "Carletto"
+          ],
+          "rarityTier": "tap_in",
+          "hintCountry": "Italy",
+          "hintEra": "2003–2024",
+          "seedPickCount": 396
+        },
+        {
+          "canonicalName": "Alex Ferguson",
+          "aliases": [
+            "Sir Alex Ferguson",
+            "Fergie"
+          ],
+          "rarityTier": "inside_box",
+          "hintCountry": "Scotland",
+          "hintEra": "1999, 2008",
+          "seedPickCount": 212
+        },
+        {
+          "canonicalName": "Jürgen Klopp",
+          "aliases": [
+            "Klopp"
+          ],
+          "rarityTier": "inside_box",
+          "hintCountry": "Germany",
+          "hintEra": "2019",
+          "seedPickCount": 191
+        },
+        {
+          "canonicalName": "Zinedine Zidane",
+          "aliases": [
+            "Zizou",
+            "Zidane"
+          ],
+          "rarityTier": "inside_box",
+          "hintCountry": "France",
+          "hintEra": "2016–2018",
+          "seedPickCount": 171
+        },
+        {
+          "canonicalName": "Luis Enrique",
+          "aliases": [
+            "Lucho"
+          ],
+          "rarityTier": "outside_box",
+          "hintCountry": "Spain",
+          "hintEra": "2015, 2025",
+          "seedPickCount": 92
+        },
+        {
+          "canonicalName": "Hansi Flick",
+          "aliases": [
+            "Flick"
+          ],
+          "rarityTier": "outside_box",
+          "hintCountry": "Germany",
+          "hintEra": "2020",
+          "seedPickCount": 84
+        },
+        {
+          "canonicalName": "Thomas Tuchel",
+          "aliases": [
+            "Tuchel"
+          ],
+          "rarityTier": "outside_box",
+          "hintCountry": "Germany",
+          "hintEra": "2021",
+          "seedPickCount": 75
+        },
+        {
+          "canonicalName": "Rafael Benítez",
+          "aliases": [
+            "Rafa Benitez",
+            "Benitez"
+          ],
+          "rarityTier": "outside_box",
+          "hintCountry": "Spain",
+          "hintEra": "2005",
+          "seedPickCount": 67
+        },
+        {
+          "canonicalName": "Fabio Capello",
+          "aliases": [
+            "Capello"
+          ],
+          "rarityTier": "screamer",
+          "hintCountry": "Italy",
+          "hintEra": "1994",
+          "seedPickCount": 33
+        },
+        {
+          "canonicalName": "Louis van Gaal",
+          "aliases": [
+            "Van Gaal",
+            "LVG"
+          ],
+          "rarityTier": "screamer",
+          "hintCountry": "Netherlands",
+          "hintEra": "1995",
+          "seedPickCount": 29
+        },
+        {
+          "canonicalName": "Marcello Lippi",
+          "aliases": [
+            "Lippi"
+          ],
+          "rarityTier": "screamer",
+          "hintCountry": "Italy",
+          "hintEra": "1996",
+          "seedPickCount": 26
+        },
+        {
+          "canonicalName": "Jupp Heynckes",
+          "aliases": [
+            "Heynckes"
+          ],
+          "rarityTier": "screamer",
+          "hintCountry": "Germany",
+          "hintEra": "1998, 2013",
+          "seedPickCount": 22
+        },
+        {
+          "canonicalName": "Ottmar Hitzfeld",
+          "aliases": [
+            "Hitzfeld"
+          ],
+          "rarityTier": "screamer",
+          "hintCountry": "Germany",
+          "hintEra": "1997, 2001",
+          "seedPickCount": 18
+        },
+        {
+          "canonicalName": "Vicente del Bosque",
+          "aliases": [
+            "Del Bosque"
+          ],
+          "rarityTier": "screamer",
+          "hintCountry": "Spain",
+          "hintEra": "2000, 2002",
+          "seedPickCount": 15
+        },
+        {
+          "canonicalName": "Raymond Goethals",
+          "aliases": [
+            "Goethals"
+          ],
+          "rarityTier": "half_field",
+          "hintCountry": "Belgium",
+          "hintEra": "1993",
+          "seedPickCount": 7
+        },
+        {
+          "canonicalName": "Roberto Di Matteo",
+          "aliases": [
+            "Di Matteo"
+          ],
+          "rarityTier": "half_field",
+          "hintCountry": "Italy",
+          "hintEra": "2012",
+          "seedPickCount": 6
+        },
+        {
+          "canonicalName": "Frank Rijkaard",
+          "aliases": [
+            "Rijkaard"
+          ],
+          "rarityTier": "half_field",
+          "hintCountry": "Netherlands",
+          "hintEra": "2006",
+          "seedPickCount": 4
+        }
+      ]
+    },
+    {
+      "id": "prompt-pl-title-managers",
+      "questionText": "Name a manager who has won the Premier League title (1992–93 to 2024–25 seasons)",
+      "cutoffNote": "1992–93 through 2024–25 Premier League seasons. The head coach credited with the title counts.",
+      "category": "manager",
+      "answerEntityType": "manager",
+      "modePools": [
+        "daily",
+        "casual",
+        "ranked",
+        "christmas"
+      ],
+      "sourceNote": "Verified 2026-12-10 against The Premier League’s title-winning managers through Arne Slot in 2024/25 (https://www.premierleague.com/en/news/4660971/every-premier-league-title-winning-manager-in-history). The rarityTier and seedPickCount values are editorial placeholders.",
+      "verifiedAt": "2026-12-10",
+      "answers": [
+        {
+          "canonicalName": "Pep Guardiola",
+          "aliases": [
+            "Guardiola",
+            "Josep Guardiola"
+          ],
+          "rarityTier": "tap_in",
+          "hintCountry": "Spain",
+          "hintEra": "2018–2024",
+          "seedPickCount": 606
+        },
+        {
+          "canonicalName": "Alex Ferguson",
+          "aliases": [
+            "Sir Alex Ferguson",
+            "Fergie"
+          ],
+          "rarityTier": "tap_in",
+          "hintCountry": "Scotland",
+          "hintEra": "1993–2013",
+          "seedPickCount": 553
+        },
+        {
+          "canonicalName": "Jürgen Klopp",
+          "aliases": [
+            "Klopp"
+          ],
+          "rarityTier": "inside_box",
+          "hintCountry": "Germany",
+          "hintEra": "2020",
+          "seedPickCount": 268
+        },
+        {
+          "canonicalName": "José Mourinho",
+          "aliases": [
+            "Mourinho",
+            "The Special One"
+          ],
+          "rarityTier": "inside_box",
+          "hintCountry": "Portugal",
+          "hintEra": "2005–2015",
+          "seedPickCount": 242
+        },
+        {
+          "canonicalName": "Arsène Wenger",
+          "aliases": [
+            "Wenger"
+          ],
+          "rarityTier": "inside_box",
+          "hintCountry": "France",
+          "hintEra": "1998–2004",
+          "seedPickCount": 217
+        },
+        {
+          "canonicalName": "Antonio Conte",
+          "aliases": [
+            "Conte"
+          ],
+          "rarityTier": "outside_box",
+          "hintCountry": "Italy",
+          "hintEra": "2017",
+          "seedPickCount": 117
+        },
+        {
+          "canonicalName": "Carlo Ancelotti",
+          "aliases": [
+            "Ancelotti",
+            "Carletto"
+          ],
+          "rarityTier": "outside_box",
+          "hintCountry": "Italy",
+          "hintEra": "2010",
+          "seedPickCount": 106
+        },
+        {
+          "canonicalName": "Roberto Mancini",
+          "aliases": [
+            "Mancini"
+          ],
+          "rarityTier": "outside_box",
+          "hintCountry": "Italy",
+          "hintEra": "2012",
+          "seedPickCount": 96
+        },
+        {
+          "canonicalName": "Claudio Ranieri",
+          "aliases": [
+            "Ranieri"
+          ],
+          "rarityTier": "outside_box",
+          "hintCountry": "Italy",
+          "hintEra": "2016",
+          "seedPickCount": 85
+        },
+        {
+          "canonicalName": "Manuel Pellegrini",
+          "aliases": [
+            "Pellegrini"
+          ],
+          "rarityTier": "screamer",
+          "hintCountry": "Chile",
+          "hintEra": "2014",
+          "seedPickCount": 42
+        },
+        {
+          "canonicalName": "Arne Slot",
+          "aliases": [
+            "Slot"
+          ],
+          "rarityTier": "screamer",
+          "hintCountry": "Netherlands",
+          "hintEra": "2025",
+          "seedPickCount": 37
+        },
+        {
+          "canonicalName": "Kenny Dalglish",
+          "aliases": [
+            "Dalglish",
+            "King Kenny"
+          ],
+          "rarityTier": "half_field",
+          "hintCountry": "Scotland",
+          "hintEra": "1995",
+          "seedPickCount": 9
+        }
+      ]
+    },
+    {
+      "id": "prompt-wc-winning-managers",
+      "questionText": "Name a manager who has won the men's World Cup (1966–2022 tournaments)",
+      "cutoffNote": "1966–2022 FIFA World Cups",
+      "category": "manager",
+      "answerEntityType": "manager",
+      "modePools": [
+        "daily",
+        "casual",
+        "ranked"
+      ],
+      "sourceNote": "Verified 2026-12-10 against The DFB’s historical winning-coach record and the full World Cup winning-manager table through 2022 (https://www.dfb.de/fileadmin/_dfbdam/231769-DFB_Journal_04_2013.pdf#page=48, https://en.wikipedia.org/wiki/List_of_FIFA_World_Cup_winning_managers). The rarityTier and seedPickCount values are editorial placeholders.",
+      "verifiedAt": "2026-12-10",
+      "answers": [
+        {
+          "canonicalName": "Didier Deschamps",
+          "aliases": [
+            "Deschamps"
+          ],
+          "rarityTier": "tap_in",
+          "hintCountry": "France",
+          "hintEra": "2018",
+          "seedPickCount": 551
+        },
+        {
+          "canonicalName": "Lionel Scaloni",
+          "aliases": [
+            "Scaloni"
+          ],
+          "rarityTier": "tap_in",
+          "hintCountry": "Argentina",
+          "hintEra": "2022",
+          "seedPickCount": 504
+        },
+        {
+          "canonicalName": "Joachim Löw",
+          "aliases": [
+            "Jogi Löw"
+          ],
+          "rarityTier": "tap_in",
+          "hintCountry": "Germany",
+          "hintEra": "2014",
+          "seedPickCount": 456
+        },
+        {
+          "canonicalName": "Alf Ramsey",
+          "aliases": [
+            "Sir Alf Ramsey"
+          ],
+          "rarityTier": "inside_box",
+          "hintCountry": "England",
+          "hintEra": "1966",
+          "seedPickCount": 244
+        },
+        {
+          "canonicalName": "Franz Beckenbauer",
+          "aliases": [
+            "Der Kaiser"
+          ],
+          "rarityTier": "inside_box",
+          "hintCountry": "West Germany",
+          "hintEra": "1990",
+          "seedPickCount": 220
+        },
+        {
+          "canonicalName": "Mário Zagallo",
+          "aliases": [
+            "Zagallo"
+          ],
+          "rarityTier": "inside_box",
+          "hintCountry": "Brazil",
+          "hintEra": "1970",
+          "seedPickCount": 197
+        },
+        {
+          "canonicalName": "Marcello Lippi",
+          "aliases": [
+            "Lippi"
+          ],
+          "rarityTier": "inside_box",
+          "hintCountry": "Italy",
+          "hintEra": "2006",
+          "seedPickCount": 174
+        },
+        {
+          "canonicalName": "Vicente del Bosque",
+          "aliases": [
+            "Del Bosque"
+          ],
+          "rarityTier": "outside_box",
+          "hintCountry": "Spain",
+          "hintEra": "2010",
+          "seedPickCount": 106
+        },
+        {
+          "canonicalName": "Luiz Felipe Scolari",
+          "aliases": [
+            "Felipão",
+            "Big Phil",
+            "Scolari"
+          ],
+          "rarityTier": "outside_box",
+          "hintCountry": "Brazil",
+          "hintEra": "2002",
+          "seedPickCount": 96
+        },
+        {
+          "canonicalName": "Aimé Jacquet",
+          "aliases": [
+            "Jacquet"
+          ],
+          "rarityTier": "outside_box",
+          "hintCountry": "France",
+          "hintEra": "1998",
+          "seedPickCount": 87
+        },
+        {
+          "canonicalName": "Carlos Bilardo",
+          "aliases": [
+            "Bilardo"
+          ],
+          "rarityTier": "outside_box",
+          "hintCountry": "Argentina",
+          "hintEra": "1986",
+          "seedPickCount": 77
+        },
+        {
+          "canonicalName": "Enzo Bearzot",
+          "aliases": [
+            "Bearzot"
+          ],
+          "rarityTier": "screamer",
+          "hintCountry": "Italy",
+          "hintEra": "1982",
+          "seedPickCount": 38
+        },
+        {
+          "canonicalName": "Carlos Alberto Parreira",
+          "aliases": [
+            "Parreira"
+          ],
+          "rarityTier": "screamer",
+          "hintCountry": "Brazil",
+          "hintEra": "1994",
+          "seedPickCount": 34
+        },
+        {
+          "canonicalName": "César Luis Menotti",
+          "aliases": [
+            "Menotti"
+          ],
+          "rarityTier": "screamer",
+          "hintCountry": "Argentina",
+          "hintEra": "1978",
+          "seedPickCount": 30
+        },
+        {
+          "canonicalName": "Helmut Schön",
+          "aliases": [
+            "Helmut Schoen",
+            "Schon"
+          ],
+          "rarityTier": "half_field",
+          "hintCountry": "West Germany",
+          "hintEra": "1974",
+          "seedPickCount": 8
+        }
+      ]
+    },
+    {
+      "id": "prompt-euro-winning-managers",
+      "questionText": "Name a manager who has won the UEFA European Championship (Euro 1992–2024)",
+      "cutoffNote": "Men’s UEFA EURO 1992 through EURO 2024. EURO 2020 was played in 2021.",
+      "category": "manager",
+      "answerEntityType": "manager",
+      "modePools": [
+        "daily",
+        "casual",
+        "ranked"
+      ],
+      "sourceNote": "Verified 2026-12-10 against UEFA’s title-winning EURO coaches by edition, from 1992 through 2024 (https://www.uefa.com/uefaeuro/history/news/025f-0fd28e1a592d-c389509c8b2d-1000--euro-coaches-the-records/). The rarityTier and seedPickCount values are editorial placeholders.",
+      "verifiedAt": "2026-12-10",
+      "answers": [
+        {
+          "canonicalName": "Vicente del Bosque",
+          "aliases": [
+            "Del Bosque"
+          ],
+          "rarityTier": "tap_in",
+          "hintCountry": "Spain",
+          "hintEra": "2012",
+          "seedPickCount": 497
+        },
+        {
+          "canonicalName": "Roberto Mancini",
+          "aliases": [
+            "Mancini"
+          ],
+          "rarityTier": "tap_in",
+          "hintCountry": "Italy",
+          "hintEra": "2020",
+          "seedPickCount": 454
+        },
+        {
+          "canonicalName": "Fernando Santos",
+          "aliases": [],
+          "rarityTier": "inside_box",
+          "hintCountry": "Portugal",
+          "hintEra": "2016",
+          "seedPickCount": 220
+        },
+        {
+          "canonicalName": "Luis Aragonés",
+          "aliases": [
+            "Aragones"
+          ],
+          "rarityTier": "inside_box",
+          "hintCountry": "Spain",
+          "hintEra": "2008",
+          "seedPickCount": 199
+        },
+        {
+          "canonicalName": "Otto Rehhagel",
+          "aliases": [
+            "Rehhagel",
+            "King Otto"
+          ],
+          "rarityTier": "outside_box",
+          "hintCountry": "Germany",
+          "hintEra": "2004",
+          "seedPickCount": 96
+        },
+        {
+          "canonicalName": "Luis de la Fuente",
+          "aliases": [
+            "De la Fuente"
+          ],
+          "rarityTier": "outside_box",
+          "hintCountry": "Spain",
+          "hintEra": "2024",
+          "seedPickCount": 87
+        },
+        {
+          "canonicalName": "Berti Vogts",
+          "aliases": [
+            "Vogts"
+          ],
+          "rarityTier": "screamer",
+          "hintCountry": "Germany",
+          "hintEra": "1996",
+          "seedPickCount": 34
+        },
+        {
+          "canonicalName": "Roger Lemerre",
+          "aliases": [
+            "Lemerre"
+          ],
+          "rarityTier": "screamer",
+          "hintCountry": "France",
+          "hintEra": "2000",
+          "seedPickCount": 31
+        },
+        {
+          "canonicalName": "Richard Møller Nielsen",
+          "aliases": [
+            "Moller Nielsen"
+          ],
+          "rarityTier": "half_field",
+          "hintCountry": "Denmark",
+          "hintEra": "1992",
+          "seedPickCount": 8
+        }
+      ]
+    },
+    {
+      "id": "prompt-wc-final-stadiums",
+      "questionText": "Name a stadium that has hosted a men's World Cup final (1930–2022 tournaments)",
+      "cutoffNote": "Men’s FIFA World Cup finals from 1930 through 2022, including the 1950 title decider. Use the stadium that stood at the time.",
+      "category": "stadium",
+      "answerEntityType": "stadium",
+      "modePools": [
+        "daily",
+        "casual",
+        "ranked"
+      ],
+      "sourceNote": "Verified 2026-12-10 against FIFA’s final match reports and the World Cup final venues table, including the 1950 deciding match and historical Wembley, Wankdorf and Yokohama venues (https://en.wikipedia.org/wiki/List_of_FIFA_World_Cup_finals, https://www.fifa.com/en/tournaments/mens/worldcup/articles/world-cup-champions-1930-1978-uruguay-italy-germany-brazil-england-argentina, https://www.fifa.com/en/tournaments/mens/worldcup/articles/world-cup-champions-1982-2026-italy-argentina-germany-brazil-france-spain, https://www.fifa.com/en/articles/uruguay-brazil-1950-maracanazo, https://www.bscyb.ch/stadiongeschichte, https://www.yokohamajapan.com/en/things-to-do/detail.php?bbid=181, https://www.yokohamajapan.com/things-to-do/detail.php?bbid=189). The rarityTier and seedPickCount values are editorial placeholders.",
+      "verifiedAt": "2026-12-10",
+      "answers": [
+        {
+          "canonicalName": "Old Wembley Stadium",
+          "aliases": [
+            "Old Wembley",
+            "Wembley Stadium (1923)",
+            "Empire Stadium"
+          ],
+          "rarityTier": "tap_in",
+          "hintCountry": "England",
+          "hintEra": "1966",
+          "seedPickCount": 442
+        },
+        {
+          "canonicalName": "Maracanã",
+          "aliases": [
+            "Estádio do Maracanã"
+          ],
+          "rarityTier": "tap_in",
+          "hintCountry": "Brazil",
+          "hintEra": "1950, 2014",
+          "seedPickCount": 404
+        },
+        {
+          "canonicalName": "Santiago Bernabéu",
+          "aliases": [
+            "Bernabeu",
+            "Estadio Santiago Bernabéu"
+          ],
+          "rarityTier": "inside_box",
+          "hintCountry": "Spain",
+          "hintEra": "1982",
+          "seedPickCount": 196
+        },
+        {
+          "canonicalName": "Estadio Azteca",
+          "aliases": [
+            "Azteca",
+            "Estadio Azteca Mexico City"
+          ],
+          "rarityTier": "inside_box",
+          "hintCountry": "Mexico",
+          "hintEra": "1970, 1986",
+          "seedPickCount": 177
+        },
+        {
+          "canonicalName": "Stade de France",
+          "aliases": [
+            "Stade de France Saint-Denis"
+          ],
+          "rarityTier": "inside_box",
+          "hintCountry": "France",
+          "hintEra": "1998",
+          "seedPickCount": 158
+        },
+        {
+          "canonicalName": "Rose Bowl",
+          "aliases": [
+            "Rose Bowl Stadium"
+          ],
+          "rarityTier": "inside_box",
+          "hintCountry": "USA",
+          "hintEra": "1994",
+          "seedPickCount": 139
+        },
+        {
+          "canonicalName": "Olympiastadion (Berlin)",
+          "aliases": [
+            "Berlin Olympiastadion",
+            "Olympic Stadium Berlin",
+            "Berlin Olympic Stadium"
+          ],
+          "rarityTier": "outside_box",
+          "hintCountry": "Germany",
+          "hintEra": "2006",
+          "seedPickCount": 85
+        },
+        {
+          "canonicalName": "Stadio Olimpico",
+          "aliases": [
+            "Olimpico Rome",
+            "Rome Olympic Stadium"
+          ],
+          "rarityTier": "outside_box",
+          "hintCountry": "Italy",
+          "hintEra": "1990",
+          "seedPickCount": 77
+        },
+        {
+          "canonicalName": "Luzhniki Stadium",
+          "aliases": [
+            "Luzhniki"
+          ],
+          "rarityTier": "outside_box",
+          "hintCountry": "Russia",
+          "hintEra": "2018",
+          "seedPickCount": 70
+        },
+        {
+          "canonicalName": "Lusail Stadium",
+          "aliases": [
+            "Lusail Iconic Stadium"
+          ],
+          "rarityTier": "outside_box",
+          "hintCountry": "Qatar",
+          "hintEra": "2022",
+          "seedPickCount": 62
+        },
+        {
+          "canonicalName": "Olympiastadion (Munich)",
+          "aliases": [
+            "Munich Olympiastadion",
+            "Olympic Stadium Munich",
+            "Munich Olympic Stadium"
+          ],
+          "rarityTier": "screamer",
+          "hintCountry": "West Germany",
+          "hintEra": "1974",
+          "seedPickCount": 31
+        },
+        {
+          "canonicalName": "Soccer City",
+          "aliases": [
+            "FNB Stadium",
+            "First National Bank Stadium"
+          ],
+          "rarityTier": "screamer",
+          "hintCountry": "South Africa",
+          "hintEra": "2010",
+          "seedPickCount": 27
+        },
+        {
+          "canonicalName": "International Stadium Yokohama",
+          "aliases": [
+            "Nissan Stadium",
+            "Yokohama International Stadium"
+          ],
+          "rarityTier": "screamer",
+          "hintCountry": "Japan",
+          "hintEra": "2002",
+          "seedPickCount": 24
+        },
+        {
+          "canonicalName": "Wankdorf Stadium",
+          "aliases": [
+            "Wankdorf",
+            "Stadion Wankdorf",
+            "Wankdorfstadion",
+            "Wankdorfstadion II",
+            "Wankdorf Stadium (1954)"
+          ],
+          "rarityTier": "screamer",
+          "hintCountry": "Switzerland",
+          "hintEra": "1954",
+          "seedPickCount": 20
+        },
+        {
+          "canonicalName": "Estadio Monumental (Buenos Aires)",
+          "aliases": [
+            "Monumental",
+            "El Monumental",
+            "River Plate Stadium"
+          ],
+          "rarityTier": "screamer",
+          "hintCountry": "Argentina",
+          "hintEra": "1978",
+          "seedPickCount": 17
+        },
+        {
+          "canonicalName": "Estadio Centenario",
+          "aliases": [
+            "Centenario"
+          ],
+          "rarityTier": "half_field",
+          "hintCountry": "Uruguay",
+          "hintEra": "1930",
+          "seedPickCount": 7
+        },
+        {
+          "canonicalName": "Råsunda Stadium",
+          "aliases": [
+            "Rasunda",
+            "Råsundastadion"
+          ],
+          "rarityTier": "half_field",
+          "hintCountry": "Sweden",
+          "hintEra": "1958",
+          "seedPickCount": 5
+        },
+        {
+          "canonicalName": "Stade Olympique de Colombes",
+          "aliases": [
+            "Colombes",
+            "Stade de Colombes",
+            "Stade Yves-du-Manoir"
+          ],
+          "rarityTier": "half_field",
+          "hintCountry": "France",
+          "hintEra": "1938",
+          "seedPickCount": 3
+        },
+        {
+          "canonicalName": "Estadio Nacional (Santiago)",
+          "aliases": [
+            "Santiago National Stadium",
+            "Estadio Nacional de Chile"
+          ],
+          "rarityTier": "half_field",
+          "hintCountry": "Chile",
+          "hintEra": "1962",
+          "seedPickCount": 2
+        },
+        {
+          "canonicalName": "Stadio Nazionale PNF",
+          "aliases": [
+            "Stadio Nazionale del PNF"
+          ],
+          "rarityTier": "half_field",
+          "hintCountry": "Italy",
+          "hintEra": "1934",
+          "seedPickCount": 1
+        }
+      ]
+    },
+    {
+      "id": "prompt-euro-final-stadiums",
+      "questionText": "Name a stadium that has hosted a UEFA European Championship final (Euro 1960–2024)",
+      "cutoffNote": "Men’s UEFA EURO 1960 through EURO 2024 finals. Distinct stadiums sharing a name count separately.",
+      "category": "stadium",
+      "answerEntityType": "stadium",
+      "modePools": [
+        "daily",
+        "casual",
+        "ranked"
+      ],
+      "sourceNote": "Verified 2026-12-10 against UEFA’s final venue records, the 2024 Berlin final report, and stadium histories from Paris Saint-Germain and the London Borough of Brent. UEFA also lists Heysel by its later name, Roi Baudouin. Sources (https://editorial.uefa.com/resources/0288-1996c6285a5f-18c2ec433585-1000/euro_draw_press_kit.pdf#page=105, https://www.uefa.com/uefaeuro/history/news/0257-0e13b161b2e8-4a3fd5615e0c-1000/, https://www.psg.fr/en/the-club/facilities/parc-des-princes/history, https://www-prod.brent.gov.uk/-/media/files/resident-documents/libraries-arts-and-heritage-documents/the-wembley-park-story-part-5.pdf, https://www.uefa.com/uefaeuro/history/news/025a-0eb139f3ef01-43794eaa51bc-1000--euro-1972-all-you-need-to-know/, https://www.uefa.com/uefaeuro/history/news/0259-0e8ef42865e4-5c7f552e7662-1000--full-lowdown-euro-2020-final/). The rarityTier and seedPickCount values are editorial placeholders.",
+      "verifiedAt": "2026-12-10",
+      "answers": [
+        {
+          "canonicalName": "Wembley Stadium",
+          "aliases": [
+            "Wembley",
+            "New Wembley",
+            "Wembley Stadium (2007)"
+          ],
+          "rarityTier": "tap_in",
+          "hintCountry": "England",
+          "hintEra": "EURO 2020 (played in 2021)",
+          "seedPickCount": 569
+        },
+        {
+          "canonicalName": "Old Wembley Stadium",
+          "aliases": [
+            "Old Wembley",
+            "Wembley Stadium (1923)",
+            "Empire Stadium"
+          ],
+          "rarityTier": "inside_box",
+          "hintCountry": "England",
+          "hintEra": "1996",
+          "seedPickCount": 155
+        },
+        {
+          "canonicalName": "Santiago Bernabéu",
+          "aliases": [
+            "Bernabeu",
+            "Estadio Santiago Bernabéu"
+          ],
+          "rarityTier": "tap_in",
+          "hintCountry": "Spain",
+          "hintEra": "1964",
+          "seedPickCount": 520
+        },
+        {
+          "canonicalName": "Stade de France",
+          "aliases": [
+            "Stade de France Saint-Denis"
+          ],
+          "rarityTier": "inside_box",
+          "hintCountry": "France",
+          "hintEra": "2016",
+          "seedPickCount": 252
+        },
+        {
+          "canonicalName": "Olympiastadion (Berlin)",
+          "aliases": [
+            "Berlin Olympiastadion",
+            "Olympic Stadium Berlin",
+            "Berlin Olympic Stadium"
+          ],
+          "rarityTier": "inside_box",
+          "hintCountry": "Germany",
+          "hintEra": "2024",
+          "seedPickCount": 228
+        },
+        {
+          "canonicalName": "Stadio Olimpico",
+          "aliases": [
+            "Olimpico Rome",
+            "Rome Olympic Stadium"
+          ],
+          "rarityTier": "inside_box",
+          "hintCountry": "Italy",
+          "hintEra": "1968, 1980",
+          "seedPickCount": 204
+        },
+        {
+          "canonicalName": "Parc des Princes",
+          "aliases": [
+            "Parc des Princes Paris",
+            "Parc des Princes (1972)"
+          ],
+          "rarityTier": "outside_box",
+          "hintCountry": "France",
+          "hintEra": "1984",
+          "seedPickCount": 110
+        },
+        {
+          "canonicalName": "Olympiastadion (Munich)",
+          "aliases": [
+            "Munich Olympiastadion",
+            "Olympic Stadium Munich",
+            "Munich Olympic Stadium"
+          ],
+          "rarityTier": "outside_box",
+          "hintCountry": "West Germany",
+          "hintEra": "1988",
+          "seedPickCount": 100
+        },
+        {
+          "canonicalName": "Estádio da Luz",
+          "aliases": [
+            "Luz",
+            "Estádio do Sport Lisboa e Benfica",
+            "Estádio da Luz (2003)"
+          ],
+          "rarityTier": "outside_box",
+          "hintCountry": "Portugal",
+          "hintEra": "2004",
+          "seedPickCount": 90
+        },
+        {
+          "canonicalName": "Ernst-Happel-Stadion",
+          "aliases": [
+            "Ernst Happel Stadium",
+            "Happel Stadium",
+            "Praterstadion"
+          ],
+          "rarityTier": "screamer",
+          "hintCountry": "Austria",
+          "hintEra": "2008",
+          "seedPickCount": 39
+        },
+        {
+          "canonicalName": "De Kuip",
+          "aliases": [
+            "Feijenoord Stadion",
+            "Stadion Feijenoord",
+            "Feijenoord Stadium"
+          ],
+          "rarityTier": "screamer",
+          "hintCountry": "Netherlands",
+          "hintEra": "2000",
+          "seedPickCount": 35
+        },
+        {
+          "canonicalName": "Ullevi",
+          "aliases": [
+            "Ullevi Stadium",
+            "Nya Ullevi"
+          ],
+          "rarityTier": "screamer",
+          "hintCountry": "Sweden",
+          "hintEra": "1992",
+          "seedPickCount": 31
+        },
+        {
+          "canonicalName": "Heysel Stadium",
+          "aliases": [
+            "Stade du Heysel",
+            "King Baudouin Stadium",
+            "Heysel"
+          ],
+          "rarityTier": "half_field",
+          "hintCountry": "Belgium",
+          "hintEra": "1972",
+          "seedPickCount": 9
+        },
+        {
+          "canonicalName": "Rajko Mitić Stadium",
+          "aliases": [
+            "Marakana",
+            "Stadion Crvena Zvezda",
+            "Red Star Stadium"
+          ],
+          "rarityTier": "half_field",
+          "hintCountry": "Yugoslavia (now Serbia)",
+          "hintEra": "1976",
+          "seedPickCount": 7
+        },
+        {
+          "canonicalName": "NSC Olimpiyskiy Stadium",
+          "aliases": [
+            "Olimpiyskiy Stadium",
+            "Kyiv Olympic Stadium",
+            "Olympic Stadium Kyiv",
+            "NSK Olimpiyskyi Stadium"
+          ],
+          "rarityTier": "half_field",
+          "hintCountry": "Ukraine",
+          "hintEra": "2012",
+          "seedPickCount": 4
+        },
+        {
+          "canonicalName": "Parc des Princes (1932)",
+          "aliases": [
+            "Old Parc des Princes",
+            "Parc des Princes (1960)"
+          ],
+          "rarityTier": "half_field",
+          "hintCountry": "France",
+          "hintEra": "1960",
+          "seedPickCount": 6
+        }
+      ]
+    },
+    {
+      "id": "prompt-ucl-final-stadiums-2010s",
+      "questionText": "Name a stadium that hosted a UEFA Champions League final (2009–10 to 2024–25 seasons)",
+      "cutoffNote": "2009–10 through 2024–25 UEFA Champions League finals at the venue where each match was played.",
+      "category": "stadium",
+      "answerEntityType": "stadium",
+      "modePools": [
+        "daily",
+        "casual",
+        "ranked"
+      ],
+      "sourceNote": "Verified 2026-12-10 against UEFA’s Champions League finals handbook and 2023–2025 final reports, cross-checked against RSSSF’s final venues list (https://editorial.uefa.com/resources/0282-18407a7a3056-fed61d05639b-1000/ucl_202223_finals_md13.pdf, https://www.rsssf.org/miscellaneous/eurocupsstadia.html, https://uefadirect.uefa.com/202/en/static/_content/results-ucl.pdf#page=23, https://www.uefa.com/news/0278-15c59d96fb8d-876986ad6544-1000--where-is-the-2024-final/, https://www.uefa.com/uefachampionsleague/news/0283-186742eb3c74-d5eb4afca229-1000--where-is-the-2025-final/). The rarityTier and seedPickCount values are editorial placeholders.",
+      "verifiedAt": "2026-12-10",
+      "answers": [
+        {
+          "canonicalName": "Wembley Stadium",
+          "aliases": [
+            "Wembley",
+            "New Wembley",
+            "Wembley Stadium (2007)"
+          ],
+          "rarityTier": "tap_in",
+          "hintCountry": "England",
+          "hintEra": "2011, 2013, 2024",
+          "seedPickCount": 515
+        },
+        {
+          "canonicalName": "Santiago Bernabéu",
+          "aliases": [
+            "Bernabeu",
+            "Estadio Santiago Bernabéu"
+          ],
+          "rarityTier": "tap_in",
+          "hintCountry": "Spain",
+          "hintEra": "2010",
+          "seedPickCount": 470
+        },
+        {
+          "canonicalName": "Allianz Arena",
+          "aliases": [
+            "Munich Allianz Arena",
+            "Munich Football Arena",
+            "Fußball Arena München"
+          ],
+          "rarityTier": "inside_box",
+          "hintCountry": "Germany",
+          "hintEra": "2012, 2025",
+          "seedPickCount": 228
+        },
+        {
+          "canonicalName": "San Siro",
+          "aliases": [
+            "Stadio Giuseppe Meazza",
+            "Giuseppe Meazza"
+          ],
+          "rarityTier": "inside_box",
+          "hintCountry": "Italy",
+          "hintEra": "2016",
+          "seedPickCount": 206
+        },
+        {
+          "canonicalName": "Olympiastadion (Berlin)",
+          "aliases": [
+            "Berlin Olympiastadion",
+            "Olympic Stadium Berlin",
+            "Berlin Olympic Stadium"
+          ],
+          "rarityTier": "inside_box",
+          "hintCountry": "Germany",
+          "hintEra": "2015",
+          "seedPickCount": 184
+        },
+        {
+          "canonicalName": "Stade de France",
+          "aliases": [
+            "Stade de France Saint-Denis"
+          ],
+          "rarityTier": "inside_box",
+          "hintCountry": "France",
+          "hintEra": "2022",
+          "seedPickCount": 162
+        },
+        {
+          "canonicalName": "Estádio da Luz",
+          "aliases": [
+            "Luz",
+            "Estádio do Sport Lisboa e Benfica",
+            "Estádio da Luz (2003)"
+          ],
+          "rarityTier": "outside_box",
+          "hintCountry": "Portugal",
+          "hintEra": "2014, 2020",
+          "seedPickCount": 99
+        },
+        {
+          "canonicalName": "Wanda Metropolitano",
+          "aliases": [
+            "Metropolitano",
+            "Estadio Metropolitano",
+            "Civitas Metropolitano"
+          ],
+          "rarityTier": "outside_box",
+          "hintCountry": "Spain",
+          "hintEra": "2019",
+          "seedPickCount": 90
+        },
+        {
+          "canonicalName": "Millennium Stadium",
+          "aliases": [
+            "Principality Stadium",
+            "Cardiff Millennium Stadium"
+          ],
+          "rarityTier": "outside_box",
+          "hintCountry": "Wales",
+          "hintEra": "2017",
+          "seedPickCount": 81
+        },
+        {
+          "canonicalName": "Estádio do Dragão",
+          "aliases": [
+            "Dragao"
+          ],
+          "rarityTier": "screamer",
+          "hintCountry": "Portugal",
+          "hintEra": "2021",
+          "seedPickCount": 36
+        },
+        {
+          "canonicalName": "Atatürk Olympic Stadium",
+          "aliases": [
+            "Istanbul Olympic Stadium"
+          ],
+          "rarityTier": "screamer",
+          "hintCountry": "Turkey",
+          "hintEra": "2023",
+          "seedPickCount": 32
+        },
+        {
+          "canonicalName": "NSC Olimpiyskiy Stadium",
+          "aliases": [
+            "Olimpiyskiy Stadium",
+            "Kyiv Olympic Stadium",
+            "Olympic Stadium Kyiv",
+            "NSK Olimpiyskyi Stadium"
+          ],
+          "rarityTier": "half_field",
+          "hintCountry": "Ukraine",
+          "hintEra": "2018",
+          "seedPickCount": 8
+        }
+      ]
+    },
+    {
+      "id": "prompt-zlatan-clubs",
+      "questionText": "Name a club Zlatan Ibrahimović played for in his senior career (1999–2023)",
+      "cutoffNote": "Competitive senior first-team appearances from 1999 through 2023, including loans.",
+      "category": "transfer",
+      "answerEntityType": "club",
+      "modePools": [
+        "daily",
+        "casual",
+        "ranked"
+      ],
+      "sourceNote": "Verified 2026-12-10 against FC Barcelona and AC Milan’s career records and UEFA’s August 2010 loan report (https://www.fcbarcelona.com/en/news/3529773/ibrahimovic-calls-time-on-his-playing-career/amp, https://www.acmilan.com/en/news/articles/stats/2019-12-28/zlatan-ibrahimovic-our-focus, https://www.uefa.com/uefachampionsleague/news/01e8-0e754b7feaf9-ce2f0c156e0b-1000--ibrahimovic-moves-to-milan-on-loan/). The rarityTier and seedPickCount values are editorial placeholders.",
+      "verifiedAt": "2026-12-10",
+      "answers": [
+        {
+          "canonicalName": "Barcelona",
+          "aliases": [
+            "FC Barcelona",
+            "Barca",
+            "Blaugrana"
+          ],
+          "rarityTier": "tap_in",
+          "hintCountry": "Spain",
+          "hintEra": "2009–2010",
+          "seedPickCount": 460
+        },
+        {
+          "canonicalName": "Manchester United",
+          "aliases": [
+            "Man United",
+            "Man Utd",
+            "MU",
+            "Man U",
+            "Red Devils"
+          ],
+          "rarityTier": "tap_in",
+          "hintCountry": "England",
+          "hintEra": "2016–2018",
+          "seedPickCount": 420
+        },
+        {
+          "canonicalName": "Paris Saint-Germain",
+          "aliases": [
+            "PSG",
+            "Paris SG"
+          ],
+          "rarityTier": "tap_in",
+          "hintCountry": "France",
+          "hintEra": "2012–2016",
+          "seedPickCount": 381
+        },
+        {
+          "canonicalName": "AC Milan",
+          "aliases": [
+            "Milan",
+            "Rossoneri"
+          ],
+          "rarityTier": "inside_box",
+          "hintCountry": "Italy",
+          "hintEra": "2010–2012, 2020–2023",
+          "seedPickCount": 204
+        },
+        {
+          "canonicalName": "Juventus",
+          "aliases": [
+            "Juve",
+            "Bianconeri"
+          ],
+          "rarityTier": "inside_box",
+          "hintCountry": "Italy",
+          "hintEra": "2004–2006",
+          "seedPickCount": 184
+        },
+        {
+          "canonicalName": "Inter Milan",
+          "aliases": [
+            "Inter",
+            "Internazionale",
+            "Nerazzurri"
+          ],
+          "rarityTier": "inside_box",
+          "hintCountry": "Italy",
+          "hintEra": "2006–2009",
+          "seedPickCount": 165
+        },
+        {
+          "canonicalName": "Ajax",
+          "aliases": [
+            "AFC Ajax",
+            "Ajax Amsterdam"
+          ],
+          "rarityTier": "outside_box",
+          "hintCountry": "Netherlands",
+          "hintEra": "2001–2004",
+          "seedPickCount": 89
+        },
+        {
+          "canonicalName": "LA Galaxy",
+          "aliases": [
+            "Los Angeles Galaxy",
+            "Galaxy"
+          ],
+          "rarityTier": "screamer",
+          "hintCountry": "USA",
+          "hintEra": "2018–2019",
+          "seedPickCount": 32
+        },
+        {
+          "canonicalName": "Malmö FF",
+          "aliases": [
+            "Malmo"
+          ],
+          "rarityTier": "half_field",
+          "hintCountry": "Sweden",
+          "hintEra": "1999–2001",
+          "seedPickCount": 7
+        }
+      ]
+    },
+    {
+      "id": "prompt-ronaldinho-clubs",
+      "questionText": "Name a club Ronaldinho played for in his senior career (1998–2015)",
+      "cutoffNote": "Competitive senior first-team appearances from 1998 through 2015, inclusive.",
+      "category": "transfer",
+      "answerEntityType": "club",
+      "modePools": [
+        "daily",
+        "casual",
+        "ranked"
+      ],
+      "sourceNote": "Verified 2026-12-10 against FC Barcelona’s Ronaldinho career register and the senior club appearances table through 2015 (https://players.fcbarcelona.com/en/player/763-ronaldinho-ronaldo-assis-moreira, https://en.wikipedia.org/wiki/Ronaldinho). The rarityTier and seedPickCount values are editorial placeholders.",
+      "verifiedAt": "2026-12-10",
+      "answers": [
+        {
+          "canonicalName": "Barcelona",
+          "aliases": [
+            "FC Barcelona",
+            "Barca",
+            "Blaugrana"
+          ],
+          "rarityTier": "tap_in",
+          "hintCountry": "Spain",
+          "hintEra": "2003–2008",
+          "seedPickCount": 588
+        },
+        {
+          "canonicalName": "AC Milan",
+          "aliases": [
+            "Milan",
+            "Rossoneri"
+          ],
+          "rarityTier": "tap_in",
+          "hintCountry": "Italy",
+          "hintEra": "2008–2011",
+          "seedPickCount": 537
+        },
+        {
+          "canonicalName": "Paris Saint-Germain",
+          "aliases": [
+            "PSG",
+            "Paris SG"
+          ],
+          "rarityTier": "inside_box",
+          "hintCountry": "France",
+          "hintEra": "2001–2003",
+          "seedPickCount": 260
+        },
+        {
+          "canonicalName": "Grêmio",
+          "aliases": [
+            "Grêmio FBPA"
+          ],
+          "rarityTier": "inside_box",
+          "hintCountry": "Brazil",
+          "hintEra": "1998–2001",
+          "seedPickCount": 235
+        },
+        {
+          "canonicalName": "Flamengo",
+          "aliases": [
+            "CR Flamengo",
+            "Mengão"
+          ],
+          "rarityTier": "outside_box",
+          "hintCountry": "Brazil",
+          "hintEra": "2011–2012",
+          "seedPickCount": 113
+        },
+        {
+          "canonicalName": "Atlético Mineiro",
+          "aliases": [
+            "Galo",
+            "Atlético-MG"
+          ],
+          "rarityTier": "screamer",
+          "hintCountry": "Brazil",
+          "hintEra": "2012–2014",
+          "seedPickCount": 41
+        },
+        {
+          "canonicalName": "Fluminense",
+          "aliases": [
+            "Flu",
+            "Fluminense FC"
+          ],
+          "rarityTier": "screamer",
+          "hintCountry": "Brazil",
+          "hintEra": "2015",
+          "seedPickCount": 36
+        },
+        {
+          "canonicalName": "Querétaro",
+          "aliases": [
+            "Queretaro FC",
+            "Gallos Blancos"
+          ],
+          "rarityTier": "half_field",
+          "hintCountry": "Mexico",
+          "hintEra": "2014–2015",
+          "seedPickCount": 9
+        }
+      ]
+    }
+  ]
+}

@@ -26,6 +26,7 @@ export interface MatchScreenProps {
   readonly dailyResetAtIso: string;
   readonly reducedMotion: boolean;
   readonly hudHeightPx: number;
+  readonly isPracticeBuild?: boolean;
   readonly onToast: (message: string) => void;
 }
 
@@ -44,6 +45,7 @@ export function MatchScreen({
   dailyResetAtIso,
   reducedMotion,
   hudHeightPx,
+  isPracticeBuild,
   onToast,
 }: MatchScreenProps) {
   const timerDescId = useId();
@@ -158,6 +160,11 @@ export function MatchScreen({
 
   const { engine, ui, currentPrompt } = flow;
 
+  const showPracticeBuildNotice =
+    isPracticeBuild ??
+    (engine.prompts.length > 0 &&
+      engine.prompts.some((p) => Boolean(p.isSyntheticFixture)));
+
   const promptPhase: PromptPhase =
     ui.beat === "preview"
       ? "preview"
@@ -197,7 +204,7 @@ export function MatchScreen({
           dailyResetAtIso={dailyResetAtIso}
           isStarting={ui.beat === "starting"}
           onKickOff={() => void flow.startMatch()}
-          isPracticeBuild
+          isPracticeBuild={showPracticeBuildNotice}
           selectedModeCardRef={selectedModeCardRef}
         />
       ) : null}

@@ -40,6 +40,7 @@ import {
   type MatchEngineState,
 } from "@/engine/match";
 import type { StageAnimationEvent } from "@/engine/stage";
+import type { ServerMatchTiming } from "@/repositories/api/apiClient";
 import {
   createLocalMatchRepository,
   createLocalTriviaRepository,
@@ -155,6 +156,71 @@ function buildResultAnnouncement(
   return `${title} ${result.basePoints} points${bonusPart}.${pickPart}`;
 }
 
+interface ServerTimedMatchRepository extends MatchRepository {
+  advancePrompt?: (matchId: string) => Promise<
+    ServerMatchTiming & { readonly matchId: string }
+  >;
+  getMatchTiming?: (matchId: string) => ServerMatchTiming | null;
+}
+
+function resolvePerfDeadlines(
+  timing: ServerMatchTiming | null,
+  fallbackAnswerDurationMs: number
+): {
+  readonly previewDeadlinePerfMs: number;
+  readonly answerDeadlinePerfMs: number;
+  readonly answerDurationMs: number;
+} {
+  const nowEpoch = Date.now();
+  const nowPerf = getPerfNow();
+
+  if (!timing) {
+    const previewDeadlinePerfMs = nowPerf + MATCH_CONFIG.previewDurationMs;
+    return {
+      previewDeadlinePerfMs,
+      answerDeadlinePerfMs: previewDeadlinePerfMs + fallbackAnswerDurationMs,
+      answerDurationMs: fallbackAnswerDurationMs,
+    };
+  }
+
+  const durationMs =
+    Number.isFinite(timing.answerDurationMs) && timing.answerDurationMs > 0
+      ? timing.answerDurationMs
+      : fallbackAnswerDurationMs;
+  const previewEndsEpoch = Date.parse(timing.previewEndsAtIso);
+  const answerDeadlineEpoch = Date.parse(timing.answerDeadlineIso);
+
+  const rawPreviewMs = Number.isFinite(previewEndsEpoch)
+    ? previewEndsEpoch - nowEpoch
+    : MATCH_CONFIG.previewDurationMs;
+  const rawAnswerMs = Number.isFinite(answerDeadlineEpoch)
+    ? answerDeadlineEpoch - nowEpoch
+    : rawPreviewMs + durationMs;
+
+  const expectedTotalMs = MATCH_CONFIG.previewDurationMs + durationMs;
+  const hasLargeClockSkew =
+    !Number.isFinite(previewEndsEpoch) ||
+    !Number.isFinite(answerDeadlineEpoch) ||
+    rawPreviewMs < -5_000 ||
+    rawPreviewMs > MATCH_CONFIG.previewDurationMs + 5_000 ||
+    rawAnswerMs > expectedTotalMs + 5_000;
+
+  if (hasLargeClockSkew) {
+    const previewDeadlinePerfMs = nowPerf + MATCH_CONFIG.previewDurationMs;
+    return {
+      previewDeadlinePerfMs,
+      answerDeadlinePerfMs: previewDeadlinePerfMs + durationMs,
+      answerDurationMs: durationMs,
+    };
+  }
+
+  return {
+    previewDeadlinePerfMs: nowPerf + Math.max(0, rawPreviewMs),
+    answerDeadlinePerfMs: nowPerf + Math.max(0, rawAnswerMs),
+    answerDurationMs: durationMs,
+  };
+}
+
 export interface UseMatchFlowOptions {
   readonly mode: GameMode;
   readonly theme: ThemeId;
@@ -166,6 +232,7 @@ export interface UseMatchFlowOptions {
   readonly onMatchCompleted?: (summary: MatchSummary) => void;
   readonly triviaRepo?: TriviaRepository;
   readonly matchRepo?: MatchRepository;
+  readonly entityCatalog?: readonly AutocompleteEntity[];
   readonly catalog?: readonly AutocompleteEntity[];
 }
 
@@ -227,8 +294,10 @@ export function useMatchFlow({
   onMatchCompleted,
   triviaRepo: providedTriviaRepo,
   matchRepo: providedMatchRepo,
-  catalog = SYNTHETIC_ENTITY_CATALOG,
+  entityCatalog,
+  catalog,
 }: UseMatchFlowOptions): MatchFlowController {
+  const effectiveCatalog = entityCatalog ?? catalog ?? SYNTHETIC_ENTITY_CATALOG;
   const defaultTriviaRepo = useMemo(() => createLocalTriviaRepository(), []);
   const triviaRepo = providedTriviaRepo ?? defaultTriviaRepo;
   const defaultMatchRepo = useMemo(
@@ -236,6 +305,10 @@ export function useMatchFlow({
     [triviaRepo]
   );
   const matchRepo = providedMatchRepo ?? defaultMatchRepo;
+  const timedMatchRepo = matchRepo as ServerTimedMatchRepository;
+  const hasServerTiming =
+    typeof timedMatchRepo.advancePrompt === "function" &&
+    typeof timedMatchRepo.getMatchTiming === "function";
 
   const [engine, dispatchEngine] = useReducer(matchReducer, undefined, () =>
     createInitialMatchState({ mode, theme, equippedSkin })
@@ -270,6 +343,8 @@ export function useMatchFlow({
   const kickoffRef = useRef(false);
   const submittingRef = useRef(false);
   const advancingRef = useRef(false);
+  const pendingServerAnswerDeadlineRef = useRef<number | null>(null);
+  const pendingTimeoutSyncRef = useRef<Promise<unknown> | null>(null);
   const lastDispatchedSeqRef = useRef(0);
   const prevStagePhaseRef = useRef<StageState["phase"]>("booting");
   const engineRef = useRef(engine);
@@ -315,15 +390,17 @@ export function useMatchFlow({
     if (ui.beat !== "answering_typing" || inputValue.trim().length === 0) {
       return [];
     }
+    const targetCategory =
+      currentPrompt?.answerEntityType ?? currentPrompt?.category;
     const categoryFilter =
-      currentPrompt && DIRECT_ENTITY_CATEGORIES.has(currentPrompt.category)
-        ? currentPrompt.category
+      targetCategory && DIRECT_ENTITY_CATEGORIES.has(targetCategory)
+        ? targetCategory
         : undefined;
-    return rankAutocompleteSuggestions(inputValue, catalog, {
+    return rankAutocompleteSuggestions(inputValue, effectiveCatalog, {
       limit: 8,
       category: categoryFilter,
     });
-  }, [ui.beat, inputValue, currentPrompt, catalog]);
+  }, [ui.beat, inputValue, currentPrompt, effectiveCatalog]);
 
   const shots = useMemo<readonly ShotEntry[]>(() => {
     const total = engine.totalPrompts || MATCH_CONFIG.promptsPerMatch;
@@ -396,8 +473,11 @@ export function useMatchFlow({
       const nowEpoch = Date.now();
       const nowPerf = getPerfNow();
       const answerMs = engineRef.current.answerDurationMs;
+      const nextAnswerDeadlinePerfMs =
+        pendingServerAnswerDeadlineRef.current ?? nowPerf + answerMs;
+      pendingServerAnswerDeadlineRef.current = null;
       dispatchEngine({ type: "BEGIN_ANSWERING", nowMs: nowEpoch });
-      setAnswerDeadlinePerfMs(nowPerf + answerMs);
+      setAnswerDeadlinePerfMs(nextAnswerDeadlinePerfMs);
       setFrozenMsLeft(null);
       dispatchUi({ type: "PREVIEW_ENDED", promptIndex });
       onSoundEventRef.current?.("kickoff_whistle");
@@ -484,9 +564,15 @@ export function useMatchFlow({
         timedOut: true,
         evaluatedAtIso: new Date().toISOString(),
       };
-      void matchRepo
+      const syncPromise = matchRepo
         .recordAnswerResult(currentEngine.matchId, timeoutRecord)
-        .catch(() => {});
+        .catch(() => {})
+        .finally(() => {
+          if (pendingTimeoutSyncRef.current === syncPromise) {
+            pendingTimeoutSyncRef.current = null;
+          }
+        });
+      pendingTimeoutSyncRef.current = syncPromise;
     }
   }, [matchRepo]);
 
@@ -695,15 +781,60 @@ export function useMatchFlow({
         stageDispatchRef.current({ type: "RESET_STAGE" });
       }
 
-      dispatchUi({ type: "ADVANCE_REQUESTED", promptIndex });
-      const nowEpoch = Date.now();
-      dispatchEngine({ type: "ADVANCE_PROMPT", nowMs: nowEpoch });
-
       const nextIndex = promptIndex + 1;
       if (nextIndex < currentEngine.totalPrompts) {
+        if (hasServerTiming && currentEngine.matchId && timedMatchRepo.advancePrompt) {
+          const matchId = currentEngine.matchId;
+          const fallbackDurationMs = currentEngine.answerDurationMs;
+          const advanceServerPrompt = timedMatchRepo.advancePrompt;
+          void (async () => {
+            try {
+              if (pendingTimeoutSyncRef.current) {
+                await pendingTimeoutSyncRef.current;
+              }
+              const advanced = await advanceServerPrompt(matchId);
+              if (engineRef.current.matchId !== matchId) {
+                return;
+              }
+              const deadlines = resolvePerfDeadlines(
+                advanced,
+                fallbackDurationMs
+              );
+              pendingServerAnswerDeadlineRef.current =
+                deadlines.answerDeadlinePerfMs;
+
+              dispatchUi({ type: "ADVANCE_REQUESTED", promptIndex });
+              dispatchEngine({ type: "ADVANCE_PROMPT", nowMs: Date.now() });
+              setInputValue("");
+              setFrozenMsLeft(null);
+              setAnswerDeadlinePerfMs(null);
+              setPreviewDeadlinePerfMs(deadlines.previewDeadlinePerfMs);
+
+              const nextPrompt = engineRef.current.prompts[nextIndex];
+              if (nextPrompt) {
+                setAnnouncement(
+                  `Prompt ${nextIndex + 1} of ${engineRef.current.totalPrompts}. ${
+                    PROMPT_CATEGORY_SPOKEN[nextPrompt.category]
+                  }. Get ready.`
+                );
+              }
+            } catch {
+              onToastRef.current("Couldn't advance to the next prompt. Try again.");
+            } finally {
+              advancingRef.current = false;
+            }
+          })();
+          return;
+        }
+
+        dispatchUi({ type: "ADVANCE_REQUESTED", promptIndex });
+        const nowEpoch = Date.now();
+        dispatchEngine({ type: "ADVANCE_PROMPT", nowMs: nowEpoch });
+
         setInputValue("");
         setFrozenMsLeft(null);
         setAnswerDeadlinePerfMs(null);
+        pendingServerAnswerDeadlineRef.current = null;
         setPreviewDeadlinePerfMs(getPerfNow() + MATCH_CONFIG.previewDurationMs);
 
         const nextPrompt = currentEngine.prompts[nextIndex];
@@ -721,31 +852,51 @@ export function useMatchFlow({
       }
 
       // Finalizing match -> Full time
+      dispatchUi({ type: "ADVANCE_REQUESTED", promptIndex });
+      const nowEpoch = Date.now();
+      dispatchEngine({ type: "ADVANCE_PROMPT", nowMs: nowEpoch });
+
       const matchId = currentEngine.matchId;
       const matchMode = currentEngine.mode;
       const promptIds = currentEngine.prompts.map((p) => p.id);
 
-      void Promise.all([
-        matchId
-          ? matchRepo.completeMatch(matchId).catch(() => null)
-          : Promise.resolve(null),
-        triviaRepo
-          .getPostMatchRareExamples(matchMode, promptIds)
-          .catch(() => ({})),
-      ]).then(([persistedSummary, examples]) => {
-        setRareExamples(examples);
-        dispatchUi({ type: "MATCH_COMPLETED" });
-        onSoundEventRef.current?.("full_time_whistle");
-        const finalSummary = persistedSummary ?? engineRef.current.summary;
-        const total = finalSummary?.totalScore ?? engineRef.current.totalScore;
-        setAnnouncement(`Full time. Total ${total}.`);
-        if (finalSummary) {
-          onMatchCompletedRef.current?.(finalSummary);
+      void (async () => {
+        try {
+          if (pendingTimeoutSyncRef.current) {
+            await pendingTimeoutSyncRef.current;
+          }
+          const [persistedSummary, examples] = await Promise.all([
+            matchId
+              ? matchRepo.completeMatch(matchId).catch(() => null)
+              : Promise.resolve(null),
+            triviaRepo
+              .getPostMatchRareExamples(matchMode, promptIds)
+              .catch(() => ({})),
+          ]);
+          if (matchId && engineRef.current.matchId !== matchId) {
+            return;
+          }
+          if (persistedSummary) {
+            dispatchEngine({
+              type: "SYNC_SUMMARY",
+              summary: persistedSummary,
+            });
+          }
+          setRareExamples(examples);
+          dispatchUi({ type: "MATCH_COMPLETED" });
+          onSoundEventRef.current?.("full_time_whistle");
+          const finalSummary = persistedSummary ?? engineRef.current.summary;
+          const total = finalSummary?.totalScore ?? engineRef.current.totalScore;
+          setAnnouncement(`Full time. Total ${total}.`);
+          if (finalSummary) {
+            onMatchCompletedRef.current?.(finalSummary);
+          }
+        } finally {
+          advancingRef.current = false;
         }
-        advancingRef.current = false;
-      });
+      })();
     },
-    [matchRepo, triviaRepo]
+    [hasServerTiming, matchRepo, timedMatchRepo, triviaRepo]
   );
 
   // 5. Reveal reading hold auto-advance timer + visibility pause/resume
@@ -802,13 +953,24 @@ export function useMatchFlow({
         });
 
         const nowEpoch = Date.now();
-        const nowPerf = getPerfNow();
+        const serverTiming =
+          hasServerTiming && timedMatchRepo.getMatchTiming
+            ? timedMatchRepo.getMatchTiming(created.matchId)
+            : null;
+        const deadlines = resolvePerfDeadlines(
+          serverTiming,
+          MATCH_CONFIG.answerDurationMs
+        );
 
         setInputValue("");
         setRawInputs(new Array<string>(created.prompts.length).fill(""));
         setFrozenMsLeft(null);
         setAnswerDeadlinePerfMs(null);
-        setPreviewDeadlinePerfMs(nowPerf + MATCH_CONFIG.previewDurationMs);
+        pendingServerAnswerDeadlineRef.current = serverTiming
+          ? deadlines.answerDeadlinePerfMs
+          : null;
+        pendingTimeoutSyncRef.current = null;
+        setPreviewDeadlinePerfMs(deadlines.previewDeadlinePerfMs);
         submittingRef.current = false;
         advancingRef.current = false;
 
@@ -821,6 +983,7 @@ export function useMatchFlow({
           equippedSkin,
           nowMs: nowEpoch,
           dailyDateUtc: created.dailyDateUtc,
+          answerDurationMs: serverTiming?.answerDurationMs,
         });
         dispatchUi({
           type: "MATCH_STARTED",
@@ -845,7 +1008,7 @@ export function useMatchFlow({
         kickoffRef.current = false;
       }
     },
-    [mode, theme, equippedSkin, matchRepo]
+    [mode, theme, equippedSkin, hasServerTiming, matchRepo, timedMatchRepo]
   );
 
   // 7. Submit answer with retry backoff
@@ -887,6 +1050,7 @@ export function useMatchFlow({
               type: "SUBMIT_ANSWER",
               evaluation,
               nowMs: Date.now(),
+              serverAuthoritative: hasServerTiming,
             });
             dispatchUi({
               type: "ANSWER_SUBMITTED",
@@ -924,7 +1088,7 @@ export function useMatchFlow({
         window.clearTimeout(slowTimer);
       }
     },
-    [triviaRepo, matchRepo]
+    [hasServerTiming, triviaRepo, matchRepo]
   );
 
   const submitRawAnswer = useCallback(
@@ -1043,6 +1207,8 @@ export function useMatchFlow({
     submittingRef.current = false;
     advancingRef.current = false;
     kickoffRef.current = false;
+    pendingServerAnswerDeadlineRef.current = null;
+    pendingTimeoutSyncRef.current = null;
     setInputValue("");
     setFrozenMsLeft(null);
     setPreviewDeadlinePerfMs(null);

@@ -27,6 +27,7 @@ export interface TriviaPromptPublic {
   readonly id: string;
   readonly promptText: string;
   readonly category: PromptCategory;
+  readonly answerEntityType?: PromptCategory;
   readonly eraConstraint: string | null;
   readonly packId: string;
   readonly packLabel: string;

@@ -30,3 +30,6 @@ pnpm-debug.log*
 
 # Testing & coverage
 coverage/
+
+# Local-first server state
+.data/

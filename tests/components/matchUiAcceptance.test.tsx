@@ -16,6 +16,7 @@ import {
   FullTimeCard,
   HintButton,
   MatchHud,
+  PlayLobby,
   PromptCard,
   RevealPanel,
   StageBanner,
@@ -429,5 +430,44 @@ describe("PB02 Check 7 — Distinct miss banner titles & Post-match rare example
     expect(screen.getByTestId("rare-example-answer-0").textContent).toContain(
       "Martin Ødegaard"
     );
+  });
+
+  it("hides Practice build and Sample badges when real non-synthetic curated prompts are served", () => {
+    const realPrompts: readonly TriviaPromptPublic[] = PUBLIC_PROMPTS.map(
+      (p) => ({
+        ...p,
+        answerEntityType: p.category,
+        isSyntheticFixture: false,
+      })
+    );
+
+    render(
+      <div>
+        <PlayLobby
+          selectedMode="casual"
+          onSelectMode={vi.fn()}
+          equippedSkin={SYNTHETIC_FIXTURE_SKINS[0]!}
+          dailyResetAtIso="2026-12-11T00:00:00.000Z"
+          isStarting={false}
+          onKickOff={vi.fn()}
+          isPracticeBuild={false}
+        />
+        <FullTimeCard
+          summary={makeSummary("casual")}
+          prompts={realPrompts}
+          rawInputs={realPrompts.map(() => "Kylian Mbappé")}
+          reducedMotion
+          rareExamples={{}}
+          onShare={vi.fn()}
+          onPlayAgain={vi.fn()}
+          onSwitchMode={vi.fn()}
+          onReport={vi.fn()}
+          headingRef={createRef()}
+        />
+      </div>
+    );
+
+    expect(screen.queryByText(/Practice build/i)).toBeNull();
+    expect(screen.queryByText(/^Sample$/)).toBeNull();
   });
 });
