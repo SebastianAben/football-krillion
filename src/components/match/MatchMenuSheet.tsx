@@ -2,12 +2,13 @@
 
 import { Snowflake, Volume2, VolumeX } from "lucide-react";
 import { useState } from "react";
-import type { ThemeId } from "@/contracts/game";
+import type { GameMode, ThemeId } from "@/contracts/game";
 import { Sheet } from "@/components/ui/Sheet";
 import type { MotionPreference } from "@/ui/theme";
 
 export interface MatchMenuSheetProps {
   readonly open: boolean;
+  readonly mode?: GameMode;
   readonly clockRunning: boolean;
   readonly theme: ThemeId;
   readonly isMuted: boolean;
@@ -30,6 +31,7 @@ const MOTION_OPTIONS: readonly {
 
 export function MatchMenuSheet({
   open,
+  mode = "casual",
   clockRunning,
   theme,
   isMuted,
@@ -41,6 +43,7 @@ export function MatchMenuSheet({
   onQuitConfirmed,
 }: MatchMenuSheetProps) {
   const [confirmingQuit, setConfirmingQuit] = useState(false);
+  const isDaily = mode === "daily";
 
   const handleClose = () => {
     setConfirmingQuit(false);
@@ -50,10 +53,18 @@ export function MatchMenuSheet({
   return (
     <Sheet
       open={open}
-      title={confirmingQuit ? "Quit this match?" : "Match menu"}
+      title={
+        confirmingQuit
+          ? isDaily
+            ? "Quit today's Daily?"
+            : "Quit this match?"
+          : "Match menu"
+      }
       subtitle={
         confirmingQuit
-          ? "This match won't be saved."
+          ? isDaily
+            ? "Your Daily ends here and unanswered prompts count as misses. You can't replay it today."
+            : "This match won't be saved."
           : clockRunning
             ? "The clock keeps running while this is open."
             : "Paused between prompts."
@@ -75,10 +86,11 @@ export function MatchMenuSheet({
               setConfirmingQuit(false);
               onQuitConfirmed();
             }}
+            data-testid="confirm-quit-button"
             className="btn btn-secondary h-12 w-full"
           >
             <span className="btn-face px-4 text-base text-danger">
-              Quit match
+              {isDaily ? "Quit Daily" : "Quit match"}
             </span>
           </button>
         </div>
@@ -99,6 +111,8 @@ export function MatchMenuSheet({
               role="switch"
               aria-checked={!isMuted}
               onClick={onToggleSound}
+              data-sfx="none"
+              data-testid="menu-sound-toggle"
               className="tactile-press notch-chip inline-flex h-11 min-w-16 items-center justify-center border border-line-strong bg-surface px-3 text-xs font-semibold text-fg"
             >
               {isMuted ? "Off" : "On"}

@@ -77,10 +77,17 @@ export function ShotList({
           ? 0
           : (MATCH_UI_TIMING.summaryRowDelaysMs[idx] ?? 165);
 
-        const rareExample =
+        const rawRareExample =
           canShowRareExamples && prompt
             ? rareExamples?.[prompt.id] ?? null
             : null;
+        const rareExample =
+          rawRareExample &&
+          result.matchedCanonicalName &&
+          rawRareExample.canonicalName.trim().toLowerCase() ===
+            result.matchedCanonicalName.trim().toLowerCase()
+            ? null
+            : rawRareExample;
         const rareTierToken = rareExample
           ? GOAL_TIER_TOKENS[rareExample.tier]
           : null;
@@ -258,7 +265,7 @@ export function ShotList({
                     className="flex flex-wrap items-center gap-1.5 rounded-control border border-line bg-surface px-2.5 py-1.5 text-xs"
                   >
                     <span className="font-semibold text-fg-secondary">
-                      Rare answer example:
+                      Rare answer:
                     </span>
                     <span className="font-semibold text-fg">
                       {rareExample.canonicalName}

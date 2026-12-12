@@ -106,6 +106,8 @@ export interface MatchState {
   readonly skinBonusScore: number;
   readonly totalScore: number;
   readonly dailyDateUtc: string | null;
+  readonly dailyNumber?: number | null;
+  readonly nextResetAtUtcIso?: string | null;
   readonly startedAtIso: string;
   readonly promptStartedAtIso: string | null;
   readonly completedAtIso: string | null;
@@ -126,5 +128,6 @@ export interface MatchSummary {
   readonly gachaTicketsEarned: number;
   readonly results: readonly AnswerEvaluationResult[];
   readonly dailyDateUtc: string | null;
+  readonly forfeitedWithoutAnswers?: boolean;
   readonly completedAtIso: string;
 }

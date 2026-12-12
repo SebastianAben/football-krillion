@@ -14,6 +14,7 @@ import {
   BACKVIEW_ANIMATION_TIMELINES,
   computeKeeperOverlapRatio,
   estimateKeeperScreenBBox,
+  OPTION_A_CONTACT_BOOT_DX,
   estimateStrikerOccluderBands,
   getBackViewTimeline,
   getKeeperDiveTiming,
@@ -141,15 +142,18 @@ describe("back-view animation timelines", () => {
     expect(impact.impactTriggered).toBe(true);
     expect(sampleBackViewAnimation(id, durationMs).completed).toBe(true);
     if (outcome !== "miss") {
-      const [minZ, maxZ] = strikeBands[outcome];
-      for (const frame of [start, contact]) {
-        expect(frame.striker.position.zM).toBeGreaterThanOrEqual(minZ);
-        expect(frame.striker.position.zM).toBeLessThanOrEqual(maxZ);
-      }
+      // The strike happens inside the tier band. The revision spec's distance-driven run-ups
+      // (§C.3) start up to 3.9 m further back, and the walk-in strolls to the goal line (§B).
+      const [minZ, maxZ] = id === "tap_in_goal_line_walk_in" ? [0.6, 1.2] : strikeBands[outcome];
+      expect(contact.striker.position.zM).toBeGreaterThanOrEqual(minZ);
+      expect(contact.striker.position.zM).toBeLessThanOrEqual(maxZ);
+      expect(start.striker.position.zM).toBeGreaterThanOrEqual(contact.striker.position.zM);
+      expect(start.striker.position.zM - contact.striker.position.zM).toBeLessThanOrEqual(3.9);
     }
     if (outcome === "screamer") expect(impact.camera.camZ).toBe(18);
     if (outcome === "half_field") {
-      const startDepthByVariant = { 1: 59.2, 2: 59.3, 3: 59.1 };
+      // Lob / meteor / rabona approaches start 0.99 / 0.60 / 0.41 m behind contact (§C.3).
+      const startDepthByVariant = { 1: 60.19, 2: 59.9, 3: 59.51 };
       expect(start.camera.camZ).toBeCloseTo(startDepthByVariant[metadata.variant]);
       expect(impact.camera.camZ).toBe(16);
     }
@@ -157,8 +161,9 @@ describe("back-view animation timelines", () => {
 
   it.each(GOAL_ANIMATION_LIST)("$id frames the tier's pitch landmarks", ({ id, outcome }) => {
     const { camera, striker } = sampleBackViewAnimation(id, 0);
-    const leftPost = projectPitch({ xM: -GOAL_HALF_WIDTH_M, yM: 0, zM: 0 }, camera);
-    const rightPost = projectPitch({ xM: GOAL_HALF_WIDTH_M, yM: 0, zM: 0 }, camera);
+    const mouthAt = (cam: typeof camera) =>
+      projectPitch({ xM: GOAL_HALF_WIDTH_M, yM: 0, zM: 0 }, cam).screenX -
+      projectPitch({ xM: -GOAL_HALF_WIDTH_M, yM: 0, zM: 0 }, cam).screenX;
     const expectedMouthWidth = { tap_in: 244, inside_box: 148, outside_box: 102, screamer: 78, half_field: 50, miss: 114 };
     const cueDepths = {
       tap_in: [SIX_YARD_Z_M],
@@ -169,15 +174,27 @@ describe("back-view animation timelines", () => {
       miss: [BOX_Z_M],
     };
     expect(striker.projected.screenY).toBe(327);
-    expect(Math.abs(rightPost.screenX - leftPost.screenX - expectedMouthWidth[outcome])).toBeLessThanOrEqual(2);
-    for (const zM of cueDepths[outcome]) {
+    // Revision run-ups (§C.3) start up to 3.9 m further back, so the opening mouth may be narrower
+    // than the tier framing (never closer, except the walk-in which starts 3.3 m off the line);
+    // at the strike the camera reaches the tier framing again.
+    const expected = expectedMouthWidth[outcome];
+    if (id !== "tap_in_goal_line_walk_in") {
+      expect(mouthAt(camera)).toBeLessThanOrEqual(expected + 2);
+    }
+    expect(mouthAt(camera)).toBeGreaterThanOrEqual(expected * 0.7);
+    const atContact = sampleBackViewAnimation(id, BACKVIEW_ANIMATION_TIMELINES[id].contactTimeMs).camera;
+    expect(mouthAt(atContact)).toBeGreaterThanOrEqual(expected - 2);
+    // The walk-in starts inside the six-yard box (z 3.29), so its depth cue is the goal line.
+    const cues = id === "tap_in_goal_line_walk_in" ? [0] : cueDepths[outcome];
+    for (const zM of cues) {
       const cue = projectPitch({ xM: 0, yM: 0, zM }, camera);
       expect(cue.visible).toBe(true);
       expect(cue.screenY).toBeLessThan(360);
     }
   });
 
-  it.each(GOAL_ANIMATION_LIST)("$id keeps the ball clear of both striker silhouettes during flight", ({ id, impactAtMs }) => {
+  // The walk-in toe-taps the ball from under the striker's boot (§B), so it starts at the feet.
+  it.each(GOAL_ANIMATION_LIST.filter(({ id }) => id !== "tap_in_goal_line_walk_in"))("$id keeps the ball clear of both striker silhouettes during flight", ({ id, impactAtMs }) => {
     const { flightStartMs } = BACKVIEW_ANIMATION_TIMELINES[id];
     for (const silhouette of Object.values(STRIKER_SILHOUETTES)) {
       for (const reducedMotion of [false, true]) {
@@ -211,7 +228,8 @@ describe("back-view animation timelines", () => {
     const crossing = sampleBackViewAnimation(id, after).ball.position;
     expect(crossing.zM).toBeCloseTo(0);
     expect(Math.abs(crossing.xM)).toBeLessThanOrEqual(3.4);
-    expect(crossing.yM).toBeGreaterThanOrEqual(0.15);
+    // The walk-in rolls over the line on the turf (ball centre at rest height 0.11 m, §B.1).
+    expect(crossing.yM).toBeGreaterThanOrEqual(id === "tap_in_goal_line_walk_in" ? 0.11 : 0.15);
     if (id === "screamer_30_yard_thunderbastard") {
       expect(crossing.yM).toBeCloseTo(2.38);
       const netHit = sampleBackViewAnimation(id, impactAtMs + 200);
@@ -407,6 +425,9 @@ describe("PB04 animation polish acceptance tests (T1, T4, T5, T6, T7, T8)", () =
       for (const { id } of GOAL_ANIMATION_LIST) {
         const timeline = getBackViewTimeline(id, rigKind);
         if (timeline.airborneContact) continue;
+        // Revised contact frames align the ball with the baked Option A boot instead of the
+        // legacy cutout boot; pb04AnimationRevision.test.ts checks those against the atlas.
+        if (OPTION_A_CONTACT_BOOT_DX[rigKind][id] !== undefined) continue;
 
         const sample = sampleBackViewAnimation(id, timeline.contactTimeMs, false, rigKind);
         const mirrored = timeline.mirror === true;
@@ -465,16 +486,17 @@ describe("PB04 animation polish acceptance tests (T1, T4, T5, T6, T7, T8)", () =
     }
   });
 
-  // T5: Goalkeeper airtime arc, <= 250ms per airborne frame, and grounded land -> beaten/recover/ready
-  it("T5: gives every diving keeper a real height arc, <=250ms per airborne (pose, frame), and clean ground landing", () => {
+  // T5 (revised keeper phase model, spec §D): real height arc, <= 250ms per airborne frame,
+  // grounded at landing, then the clip's aftermath (lie / kneel / stand beaten / recover).
+  it("T5: gives every diving keeper a real height arc, <=250ms per airborne frame, and clean ground landing", () => {
     for (const { id, durationMs } of GOAL_ANIMATION_LIST) {
       const timeline = getBackViewTimeline(id, "striker");
       const dive = getKeeperDiveTiming(timeline);
       if (!dive.isDiving) continue;
 
       let peakYM = 0;
-      let sawDiveLand = false;
-      let sawPostLandGrounded = false;
+      let landedAtMs: number | null = null;
+      let sawAftermath = false;
       let curAirKey = "";
       let curAirRunMs = 0;
       let maxAirRunMs = 0;
@@ -484,43 +506,42 @@ describe("PB04 animation polish acceptance tests (T1, T4, T5, T6, T7, T8)", () =
         const k = sample.keeper;
         if (k.position.yM > peakYM) peakYM = k.position.yM;
 
+        // Hit-stop / impact-freeze ms hold every actor on purpose; count animated ms only.
+        if (sample.isFreezeFrame) continue;
         if (k.position.yM > 0) {
-          // Mirror controller's exact airborne frame selection (§2.1.4 & §2.7)
-          let frameIdx = 0;
-          if (k.pose === "dive_low" || k.pose === "dive_high") {
-            frameIdx =
-              k.poseClockMs < 83
-                ? 0
-                : (Math.floor((k.poseClockMs - 83) / 167) % 2) + 1;
-          }
-          const key = `${k.pose}:${frameIdx}`;
-          if (key === curAirKey) {
+          if (k.frameId === curAirKey) {
             curAirRunMs += 1;
           } else {
-            curAirKey = key;
+            curAirKey = k.frameId;
             curAirRunMs = 1;
           }
           if (curAirRunMs > maxAirRunMs) maxAirRunMs = curAirRunMs;
+          expect(landedAtMs, `${id} @${ms}ms keeper airborne again after landing`).toBeNull();
         } else {
           curAirKey = "";
           curAirRunMs = 0;
+          if (peakYM > 0 && landedAtMs === null) landedAtMs = ms;
         }
 
-        if (ms >= dive.landMs) {
-          expect(k.position.yM, `${id} @${ms}ms keeper still airborne after landMs`).toBe(0);
-          if (k.pose === "dive_land") sawDiveLand = true;
-          if (k.pose === "beaten" || k.pose === "recover" || k.pose === "ready") {
-            sawPostLandGrounded = true;
+        if (landedAtMs !== null && ms > landedAtMs) {
+          expect(k.position.yM, `${id} @${ms}ms keeper still airborne after landing`).toBe(0);
+          if (
+            k.frameId.startsWith("land_slide") ||
+            k.frameId.startsWith("lie_beaten") ||
+            k.frameId === "beaten" ||
+            k.frameId === "kneel_beaten" ||
+            k.frameId === "recover" ||
+            k.frameId.startsWith("ready_")
+          ) {
+            sawAftermath = true;
           }
         }
       }
 
-      expect(peakYM, `${id} keeper dive peak height`).toBeGreaterThanOrEqual(
-        dive.isSaveClip ? 0.95 : dive.diveKind === "high" ? 0.75 : 0.25
-      );
-      expect(maxAirRunMs, `${id} longest airborne (pose, frame) hold`).toBeLessThanOrEqual(250);
-      expect(sawDiveLand, `${id} saw dive_land`).toBe(true);
-      expect(sawPostLandGrounded, `${id} saw grounded post-land pose`).toBe(true);
+      expect(peakYM, `${id} keeper peak height`).toBeGreaterThanOrEqual(dive.apexYM * 0.9);
+      expect(maxAirRunMs, `${id} longest airborne frame hold`).toBeLessThanOrEqual(250);
+      expect(landedAtMs, `${id} landed`).not.toBeNull();
+      expect(sawAftermath, `${id} saw grounded aftermath`).toBe(true);
     }
   });
 
@@ -571,7 +592,8 @@ describe("PB04 animation polish acceptance tests (T1, T4, T5, T6, T7, T8)", () =
       for (const { id, durationMs, impactAtMs } of GOAL_ANIMATION_LIST) {
         const timeline = getBackViewTimeline(id, rigKind);
         const dive = getKeeperDiveTiming(timeline);
-        if (!dive.isDiving) continue;
+        // The walk-in's separation is authored and checked with real atlas bboxes (F6f).
+        if (!dive.isDiving || timeline.fixedFraming) continue;
 
         const endMs = Math.min(durationMs, impactAtMs + 400);
         for (let ms = dive.diveStartMs; ms <= endMs; ms += TICK_MS) {
@@ -581,7 +603,7 @@ describe("PB04 animation polish acceptance tests (T1, T4, T5, T6, T7, T8)", () =
             sample.keeper.projected.screenX,
             sample.keeper.projected.screenY,
             sample.keeper.sizeBucket,
-            sample.keeper.pose
+            sample.keeper.cls
           );
           const sBands = estimateStrikerOccluderBands(
             sample.striker.projected.screenX,

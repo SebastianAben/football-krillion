@@ -1,15 +1,17 @@
 import type { NextRequest } from "next/server";
 import {
   TriviaServiceError,
+  getMatchClientId,
   getServerTriviaService,
   handleRouteError,
   jsonNoStore,
+  parseJsonObject,
 } from "@/server/trivia";
 
 export const dynamic = "force-dynamic";
 
 export async function POST(
-  _request: NextRequest,
+  request: NextRequest,
   context: { params: Promise<{ matchId: string }> }
 ) {
   try {
@@ -23,8 +25,16 @@ export async function POST(
       );
     }
 
+    let forfeit: boolean | undefined;
+    if (request.body) {
+      const body = await parseJsonObject(request);
+      if (body.forfeit !== undefined && typeof body.forfeit !== "boolean") {
+        throw new TriviaServiceError(400, "INVALID_FORFEIT", "forfeit must be a boolean.");
+      }
+      forfeit = body.forfeit;
+    }
     const service = getServerTriviaService();
-    const completed = service.completeMatch(trimmedId);
+    const completed = service.completeMatch(trimmedId, { forfeit }, getMatchClientId(request));
     return jsonNoStore(completed, 200);
   } catch (error) {
     return handleRouteError(error);

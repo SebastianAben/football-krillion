@@ -130,7 +130,7 @@ export function createLocalMatchRepository(
       return updated;
     },
 
-    async completeMatch(matchId: string): Promise<MatchSummary> {
+    async completeMatch(matchId, options): Promise<MatchSummary> {
       const existing = activeMatches.get(matchId);
       if (!existing) {
         throw new Error(`Match not found: ${matchId}`);
@@ -144,6 +144,7 @@ export function createLocalMatchRepository(
         existing.baseScore,
         equippedSkin
       );
+      const forfeitedWithoutAnswers = options?.forfeit === true && existing.results.length === 0;
       const completedAtIso = new Date().toISOString();
 
       const summary: MatchSummary = {
@@ -158,7 +159,8 @@ export function createLocalMatchRepository(
           existing.totalPrompts * MATCH_CONFIG.maxBasePointsPerPrompt,
         skinBonusActive: existing.skinBonusActive,
         equippedSkinId: existing.equippedSkinId,
-        krillCoinsEarned: krillCoins.totalCoins,
+        krillCoinsEarned: forfeitedWithoutAnswers ? 0 : krillCoins.totalCoins,
+        ...(forfeitedWithoutAnswers ? { forfeitedWithoutAnswers } : {}),
         gachaTicketsEarned: 0,
         results: existing.results,
         dailyDateUtc: existing.dailyDateUtc,

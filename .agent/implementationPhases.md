@@ -7,7 +7,7 @@
 | Kontrak produk | `.agent/PRD.md`; aturan kerja di `.agent/rules.md` |
 | Platform | Web-Based Game (Next.js standalone + PixiJS v8 + `pnpm`, local-first → self-hosted home server → scalable cloud) |
 | Backlog | `PB01`–`PB16` dalam 4 Fase Implementasi (ID tidak boleh dinomori ulang) |
-| Fokus saat ini | `PB01`–`PB04` selesai (`done`); siap masuk `PB05` (Daily Challenge, Casual Mode Dasar & Procedural Audio SFX), dilanjutkan **3-agent bug search paralel** menutup Phase 1. |
+| Fokus saat ini | `PB01`–`PB04` selesai (revisi animasi PB04 12 Desember dan perbaikan playtest beruang/nomor decal §H diimplementasikan, menunggu tinjauan pengguna). `PB05` dalam verifikasi akhir setelah perbaikan audit Phase 1. |
 
 Dokumen ini menetapkan urutan implementasi, dependency, dan *Definition of Done* (DoD) setiap PBI. Rencana bukan bukti implementasi.
 
@@ -29,15 +29,15 @@ Syarat sebuah PBI berstatus `done`:
 - Skill yang relevan dari `.agent/rules.md` §3 telah diterapkan.
 - Status pada dokumen ini dan `.agent/sessionHandoff.md` diperbarui.
 
-### Rekap Progres — 10 Desember 2026
+### Rekap Progres — 11 Desember 2026
 
 | Fase | `done` | `in_progress` | `planned` | `blocked` | Total |
 | --- | :---: | :---: | :---: | :---: | :---: |
-| Phase 1 — MVP Web Core & Pixel Goal Stage | 4 | 0 | 1 | 0 | 5 |
+| Phase 1 — MVP Web Core & Pixel Goal Stage | 4 | 1 | 0 | 0 | 5 |
 | Phase 2 — 4-Category Skins, Modular Rig & Gacha | 0 | 0 | 4 | 0 | 4 |
 | Phase 3 — Ranked Mode, Anti-Cheat & Leaderboards | 0 | 0 | 4 | 0 | 4 |
 | Phase 4 — Christmas Seasonal Event & Launch Polish | 0 | 0 | 3 | 0 | 3 |
-| **Total PBI** | **4** | **0** | **12** | **0** | **16** |
+| **Total PBI** | **4** | **1** | **11** | **0** | **16** |
 
 ---
 
@@ -71,12 +71,15 @@ Syarat sebuah PBI berstatus `done`:
 - **Catatan Revisi Visual & Kamera (Feedback Pengguna — 10 Desember 2026):** Di-upgrade penuh ke **64-bit hi-bit `640×360` sudut kamera Back View** (belakang punggung striker menghadap lurus ke gawang & kiper, nomor punggung bold `7×9` terlihat jelas, **Beruang asli ber-jersey pemain** untuk skin hewan, gawang & garis lapangan diproyeksikan dari satu fungsi `projectPitch()` sehingga gawang 100% pas di garis gawang di semua jarak, serta 5 jarak tier gol benar-benar berbeda dari dalam kotak 6 yard hingga lingkaran tengah). Termasuk perbaikan bug UI autocomplete desktop terpotong & penghapusan kotak `Era ·` yang redundan.
 - **Deliverable:** Spec Back-View (`docs/pb04-backview-stage-spec.md`), 5 aset PNG 64-bit Back View (`matchday-backview-backdrop.png`, `christmas-backview-backdrop.png`, `striker-backview.png`, `bear-backview.png`, `keeper-frontview.png`), `pitchProjection.ts`, `backViewCamera.ts`, `backViewTimeline.ts` (18 animasi berjarak akurat), `netLattice.ts` (3D damped-spring 6 preset), `pixelArtFactory.ts` (3D pitch + goal renderer, 6 pre-baked keeper LOD, 5 discrete ball sizes, bold `7×9` back number, real grizzly bear kit recolor), `stadiumStageController.ts` (hybrid `integer`/`sharp-bilinear`, 60 Hz, hit-stop, trail per tier, FX Natal), perbaikan `AnswerCombobox.tsx` & `PromptCard.tsx`, serta `?debug=1` 18-animation inspector.
 - **Verifikasi:** `pnpm typecheck` PASS, `pnpm lint` PASS (0 warning), `pnpm test` PASS (**21 test files / 310 tests**, termasuk 96 test matematis Back View dengan 0 piksel drift tiang-garis di 1.302 posisi kamera), `pnpm build` PASS (standalone), `git diff --check` PASS. *Catatan jujur:* inspeksi visual browser nyata (`BV-1`–`BV-9`) siap dicek langsung oleh pengguna via `pnpm dev` (`http://localhost:3000` & `http://localhost:3000/?debug=1`).
+- **Revisi animasi (12 Desember 2026, `docs/pb04-animation-revision-spec.md` §B–§G):** walk-in baru dengan kontak 1100 ms, 18 ancang-ancang unik berbasis jarak, model fase kiper, 75/32 frame Opsi A yang di-bake ulang, event `touch` + SFX `ball_touch`, TAIL hanya untuk tembakan melengkung, nomor punggung mengikuti torso, dan inspector klip produksi di `/animation-lab`. Verifikasi: `pnpm typecheck`/`lint`/`test` (31 file, 525 tes)/`build` lulus, ditambah QA Chrome desktop dan 390 px. Rincian dan penyimpangan ada di [handoff](./sessionHandoff.md) §0. Persetujuan pengguna atas proof sheet (§E.5) masih terbuka.
+- **Perbaikan playtest (12 Desember 2026, `docs/pb04-animation-revision-spec.md` §H):** siluet beruang dibersihkan (tanpa punuk, ekor, jumbai; ada leher; lengan baju menutup bahu; torso mulus 20 segmen) dan nomor punggung kini decal jersey dengan gaya A (box/outline penuh) sesuai pilihan pengguna. Masker punggung dari pass ID torso dipakai untuk clip saat runtime. Visibilitas memakai aturan 2 tingkat yang sama untuk kedua body (`backDot ≥ 0,15` / `|roll| ≤ 90°` / cakupan ≥ 0,35 dengan dead band; tingkat penuh `≥ 0,37` menjaga ≥ 0,75 tinta per digit, tingkat parsial `[0,15; 0,37)` menampilkan nomor terpotong masker pada `wrap_follow`, `volley_follow`, `lean_back_strike`). Frame tersembunyi turun dari 32/31 → 14/14 → **11/11** (hanya `FRONT_FACING_OPTION_A_FRAMES`: 8 menghadap kamera + 3 salto terbalik), dengan **0 pop** di seluruh 18 klip/rig/reduced motion. Verifikasi: rantai `typecheck`/`lint` (0 warning)/`test` (31 file, 536 tes)/`build` lulus, bake deterministik (PNG sheet byte-identik), dan proof sheet `proof-number-{human,bear}.png` diperbarui serta dicek visual. Status tetap `done`; persetujuan akhir pengguna atas proof sheet masih terbuka.
 
 ### `PB05` — Daily Challenge & Casual Mode Dasar + Procedural Audio SFX
-- **Status:** `planned`
+- **Status** `in_progress` (sinkronisasi SFX dan banner dengan animasi telah diperbaiki, verifikasi perangkat fisik dan tinjauan PM masih terbuka)
 - **Dependency:** `PB02`, `PB03`, `PB04`
 - **Skill Prioritas:** `ui-sound-design`, `game-development/game-audio`, `progressive-web-app`.
 - **Deliverable:** Daily Challenge (1 paket/hari + streak lokal), Casual Mode replayable, serta Web Audio API / Tone.js SFX (klik, countdown, peluit, tendangan, sorak gol sesuai tier) dengan toggle mute.
+- **Verifikasi otomatis 11 Desember.** `pnpm typecheck`, `pnpm lint`, `pnpm test` (30 file, 500 tes), dan `pnpm build` lulus. Lihat [handoff](./sessionHandoff.md) untuk hasil uji Chrome dan cakupan perangkat.
 
 ---
 

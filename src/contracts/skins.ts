@@ -134,6 +134,7 @@ export interface PlayerSkinInventory {
   readonly ownedSkinIds: readonly string[];
   readonly equippedSkinId: string | null;
   readonly krillCoins: number;
+  readonly creditedMatchIds: readonly string[];
   readonly gachaTickets: number;
   readonly jerseyShards: number;
   readonly pityByBanner: Readonly<Record<string, PityState>>;

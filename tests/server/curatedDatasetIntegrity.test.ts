@@ -60,6 +60,7 @@ const FORBIDDEN_PUBLIC_PROMPT_KEYS = [
   "hintCountry",
   "hintEra",
 ] as const;
+const CLIENT_ID = "14f8422c-53e9-4734-9b39-033bd511f232";
 
 describe("PB03 Real Curated Dataset Integrity & End-to-End API Routes", () => {
   let clockMs = Date.parse("2026-12-10T12:00:00.000Z");
@@ -162,6 +163,7 @@ describe("PB03 Real Curated Dataset Integrity & End-to-End API Routes", () => {
         label: "daily",
         body: {
           mode: "daily",
+          clientId: CLIENT_ID,
           theme: "matchday",
           dailyDateUtc: "2026-12-10",
         },
@@ -247,6 +249,7 @@ describe("PB03 Real Curated Dataset Integrity & End-to-End API Routes", () => {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           mode: "daily",
+          clientId: CLIENT_ID,
           theme: "matchday",
           equippedSkinId: "fixture-skin-mascot-crossover",
           dailyDateUtc: "2026-12-10",
@@ -280,7 +283,7 @@ describe("PB03 Real Curated Dataset Integrity & End-to-End API Routes", () => {
           `http://localhost:3000/api/matches/${dailyMatch.matchId}/answer`,
           {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
+            headers: { "Content-Type": "application/json", "x-fk-client-id": CLIENT_ID },
             body: JSON.stringify({
               promptId: publicPrompt.id,
               rawInput: targetAnswer.canonicalName,
@@ -307,7 +310,7 @@ describe("PB03 Real Curated Dataset Integrity & End-to-End API Routes", () => {
         const advanceRes = await advanceMatchRoute(
           new NextRequest(
             `http://localhost:3000/api/matches/${dailyMatch.matchId}/advance`,
-            { method: "POST" }
+            { method: "POST", headers: { "x-fk-client-id": CLIENT_ID } }
           ),
           { params: Promise.resolve({ matchId: dailyMatch.matchId }) }
         );
@@ -323,7 +326,7 @@ describe("PB03 Real Curated Dataset Integrity & End-to-End API Routes", () => {
     const dailyCompleteRes = await completeMatchRoute(
       new NextRequest(
         `http://localhost:3000/api/matches/${dailyMatch.matchId}/complete`,
-        { method: "POST" }
+        { method: "POST", headers: { "x-fk-client-id": CLIENT_ID } }
       ),
       { params: Promise.resolve({ matchId: dailyMatch.matchId }) }
     );

@@ -1,21 +1,32 @@
 "use client";
 
+import { Share2 } from "lucide-react";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { GAME_MODES, type GameMode } from "@/contracts/game";
+import type { DailyEntry } from "@/contracts/repositories";
 import {
   resolveEffectiveSkinBonuses,
   type SkinDefinition,
 } from "@/contracts/skins";
 import { KrillIcon } from "@/components/shell/KrillIcon";
-import { ModeCard } from "./ModeCard";
+import { ModeCard, type DailyStreakDisplay } from "./ModeCard";
 
 export interface PlayLobbyProps {
   readonly selectedMode: GameMode;
   readonly onSelectMode: (mode: GameMode) => void;
   readonly equippedSkin: SkinDefinition | null;
+  readonly krillCoins?: number;
+  readonly dailyDateUtc?: string;
+  readonly dailyNumber?: number;
   readonly dailyResetAtIso: string;
+  readonly dailyMsUntilReset?: number | null;
+  readonly dailyCompletedEntry?: DailyEntry | null;
+  readonly dailyStreak?: DailyStreakDisplay;
+  readonly dailyNotice?: string | null;
   readonly isStarting: boolean;
   readonly onKickOff: () => void;
+  readonly onPlayCasualFromDaily?: () => void;
+  readonly onShareDailyResult?: () => void;
   readonly isPracticeBuild: boolean;
   readonly selectedModeCardRef?: React.Ref<HTMLButtonElement>;
 }
@@ -24,9 +35,18 @@ export function PlayLobby({
   selectedMode,
   onSelectMode,
   equippedSkin,
+  krillCoins,
+  dailyDateUtc,
+  dailyNumber,
   dailyResetAtIso,
+  dailyMsUntilReset,
+  dailyCompletedEntry,
+  dailyStreak,
+  dailyNotice,
   isStarting,
   onKickOff,
+  onPlayCasualFromDaily,
+  onShareDailyResult,
   isPracticeBuild,
   selectedModeCardRef,
 }: PlayLobbyProps) {
@@ -68,6 +88,30 @@ export function PlayLobby({
   };
 
   const selectedTitleId = `fk-mode-title-${selectedMode}`;
+  const isSelectedDailyComplete =
+    selectedMode === "daily" && dailyCompletedEntry != null;
+
+  const primaryCtaLabel =
+    selectedMode === "daily"
+      ? isSelectedDailyComplete
+        ? "Play Casual"
+        : "Play Daily"
+      : selectedMode === "casual"
+        ? "Play Casual"
+        : "Kick off";
+
+  const handlePrimaryClick = () => {
+    if (isSelectedDailyComplete) {
+      if (onPlayCasualFromDaily) {
+        onPlayCasualFromDaily();
+      } else {
+        onSelectMode("casual");
+        onKickOff();
+      }
+      return;
+    }
+    onKickOff();
+  };
 
   return (
     <div className="flex flex-col gap-3">
@@ -76,6 +120,16 @@ export function PlayLobby({
           Choose a mode
         </h2>
       </div>
+
+      {dailyNotice ? (
+        <div
+          role="status"
+          data-testid="daily-rollover-notice"
+          className="rounded-control border border-gold bg-raised px-3 py-2 text-xs font-semibold text-gold"
+        >
+          {dailyNotice}
+        </div>
+      ) : null}
 
       <div
         role="radiogroup"
@@ -91,7 +145,14 @@ export function PlayLobby({
             onSelect={() => onSelectMode(m)}
             casualPerks={casualPerks}
             hasEquippedSkin={equippedSkin !== null}
+            equippedSkin={m === "casual" ? equippedSkin : undefined}
+            krillCoins={m === "casual" ? krillCoins : undefined}
+            dailyDateUtc={m === "daily" ? dailyDateUtc : undefined}
+            dailyNumber={m === "daily" ? dailyNumber : undefined}
             dailyResetAtIso={m === "daily" ? dailyResetAtIso : undefined}
+            dailyMsUntilReset={m === "daily" ? dailyMsUntilReset : undefined}
+            dailyCompletedEntry={m === "daily" ? dailyCompletedEntry : undefined}
+            dailyStreak={m === "daily" ? dailyStreak : undefined}
             titleId={`fk-mode-title-${m}`}
             buttonRef={(el) => {
               cardRefs.current[m] = el;
@@ -115,27 +176,64 @@ export function PlayLobby({
         </p>
       ) : null}
 
-      {/* Sticky Kick Off CTA bar */}
+      {/* Sticky Mode-Aware CTA bar */}
       <div className="sticky bottom-16 z-10 -mx-4 mt-1 border-t border-line bg-surface px-4 py-3 lg:static lg:mx-0 lg:border-t-0 lg:bg-transparent lg:p-0">
-        <button
-          type="button"
-          disabled={isStarting}
-          aria-describedby={selectedTitleId}
-          onClick={onKickOff}
-          data-testid="kick-off-button"
-          className="btn btn-primary h-[52px] w-full lg:h-12"
-        >
-          <span className="btn-face px-4 text-base">
-            {showWarmingUp ? (
-              <>
-                <KrillIcon className="h-3.5 w-3.5 animate-spin" />
-                <span>Warming up…</span>
-              </>
-            ) : (
-              <span>Kick off</span>
-            )}
-          </span>
-        </button>
+        {isSelectedDailyComplete ? (
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              disabled={isStarting}
+              aria-describedby={selectedTitleId}
+              onClick={handlePrimaryClick}
+              data-sfx="none"
+              data-testid="kick-off-button"
+              className="btn btn-primary h-[52px] w-full lg:h-12"
+            >
+              <span className="btn-face px-3 text-sm sm:text-base">
+                {showWarmingUp ? (
+                  <>
+                    <KrillIcon className="h-3.5 w-3.5 animate-spin" />
+                    <span>Warming up…</span>
+                  </>
+                ) : (
+                  <span>Play Casual</span>
+                )}
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={onShareDailyResult}
+              data-testid="lobby-share-daily-button"
+              className="btn btn-secondary h-[52px] w-full lg:h-12"
+            >
+              <span className="btn-face px-3 text-sm sm:text-base">
+                <Share2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>Share result</span>
+              </span>
+            </button>
+          </div>
+        ) : (
+          <button
+            type="button"
+            disabled={isStarting}
+            aria-describedby={selectedTitleId}
+            onClick={handlePrimaryClick}
+            data-sfx="none"
+            data-testid="kick-off-button"
+            className="btn btn-primary h-[52px] w-full lg:h-12"
+          >
+            <span className="btn-face px-4 text-base">
+              {showWarmingUp ? (
+                <>
+                  <KrillIcon className="h-3.5 w-3.5 animate-spin" />
+                  <span>Warming up…</span>
+                </>
+              ) : (
+                <span>{primaryCtaLabel}</span>
+              )}
+            </span>
+          </button>
+        )}
       </div>
     </div>
   );

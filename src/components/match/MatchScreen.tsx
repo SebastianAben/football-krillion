@@ -2,13 +2,15 @@
 
 import { useEffect, useId, useRef } from "react";
 import { MATCH_CONFIG, type GameMode } from "@/contracts/game";
+import type { DailyEntry } from "@/contracts/repositories";
 import type { SkinDefinition } from "@/contracts/skins";
 import { AnswerCombobox } from "./AnswerCombobox";
 import { CountdownBar } from "./CountdownBar";
 import { CountdownNumeral } from "./CountdownNumeral";
-import { FullTimeCard } from "./FullTimeCard";
+import { FullTimeCard, type FullTimeDailyStreak } from "./FullTimeCard";
 import { HintButton } from "./HintButton";
 import { MatchAnnouncer } from "./MatchAnnouncer";
+import type { DailyStreakDisplay } from "./ModeCard";
 import { PlayLobby } from "./PlayLobby";
 import { PreviewRing } from "./PreviewRing";
 import { PromptCard, type PromptPhase } from "./PromptCard";
@@ -23,12 +25,30 @@ export interface MatchScreenProps {
   readonly selectedMode: GameMode;
   readonly onSelectMode: (mode: GameMode) => void;
   readonly equippedSkin: SkinDefinition | null;
+  readonly krillCoins?: number;
+  readonly dailyDateUtc?: string;
+  readonly dailyNumber?: number;
   readonly dailyResetAtIso: string;
+  readonly dailyMsUntilReset?: number | null;
+  readonly dailyCompletedEntry?: DailyEntry | null;
+  readonly dailyStreak?: DailyStreakDisplay;
+  readonly dailySummaryStreak?: FullTimeDailyStreak | null;
+  readonly dailyNotice?: string | null;
+  readonly onPlayCasualFromDaily?: () => void;
+  readonly onShareDailyResult?: () => void;
   readonly reducedMotion: boolean;
   readonly hudHeightPx: number;
   readonly isPracticeBuild?: boolean;
   readonly onToast: (message: string) => void;
 }
+
+const INTERACTIVE_FOCUS_SELECTOR = [
+  "input", "textarea", "select", "button", "a[href]", "summary",
+  '[contenteditable]:not([contenteditable="false"])',
+  '[role="button"]', '[role="link"]', '[role="checkbox"]', '[role="radio"]',
+  '[role="switch"]', '[role="tab"]', '[role="menuitem"]', '[role="option"]',
+  '[role="slider"]', '[role="spinbutton"]', '[role="textbox"]', '[role="combobox"]',
+].join(", ");
 
 function isCoarsePointerDevice(): boolean {
   if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
@@ -42,7 +62,17 @@ export function MatchScreen({
   selectedMode,
   onSelectMode,
   equippedSkin,
+  krillCoins,
+  dailyDateUtc,
+  dailyNumber,
   dailyResetAtIso,
+  dailyMsUntilReset,
+  dailyCompletedEntry,
+  dailyStreak,
+  dailySummaryStreak,
+  dailyNotice,
+  onPlayCasualFromDaily,
+  onShareDailyResult,
   reducedMotion,
   hudHeightPx,
   isPracticeBuild,
@@ -106,18 +136,17 @@ export function MatchScreen({
       if (
         flow.ui.beat === "answering_typing" &&
         !isCoarsePointerDevice() &&
-        document.activeElement !== inputRef.current &&
+        !event.defaultPrevented &&
+        !event.isComposing &&
+        !document.activeElement?.closest(INTERACTIVE_FOCUS_SELECTOR) &&
         event.key.length === 1 &&
         !event.ctrlKey &&
         !event.metaKey &&
         !event.altKey
       ) {
-        const tag = (document.activeElement as HTMLElement | null)?.tagName;
-        if (tag !== "INPUT" && tag !== "TEXTAREA" && tag !== "SELECT") {
-          event.preventDefault();
-          inputRef.current?.focus({ preventScroll: true });
-          flow.setInputValue(flow.inputValue + event.key);
-        }
+        event.preventDefault();
+        inputRef.current?.focus({ preventScroll: true });
+        flow.setInputValue(flow.inputValue + event.key);
         return;
       }
 
@@ -201,9 +230,18 @@ export function MatchScreen({
           selectedMode={selectedMode}
           onSelectMode={onSelectMode}
           equippedSkin={equippedSkin}
+          krillCoins={krillCoins}
+          dailyDateUtc={dailyDateUtc}
+          dailyNumber={dailyNumber}
           dailyResetAtIso={dailyResetAtIso}
+          dailyMsUntilReset={dailyMsUntilReset}
+          dailyCompletedEntry={dailyCompletedEntry}
+          dailyStreak={dailyStreak}
+          dailyNotice={dailyNotice}
           isStarting={ui.beat === "starting"}
           onKickOff={() => void flow.startMatch()}
+          onPlayCasualFromDaily={onPlayCasualFromDaily}
+          onShareDailyResult={onShareDailyResult}
           isPracticeBuild={showPracticeBuildNotice}
           selectedModeCardRef={selectedModeCardRef}
         />
@@ -305,6 +343,7 @@ export function MatchScreen({
           rawInputs={flow.rawInputs}
           reducedMotion={reducedMotion}
           rareExamples={flow.rareExamples}
+          dailyStreak={dailySummaryStreak}
           onShare={() => void flow.shareResult()}
           onPlayAgain={flow.playAgainFromSummary}
           onSwitchMode={flow.switchModeFromSummary}

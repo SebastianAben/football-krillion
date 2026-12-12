@@ -1,4 +1,6 @@
 export * from "./storage";
+export * from "./deviceId";
+export * from "./dailyProgressRepository";
 export * from "./userPreferencesRepository";
 export * from "./syntheticFixtures";
 export * from "./localTriviaRepository";

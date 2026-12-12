@@ -55,14 +55,16 @@ describe("computeStageFit", () => {
     });
   });
 
-  it("centers the 1× buffer when the box is smaller than the logical viewport", () => {
+  it("contains the 1× buffer when the box is smaller than the logical viewport", () => {
     expect(computeStageFit(260, 140, 1)).toMatchObject({
-      mode: "integer",
+      mode: "sharp",
       scaleFactor: 1,
-      cssWidth: 640,
-      cssHeight: 360,
-      marginLeftCss: -190,
-      marginTopCss: -110,
+      backbufferWidth: 640,
+      backbufferHeight: 360,
+      cssWidth: 248,
+      cssHeight: 140,
+      marginLeftCss: 6,
+      marginTopCss: 0,
     });
   });
 

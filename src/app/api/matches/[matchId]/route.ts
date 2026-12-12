@@ -1,6 +1,7 @@
 import type { NextRequest } from "next/server";
 import {
   TriviaServiceError,
+  getMatchClientId,
   getServerTriviaService,
   handleRouteError,
   jsonNoStore,
@@ -9,7 +10,7 @@ import {
 export const dynamic = "force-dynamic";
 
 export async function GET(
-  _request: NextRequest,
+  request: NextRequest,
   context: { params: Promise<{ matchId: string }> }
 ) {
   try {
@@ -24,7 +25,7 @@ export async function GET(
     }
 
     const service = getServerTriviaService();
-    const state = service.getMatchPublicState(trimmedId);
+    const state = service.getMatchPublicState(trimmedId, getMatchClientId(request));
     if (!state) {
       throw new TriviaServiceError(
         404,

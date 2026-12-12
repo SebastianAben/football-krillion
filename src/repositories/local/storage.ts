@@ -5,6 +5,7 @@ export interface KeyValueStore {
 }
 
 const memoryFallbackStore = new Map<string, string>();
+const overrideKeys = new Set<string>();
 
 function getBrowserLocalStorage(): Storage | null {
   if (typeof window === "undefined") {
@@ -12,11 +13,7 @@ function getBrowserLocalStorage(): Storage | null {
   }
 
   try {
-    const storage = window.localStorage;
-    const probeKey = "__football_krillion_storage_probe__";
-    storage.setItem(probeKey, "1");
-    storage.removeItem(probeKey);
-    return storage;
+    return window.localStorage;
   } catch {
     return null;
   }
@@ -25,6 +22,9 @@ function getBrowserLocalStorage(): Storage | null {
 export function createSafeLocalStorage(): KeyValueStore {
   return {
     getItem(key: string): string | null {
+      if (overrideKeys.has(key)) {
+        return memoryFallbackStore.get(key) ?? null;
+      }
       const storage = getBrowserLocalStorage();
       if (storage) {
         try {
@@ -41,24 +41,30 @@ export function createSafeLocalStorage(): KeyValueStore {
       if (storage) {
         try {
           storage.setItem(key, value);
+          overrideKeys.delete(key);
+          memoryFallbackStore.delete(key);
           return;
         } catch {
           // Fall through to in-memory fallback
         }
       }
+      overrideKeys.add(key);
       memoryFallbackStore.set(key, value);
     },
 
     removeItem(key: string): void {
+      memoryFallbackStore.delete(key);
       const storage = getBrowserLocalStorage();
       if (storage) {
         try {
           storage.removeItem(key);
+          overrideKeys.delete(key);
+          return;
         } catch {
-          // Ignore storage removal errors
+          // Keep the in-memory deletion even if the durable value cannot be removed.
         }
       }
-      memoryFallbackStore.delete(key);
+      overrideKeys.add(key);
     },
   };
 }

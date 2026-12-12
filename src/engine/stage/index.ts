@@ -11,3 +11,6 @@ export * from "./netLattice";
 export * from "./pitchProjection";
 export * from "./backViewCamera";
 export * from "./backViewTimeline";
+export * from "./optionAPixelOps";
+export * from "./optionAFrameTimeline";
+export * from "./optionAAtlas";

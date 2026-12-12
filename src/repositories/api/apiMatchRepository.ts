@@ -1,5 +1,6 @@
 import type { GameMode, ThemeId } from "@/contracts/game";
 import type {
+  CompleteMatchOptions,
   CreateMatchInput,
   MatchRepository,
 } from "@/contracts/repositories";
@@ -9,10 +10,12 @@ import type {
   MatchSummary,
   TriviaPromptPublic,
 } from "@/contracts/trivia";
+import { getDeviceId } from "@/repositories/local/deviceId";
 import {
   ApiRequestError,
   apiRequest,
   getDefaultApiSessionBridge,
+  getMatchClientHeaders,
   makeEvaluatedPromptKey,
   makePromptListKey,
   type ApiClientOptions,
@@ -38,6 +41,8 @@ interface CreateMatchApiResponse {
   readonly answerDeadlineIso: string;
   readonly answerDurationMs: number;
   readonly dailyDateUtc: string | null;
+  readonly dailyNumber: number | null;
+  readonly nextResetAtUtcIso: string | null;
   readonly startedAtIso: string;
 }
 
@@ -57,6 +62,7 @@ export function createApiMatchRepository(
 
   return {
     async createMatch(input: CreateMatchInput): Promise<MatchState> {
+      const clientId = input.clientId ?? getDeviceId() ?? undefined;
       const created = await apiRequest<CreateMatchApiResponse>(
         "/api/matches",
         {
@@ -65,13 +71,20 @@ export function createApiMatchRepository(
             mode: input.mode,
             theme: input.theme,
             equippedSkinId: input.equippedSkinId,
-            dailyDateUtc: input.dailyDateUtc,
+            clientId,
+            clientDailyDateUtc: input.mode === "daily"
+              ? input.clientDailyDateUtc ?? input.dailyDateUtc
+              : undefined,
+            recentPromptIds: input.mode === "casual" ? input.recentPromptIds : undefined,
             packId: input.packId,
           }),
         },
         options
       );
 
+      if (input.clientId) {
+        bridge.clientIdsByMatchId.set(created.matchId, input.clientId);
+      }
       for (const prompt of created.prompts) {
         bridge.promptsById.set(prompt.id, prompt);
       }
@@ -100,6 +113,8 @@ export function createApiMatchRepository(
         skinBonusScore: 0,
         totalScore: 0,
         dailyDateUtc: created.dailyDateUtc,
+        dailyNumber: created.dailyNumber,
+        nextResetAtUtcIso: created.nextResetAtUtcIso,
         startedAtIso: created.startedAtIso,
         promptStartedAtIso: created.startedAtIso,
         completedAtIso: null,
@@ -113,7 +128,7 @@ export function createApiMatchRepository(
       try {
         const state = await apiRequest<MatchState>(
           `/api/matches/${encodeURIComponent(matchId)}`,
-          { method: "GET" },
+          { method: "GET", headers: getMatchClientHeaders(bridge, matchId) },
           options
         );
         bridge.matchesById.set(matchId, state);
@@ -129,7 +144,7 @@ export function createApiMatchRepository(
     async advancePrompt(matchId: string): Promise<AdvanceMatchPromptResponse> {
       const advanced = await apiRequest<AdvanceMatchPromptResponse>(
         `/api/matches/${encodeURIComponent(matchId)}/advance`,
-        { method: "POST" },
+        { method: "POST", headers: getMatchClientHeaders(bridge, matchId) },
         options
       );
 
@@ -169,6 +184,7 @@ export function createApiMatchRepository(
             `/api/matches/${encodeURIComponent(matchId)}/answer`,
             {
               method: "POST",
+              headers: getMatchClientHeaders(bridge, matchId),
               body: JSON.stringify({
                 promptId: result.promptId,
                 rawInput: result.normalizedInput,
@@ -217,12 +233,16 @@ export function createApiMatchRepository(
       return fetched;
     },
 
-    async completeMatch(matchId: string): Promise<MatchSummary> {
+    async completeMatch(matchId: string, completion?: CompleteMatchOptions): Promise<MatchSummary> {
       let promise = bridge.completionPromisesByMatchId.get(matchId);
       if (!promise) {
         promise = apiRequest<CompletedMatchBundle>(
           `/api/matches/${encodeURIComponent(matchId)}/complete`,
-          { method: "POST" },
+          {
+            method: "POST",
+            headers: getMatchClientHeaders(bridge, matchId),
+            body: completion ? JSON.stringify(completion) : undefined,
+          },
           options
         ).then((bundle) => {
           const cached = bridge.matchesById.get(matchId);
@@ -234,6 +254,7 @@ export function createApiMatchRepository(
             bridge.matchesById.set(matchId, {
               ...cached,
               phase: "summary",
+              results: bundle.summary.results,
               completedAtIso: bundle.summary.completedAtIso,
               baseScore: bundle.summary.baseScore,
               skinBonusScore: bundle.summary.skinBonusScore,
@@ -255,8 +276,11 @@ export function createApiMatchRepository(
 
     async listRecentMatches(limit = 5): Promise<readonly MatchSummary[]> {
       const safeLimit = Math.max(0, Math.min(50, Math.floor(limit)));
+      const query = new URLSearchParams({ limit: String(safeLimit) });
+      const clientId = getDeviceId();
+      if (clientId) query.set("clientId", clientId);
       const data = await apiRequest<{ readonly matches: readonly MatchSummary[] }>(
-        `/api/matches?limit=${safeLimit}`,
+        `/api/matches?${query}`,
         { method: "GET" },
         options
       );

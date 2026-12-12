@@ -256,46 +256,89 @@ const PIXEL_FONT_3X5: Readonly<Record<string, readonly string[]>> = {
   " ": ["000", "000", "000", "000", "000"],
 };
 
+/**
+ * Condensed 6×9 digits for a foreshortened shirt back (chest yawed away from the camera).
+ * Hand-authored from PIXEL_FONT_7X9 with the same 2 px strokes, one column narrower.
+ */
+export const PIXEL_FONT_6X9_CONDENSED: Readonly<Record<string, readonly string[]>> = {
+  "0": [".####.", "##..##", "##..##", "##..##", "##..##", "##..##", "##..##", "##..##", ".####."],
+  "1": ["..##..", ".###..", "####..", "..##..", "..##..", "..##..", "..##..", "..##..", "######"],
+  "2": [".####.", "##..##", "....##", "...##.", "..##..", ".##...", "##....", "##....", "######"],
+  "3": [".####.", "##..##", "....##", "..###.", "....##", "....##", "....##", "##..##", ".####."],
+  "4": ["...##.", "..###.", ".####.", "##.##.", "##.##.", "######", "...##.", "...##.", "...##."],
+  "5": ["######", "##....", "##....", "#####.", "....##", "....##", "....##", "##..##", ".####."],
+  "6": ["..###.", ".##...", "##....", "#####.", "##..##", "##..##", "##..##", "##..##", ".####."],
+  "7": ["######", "....##", "...##.", "...##.", "..##..", "..##..", ".##...", ".##...", ".##..."],
+  "8": [".####.", "##..##", "##..##", ".####.", "##..##", "##..##", "##..##", "##..##", ".####."],
+  "9": [".####.", "##..##", "##..##", "##..##", ".#####", "....##", "....##", "...##.", ".###.."],
+};
+
+export interface StampPixelDigitsOptions {
+  /** Use the condensed 6×9 font (foreshortened back). */
+  readonly narrow?: boolean;
+  /** Shift the top four glyph rows by ±1 px so the number leans with a rolled torso. */
+  readonly shear?: -1 | 0 | 1;
+  /**
+   * Decal clip: only pixels for which this returns true are written (ink and outline alike), so
+   * whatever is in front of the shirt back occludes the number instead of being painted over.
+   */
+  readonly clip?: (x: number, y: number) => boolean;
+}
+
+/** Glyph rows (from the top) that lean by `shear` px; the lower rows stay planted. */
+const DIGIT_SHEAR_ROWS = 4;
+
 export function stampPixelDigits7x9Outlined(
   buf: RgbaPixelBuffer,
   cx: number,
   topY: number,
   digits: string,
   inkHex: string,
-  outlineHex: string
+  outlineHex: string,
+  options: StampPixelDigitsOptions = {}
 ): void {
   const clean = digits.replace(/[^0-9]/g, "").slice(0, 2);
   if (clean.length === 0) {
     return;
   }
-  const digitW = 7;
+  const font = options.narrow ? PIXEL_FONT_6X9_CONDENSED : PIXEL_FONT_7X9;
+  const shear = options.shear ?? 0;
+  const clip = options.clip;
+  const digitW = options.narrow ? 6 : 7;
   const digitH = 9;
   const gap = 1;
   const totalW = clean.length * digitW + Math.max(0, clean.length - 1) * gap;
   const startX = Math.round(cx - totalW / 2);
   const startY = Math.round(topY);
 
-  const mask = new Uint8Array(totalW * digitH);
+  // Glyph mask with one spare column each side for the optional shear.
+  const maskW = totalW + 2;
+  const mask = new Uint8Array(maskW * digitH);
   for (let i = 0; i < clean.length; i += 1) {
-    const glyph = PIXEL_FONT_7X9[clean[i] ?? "0"];
+    const glyph = font[clean[i] ?? "0"];
     if (!glyph) {
       continue;
     }
     const ox = i * (digitW + gap);
     for (let gy = 0; gy < digitH; gy += 1) {
       const row = glyph[gy]!;
+      const shift = gy < DIGIT_SHEAR_ROWS ? shear : 0;
       for (let gx = 0; gx < digitW; gx += 1) {
         if (row[gx] === "#") {
-          mask[gy * totalW + (ox + gx)] = 1;
+          mask[gy * maskW + (1 + ox + gx + shift)] = 1;
         }
       }
     }
   }
+  const originX = startX - 1;
 
   const ink = hexToRgb(inkHex);
   const outline = hexToRgb(outlineHex);
   const writePx = (px: number, py: number, r: number, g: number, b: number) => {
     if (px < 0 || px >= buf.width || py < 0 || py >= buf.height) {
+      return;
+    }
+    if (clip && !clip(px, py)) {
       return;
     }
     const idx = (py * buf.width + px) * 4;
@@ -304,47 +347,35 @@ export function stampPixelDigits7x9Outlined(
     buf.data[idx + 2] = b;
     buf.data[idx + 3] = 255;
   };
+  const isInk = (gx: number, gy: number): boolean =>
+    gx >= 0 && gx < maskW && gy >= 0 && gy < digitH && mask[gy * maskW + gx] === 1;
 
   // 1. 1px contrast outline around every ink pixel (8-neighbor crisp border)
   for (let gy = -1; gy <= digitH; gy += 1) {
-    for (let gx = -1; gx <= totalW; gx += 1) {
-      const isInk =
-        gx >= 0 &&
-        gx < totalW &&
-        gy >= 0 &&
-        gy < digitH &&
-        mask[gy * totalW + gx] === 1;
-      if (isInk) {
+    for (let gx = -1; gx <= maskW; gx += 1) {
+      if (isInk(gx, gy)) {
         continue;
       }
       let touchesInk = false;
       for (let ny = -1; ny <= 1 && !touchesInk; ny += 1) {
         for (let nx = -1; nx <= 1; nx += 1) {
-          const tx = gx + nx;
-          const ty = gy + ny;
-          if (
-            tx >= 0 &&
-            tx < totalW &&
-            ty >= 0 &&
-            ty < digitH &&
-            mask[ty * totalW + tx] === 1
-          ) {
+          if (isInk(gx + nx, gy + ny)) {
             touchesInk = true;
             break;
           }
         }
       }
       if (touchesInk) {
-        writePx(startX + gx, startY + gy, outline.r, outline.g, outline.b);
+        writePx(originX + gx, startY + gy, outline.r, outline.g, outline.b);
       }
     }
   }
 
   // 2. Crisp bold 2px-stroke ink pass
   for (let gy = 0; gy < digitH; gy += 1) {
-    for (let gx = 0; gx < totalW; gx += 1) {
-      if (mask[gy * totalW + gx] === 1) {
-        writePx(startX + gx, startY + gy, ink.r, ink.g, ink.b);
+    for (let gx = 0; gx < maskW; gx += 1) {
+      if (mask[gy * maskW + gx] === 1) {
+        writePx(originX + gx, startY + gy, ink.r, ink.g, ink.b);
       }
     }
   }
@@ -864,7 +895,7 @@ function resolveLuminanceIsLight(hex: string): boolean {
   return 0.299 * r + 0.587 * g + 0.114 * b > 170;
 }
 
-function resolveBackNumberColors(rig: ModularSpriteRigSpec): {
+export function resolveBackNumberColors(rig: ModularSpriteRigSpec): {
   readonly inkHex: string;
   readonly outlineHex: string;
 } {

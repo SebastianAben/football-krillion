@@ -83,6 +83,7 @@ export function MatchHud({
           onClick={onOpenMenu}
           aria-label="Match menu"
           aria-haspopup="dialog"
+          data-sfx="tap"
           className={`tactile-press inline-flex shrink-0 items-center justify-center rounded-control border border-line-strong bg-raised text-fg-secondary hover:bg-overlay hover:text-fg lg:hidden ${
             compact ? "h-9 w-11" : "h-11 w-11"
           }`}
@@ -207,6 +208,7 @@ export function MatchHud({
             aria-pressed={theme === "christmas"}
             aria-label={`Winter Krillion theme: ${theme === "christmas" ? "On" : "Off"}`}
             title="Winter Krillion theme"
+            data-sfx="tap"
             className={`tactile-press inline-flex h-11 min-w-11 items-center justify-center rounded-control border px-2.5 ${
               theme === "christmas"
                 ? "border-frost bg-raised text-frost"
@@ -222,6 +224,7 @@ export function MatchHud({
             aria-pressed={!isMuted}
             aria-label={`Sound: ${isMuted ? "Muted" : "On"}`}
             title="Sound"
+            data-sfx="none"
             className="tactile-press inline-flex h-11 min-w-11 items-center justify-center rounded-control border border-line-strong bg-raised px-2.5 text-fg-secondary hover:text-fg"
           >
             {isMuted ? (
@@ -236,6 +239,7 @@ export function MatchHud({
             onClick={onCycleMotion}
             aria-label={`Reduce motion: ${MOTION_LABELS[motionPref]}`}
             title={`Reduce motion: ${MOTION_LABELS[motionPref]}`}
+            data-sfx="tap"
             className={`tactile-press inline-flex h-11 min-w-11 items-center justify-center gap-1.5 rounded-control border px-2.5 text-xs font-semibold ${
               effectiveReducedMotion
                 ? "border-gold bg-raised text-gold"
@@ -250,6 +254,7 @@ export function MatchHud({
             type="button"
             onClick={onOpenMenu}
             aria-haspopup="dialog"
+            data-sfx="tap"
             className="tactile-press inline-flex h-11 items-center gap-1.5 rounded-control border border-line-strong bg-raised px-3 text-sm font-semibold text-fg hover:bg-overlay"
           >
             <Menu className="h-4 w-4" aria-hidden="true" />

@@ -1,5 +1,7 @@
 import type { GameMode } from "@/contracts/game";
 import type {
+  DailyStatus,
+  MatchRepository,
   MatchHintPayload,
   MissingAnswerReportInput,
   PostMatchRareExample,
@@ -10,22 +12,29 @@ import type {
   AnswerSubmission,
   TriviaPromptPublic,
 } from "@/contracts/trivia";
+import { getDeviceId } from "@/repositories/local/deviceId";
 import {
   apiRequest,
   getDefaultApiSessionBridge,
+  getMatchClientHeaders,
   makeEvaluatedPromptKey,
   makePromptListKey,
   type ApiClientOptions,
   type ApiMatchSessionBridge,
 } from "./apiClient";
+import { createApiMatchRepository } from "./apiMatchRepository";
 
 export interface ApiTriviaRepositoryOptions extends ApiClientOptions {
   readonly bridge?: ApiMatchSessionBridge;
 }
 
-interface CreateMatchPackPayload {
-  readonly matchId: string;
-  readonly prompts: readonly TriviaPromptPublic[];
+export interface ApiDailyStatus extends DailyStatus {
+  readonly serverNowMs?: number;
+}
+
+export interface ApiTriviaRepository extends TriviaRepository {
+  createMatch: MatchRepository["createMatch"];
+  getDailyStatus(clientId?: string): Promise<ApiDailyStatus>;
 }
 
 interface HintApiResponse {
@@ -34,51 +43,44 @@ interface HintApiResponse {
 
 export function createApiTriviaRepository(
   options: ApiTriviaRepositoryOptions = {}
-): TriviaRepository {
+): ApiTriviaRepository {
   const bridge = options.bridge ?? getDefaultApiSessionBridge();
-
-  function cachePrompts(prompts: readonly TriviaPromptPublic[]): void {
-    for (const prompt of prompts) {
-      bridge.promptsById.set(prompt.id, prompt);
-    }
-  }
+  const { createMatch } = createApiMatchRepository({ ...options, bridge });
 
   return {
+    createMatch,
+
+    async getDailyStatus(clientId) {
+      const deviceId = clientId ?? getDeviceId();
+      const query = deviceId === null
+        ? ""
+        : `?${new URLSearchParams({ clientId: deviceId })}`;
+      let serverNowMs = NaN;
+      const status = await apiRequest<DailyStatus>(
+        `/api/matches/daily-status${query}`,
+        { method: "GET" },
+        options,
+        (response) => {
+          serverNowMs = Date.parse(response.headers.get("date") ?? "");
+        }
+      );
+      return Number.isFinite(serverNowMs) ? { ...status, serverNowMs } : status;
+    },
+
     async getDailyPack(
       dailyDateUtc: string
     ): Promise<readonly TriviaPromptPublic[]> {
-      const data = await apiRequest<CreateMatchPackPayload>(
-        "/api/matches",
-        {
-          method: "POST",
-          body: JSON.stringify({
-            mode: "daily",
-            dailyDateUtc,
-          }),
-        },
-        options
-      );
-      cachePrompts(data.prompts);
-      return data.prompts;
+      // This starts today's attempt. The lobby uses getDailyStatus instead.
+      return (await createMatch({
+        mode: "daily", theme: "matchday", equippedSkinId: null, clientDailyDateUtc: dailyDateUtc,
+      })).prompts;
     },
 
     async getRandomPack(
       mode: GameMode,
       packId?: string
     ): Promise<readonly TriviaPromptPublic[]> {
-      const data = await apiRequest<CreateMatchPackPayload>(
-        "/api/matches",
-        {
-          method: "POST",
-          body: JSON.stringify({
-            mode,
-            packId,
-          }),
-        },
-        options
-      );
-      cachePrompts(data.prompts);
-      return data.prompts;
+      return (await createMatch({ mode, theme: "matchday", equippedSkinId: null, packId })).prompts;
     },
 
     async getPromptById(promptId: string): Promise<TriviaPromptPublic | null> {
@@ -92,6 +94,7 @@ export function createApiTriviaRepository(
         `/api/matches/${encodeURIComponent(submission.matchId)}/answer`,
         {
           method: "POST",
+          headers: getMatchClientHeaders(bridge, submission.matchId),
           body: JSON.stringify({
             promptId: submission.promptId,
             rawInput: submission.rawInput,
@@ -115,6 +118,7 @@ export function createApiTriviaRepository(
         `/api/matches/${encodeURIComponent(matchId)}/hint`,
         {
           method: "POST",
+          headers: getMatchClientHeaders(bridge, matchId),
           body: JSON.stringify({ promptId }),
         },
         options

@@ -1,4 +1,5 @@
 export * from "./game";
+export * from "./daily";
 export * from "./trivia";
 export * from "./skins";
 export * from "./leaderboard";

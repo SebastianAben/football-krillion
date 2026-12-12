@@ -1,6 +1,9 @@
 import { NextRequest } from "next/server";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { getTableName } from "drizzle-orm";
+import { getTableConfig, PgDialect } from "drizzle-orm/pg-core";
+import { MATCH_CONFIG } from "@/contracts/game";
+import { getDeviceId } from "@/repositories/local/deviceId";
 import { GET as getEntitiesRoute } from "@/app/api/entities/route";
 import {
   GET as listMatchesRoute,
@@ -30,6 +33,8 @@ import {
   setServerTriviaServiceForTesting,
   type LoadedTriviaDataset,
 } from "@/server/trivia";
+
+const OTHER_DEVICE = "fd08f555-0c6d-42cc-9e2c-06a771647cbb";
 
 function buildInProcessFetch(): typeof fetch {
   return (async (
@@ -121,6 +126,82 @@ describe("Next.js App Router API routes & Client API repositories", () => {
     expect(getTableName(missingAnswerReportsTable)).toBe(
       "missing_answer_reports"
     );
+  });
+
+  it("declares the festive flag and the partial device/date uniqueness constraint", () => {
+    expect(promptsTable.festivePool).toMatchObject({
+      name: "festive_pool", notNull: true, default: false,
+    });
+    const index = getTableConfig(matchesTable).indexes.find(({ config }) => config.unique);
+    expect(index?.config.columns).toMatchObject([{ name: "client_id" }, { name: "daily_date_utc" }]);
+    expect(new PgDialect().sqlToQuery(index!.config.where!).sql).toBe(
+      `"matches"."mode" = 'daily' AND "matches"."client_id" IS NOT NULL`
+    );
+  });
+
+  it("keeps completed Daily answers scoped to their device", async () => {
+    const owner = getDeviceId()!;
+    const fetchImpl = buildInProcessFetch();
+    const { matchRepo, triviaRepo } = createApiRepositories({ fetchImpl });
+    const match = await matchRepo.createMatch({ mode: "daily", theme: "matchday", equippedSkinId: null });
+    const firstPrompt = dataset.prompts.find(({ id }) => id === match.prompts[0]!.id)!;
+    clockMs += MATCH_CONFIG.previewDurationMs;
+    const answer = await triviaRepo.evaluateAnswer({
+      matchId: match.matchId, mode: "daily", promptId: firstPrompt.id, promptIndex: 0,
+      rawInput: firstPrompt.answers[0]!.canonicalName, submittedAtMs: clockMs, equippedSkinId: null,
+    });
+    expect(answer.matchedCanonicalName).toBe(firstPrompt.answers[0]!.canonicalName);
+    const summary = await matchRepo.completeMatch(match.matchId, { forfeit: true });
+    clockMs += 1;
+    const { matchRepo: otherRepo } = createApiRepositories({ fetchImpl });
+    const other = await otherRepo.createMatch({
+      mode: "daily", theme: "matchday", equippedSkinId: null, clientId: OTHER_DEVICE,
+    });
+    await otherRepo.completeMatch(other.matchId, { forfeit: true });
+    expect((await otherRepo.getMatch(other.matchId))?.phase).toBe("summary");
+
+    expect(await matchRepo.listRecentMatches(1)).toEqual([summary]);
+    expect((await matchRepo.getMatch(match.matchId))?.results[0]).toEqual(answer);
+    const otherList = await fetchImpl(`/api/matches?clientId=${OTHER_DEVICE}`);
+    const { matches } = await otherList.json();
+    expect(matches.map((item: { matchId: string }) => item.matchId)).toEqual([other.matchId]);
+    expect(matches[0].results[0]).toMatchObject({ matchedCanonicalName: null, normalizedInput: "" });
+    for (const query of ["", "?clientId="]) {
+      expect(await (await fetchImpl(`/api/matches${query}`)).json()).toEqual({ matches: [] });
+    }
+
+    const path = `/api/matches/${match.matchId}`;
+    expect((await fetchImpl(`${path}?clientId=${encodeURIComponent(owner)}`)).status).toBe(200);
+    for (const response of [
+      await fetchImpl(path),
+      await fetchImpl(`${path}?clientId=${OTHER_DEVICE}`),
+      await fetchImpl(path, { headers: { "x-fk-client-id": OTHER_DEVICE } }),
+      await fetchImpl(`${path}/complete`, { method: "POST", headers: { "x-fk-client-id": OTHER_DEVICE } }),
+    ]) {
+      expect(response.status).toBe(403);
+      expect(await response.json()).toMatchObject({ error: { code: "FORBIDDEN" } });
+    }
+  });
+
+  it("limits JSON requests to 64 KiB of UTF-8 data", async () => {
+    const fetchImpl = buildInProcessFetch();
+    const body = (padding: string) => JSON.stringify({ mode: "casual", padding });
+    const availableBytes = 64 * 1024 - Buffer.byteLength(body(""));
+    const limit = await fetchImpl("/api/matches", { method: "POST", body: body("x".repeat(availableBytes)) });
+    expect(limit.status).toBe(201);
+    const oversized = await fetchImpl("/api/matches", {
+      method: "POST", body: body("é".repeat(Math.floor(availableBytes / 2) + 1)),
+    });
+    expect(oversized.status).toBe(413);
+    expect(await oversized.json()).toMatchObject({ error: { code: "PAYLOAD_TOO_LARGE" } });
+  });
+
+  it.each(["x".repeat(65), "", "space invalid", "trailing\n", 17])("rejects invalid equippedSkinId %j", async (equippedSkinId) => {
+    const response = await buildInProcessFetch()("/api/matches", {
+      method: "POST", body: JSON.stringify({ mode: "casual", equippedSkinId }),
+    });
+    expect(response.status).toBe(400);
+    expect(await response.json()).toMatchObject({ error: { code: "INVALID_SKIN_ID" } });
   });
 
   it("GET /api/entities returns client-safe entities with category filtering and 400 on invalid category", async () => {
@@ -230,6 +311,7 @@ describe("Next.js App Router API routes & Client API repositories", () => {
     const firstServerPrompt = dataset.prompts.find(
       (p) => p.id === created.prompts[0]!.id
     )!;
+    clockMs += MATCH_CONFIG.previewDurationMs;
     const answerRes = await answerMatchRoute(
       new NextRequest(
         `http://localhost:3000/api/matches/${created.matchId}/answer`,
@@ -291,6 +373,17 @@ describe("Next.js App Router API routes & Client API repositories", () => {
       })
     );
     expect(badReportRes.status).toBe(400);
+
+    for (const [matchId, promptId, status, code] of [
+      ["missing-id", firstServerPrompt.id, 404, "MATCH_NOT_FOUND"],
+      [created.matchId, "unassigned-prompt", 400, "PROMPT_MISMATCH"],
+    ] as const) {
+      const response = await buildInProcessFetch()("/api/reports", {
+        method: "POST", body: JSON.stringify({ matchId, promptId, answer: "Fixture report" }),
+      });
+      expect(response.status).toBe(status);
+      expect(await response.json()).toMatchObject({ error: { code } });
+    }
   });
 
   it("drives a full match end-to-end through createApiRepositories and fetchEntityCatalog", async () => {
@@ -320,6 +413,7 @@ describe("Next.js App Router API routes & Client API repositories", () => {
     // Play prompt 1 (correct) and prompt 2 (advance + timeout sync)
     const prompt0 = dataset.prompts.find((p) => p.id === created.prompts[0]!.id)!;
     const krillion = prompt0.answers.find((a) => a.rarityTier === "half_field")!;
+    clockMs += MATCH_CONFIG.previewDurationMs;
     const eval0 = await triviaRepo.evaluateAnswer({
       matchId: created.matchId,
       mode: "ranked",
@@ -336,6 +430,15 @@ describe("Next.js App Router API routes & Client API repositories", () => {
 
     const advanced = await matchRepo.advancePrompt(created.matchId);
     expect(advanced.currentPromptIndex).toBe(1);
+    for (let index = 1; index < created.prompts.length; index += 1) {
+      if (index > 1) await matchRepo.advancePrompt(created.matchId);
+      clockMs = Date.parse(matchRepo.getMatchTiming(created.matchId)!.answerDeadlineIso);
+      await matchRepo.recordAnswerResult(created.matchId, {
+        ...eval0, promptIndex: index, promptId: created.prompts[index]!.id,
+        isCorrect: false, outcome: "miss", timedOut: true,
+        normalizedInput: "", matchedCanonicalName: null, basePoints: 0, totalPoints: 0,
+      });
+    }
 
     // Complete match & read post-match rareExamples concurrently (exact useMatchFlow pattern)
     const [summary, rareExamples] = await Promise.all([

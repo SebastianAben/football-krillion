@@ -39,19 +39,23 @@ export function EquippedStrikerPlate({
   }
 
   return (
-    <div className="pointer-events-auto absolute bottom-2 left-2 max-w-[calc(100%-16px)]">
+    // The back-view striker stands at the horizontal centre of the stage, so the
+    // plate is capped to the left half (minus a gutter) to never cover the sprite.
+    // On phones it collapses to a single compact line; the mode/bonus line is
+    // already repeated on the mode cards below the stage.
+    <div className="pointer-events-auto absolute bottom-1.5 left-1.5 max-w-[calc(50%-36px)] sm:bottom-2 sm:left-2 sm:max-w-[calc(50%-48px)]">
       <button
         type="button"
         onClick={onPress}
-        aria-label="Change striker"
-        className="tactile-press notch-chip flex min-h-11 items-center gap-2 border border-line-strong px-2.5 py-1.5 text-left"
+        aria-label={`Change striker. Equipped: ${cleanName}. ${modeLine}`}
+        className="tactile-press notch-chip flex min-h-11 max-w-full items-center gap-1.5 border border-line-strong px-2 py-1 text-left sm:gap-2 sm:px-2.5 sm:py-1.5"
         style={{ backgroundColor: "var(--fk-scrim)" }}
       >
         <div className="min-w-0">
-          <div className="flex items-center gap-1.5">
+          <div className="flex min-w-0 items-center gap-1.5">
             {rarity && skin ? (
               <span
-                className="font-display text-display-1 leading-none"
+                className="shrink-0 font-display text-display-1 leading-none"
                 style={{ color: rarity.colorVar }}
               >
                 {rarity.glyph} {skin.rarity}
@@ -61,12 +65,14 @@ export function EquippedStrikerPlate({
               {cleanName}
             </span>
             {skin?.isSyntheticFixture ? (
-              <span className="notch-chip border border-line-strong bg-raised px-1 text-[10px] font-semibold text-fg-secondary uppercase">
+              <span className="notch-chip hidden shrink-0 border border-line-strong bg-raised px-1 text-[10px] font-semibold text-fg-secondary uppercase sm:inline">
                 Sample
               </span>
             ) : null}
           </div>
-          <p className={`truncate text-xs font-medium ${modeLineClass}`}>
+          <p
+            className={`hidden truncate text-xs font-medium sm:block ${modeLineClass}`}
+          >
             {modeLine}
           </p>
         </div>

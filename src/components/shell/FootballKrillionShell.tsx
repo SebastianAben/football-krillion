@@ -31,6 +31,14 @@ import {
   type GoalOutcome,
   type ThemeId,
 } from "@/contracts/game";
+import type {
+  DailyProgress,
+  DailyProgressRepository,
+  MatchRepository,
+  SkinInventoryRepository,
+  TriviaRepository,
+  UserPreferencesRepository,
+} from "@/contracts/repositories";
 import { isSkinBonusActive, type SkinDefinition } from "@/contracts/skins";
 import {
   DEFAULT_STAGE_VIEWPORT_CONFIG,
@@ -38,15 +46,25 @@ import {
   type StageCommand,
   type StageState,
 } from "@/contracts/stage";
+import type { MatchSummary } from "@/contracts/trivia";
 import {
   EquippedStrikerPlate,
   KickOffPlate,
+  MATCH_UI_TIMING,
   MatchHud,
   MatchMenuSheet,
   MatchScreen,
   StageBanner,
+  formatDailyEntryShareText,
+  summaryToDailyEntry,
   useMatchFlow,
+  type MatchSoundEvent,
 } from "@/components/match";
+import {
+  getUtcDayClockReference,
+  useUtcDayClock,
+  type UtcDayClockReference,
+} from "@/components/match/useUtcDayClock";
 import {
   PixelStadiumStage,
   type PixelStadiumStageHandle,
@@ -55,6 +73,12 @@ import { GachaPreview } from "@/components/tabs/GachaPreview";
 import { LeaderboardPreview } from "@/components/tabs/LeaderboardPreview";
 import { LockerRoomPreview } from "@/components/tabs/LockerRoomPreview";
 import { Toast, type ToastMessage } from "@/components/ui/Toast";
+import {
+  attachUiTapListener,
+  getGameSoundEngine,
+  playMatchSoundEvent,
+  type SoundEngine,
+} from "@/engine/audio";
 import {
   SYNTHETIC_ENTITY_CATALOG,
   type AutocompleteEntity,
@@ -67,10 +91,14 @@ import type { StageAnimationEvent } from "@/engine/stage/stadiumStageController"
 import {
   createApiRepositories,
   fetchEntityCatalog,
+  type ApiDailyStatus,
 } from "@/repositories/api";
 import {
   SYNTHETIC_FIXTURE_SKINS,
+  createLocalDailyProgressRepository,
+  createLocalSkinInventoryRepository,
   createLocalUserPreferencesRepository,
+  resolveStreakForDisplay,
 } from "@/repositories/local";
 import {
   resolveEffectiveReducedMotion,
@@ -105,7 +133,26 @@ const MOTION_LABELS: Readonly<Record<MotionPreference, string>> = {
 export interface FootballKrillionShellProps {
   readonly initialTheme: ThemeId;
   readonly initialMotionPreference: MotionPreference;
+  readonly initialUtcNowMs?: number;
+  readonly soundEngine?: SoundEngine;
+  readonly prefsRepo?: UserPreferencesRepository;
+  readonly dailyProgressRepo?: DailyProgressRepository;
+  readonly skinInventoryRepo?: SkinInventoryRepository;
+  readonly triviaRepo?: TriviaRepository & {
+    readonly getDailyStatus?: (clientId?: string) => Promise<ApiDailyStatus>;
+  };
+  readonly matchRepo?: MatchRepository;
+  readonly nowFn?: () => number;
 }
+
+const EMPTY_DAILY_PROGRESS: DailyProgress = {
+  version: 1,
+  currentStreak: 0,
+  bestStreak: 0,
+  lastCompletedDateUtc: null,
+  recentCasualPromptIds: [],
+  completedByDateUtc: {},
+};
 
 function subscribeSystemReducedMotion(onStoreChange: () => void): () => void {
   if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
@@ -127,29 +174,49 @@ function getSystemReducedMotionServerSnapshot(): boolean {
   return false;
 }
 
-function computeNextUtcMidnightIso(): string {
-  const now = new Date();
-  const next = new Date(
-    Date.UTC(
-      now.getUTCFullYear(),
-      now.getUTCMonth(),
-      now.getUTCDate() + 1,
-      0,
-      0,
-      0,
-      0
-    )
-  );
-  return next.toISOString();
-}
-
 export function FootballKrillionShell({
   initialTheme,
   initialMotionPreference,
+  initialUtcNowMs,
+  soundEngine: providedSoundEngine,
+  prefsRepo: providedPrefsRepo,
+  dailyProgressRepo: providedDailyProgressRepo,
+  skinInventoryRepo: providedSkinInventoryRepo,
+  triviaRepo: providedTriviaRepo,
+  matchRepo: providedMatchRepo,
+  nowFn = Date.now,
 }: FootballKrillionShellProps) {
+  const shellRootRef = useRef<HTMLDivElement | null>(null);
   const stageRef = useRef<PixelStadiumStageHandle | null>(null);
-  const prefsRepo = useMemo(() => createLocalUserPreferencesRepository(), []);
-  const { triviaRepo, matchRepo } = useMemo(() => createApiRepositories(), []);
+  const defaultPrefsRepo = useMemo(
+    () => createLocalUserPreferencesRepository(),
+    []
+  );
+  const prefsRepo = providedPrefsRepo ?? defaultPrefsRepo;
+  const defaultDailyProgressRepo = useMemo(
+    () => createLocalDailyProgressRepository(),
+    []
+  );
+  const dailyProgressRepo =
+    providedDailyProgressRepo ?? defaultDailyProgressRepo;
+  const defaultSkinInventoryRepo = useMemo(
+    () => createLocalSkinInventoryRepository(),
+    []
+  );
+  const skinInventoryRepo =
+    providedSkinInventoryRepo ?? defaultSkinInventoryRepo;
+  const defaultApiRepos = useMemo(() => createApiRepositories(), []);
+  const triviaRepo = providedTriviaRepo ?? defaultApiRepos.triviaRepo;
+  const matchRepo = providedMatchRepo ?? defaultApiRepos.matchRepo;
+  const soundEngine = useMemo(
+    () => providedSoundEngine ?? getGameSoundEngine(),
+    [providedSoundEngine]
+  );
+
+  const [dailyClockReference, setDailyClockReference] =
+    useState<UtcDayClockReference | null>(null);
+  const utcClock = useUtcDayClock(nowFn, dailyClockReference, initialUtcNowMs);
+
   const [entityCatalog, setEntityCatalog] = useState<
     readonly AutocompleteEntity[]
   >(SYNTHETIC_ENTITY_CATALOG);
@@ -166,13 +233,28 @@ export function FootballKrillionShell({
     getSystemReducedMotionServerSnapshot
   );
   const [isMuted, setIsMuted] = useState(false);
+  const [prefsHydrated, setPrefsHydrated] = useState(false);
+  const soundPreferenceChangedRef = useRef(false);
 
   const [activeTab, setActiveTab] = useState<NavTabId>("play");
   const [mode, setMode] = useState<GameMode>("casual");
   const [selectedSkinId, setSelectedSkinId] = useState<string>(
     SYNTHETIC_FIXTURE_SKINS[0]!.id
   );
-  const [krillCoins, setKrillCoins] = useState<number>(300);
+  const [krillCoins, setKrillCoins] = useState<number>(0);
+  const [displayedKrillCoins, setDisplayedKrillCoins] = useState<number>(0);
+  const walletHydratedRef = useRef(false);
+  const displayedKrillCoinsRef = useRef(0);
+
+  const [dailyProgress, setDailyProgress] =
+    useState<DailyProgress>(EMPTY_DAILY_PROGRESS);
+  const [serverDailyStatus, setServerDailyStatus] =
+    useState<ApiDailyStatus | null>(null);
+  const dailyStatusRequestRef = useRef(0);
+  const lastDailyStatusDateRef = useRef<string | null>(null);
+  const [dailyNotice, setDailyNotice] = useState<string | null>(null);
+  const [lastDailyNewBest, setLastDailyNewBest] = useState(false);
+
   const [leaderboardRefreshKey, setLeaderboardRefreshKey] = useState(0);
   const [toast, setToast] = useState<ToastMessage | null>(null);
   const toastSeqRef = useRef(0);
@@ -202,8 +284,6 @@ export function FootballKrillionShell({
     )
   );
 
-  const [dailyResetAtIso] = useState<string>(() => computeNextUtcMidnightIso());
-
   const effectiveReducedMotion = resolveEffectiveReducedMotion(
     motionPref,
     systemPrefersReduced
@@ -214,6 +294,30 @@ export function FootballKrillionShell({
       SYNTHETIC_FIXTURE_SKINS.find((skin) => skin.id === selectedSkinId) ??
       SYNTHETIC_FIXTURE_SKINS[0]!,
     [selectedSkinId]
+  );
+
+  const activeDailyDateUtc = utcClock.todayKey;
+
+  const todayDailyEntry = useMemo(() => {
+    const localEntry = dailyProgress.completedByDateUtc[activeDailyDateUtc];
+    if (localEntry) {
+      return localEntry;
+    }
+    if (
+      serverDailyStatus?.serverDailyDateUtc === activeDailyDateUtc &&
+      serverDailyStatus.attempt?.summary
+    ) {
+      return summaryToDailyEntry(
+        serverDailyStatus.attempt.summary,
+        activeDailyDateUtc
+      );
+    }
+    return null;
+  }, [dailyProgress.completedByDateUtc, activeDailyDateUtc, serverDailyStatus]);
+
+  const dailyStreak = useMemo(
+    () => resolveStreakForDisplay(dailyProgress, activeDailyDateUtc),
+    [dailyProgress, activeDailyDateUtc]
   );
 
   const showToast = useCallback((text: string) => {
@@ -229,12 +333,133 @@ export function FootballKrillionShell({
     stageRef.current?.dispatch(command);
   }, []);
 
+  const getStagePlayback = useCallback(() => stageRef.current?.getPlayback(), []);
+
+  const refreshDailyStatus = useCallback(async (requestedDate?: string) => {
+    if (typeof triviaRepo.getDailyStatus !== "function") {
+      return;
+    }
+    const request = ++dailyStatusRequestRef.current;
+    if (requestedDate) {
+      lastDailyStatusDateRef.current = requestedDate;
+    }
+    try {
+      const status = await triviaRepo.getDailyStatus();
+      if (dailyStatusRequestRef.current !== request) {
+        return;
+      }
+      lastDailyStatusDateRef.current = status.serverDailyDateUtc;
+      setServerDailyStatus(status);
+      setDailyClockReference(getUtcDayClockReference(
+        nowFn(),
+        status.serverDailyDateUtc,
+        status.serverNowMs
+      ));
+      if (status.attempt?.summary) {
+        const entry = summaryToDailyEntry(
+          status.attempt.summary,
+          status.serverDailyDateUtc
+        );
+        const updated = await dailyProgressRepo.recordCompletion(entry);
+        if (dailyStatusRequestRef.current === request) {
+          setDailyProgress(updated);
+        }
+      }
+    } catch {
+      // Keep using the last clock reference and local progress while offline.
+    }
+  }, [triviaRepo, dailyProgressRepo, nowFn]);
+
   const handleSelectMode = useCallback(
     (nextMode: GameMode) => {
       setMode(nextMode);
+      setDailyNotice(null);
       void prefsRepo.savePreferences({ lastMode: nextMode });
     },
     [prefsRepo]
+  );
+
+  const handleSoundEvent = useCallback(
+    (event: MatchSoundEvent) => {
+      if (prefsHydrated && !isMuted) {
+        playMatchSoundEvent(event, { engine: soundEngine, theme });
+      }
+    },
+    [soundEngine, theme, prefsHydrated, isMuted]
+  );
+
+  const recordDailySummary = useCallback(
+    async (summary: MatchSummary, fallbackDateUtc: string) => {
+      const prevProgress = await dailyProgressRepo.getProgress();
+      const entry = summaryToDailyEntry(summary, fallbackDateUtc);
+      const nextProgress = await dailyProgressRepo.recordCompletion(entry);
+      setDailyProgress(nextProgress);
+      setLastDailyNewBest(
+        nextProgress.bestStreak > prevProgress.bestStreak &&
+          nextProgress.currentStreak === nextProgress.bestStreak
+      );
+    },
+    [dailyProgressRepo]
+  );
+
+  const handleMatchCompleted = useCallback(
+    (summary: MatchSummary, promptIds: readonly string[]) => {
+      setLeaderboardRefreshKey((k) => k + 1);
+
+      if (!summary.forfeitedWithoutAnswers && summary.krillCoinsEarned > 0) {
+        void skinInventoryRepo
+          .creditKrillCoins(summary.matchId, summary.krillCoinsEarned)
+          .then((inventory) => {
+            setKrillCoins(inventory.krillCoins);
+          })
+          .catch(() => {});
+      }
+
+      if (summary.mode === "daily") {
+        void recordDailySummary(summary, activeDailyDateUtc).then(() =>
+          refreshDailyStatus()
+        );
+      } else if (summary.mode === "casual" && promptIds.length > 0) {
+        void dailyProgressRepo
+          .recordCasualMatch(promptIds)
+          .then((updated) => {
+            setDailyProgress(updated);
+          })
+          .catch(() => {});
+      }
+    },
+    [
+      skinInventoryRepo,
+      recordDailySummary,
+      activeDailyDateUtc,
+      refreshDailyStatus,
+      dailyProgressRepo,
+    ]
+  );
+
+  const handleDailyAlreadyPlayed = useCallback(
+    (details: {
+      readonly existingMatchId: string;
+      readonly summary?: MatchSummary;
+    }) => {
+      if (details.summary) {
+        void recordDailySummary(details.summary, activeDailyDateUtc);
+      }
+      void refreshDailyStatus();
+    },
+    [recordDailySummary, activeDailyDateUtc, refreshDailyStatus]
+  );
+
+  const handleDailyDateRolled = useCallback(
+    (serverDailyDateUtc: string) => {
+      setDailyClockReference(getUtcDayClockReference(nowFn(), serverDailyDateUtc));
+      setServerDailyStatus(null);
+      setDailyNotice(
+        `Today's Daily just rolled over to ${serverDailyDateUtc}`
+      );
+      void refreshDailyStatus(serverDailyDateUtc);
+    },
+    [nowFn, refreshDailyStatus]
   );
 
   const flow = useMatchFlow({
@@ -242,16 +467,127 @@ export function FootballKrillionShell({
     theme,
     equippedSkin,
     stageDispatch,
+    getStagePlayback,
     onSelectMode: handleSelectMode,
     onToast: showToast,
-    onMatchCompleted: (summary) => {
-      setKrillCoins((prev) => prev + summary.krillCoinsEarned);
-      setLeaderboardRefreshKey((k) => k + 1);
-    },
+    onSoundEvent: handleSoundEvent,
+    onMatchCompleted: handleMatchCompleted,
+    dailyDateUtc: activeDailyDateUtc,
+    recentCasualPromptIds: dailyProgress.recentCasualPromptIds,
+    onDailyAlreadyPlayed: handleDailyAlreadyPlayed,
+    onDailyDateRolled: handleDailyDateRolled,
     triviaRepo,
     matchRepo,
     entityCatalog,
   });
+
+  const handlePlayCasualFromDaily = useCallback(() => {
+    setMode("casual");
+    setDailyNotice(null);
+    void prefsRepo.savePreferences({ lastMode: "casual" });
+    void flow.startMatch("casual");
+  }, [prefsRepo, flow]);
+
+  const handleShareDailyResult = useCallback(() => {
+    if (!todayDailyEntry) {
+      return;
+    }
+    void flow.shareCustomText(formatDailyEntryShareText(todayDailyEntry));
+  }, [todayDailyEntry, flow]);
+
+  useEffect(() => {
+    soundEngine.setMuted(prefsHydrated ? isMuted : true);
+  }, [soundEngine, prefsHydrated, isMuted]);
+
+  useEffect(() => soundEngine.attachAudioUnlockListeners(), [soundEngine]);
+
+  useEffect(() => {
+    const root = shellRootRef.current;
+    if (!root || !prefsHydrated || isMuted) {
+      return;
+    }
+    return attachUiTapListener(root, soundEngine);
+  }, [soundEngine, prefsHydrated, isMuted]);
+
+  // Sync theme state to procedural audio engine (Christmas chime iff theme === "christmas")
+  useEffect(() => {
+    soundEngine.setTheme(theme);
+  }, [soundEngine, theme]);
+
+  // Hydrate persisted wallet balance & local Daily progress on mount
+  useEffect(() => {
+    let cancelled = false;
+
+    void skinInventoryRepo.getInventory().then((inventory) => {
+      if (cancelled) {
+        return;
+      }
+      walletHydratedRef.current = true;
+      displayedKrillCoinsRef.current = inventory.krillCoins;
+      setKrillCoins(inventory.krillCoins);
+      setDisplayedKrillCoins(inventory.krillCoins);
+    });
+
+    void dailyProgressRepo.getProgress().then((progress) => {
+      if (cancelled) {
+        return;
+      }
+      setDailyProgress(progress);
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [skinInventoryRepo, dailyProgressRepo]);
+
+  useEffect(() => () => {
+    dailyStatusRequestRef.current += 1;
+    lastDailyStatusDateRef.current = null;
+  }, [refreshDailyStatus]);
+
+  // Fetch on mount and after midnight on the server-aligned clock.
+  useEffect(() => {
+    if (activeDailyDateUtc !== lastDailyStatusDateRef.current) {
+      void refreshDailyStatus(activeDailyDateUtc);
+    }
+  }, [activeDailyDateUtc, refreshDailyStatus]);
+
+  // Smooth 600ms tick-up of top-bar Krill Coins after match completion (instant on reducedMotion)
+  useEffect(() => {
+    if (!walletHydratedRef.current) {
+      return;
+    }
+    const startVal = displayedKrillCoinsRef.current;
+    const targetVal = krillCoins;
+    if (startVal === targetVal) {
+      return;
+    }
+    if (effectiveReducedMotion || targetVal < startVal) {
+      const snap = window.setTimeout(() => {
+        displayedKrillCoinsRef.current = targetVal;
+        setDisplayedKrillCoins(targetVal);
+      }, 0);
+      return () => window.clearTimeout(snap);
+    }
+
+    const startTime = performance.now();
+    const duration = MATCH_UI_TIMING.totalCountUpMs;
+    let rafId = 0;
+
+    const tick = (now: number) => {
+      const t = Math.min(1, (now - startTime) / duration);
+      const eased = 1 - Math.pow(1 - t, 3);
+      const value = Math.round(startVal + (targetVal - startVal) * eased);
+      displayedKrillCoinsRef.current = value;
+      setDisplayedKrillCoins(value);
+      if (t < 1) {
+        rafId = window.requestAnimationFrame(tick);
+      }
+    };
+
+    rafId = window.requestAnimationFrame(tick);
+    return () => window.cancelAnimationFrame(rafId);
+  }, [krillCoins, effectiveReducedMotion]);
 
   // Load client-safe curated autocomplete entity catalog from GET /api/entities
   useEffect(() => {
@@ -296,7 +632,10 @@ export function FootballKrillionShell({
       if (cancelled) {
         return;
       }
-      setIsMuted(prefs.isMuted);
+      if (!soundPreferenceChangedRef.current) {
+        setIsMuted(prefs.isMuted);
+        setPrefsHydrated(true);
+      }
       if (
         prefs.equippedSkinId &&
         SYNTHETIC_FIXTURE_SKINS.some((s) => s.id === prefs.equippedSkinId)
@@ -342,12 +681,13 @@ export function FootballKrillionShell({
   }, [motionPref, handleSelectMotion]);
 
   const handleToggleSound = useCallback(() => {
-    setIsMuted((prev) => {
-      const next = !prev;
-      void prefsRepo.savePreferences({ isMuted: next });
-      return next;
-    });
-  }, [prefsRepo]);
+    const next = !isMuted;
+    soundPreferenceChangedRef.current = true;
+    soundEngine.setMuted(next);
+    setIsMuted(next);
+    setPrefsHydrated(true);
+    void prefsRepo.savePreferences({ isMuted: next });
+  }, [isMuted, prefsRepo, soundEngine]);
 
   const handleSelectSkin = useCallback(
     (skin: SkinDefinition) => {
@@ -355,14 +695,6 @@ export function FootballKrillionShell({
       void prefsRepo.savePreferences({ equippedSkinId: skin.id });
     },
     [prefsRepo]
-  );
-
-  const handleStageStateChange = useCallback(
-    (next: StageState) => {
-      setStageState(next);
-      flow.handleStageStateChange(next);
-    },
-    [flow]
   );
 
   const handleDebugPreviewAnimation = useCallback(
@@ -403,6 +735,24 @@ export function FootballKrillionShell({
       if (!pending || pending.animationId !== event.animationId) {
         return;
       }
+      // ?debug=1 audition: stage-clock touch/kick SFX for previewed clips, plus an event log
+      // (sim ms vs dispatch time) used to verify SFX stay locked to the stage events.
+      if (event.type === "touch" || event.type === "contact") {
+        const playback = getStagePlayback();
+        const log = ((window as unknown as { __fkStageEventLog?: unknown[] }).__fkStageEventLog ??= []);
+        log.push({
+          type: event.type,
+          animationId: event.animationId,
+          authoredMs: event.type === "touch" ? event.touchAtMs : event.contactAtMs,
+          simMs: playback?.status === "playing" ? playback.elapsedMs : null,
+          perfMs: performance.now(),
+        });
+        handleSoundEvent(
+          event.type === "touch"
+            ? { type: "ball_touch" }
+            : { type: "kick_contact", outcome: pending.outcome }
+        );
+      }
       if (event.type === "impact") {
         setDebugBanner(pending);
         if (debugBannerTimerRef.current !== null) {
@@ -420,7 +770,7 @@ export function FootballKrillionShell({
         setDebugBanner(null);
       }
     },
-    [flow]
+    [flow, getStagePlayback, handleSoundEvent]
   );
 
   // Compose stage DOM overlay cleanly for current beat
@@ -470,6 +820,7 @@ export function FootballKrillionShell({
 
   return (
     <div
+      ref={shellRootRef}
       className="flex min-h-dvh flex-col bg-canvas text-fg"
       style={{
         paddingTop: "env(safe-area-inset-top)",
@@ -521,6 +872,7 @@ export function FootballKrillionShell({
                     type="button"
                     onClick={() => setActiveTab(tab.id)}
                     aria-current={isActive ? "page" : undefined}
+                    data-sfx="tap"
                     className={`tactile-press inline-flex h-11 items-center gap-2 rounded-control border px-3.5 text-sm font-semibold ${
                       isActive
                         ? "border-gold bg-raised text-gold"
@@ -539,10 +891,11 @@ export function FootballKrillionShell({
               <div
                 className="notch-chip hidden items-center gap-1.5 border border-line-strong bg-raised px-2.5 py-1 sm:inline-flex"
                 title="Krill Coins"
+                data-testid="header-krill-coins"
               >
                 <KrillIcon className="h-4 w-4 shrink-0" />
                 <span className="tabular font-display text-display-1 text-krill">
-                  {krillCoins}
+                  {displayedKrillCoins.toLocaleString("en-US")}
                 </span>
               </div>
 
@@ -552,6 +905,7 @@ export function FootballKrillionShell({
                 aria-pressed={theme === "christmas"}
                 aria-label={`Winter Krillion theme: ${theme === "christmas" ? "On" : "Off"}`}
                 title="Winter Krillion theme"
+                data-sfx="tap"
                 className={`tactile-press inline-flex h-11 min-w-11 items-center justify-center gap-1.5 rounded-control border px-2.5 text-xs font-semibold ${
                   theme === "christmas"
                     ? "border-frost bg-raised text-frost"
@@ -570,6 +924,8 @@ export function FootballKrillionShell({
                 aria-pressed={!isMuted}
                 aria-label={`Sound: ${isMuted ? "Muted" : "On"}`}
                 title="Sound"
+                data-sfx="none"
+                data-testid="header-sound-toggle"
                 className="tactile-press inline-flex h-11 min-w-11 items-center justify-center rounded-control border border-line-strong bg-raised px-2.5 text-fg-secondary hover:text-fg"
               >
                 {isMuted ? (
@@ -584,6 +940,7 @@ export function FootballKrillionShell({
                 onClick={handleCycleMotion}
                 aria-label={`Reduce motion: ${MOTION_LABELS[motionPref]}`}
                 title={`Reduce motion: ${MOTION_LABELS[motionPref]}`}
+                data-sfx="tap"
                 className={`tactile-press hidden h-11 min-w-11 items-center justify-center gap-1.5 rounded-control border px-2.5 text-xs font-semibold lg:inline-flex ${
                   effectiveReducedMotion
                     ? "border-gold bg-raised text-gold"
@@ -619,9 +976,10 @@ export function FootballKrillionShell({
             equippedRig={equippedSkin.rig}
             skinDisplayName={equippedSkin.name}
             overlay={stageOverlay}
-            onStateChange={handleStageStateChange}
+            onStateChange={setStageState}
             onFitChange={setFitResult}
             onAnimationEvent={handleStageAnimationEvent}
+            onContact={flow.handleStageContact}
           />
 
           {/* Dev-Only Stage Telemetry & 18-Animation Inspector Sandbox (?debug=1) */}
@@ -790,7 +1148,27 @@ export function FootballKrillionShell({
                 selectedMode={mode}
                 onSelectMode={handleSelectMode}
                 equippedSkin={equippedSkin}
-                dailyResetAtIso={dailyResetAtIso}
+                krillCoins={krillCoins}
+                dailyDateUtc={activeDailyDateUtc}
+                dailyNumber={utcClock.dailyNumber}
+                dailyResetAtIso={utcClock.nextResetAtUtcIso}
+                dailyMsUntilReset={
+                  utcClock.hydrated ? utcClock.msUntilReset : null
+                }
+                dailyCompletedEntry={todayDailyEntry}
+                dailyStreak={dailyStreak}
+                dailySummaryStreak={
+                  flow.engine.summary?.mode === "daily"
+                    ? {
+                        current: dailyStreak.current,
+                        best: dailyStreak.best,
+                        isNewBest: lastDailyNewBest,
+                      }
+                    : null
+                }
+                dailyNotice={dailyNotice}
+                onPlayCasualFromDaily={handlePlayCasualFromDaily}
+                onShareDailyResult={handleShareDailyResult}
                 reducedMotion={effectiveReducedMotion}
                 hudHeightPx={48}
                 isPracticeBuild={
@@ -820,6 +1198,7 @@ export function FootballKrillionShell({
       {/* ---------- Match Menu Sheet ---------- */}
       <MatchMenuSheet
         open={flow.ui.menuOpen}
+        mode={flow.engine.mode}
         clockRunning={clockRunning}
         theme={theme}
         isMuted={isMuted}
@@ -851,6 +1230,7 @@ export function FootballKrillionShell({
                   type="button"
                   onClick={() => setActiveTab(tab.id)}
                   aria-current={isActive ? "page" : undefined}
+                  data-sfx="tap"
                   className={`tactile-press flex min-h-11 flex-col items-center justify-center gap-1 px-1 text-xs font-semibold ${
                     isActive ? "text-gold" : "text-fg-secondary"
                   }`}

@@ -199,7 +199,8 @@ export const ANIMATION_TIMELINES: { readonly [Id in GoalAnimationId]: AnimationT
     strikerStartY: 313,
     runUp: [35, -22],
     strikePose: "run",
-    contactTimeMs: 600,
+    // Revision spec §B / §C.6: contact is the final toe-tap over the line (was 600).
+    contactTimeMs: 1100,
     freezeFrameMs: 33,
     netPreset: "soft",
     shakeTrauma: 0,

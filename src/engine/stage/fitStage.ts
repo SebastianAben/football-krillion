@@ -42,8 +42,10 @@ export function computeStageFit(
   const boxDeviceH = safeBoxH * safeDpr;
   const exactScale = Math.min(boxDeviceW / logicalWidth, boxDeviceH / logicalHeight);
   const integerFit = Math.max(1, Math.floor(exactScale));
-  const sharp = safeDpr >= SHARP_MIN_DPR && exactScale > 1 && integerFit / exactScale < INTEGER_MIN_FILL;
-  const scaleFactor = sharp ? Math.ceil(exactScale) : integerFit;
+  const sharp =
+    exactScale < 1 ||
+    (safeDpr >= SHARP_MIN_DPR && integerFit / exactScale < INTEGER_MIN_FILL);
+  const scaleFactor = sharp ? Math.max(1, Math.ceil(exactScale)) : integerFit;
   const deviceWidth = sharp ? Math.floor(logicalWidth * exactScale) : logicalWidth * integerFit;
   const deviceHeight = sharp ? Math.floor(logicalHeight * exactScale) : logicalHeight * integerFit;
 

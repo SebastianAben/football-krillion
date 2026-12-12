@@ -8,7 +8,7 @@ import {
   timestamp,
   uniqueIndex,
 } from "drizzle-orm/pg-core";
-import { relations, type InferInsertModel, type InferSelectModel } from "drizzle-orm";
+import { relations, sql, type InferInsertModel, type InferSelectModel } from "drizzle-orm";
 import type { GameMode, GoalTier, ThemeId } from "@/contracts/game";
 import type { AnswerEvaluationResult, PromptCategory } from "@/contracts/trivia";
 
@@ -25,6 +25,7 @@ export const prompts = pgTable(
     category: text("category").$type<PromptCategory>().notNull(),
     answerEntityType: text("answer_entity_type").$type<PromptCategory>().notNull(),
     modePools: text("mode_pools").array().$type<GameMode[]>().notNull(),
+    festivePool: boolean("festive_pool").notNull().default(false),
     scheduledDate: text("scheduled_date"),
     sourceNote: text("source_note").notNull(),
     verifiedAt: text("verified_at").notNull(),
@@ -100,6 +101,7 @@ export const matches = pgTable(
   "matches",
   {
     id: text("id").primaryKey(),
+    clientId: text("client_id"),
     mode: text("mode").$type<GameMode>().notNull(),
     theme: text("theme").$type<ThemeId>().notNull(),
     equippedSkinId: text("equipped_skin_id"),
@@ -125,6 +127,9 @@ export const matches = pgTable(
   (table) => [
     index("matches_mode_idx").on(table.mode),
     index("matches_daily_date_idx").on(table.dailyDateUtc),
+    uniqueIndex("matches_daily_client_date_uq")
+      .on(table.clientId, table.dailyDateUtc)
+      .where(sql`${table.mode} = 'daily' AND ${table.clientId} IS NOT NULL`),
     index("matches_started_at_idx").on(table.startedAt),
   ]
 );

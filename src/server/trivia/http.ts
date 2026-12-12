@@ -1,5 +1,7 @@
-import { NextResponse } from "next/server";
+import { NextResponse, type NextRequest } from "next/server";
 import { TriviaServiceError } from "./serverTriviaService";
+
+const MAX_JSON_BODY_BYTES = 64 * 1024;
 
 export function jsonNoStore<T>(body: T, status = 200): NextResponse<T> {
   return NextResponse.json(body, {
@@ -10,13 +12,42 @@ export function jsonNoStore<T>(body: T, status = 200): NextResponse<T> {
   });
 }
 
+export function getMatchClientId(request: NextRequest): string | undefined {
+  return request.headers.get("x-fk-client-id") ?? request.nextUrl.searchParams.get("clientId") ?? undefined;
+}
+
+async function readJsonBody(request: Request): Promise<unknown> {
+  if (!request.body) throw new SyntaxError("Missing request body.");
+
+  const reader = request.body.getReader();
+  const decoder = new TextDecoder();
+  let bytesRead = 0;
+  let body = "";
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      bytesRead += value.byteLength;
+      if (bytesRead > MAX_JSON_BODY_BYTES) {
+        void reader.cancel().catch(() => {});
+        throw new TriviaServiceError(413, "PAYLOAD_TOO_LARGE", "Request body must be 64 KiB or fewer.");
+      }
+      body += decoder.decode(value, { stream: true });
+    }
+    return JSON.parse(body + decoder.decode());
+  } finally {
+    reader.releaseLock();
+  }
+}
+
 export async function parseJsonObject(
   request: Request
 ): Promise<Record<string, unknown>> {
   let raw: unknown;
   try {
-    raw = await request.json();
-  } catch {
+    raw = await readJsonBody(request);
+  } catch (error) {
+    if (error instanceof TriviaServiceError) throw error;
     throw new TriviaServiceError(
       400,
       "INVALID_JSON",
@@ -40,6 +71,7 @@ export function handleRouteError(error: unknown): NextResponse {
         error: {
           code: error.code,
           message: error.message,
+          ...(error.details ? { details: error.details } : {}),
         },
       },
       error.statusCode

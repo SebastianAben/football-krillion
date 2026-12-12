@@ -144,3 +144,10 @@ export const BACKVIEW_STAGE_ASSETS = {
   readonly bear: BackViewActorAsset;
   readonly keeper: BackViewActorAsset;
 };
+
+export const OPTION_A_STAGE_ASSETS = {
+  manifestPath: "/art/sprites/option-a/atlas-manifest.json",
+  strikerSheetPath: "/art/sprites/option-a/striker-option-a-sheet.png",
+  bearSheetPath: "/art/sprites/option-a/bear-option-a-sheet.png",
+  keeperSheetPath: "/art/sprites/option-a/keeper-option-a-sheet.png",
+} as const;

@@ -9,8 +9,10 @@ import {
 
 export default async function HomePage() {
   const cookieStore = await cookies();
+  const requestTime = new Date();
   const initialTheme = resolveInitialTheme(
-    cookieStore.get(THEME_COOKIE_NAME)?.value
+    cookieStore.get(THEME_COOKIE_NAME)?.value,
+    requestTime
   );
   const initialMotionPreference = resolveInitialMotionPreference(
     cookieStore.get(MOTION_COOKIE_NAME)?.value
@@ -20,6 +22,7 @@ export default async function HomePage() {
     <FootballKrillionShell
       initialTheme={initialTheme}
       initialMotionPreference={initialMotionPreference}
+      initialUtcNowMs={requestTime.getTime()}
     />
   );
 }

@@ -8,6 +8,12 @@ import {
 } from "node:fs";
 import { dirname, join } from "node:path";
 import {
+  getDailyNumber,
+  getNextUtcMidnightMs,
+  getUtcDateKey,
+  isUtcDateKey,
+} from "@/contracts/daily";
+import {
   GOAL_OUTCOME_BASE_POINTS,
   GOAL_TIER_BASE_POINTS,
   MATCH_CONFIG,
@@ -15,10 +21,13 @@ import {
   type GameMode,
   type ThemeId,
 } from "@/contracts/game";
-import type {
-  MatchHintPayload,
-  MissingAnswerReportInput,
-  PostMatchRareExample,
+import {
+  DEVICE_ID_PATTERN,
+  type CompleteMatchOptions,
+  type DailyStatus,
+  type MatchHintPayload,
+  type MissingAnswerReportInput,
+  type PostMatchRareExample,
 } from "@/contracts/repositories";
 import { isSkinBonusActive, type SkinDefinition } from "@/contracts/skins";
 import type {
@@ -56,11 +65,12 @@ import {
 } from "./datasetLoader";
 
 const THEME_SET = new Set<string>(THEME_IDS);
-const UTC_DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
 const MAX_STORED_RECENT_MATCHES = 50;
 const MAX_STORED_ACTIVE_MATCHES = 500;
+const PREVIEW_CLOCK_TOLERANCE_MS = 500;
+const SERVICE_VERSION = 2;
 
-export type TriviaServiceStatusCode = 400 | 404 | 409;
+export type TriviaServiceStatusCode = 400 | 403 | 404 | 409 | 413;
 
 export class TriviaServiceError extends Error {
   readonly statusCode: TriviaServiceStatusCode;
@@ -69,7 +79,8 @@ export class TriviaServiceError extends Error {
   constructor(
     statusCode: TriviaServiceStatusCode,
     code: string,
-    message: string
+    message: string,
+    readonly details?: Readonly<Record<string, unknown>>
   ) {
     super(message);
     this.name = "TriviaServiceError";
@@ -80,6 +91,7 @@ export class TriviaServiceError extends Error {
 
 export interface StoredServerMatch {
   readonly matchId: string;
+  readonly clientId: string | null;
   readonly mode: GameMode;
   readonly theme: ThemeId;
   readonly equippedSkinId: string | null;
@@ -115,7 +127,13 @@ export interface StoredServerMissingAnswerReport {
 export interface ServerTriviaStore {
   getMatch(matchId: string): StoredServerMatch | null;
   saveMatch(match: StoredServerMatch): void;
-  listCompletedSummaries(limit?: number): readonly MatchSummary[];
+  getDailyAttempt(clientId: string, dailyDateUtc: string): DailyStatus["attempt"];
+  listRecentPromptIds(
+    clientId: string,
+    mode: "casual",
+    matchCount: number
+  ): readonly string[];
+  listCompletedSummaries(clientId: string, limit?: number): readonly MatchSummary[];
   getPickCount(
     promptId: string,
     normalizedCanonical: string,
@@ -179,7 +197,7 @@ export function createLocalServerStore(
       if (parsed.matches && typeof parsed.matches === "object") {
         for (const [id, match] of Object.entries(parsed.matches)) {
           if (match && typeof match === "object" && match.matchId === id) {
-            matchesMap.set(id, match);
+            matchesMap.set(id, { ...match, clientId: match.clientId ?? null });
           }
         }
       }
@@ -221,17 +239,18 @@ export function createLocalServerStore(
     }
   }
 
-  function pruneOldMatchesIfNeeded(): void {
+  function pruneOldMatchesIfNeeded(referenceDateUtc: string): void {
     if (matchesMap.size <= MAX_STORED_ACTIVE_MATCHES) {
       return;
     }
-    const entries = [...matchesMap.values()].sort((a, b) =>
-      a.startedAtIso.localeCompare(b.startedAtIso)
+    // Keep today's device attempts recoverable, even after heavy Casual traffic.
+    const entries = [...matchesMap.values()].filter(
+      (match) => !match.clientId || !match.dailyDateUtc || match.dailyDateUtc < referenceDateUtc
     );
     const excess = entries.length - MAX_STORED_ACTIVE_MATCHES;
-    for (let i = 0; i < excess; i += 1) {
-      const oldest = entries[i];
-      if (oldest) {
+    if (excess > 0) {
+      entries.sort((a, b) => a.startedAtIso.localeCompare(b.startedAtIso));
+      for (const oldest of entries.slice(0, excess)) {
         matchesMap.delete(oldest.matchId);
       }
     }
@@ -244,11 +263,31 @@ export function createLocalServerStore(
 
     saveMatch(match: StoredServerMatch): void {
       matchesMap.set(match.matchId, match);
-      pruneOldMatchesIfNeeded();
+      pruneOldMatchesIfNeeded((match.completedAtIso ?? match.startedAtIso).slice(0, 10));
       persistToDisk();
     },
 
-    listCompletedSummaries(limit = 5): readonly MatchSummary[] {
+    getDailyAttempt(clientId, dailyDateUtc) {
+      for (const match of matchesMap.values()) {
+        if (
+          match.mode === "daily" &&
+          match.clientId === clientId &&
+          match.dailyDateUtc === dailyDateUtc
+        ) {
+          return { matchId: match.matchId, summary: match.summary };
+        }
+      }
+      return null;
+    },
+
+    listRecentPromptIds(clientId, mode, matchCount) {
+      return [...matchesMap.values()].reverse()
+        .filter((match) => match.clientId === clientId && match.mode === mode)
+        .slice(0, matchCount)
+        .flatMap((match) => match.promptIds);
+    },
+
+    listCompletedSummaries(clientId, limit = 5): readonly MatchSummary[] {
       const safeLimit = Math.max(
         0,
         Math.min(MAX_STORED_RECENT_MATCHES, Math.floor(limit))
@@ -258,7 +297,7 @@ export function createLocalServerStore(
       }
       const completed: MatchSummary[] = [];
       for (const match of matchesMap.values()) {
-        if (match.summary) {
+        if (match.clientId === clientId && match.summary) {
           completed.push(match.summary);
         }
       }
@@ -344,19 +383,23 @@ function isFestivePrompt(prompt: CuratedPromptRecord): boolean {
   );
 }
 
-function formatUtcDate(ms: number): string {
-  return new Date(ms).toISOString().slice(0, 10);
+function getDailyClockInfo(nowMs: number): Omit<DailyStatus, "attempt"> {
+  const serverDailyDateUtc = getUtcDateKey(nowMs);
+  return {
+    serverDailyDateUtc,
+    dailyNumber: getDailyNumber(serverDailyDateUtc),
+    nextResetAtUtcIso: new Date(getNextUtcMidnightMs(nowMs)).toISOString(),
+  };
 }
 
-function isValidUtcDateString(value: string): boolean {
-  if (!UTC_DATE_REGEX.test(value)) {
-    return false;
+export function parseOptionalClientId(value: unknown): string | null {
+  if (value === undefined) {
+    return null;
   }
-  const parsed = Date.parse(`${value}T00:00:00.000Z`);
-  if (!Number.isFinite(parsed)) {
-    return false;
+  if (typeof value !== "string" || !DEVICE_ID_PATTERN.test(value)) {
+    throw new TriviaServiceError(400, "INVALID_CLIENT_ID", "clientId must be a device UUID.");
   }
-  return new Date(parsed).toISOString().slice(0, 10) === value;
+  return value.toLowerCase();
 }
 
 function computeCommunityPickPercentage(
@@ -379,6 +422,9 @@ export interface CreateServerMatchInput {
   readonly theme?: ThemeId;
   readonly equippedSkinId?: string | null;
   readonly dailyDateUtc?: string | null;
+  readonly clientDailyDateUtc?: string | null;
+  readonly clientId?: string;
+  readonly recentPromptIds?: readonly string[];
   readonly packId?: string;
 }
 
@@ -395,6 +441,8 @@ export interface CreateServerMatchResponse {
   readonly answerDeadlineIso: string;
   readonly answerDurationMs: number;
   readonly dailyDateUtc: string | null;
+  readonly dailyNumber: number | null;
+  readonly nextResetAtUtcIso: string | null;
   readonly startedAtIso: string;
 }
 
@@ -425,21 +473,23 @@ export interface ServerEntitiesResponse {
 export interface ServerTriviaService {
   getEntities(category?: PromptCategory): ServerEntitiesResponse;
   getDailyPack(dailyDateUtc: string): readonly TriviaPromptPublic[];
+  getDailyStatus(clientId?: string): DailyStatus;
   getPromptById(promptId: string): TriviaPromptPublic | null;
   createMatch(input: CreateServerMatchInput): CreateServerMatchResponse;
-  getMatchPublicState(matchId: string): MatchState | null;
-  listRecentMatches(limit?: number): readonly MatchSummary[];
-  advancePrompt(matchId: string): AdvancePromptResponse;
+  getMatchPublicState(matchId: string, clientId?: string): MatchState | null;
+  listRecentMatches(limit?: number, clientId?: string): readonly MatchSummary[];
+  advancePrompt(matchId: string, clientId?: string): AdvancePromptResponse;
   evaluateAnswer(
     matchId: string,
-    input: EvaluateServerAnswerInput
+    input: EvaluateServerAnswerInput,
+    clientId?: string
   ): AnswerEvaluationResult;
-  requestHint(matchId: string, promptId: string): MatchHintPayload | null;
+  requestHint(matchId: string, promptId: string, clientId?: string): MatchHintPayload | null;
   getPostMatchRareExamples(
     mode: GameMode,
     promptIds: readonly string[]
   ): Readonly<Record<string, PostMatchRareExample>>;
-  completeMatch(matchId: string): CompleteServerMatchResponse;
+  completeMatch(matchId: string, options?: CompleteMatchOptions, clientId?: string): CompleteServerMatchResponse;
   reportMissingAnswer(input: MissingAnswerReportInput): {
     readonly ok: true;
     readonly id: string;
@@ -450,7 +500,7 @@ export interface CreateServerTriviaServiceOptions {
   readonly dataset?: LoadedTriviaDataset;
   readonly store?: ServerTriviaStore;
   readonly skins?: readonly SkinDefinition[];
-  readonly now?: () => number;
+  readonly now?: Date | (() => number);
   readonly rng?: () => number;
 }
 
@@ -460,7 +510,10 @@ export function createServerTriviaService(
   const dataset = options.dataset ?? loadCuratedDataset();
   const store = options.store ?? createLocalServerStore();
   const skins = options.skins ?? SYNTHETIC_FIXTURE_SKINS;
-  const now = options.now ?? (() => Date.now());
+  const injectedClock = options.now;
+  const now = typeof injectedClock === "function"
+    ? injectedClock
+    : () => injectedClock?.getTime() ?? Date.now();
   const rng = options.rng ?? (() => Math.random());
 
   const promptById = new Map(dataset.prompts.map((p) => [p.id, p]));
@@ -535,58 +588,54 @@ export function createServerTriviaService(
   function selectPoolPrompts(
     mode: Exclude<GameMode, "daily">,
     theme: ThemeId,
-    packId?: string
+    packId: string | undefined,
+    clientId: string | null,
+    recentPromptIds: readonly string[] = []
   ): readonly CuratedPromptRecord[] {
     const targetCount = Math.min(
       MATCH_CONFIG.promptsPerMatch,
       dataset.prompts.length
     );
     const modePool = dataset.prompts.filter((p) => p.modePools.includes(mode));
-    const effectivePool =
-      modePool.length >= targetCount ? modePool : [...dataset.prompts];
+    const effectivePool = modePool.length >= targetCount ? modePool : dataset.prompts;
+    const history = mode === "casual" && clientId
+      ? store.listRecentPromptIds(clientId, "casual", 2)
+      : [];
+    const clientHistory = mode === "casual"
+      ? recentPromptIds.slice(0, 2 * MATCH_CONFIG.promptsPerMatch)
+      : [];
+    const excluded = new Set([...history, ...clientHistory]);
+    const lastMatch = new Set(
+      (history.length > 0 ? history : clientHistory).slice(0, MATCH_CONFIG.promptsPerMatch)
+    );
+    // Fill from the least recently played groups first, even when no group can fill the pack.
+    const fresh = effectivePool.filter((prompt) => !excluded.has(prompt.id));
+    const previous = effectivePool.filter(
+      (prompt) => excluded.has(prompt.id) && !lastMatch.has(prompt.id)
+    );
+    const latest = effectivePool.filter((prompt) => lastMatch.has(prompt.id));
 
     const chosen: CuratedPromptRecord[] = [];
-    const chosenIds = new Set<string>();
-
-    // Optional explicit pack filter
-    if (packId && packId.trim().length > 0) {
-      const normalizedPack = packId.trim().toLowerCase();
-      const packMatches = effectivePool.filter(
-        (p) =>
-          p.packId.toLowerCase() === normalizedPack ||
-          (normalizedPack === "christmas" && isFestivePrompt(p))
-      );
-      for (const item of shuffleWithRng(packMatches, rng)) {
-        if (chosen.length >= targetCount) {
-          break;
-        }
-        chosen.push(item);
-        chosenIds.add(item.id);
-      }
-    } else if (theme === "christmas") {
-      // Prioritize festive prompts (up to 3 slots) when playing with Winter Krillion theme
-      const festiveCandidates = effectivePool.filter(isFestivePrompt);
-      const maxFestiveSlots = Math.min(
-        3,
-        festiveCandidates.length,
-        targetCount
-      );
-      for (const item of shuffleWithRng(festiveCandidates, rng)) {
-        if (chosen.length >= maxFestiveSlots) {
-          break;
-        }
-        chosen.push(item);
-        chosenIds.add(item.id);
-      }
-    }
-
-    const rest = effectivePool.filter((p) => !chosenIds.has(p.id));
-    for (const item of shuffleWithRng(rest, rng)) {
+    const normalizedPack = packId?.trim().toLowerCase();
+    for (const group of [fresh, previous, latest]) {
       if (chosen.length >= targetCount) {
         break;
       }
-      chosen.push(item);
-      chosenIds.add(item.id);
+      const remainingCount = targetCount - chosen.length;
+      let preferred: CuratedPromptRecord[] = [];
+      if (normalizedPack) {
+        preferred = shuffleWithRng(group.filter(
+          (prompt) => prompt.packId.toLowerCase() === normalizedPack ||
+            (normalizedPack === "christmas" && isFestivePrompt(prompt))
+        ), rng).slice(0, remainingCount);
+      } else if (theme === "christmas") {
+        const festiveSlots = Math.max(0, 3 - chosen.filter(isFestivePrompt).length);
+        preferred = shuffleWithRng(group.filter(isFestivePrompt), rng)
+          .slice(0, Math.min(festiveSlots, remainingCount));
+      }
+      const preferredIds = new Set(preferred.map(({ id }) => id));
+      const rest = shuffleWithRng(group.filter(({ id }) => !preferredIds.has(id)), rng);
+      chosen.push(...preferred, ...rest.slice(0, remainingCount - preferred.length));
     }
 
     // Shuffle final selection so festive prompts aren't always prompts 1..3
@@ -603,6 +652,42 @@ export function createServerTriviaService(
       );
     }
     return match;
+  }
+
+  function assertMatchAccess(match: StoredServerMatch, clientId?: string): void {
+    const allowed = match.clientId
+      ? match.clientId === clientId?.toLowerCase()
+      : match.mode !== "daily";
+    if (!allowed) {
+      throw new TriviaServiceError(403, "FORBIDDEN", "This device cannot access the match.");
+    }
+  }
+
+  function buildMiss(
+    promptId: string,
+    promptIndex: number,
+    animationSelector: AnimationSelectorState,
+    evaluatedAtIso: string,
+    normalizedInput = "",
+    timedOut = true
+  ) {
+    const { animation, nextState } = selectNextGoalAnimation(animationSelector, "miss", rng);
+    const result: AnswerEvaluationResult = {
+      promptId,
+      promptIndex,
+      isCorrect: false,
+      normalizedInput,
+      matchedCanonicalName: null,
+      outcome: "miss",
+      basePoints: 0,
+      skinBonusPoints: 0,
+      totalPoints: 0,
+      communityPickPercentage: null,
+      animationId: animation.id,
+      timedOut,
+      evaluatedAtIso,
+    };
+    return { result, nextState };
   }
 
   function getPostMatchRareExamples(
@@ -685,6 +770,10 @@ export function createServerTriviaService(
       skinBonusScore: match.skinBonusScore,
       totalScore: match.totalScore,
       dailyDateUtc: match.dailyDateUtc,
+      dailyNumber: match.dailyDateUtc ? getDailyNumber(match.dailyDateUtc) : null,
+      nextResetAtUtcIso: match.dailyDateUtc
+        ? new Date(getNextUtcMidnightMs(Date.parse(match.startedAtIso))).toISOString()
+        : null,
       startedAtIso: match.startedAtIso,
       promptStartedAtIso: new Date(match.promptStartedAtMs).toISOString(),
       completedAtIso: match.completedAtIso,
@@ -703,7 +792,7 @@ export function createServerTriviaService(
     },
 
     getDailyPack(dailyDateUtc: string): readonly TriviaPromptPublic[] {
-      if (!isValidUtcDateString(dailyDateUtc)) {
+      if (!isUtcDateKey(dailyDateUtc)) {
         throw new TriviaServiceError(
           400,
           "INVALID_DAILY_DATE",
@@ -711,6 +800,15 @@ export function createServerTriviaService(
         );
       }
       return selectDailyPrompts(dailyDateUtc).map(toPublicTriviaPrompt);
+    },
+
+    getDailyStatus(clientId): DailyStatus {
+      const deviceId = parseOptionalClientId(clientId);
+      const clock = getDailyClockInfo(now());
+      return {
+        ...clock,
+        attempt: deviceId ? store.getDailyAttempt(deviceId, clock.serverDailyDateUtc) : null,
+      };
     },
 
     getPromptById(promptId: string): TriviaPromptPublic | null {
@@ -737,14 +835,44 @@ export function createServerTriviaService(
       }
 
       const nowMs = now();
-      let dailyDateUtc: string | null = null;
-      if (input.mode === "daily") {
-        dailyDateUtc = input.dailyDateUtc ?? formatUtcDate(nowMs);
-        if (!isValidUtcDateString(dailyDateUtc)) {
+      const clientId = parseOptionalClientId(
+        input.mode === "daily" && input.clientId?.trim() === "" ? undefined : input.clientId
+      );
+      const dailyClock = input.mode === "daily" ? getDailyClockInfo(nowMs) : null;
+      const dailyDateUtc = dailyClock?.serverDailyDateUtc ?? null;
+      if (dailyClock) {
+        if (!clientId) {
+          throw new TriviaServiceError(
+            400, "CLIENT_ID_REQUIRED", "A clientId is required to start a Daily Challenge."
+          );
+        }
+        const requestedDate = input.clientDailyDateUtc ?? input.dailyDateUtc;
+        if (requestedDate != null && !isUtcDateKey(requestedDate)) {
           throw new TriviaServiceError(
             400,
             "INVALID_DAILY_DATE",
             "dailyDateUtc must be a valid YYYY-MM-DD UTC date."
+          );
+        }
+        if (requestedDate != null && requestedDate !== dailyClock.serverDailyDateUtc) {
+          throw new TriviaServiceError(
+            409,
+            "DAILY_DATE_ROLLED",
+            "A new Daily just started. Refreshing…",
+            { serverDailyDateUtc: dailyClock.serverDailyDateUtc }
+          );
+        }
+        // Guest device IDs prevent accidental replays. Accounts will enforce the lock by user ID.
+        const existing = store.getDailyAttempt(clientId, dailyClock.serverDailyDateUtc);
+        if (existing) {
+          throw new TriviaServiceError(
+            409,
+            "DAILY_ALREADY_PLAYED",
+            "You've already played today's Daily.",
+            {
+              existingMatchId: existing.matchId,
+              ...(existing.summary ? { summary: existing.summary } : {}),
+            }
           );
         }
       }
@@ -755,7 +883,9 @@ export function createServerTriviaService(
           : selectPoolPrompts(
               input.mode as Exclude<GameMode, "daily">,
               theme,
-              input.packId
+              input.packId,
+              clientId,
+              input.recentPromptIds
             );
 
       if (selectedPrompts.length === 0) {
@@ -781,6 +911,7 @@ export function createServerTriviaService(
 
       const stored: StoredServerMatch = {
         matchId,
+        clientId,
         mode: input.mode,
         theme,
         equippedSkinId,
@@ -819,21 +950,27 @@ export function createServerTriviaService(
         answerDeadlineIso: new Date(answerDeadlineMs).toISOString(),
         answerDurationMs,
         dailyDateUtc,
+        dailyNumber: dailyClock?.dailyNumber ?? null,
+        nextResetAtUtcIso: dailyClock?.nextResetAtUtcIso ?? null,
         startedAtIso,
       };
     },
 
-    getMatchPublicState(matchId: string): MatchState | null {
+    getMatchPublicState(matchId, clientId): MatchState | null {
       const match = store.getMatch(matchId);
-      return match ? toPublicMatchState(match) : null;
+      if (!match) return null;
+      assertMatchAccess(match, clientId);
+      return toPublicMatchState(match);
     },
 
-    listRecentMatches(limit = 5): readonly MatchSummary[] {
-      return store.listCompletedSummaries(limit);
+    listRecentMatches(limit = 5, clientId): readonly MatchSummary[] {
+      const deviceId = clientId?.trim() ? parseOptionalClientId(clientId) : null;
+      return deviceId ? store.listCompletedSummaries(deviceId, limit) : [];
     },
 
-    advancePrompt(matchId: string): AdvancePromptResponse {
+    advancePrompt(matchId, clientId): AdvancePromptResponse {
       const match = requireMatch(matchId);
+      assertMatchAccess(match, clientId);
 
       if (match.completedAtIso) {
         throw new TriviaServiceError(
@@ -884,9 +1021,11 @@ export function createServerTriviaService(
 
     evaluateAnswer(
       matchId: string,
-      input: EvaluateServerAnswerInput
+      input: EvaluateServerAnswerInput,
+      clientId?: string
     ): AnswerEvaluationResult {
       const match = requireMatch(matchId);
+      assertMatchAccess(match, clientId);
 
       if (match.completedAtIso) {
         throw new TriviaServiceError(
@@ -923,6 +1062,9 @@ export function createServerTriviaService(
       }
 
       const nowMs = now();
+      if (nowMs < match.previewEndsAtMs - PREVIEW_CLOCK_TOLERANCE_MS) {
+        throw new TriviaServiceError(409, "PREVIEW_ACTIVE", "Prompt preview is still active.");
+      }
       const evaluatedAtIso = new Date(nowMs).toISOString();
       const normalizedInput = normalizeFootballText(input.rawInput);
 
@@ -932,32 +1074,17 @@ export function createServerTriviaService(
       const clientTimedOut = Boolean(input.timedOut);
 
       if (serverExpired || clientTimedOut || normalizedInput.length === 0) {
-        const { animation, nextState: nextAnimationSelector } =
-          selectNextGoalAnimation(match.animationSelector, "miss", rng);
-
-        const missResult: AnswerEvaluationResult = {
-          promptId: prompt.id,
-          promptIndex: match.currentPromptIndex,
-          isCorrect: false,
-          normalizedInput,
-          matchedCanonicalName: null,
-          outcome: "miss",
-          basePoints: 0,
-          skinBonusPoints: 0,
-          totalPoints: 0,
-          communityPickPercentage: null,
-          animationId: animation.id,
-          timedOut: serverExpired || clientTimedOut || normalizedInput.length === 0,
-          evaluatedAtIso,
-        };
+        const { result, nextState } = buildMiss(
+          prompt.id, match.currentPromptIndex, match.animationSelector, evaluatedAtIso, normalizedInput
+        );
 
         store.saveMatch({
           ...match,
-          animationSelector: nextAnimationSelector,
-          results: [...match.results, missResult],
+          animationSelector: nextState,
+          results: [...match.results, result],
         });
 
-        return missResult;
+        return result;
       }
 
       const matched = prompt.answers.find((answer) => {
@@ -970,32 +1097,17 @@ export function createServerTriviaService(
       });
 
       if (!matched) {
-        const { animation, nextState: nextAnimationSelector } =
-          selectNextGoalAnimation(match.animationSelector, "miss", rng);
-
-        const wrongResult: AnswerEvaluationResult = {
-          promptId: prompt.id,
-          promptIndex: match.currentPromptIndex,
-          isCorrect: false,
-          normalizedInput,
-          matchedCanonicalName: null,
-          outcome: "miss",
-          basePoints: 0,
-          skinBonusPoints: 0,
-          totalPoints: 0,
-          communityPickPercentage: null,
-          animationId: animation.id,
-          timedOut: false,
-          evaluatedAtIso,
-        };
+        const { result, nextState } = buildMiss(
+          prompt.id, match.currentPromptIndex, match.animationSelector, evaluatedAtIso, normalizedInput, false
+        );
 
         store.saveMatch({
           ...match,
-          animationSelector: nextAnimationSelector,
-          results: [...match.results, wrongResult],
+          animationSelector: nextState,
+          results: [...match.results, result],
         });
 
-        return wrongResult;
+        return result;
       }
 
       // Increment server-side community pick count and compute live pick percentage.
@@ -1073,8 +1185,9 @@ export function createServerTriviaService(
       return result;
     },
 
-    requestHint(matchId: string, promptId: string): MatchHintPayload | null {
+    requestHint(matchId, promptId, clientId): MatchHintPayload | null {
       const match = requireMatch(matchId);
+      assertMatchAccess(match, clientId);
 
       if (match.completedAtIso) {
         throw new TriviaServiceError(
@@ -1151,8 +1264,14 @@ export function createServerTriviaService(
 
     getPostMatchRareExamples,
 
-    completeMatch(matchId: string): CompleteServerMatchResponse {
+    completeMatch(matchId, options = {}, clientId): CompleteServerMatchResponse {
       const match = requireMatch(matchId);
+      assertMatchAccess(match, clientId);
+      if (!match.summary && !options.forfeit && match.results.length !== match.promptIds.length) {
+        throw new TriviaServiceError(
+          409, "MATCH_INCOMPLETE", "Complete all 7 prompts before finishing the match."
+        );
+      }
       const rareExamples = getPostMatchRareExamples(match.mode, match.promptIds);
 
       if (match.summary) {
@@ -1162,19 +1281,28 @@ export function createServerTriviaService(
         };
       }
 
-      const equippedSkin = resolveSkin(match.equippedSkinId);
-      const krillCoins = calculateKrillCoinsReward(
-        match.mode,
-        match.baseScore,
-        equippedSkin
-      );
+      const forfeitedWithoutAnswers = options.forfeit === true && match.results.length === 0;
+      const krillCoinsEarned = forfeitedWithoutAnswers
+        ? 0
+        : calculateKrillCoinsReward(match.mode, match.baseScore, resolveSkin(match.equippedSkinId)).totalCoins;
       const completedAtIso = new Date(now()).toISOString();
+      const results = [...match.results];
+      let animationSelector = match.animationSelector;
+      if (options.forfeit) {
+        for (const promptId of match.promptIds.slice(results.length)) {
+          const { result, nextState } = buildMiss(
+            promptId, results.length, animationSelector, completedAtIso
+          );
+          results.push(result);
+          animationSelector = nextState;
+        }
+      }
 
       const summary: MatchSummary = {
         matchId: match.matchId,
         mode: match.mode,
         totalPrompts: match.promptIds.length,
-        correctCount: match.results.filter((r) => r.isCorrect).length,
+        correctCount: results.filter((r) => r.isCorrect).length,
         baseScore: match.baseScore,
         skinBonusScore: match.skinBonusScore,
         totalScore: match.totalScore,
@@ -1182,15 +1310,18 @@ export function createServerTriviaService(
           match.promptIds.length * MATCH_CONFIG.maxBasePointsPerPrompt,
         skinBonusActive: match.skinBonusActive,
         equippedSkinId: match.equippedSkinId,
-        krillCoinsEarned: krillCoins.totalCoins,
+        krillCoinsEarned,
+        ...(forfeitedWithoutAnswers ? { forfeitedWithoutAnswers } : {}),
         gachaTicketsEarned: 0,
-        results: match.results,
+        results,
         dailyDateUtc: match.dailyDateUtc,
         completedAtIso,
       };
 
       store.saveMatch({
         ...match,
+        results,
+        animationSelector,
         completedAtIso,
         summary,
       });
@@ -1239,6 +1370,11 @@ export function createServerTriviaService(
         );
       }
 
+      const match = requireMatch(matchId);
+      if (!match.promptIds.includes(promptId)) {
+        throw new TriviaServiceError(400, "PROMPT_MISMATCH", "The prompt does not belong to this match.");
+      }
+
       const id = `rpt-${randomUUID()}`;
       store.saveMissingAnswerReport({
         id,
@@ -1255,20 +1391,25 @@ export function createServerTriviaService(
 }
 
 interface GlobalTriviaServiceContainer {
-  __fkServerTriviaService?: ServerTriviaService;
+  __fkServerTriviaService?: ServerTriviaService & { readonly __serviceVersion: number };
 }
 
 const globalForService = globalThis as unknown as GlobalTriviaServiceContainer;
 
 export function getServerTriviaService(): ServerTriviaService {
-  if (!globalForService.__fkServerTriviaService) {
-    globalForService.__fkServerTriviaService = createServerTriviaService();
+  const existing = globalForService.__fkServerTriviaService;
+  if (existing?.__serviceVersion === SERVICE_VERSION && typeof existing.getDailyStatus === "function") {
+    return existing;
   }
-  return globalForService.__fkServerTriviaService;
+  const service = Object.assign(createServerTriviaService(), { __serviceVersion: SERVICE_VERSION });
+  globalForService.__fkServerTriviaService = service;
+  return service;
 }
 
 export function setServerTriviaServiceForTesting(
   service: ServerTriviaService | undefined
 ): void {
-  globalForService.__fkServerTriviaService = service;
+  globalForService.__fkServerTriviaService = service
+    ? Object.assign(service, { __serviceVersion: SERVICE_VERSION })
+    : undefined;
 }

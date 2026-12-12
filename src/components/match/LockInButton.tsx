@@ -29,6 +29,7 @@ export function LockInButton({ state, onPress }: LockInButtonProps) {
       disabled={state === "disabled"}
       aria-disabled={state === "disabled"}
       onClick={onPress}
+      data-sfx="none"
       data-testid="lock-in-button"
       className="btn btn-primary h-[52px] shrink-0 lg:h-12"
     >

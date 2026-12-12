@@ -1,0 +1,1780 @@
+import * as THREE from "three";
+import { STRIKER_CAM_GAP_M } from "../../src/engine/stage/backViewCamera";
+import {
+  OPTION_A_OUTLINE_HEX,
+  OPTION_A_SMEAR_RAMPS,
+  OPTION_A_STRIKER_PALETTE_HEXES,
+  applyPixelSquashAnchored,
+  cleanAndReapplyOutline,
+  compositeGhostBehind,
+  drawPixelSmearCrescent,
+  flipPixelBufferHorizontal,
+  measureOpaqueBounds,
+  packRgbKey,
+  packedRgbToHex,
+  type SmearCrescentPalette,
+} from "../../src/engine/stage/optionAPixelOps";
+import { CAMERA_HEIGHT_M, type KeeperSizeBucket } from "../../src/engine/stage/pitchProjection";
+import { PixelBuffer } from "../../src/engine/stage/pixelArtFactory";
+import { hexToRgb } from "../../src/engine/stage/stagePalette";
+import {
+  LAB_BONE_NAMES,
+  evaluateGroundPosAtTime,
+  evaluatePoseAtTime,
+  type LabRigPose,
+} from "../../src/prototypes/animation-lab/labChoreography";
+import {
+  MAT_ID,
+  PALETTE_RAMPS,
+  applyRigPoseWithIk,
+  buildCharacterRig,
+  buildGradientMap,
+  createSyncedLabThreeCamera,
+  projectPointWithThreeCamera,
+  type CharacterRigInstance,
+  type MatIdValue,
+} from "../../src/prototypes/animation-lab/optionBThreeRig";
+import type { LabSkinId } from "../../src/prototypes/animation-lab/types";
+import {
+  KEEPER_BAKE_SPECS,
+  OPTION_A_KEEPER_FRAME_IDS,
+  OPTION_A_KEEPER_SMALL_BUCKET_FRAME_IDS,
+  OPTION_A_STRIKER_FRAME_IDS,
+  OPTION_A_UPRIGHT_NUMBER_FRAMES,
+  STRIKER_BAKE_SPECS,
+  authoredToRigPose,
+  getOptionAKeeperFrameClass,
+  getOptionAStrikerFrameClass,
+  resolveStrikerFramePose,
+  slerpRigPoses,
+  type CrescentSpec,
+  type OptionAKeeperFrameId,
+  type OptionAStrikerFrameId,
+  type StrikerFrameBakeSpec,
+} from "./poseTables";
+
+const STRIKER_SPEC_LOOKUP = new Map<OptionAStrikerFrameId, StrikerFrameBakeSpec>(
+  STRIKER_BAKE_SPECS.map((s) => [s.id, s])
+);
+
+const SS = 4; // 4x supersample per spec §1.1 step 3
+/**
+ * Back number as a jersey decal (docs/pb04-animation-revision-spec.md §H). A frame shows the
+ * number when, on BOTH bodies, backDot >= NUMBER_SHOW_BACK_DOT (0.15, back within ~81° of the
+ * camera), |torso roll| <= NUMBER_MAX_ROLL_DEG and the decal mask covers >= NUMBER_MIN_COVERAGE
+ * of the two-digit rect.
+ *
+ * Visibility has two geometric tiers:
+ * - Full tier (backDot >= NUMBER_FULL_BACK_DOT = 0.37, back within ~68°): every digit stays
+ *   >= 75 % legible.
+ * - Partial tier (0.15 <= backDot < 0.37, upright side-on follow-throughs `wrap_follow`,
+ *   `lean_back_strike`, `volley_follow`): the number stays stamped and clipped to `numberMask`
+ *   even when a digit is partly cut off by the torso edge or sleeve, eliminating mid-clip hides.
+ *
+ * Each threshold has a dead band the baker refuses to place any frame in (hysteresis by
+ * construction: no frame is ambiguous, so visibility cannot flicker between neighbouring poses).
+ */
+const NUMBER_SHOW_BACK_DOT = 0.15;
+const NUMBER_SHOW_BACK_DOT_DEAD_BAND = [0.05, 0.19] as const;
+/** Dead band around the 0.37 full-tier / partial-tier boundary (back within ~68°). */
+const NUMBER_FULL_BACK_DOT_DEAD_BAND = [0.355, 0.385] as const;
+const NUMBER_MAX_ROLL_DEG = 90;
+const NUMBER_ROLL_DEAD_BAND = [75, 100] as const;
+const NUMBER_MIN_COVERAGE = 0.35;
+const NUMBER_COVERAGE_DEAD_BAND = [0.15, 0.45] as const;
+/** 1 px shear (top four glyph rows lean with the torso) from this screen roll on. */
+const NUMBER_SHEAR_ROLL_DEG = 26;
+/** Condensed 6-px digits once the shirt back is foreshortened below this projected width. */
+const NUMBER_NARROW_WIDTH_SCALE = 0.815;
+/** Max sideways settle of the number off the tracked chest probe on held / rolled frames. */
+const NUMBER_SETTLE_MAX_PX = 6;
+/** Decal mask window around (nx, ny): 23 px wide (2 digits + outline + slack), ny-5 .. ny+10. */
+const NUMBER_MASK_HALF_W = 11;
+const NUMBER_MASK_W = NUMBER_MASK_HALF_W * 2 + 1;
+const NUMBER_MASK_ABOVE = 5;
+const NUMBER_MASK_H = NUMBER_MASK_ABOVE + 9 + 2;
+const DEFAULT_CELL = 176;
+const STRIKER_COLS = 8;
+const KEEPER_COLS = 8;
+const ORTHO_CAM_DIST_M = 7.0;
+const ORTHO_NEAR_M = 2.0;
+const ORTHO_FAR_M = 12.0;
+const ORTHO_DEPTH_SPAN_M = ORTHO_FAR_M - ORTHO_NEAR_M;
+const PITCH_RAD = Math.atan(CAMERA_HEIGHT_M / STRIKER_CAM_GAP_M);
+
+// Keeper palette ramps: EVERY hex strictly from public/art/sprites/keeper-frontview.png!
+const KEEPER_PALETTE_RAMPS: Readonly<Record<MatIdValue, readonly [string, string, string, string]>> = {
+  [MAT_ID.KIT_CORAL]: ["#205358", "#256F6F", "#2FA18F", "#4AA58F"],
+  [MAT_ID.SHORTS_NAVY]: ["#1C1D2B", "#212630", "#32333A", "#393C42"],
+  [MAT_ID.SKIN]: ["#A47A59", "#CC7F48", "#E6AF83", "#F2BF94"],
+  [MAT_ID.HAIR]: ["#1F202D", "#473A37", "#735340", "#9A5E3A"],
+  [MAT_ID.SOCK_WHITE]: ["#236164", "#287975", "#2E9185", "#48897A"],
+  [MAT_ID.BOOTS_DARK]: ["#1C1D2B", "#272831", "#394347", "#4D4C4A"],
+  [MAT_ID.COLLAR_TRIM]: ["#24686A", "#2B847C", "#2EA28F", "#4AA58F"],
+  [MAT_ID.BEAR_FUR]: ["#473A37", "#735340", "#9A5E3A", "#CC7F48"],
+  [MAT_ID.BEAR_MUZZLE]: ["#735340", "#9A5E3A", "#CC7F48", "#F2BF94"],
+  [MAT_ID.BEAR_NOSE_CLAW]: ["#1C1D2B", "#212630", "#272831", "#32333A"],
+  [MAT_ID.NUMBER_INK]: ["#F2BF94", "#F2BF94", "#F2BF94", "#F2BF94"],
+  [MAT_ID.NUMBER_OUTLINE]: ["#0E1528", "#0E1528", "#0E1528", "#0E1528"],
+  [MAT_ID.SMEAR_RIBBON]: ["#9A5E3A", "#CC7F48", "#E49548", "#F2BF94"],
+  [MAT_ID.SOCK_CORAL]: ["#24686A", "#2B847C", "#2F998A", "#4AA58F"],
+  [MAT_ID.KEEPER_GLOVE]: ["#9A5E3A", "#CC7F48", "#E49548", "#F2BF94"],
+};
+
+const KEEPER_SMEAR_PALETTE: SmearCrescentPalette = {
+  leadHex: "#F2BF94",
+  midHex: "#E49548",
+  tailHex: "#CC7F48",
+};
+
+interface KeeperBucketBakeConfig {
+  readonly bucket: KeeperSizeBucket;
+  readonly cellW: number;
+  readonly cellH: number;
+  readonly ax: number;
+  readonly ay: number;
+  readonly frames: readonly OptionAKeeperFrameId[];
+}
+
+const KEEPER_BUCKET_CONFIGS: readonly KeeperBucketBakeConfig[] = [
+  { bucket: 96, cellW: 144, cellH: 112, ax: 72, ay: 98, frames: OPTION_A_KEEPER_FRAME_IDS },
+  { bucket: 68, cellW: 102, cellH: 80, ax: 51, ay: 70, frames: OPTION_A_KEEPER_FRAME_IDS },
+  { bucket: 44, cellW: 66, cellH: 52, ax: 33, ay: 45, frames: OPTION_A_KEEPER_FRAME_IDS },
+  { bucket: 30, cellW: 46, cellH: 38, ax: 23, ay: 32, frames: OPTION_A_KEEPER_FRAME_IDS },
+  // 28 px tall (was 24): the 24-frame small set adds jump_reach (arms up) and wide-stance
+  // push/recover frames that cannot keep the 2 px clip guard inside 24 rows.
+  { bucket: 20, cellW: 30, cellH: 28, ax: 15, ay: 23, frames: OPTION_A_KEEPER_SMALL_BUCKET_FRAME_IDS },
+  { bucket: 14, cellW: 22, cellH: 20, ax: 11, ay: 16, frames: OPTION_A_KEEPER_SMALL_BUCKET_FRAME_IDS },
+];
+
+/**
+ * Jersey-back decal mask around the number (cell coordinates). Bit (x, y) is set when the final
+ * pixel is a jersey hex AND belongs to the torso (spine/chest) shirt in the torso ID pass, so
+ * sleeves, arms and anything else in front of the back occlude the stamped number.
+ * `rows[r]` is a big-endian hex bitfield, leftmost pixel = most significant bit of a w-bit word.
+ */
+export interface BakedNumberMask {
+  readonly x: number;
+  readonly y: number;
+  readonly w: number;
+  readonly h: number;
+  readonly rows: readonly string[];
+}
+
+export interface BakedFrameMeta {
+  readonly i: number;
+  readonly rect: readonly [x: number, y: number, w: number, h: number];
+  readonly nx: number;
+  readonly ny: number;
+  readonly showNumber: boolean;
+  /** Chest back-normal · to-camera (1 = back squarely to camera, < 0 = chest faces camera). */
+  readonly backDot: number;
+  /** Projected width of the chest's left-right axis relative to square-on (1 = no yaw). */
+  readonly numberWidthScale: number;
+  /** Screen-space roll of the torso up axis in degrees (0 upright, ±180 inverted). */
+  readonly torsoRollDeg: number;
+  /** Top four glyph rows shift this many px (+ = right) so the number leans with the torso. */
+  readonly numberShear: -1 | 0 | 1;
+  /** Stamp the condensed 6-px digits (chest yawed so the back panel is foreshortened). */
+  readonly numberNarrow: boolean;
+  readonly numberMask: BakedNumberMask;
+  readonly stripeX: number;
+  readonly contact: { readonly cx: number; readonly cy: number } | null;
+  readonly squash: readonly [number, number];
+  readonly bbox: readonly [minX: number, minY: number, maxX: number, maxY: number];
+  readonly cls: "LOCO" | "AIR" | "HOLD";
+}
+
+export interface BakedKeeperBucketMeta {
+  readonly cellW: number;
+  readonly cellH: number;
+  readonly y0: number;
+  readonly ax: number;
+  readonly ay: number;
+  readonly frames: readonly OptionAKeeperFrameId[];
+  readonly rects: Readonly<Record<string, readonly [number, number, number, number]>>;
+  readonly bboxes: Readonly<Record<string, readonly [number, number, number, number]>>;
+  readonly cls: Readonly<Record<string, string>>;
+}
+
+export interface OptionAAtlasManifest {
+  readonly version: 1;
+  readonly bakePxPerM: number;
+  readonly labStrikerPixelHeight: number;
+  readonly cell: number;
+  readonly cols: number;
+  readonly striker: {
+    readonly image: "striker-option-a-sheet.png";
+    readonly ax: number;
+    readonly ay: number;
+    readonly frames: Readonly<Record<OptionAStrikerFrameId, BakedFrameMeta>>;
+  };
+  readonly bear: {
+    readonly image: "bear-option-a-sheet.png";
+    readonly ax: number;
+    readonly ay: number;
+    readonly frames: Readonly<Record<OptionAStrikerFrameId, BakedFrameMeta>>;
+  };
+  readonly keeper: {
+    readonly image: "keeper-option-a-sheet.png";
+    readonly cols: number;
+    readonly buckets: Readonly<Record<string, BakedKeeperBucketMeta>>;
+  };
+}
+
+export interface BakePayload {
+  readonly manifest: OptionAAtlasManifest;
+  readonly strikerRgbaBase64: string;
+  readonly strikerWidth: number;
+  readonly strikerHeight: number;
+  readonly bearRgbaBase64: string;
+  readonly bearWidth: number;
+  readonly bearHeight: number;
+  readonly keeperRgbaBase64: string;
+  readonly keeperWidth: number;
+  readonly keeperHeight: number;
+  readonly diagnostics: {
+    readonly humanIdleHeightPx: number;
+    readonly bearIdleHeightPx: number;
+    readonly humanIdleNy: number;
+    readonly bearIdleNy: number;
+    readonly humanNumberOffsetPx: number;
+    readonly bearNumberOffsetPx: number;
+    readonly keeperSetHeadDropPx: number;
+    readonly keeperSetWidthGainPx: number;
+    readonly solvedHeaderContactLiftPx: number;
+    readonly solvedBicycleContactLiftPx: number;
+    readonly showNumberFramesHuman: readonly string[];
+    readonly showNumberFramesBear: readonly string[];
+    /** id: [backDot, widthScale, humanCoverage, bearCoverage] (coverage of the 2-digit rect by the decal mask). */
+    readonly numberFrames: Readonly<Record<string, readonly [number, number, number, number]>>;
+  };
+}
+
+function createBakeGbufMaterial(
+  matId: MatIdValue,
+  gradientMap: THREE.DataTexture
+): THREE.MeshToonMaterial {
+  const mat = new THREE.MeshToonMaterial({
+    color: 0xffffff,
+    gradientMap,
+  });
+  mat.customProgramCacheKey = () => "krillion_option_a_baker_gbuf_v1";
+  mat.onBeforeCompile = (shader) => {
+    shader.uniforms.uMatId = { value: matId };
+    shader.fragmentShader =
+      `uniform float uMatId;\n` +
+      shader.fragmentShader.replace(
+        "#include <dithering_fragment>",
+        `
+        float krRaw = clamp(reflectedLight.directDiffuse.r, 0.0, 1.0);
+        float krBand = krRaw < 0.25 ? 0.0 : (krRaw < 0.75 ? 1.0 : 2.0);
+        gl_FragColor = vec4(uMatId / 255.0, krBand / 255.0, clamp(gl_FragCoord.z, 0.0, 1.0), 1.0);
+        `
+      );
+  };
+  return mat;
+}
+
+interface SupersampledGbuf {
+  readonly width: number;
+  readonly height: number;
+  /** Top-down RGBA: R=matId, G=band, B=depthByte, A=0|255 */
+  readonly rgba: Uint8Array;
+}
+
+interface DownsampledIdGrid {
+  readonly width: number;
+  readonly height: number;
+  readonly matId: Uint8Array;
+  readonly band: Uint8Array;
+  readonly depthM: Float32Array;
+}
+
+function downsampleGbufByMode(
+  gbuf: SupersampledGbuf,
+  dstW: number,
+  dstH: number,
+  scaleX = SS,
+  scaleY = SS,
+  srcCenterX?: number,
+  srcAnchorY?: number,
+  dstAnchorX?: number,
+  dstAnchorY?: number
+): DownsampledIdGrid {
+  const matId = new Uint8Array(dstW * dstH);
+  const band = new Uint8Array(dstW * dstH);
+  const depthM = new Float32Array(dstW * dstH);
+
+  const useAnchorMap =
+    srcCenterX !== undefined &&
+    srcAnchorY !== undefined &&
+    dstAnchorX !== undefined &&
+    dstAnchorY !== undefined;
+
+  const counts = new Uint16Array(64); // 16 matIds * 4 bands
+  const minDepth = new Float32Array(64);
+
+  for (let dy = 0; dy < dstH; dy += 1) {
+    for (let dx = 0; dx < dstW; dx += 1) {
+      let sx0: number;
+      let sx1: number;
+      let sy0: number;
+      let sy1: number;
+      if (useAnchorMap) {
+        sx0 = Math.floor(srcCenterX + (dx - dstAnchorX) * scaleX);
+        sx1 = Math.ceil(srcCenterX + (dx + 1 - dstAnchorX) * scaleX);
+        sy0 = Math.floor(srcAnchorY + (dy - dstAnchorY) * scaleY);
+        sy1 = Math.ceil(srcAnchorY + (dy + 1 - dstAnchorY) * scaleY);
+      } else {
+        sx0 = dx * scaleX;
+        sx1 = sx0 + scaleX;
+        sy0 = dy * scaleY;
+        sy1 = sy0 + scaleY;
+      }
+
+      counts.fill(0);
+      minDepth.fill(999);
+      let totalSamples = 0;
+      let opaqueSamples = 0;
+
+      for (let sy = sy0; sy < sy1; sy += 1) {
+        if (sy < 0 || sy >= gbuf.height) {
+          totalSamples += Math.max(0, sx1 - sx0);
+          continue;
+        }
+        for (let sx = sx0; sx < sx1; sx += 1) {
+          totalSamples += 1;
+          if (sx < 0 || sx >= gbuf.width) continue;
+          const idx = (sy * gbuf.width + sx) * 4;
+          const a = gbuf.rgba[idx + 3] ?? 0;
+          if (a < 128) continue;
+          const m = gbuf.rgba[idx] ?? 0;
+          if (m === 0 || m >= 16) continue;
+          const b = Math.min(3, gbuf.rgba[idx + 1] ?? 0);
+          const dNorm = (gbuf.rgba[idx + 2] ?? 0) / 255;
+          const dMeters = ORTHO_NEAR_M + dNorm * ORTHO_DEPTH_SPAN_M;
+          const key = (m << 2) | b;
+          counts[key] = (counts[key] ?? 0) + 1;
+          if (dMeters < minDepth[key]!) {
+            minDepth[key] = dMeters;
+          }
+          opaqueSamples += 1;
+        }
+      }
+
+      // Coverage < 50% (8/16 for 4x4) -> transparent
+      if (totalSamples === 0 || opaqueSamples * 2 < totalSamples) {
+        continue;
+      }
+
+      let bestKey = 0;
+      let bestCount = -1;
+      for (let k = 4; k < 64; k += 1) {
+        const c = counts[k] ?? 0;
+        if (c > bestCount) {
+          bestCount = c;
+          bestKey = k;
+        }
+      }
+
+      const outIdx = dy * dstW + dx;
+      matId[outIdx] = bestKey >> 2;
+      band[outIdx] = bestKey & 3;
+      depthM[outIdx] = minDepth[bestKey]!;
+    }
+  }
+
+  return { width: dstW, height: dstH, matId, band, depthM };
+}
+
+function resolveIdGridToPixelBuffer(
+  grid: DownsampledIdGrid,
+  ramps: Readonly<Record<MatIdValue, readonly [string, string, string, string]>>
+): PixelBuffer {
+  const { width: w, height: h, matId, band, depthM } = grid;
+  const out = new PixelBuffer(w, h);
+
+  const rampRgbs = new Map<number, readonly { r: number; g: number; b: number }[]>();
+  for (const [idStr, hexes] of Object.entries(ramps)) {
+    rampRgbs.set(Number(idStr), hexes.map(hexToRgb));
+  }
+
+  for (let y = 0; y < h; y += 1) {
+    for (let x = 0; x < w; x += 1) {
+      const i = y * w + x;
+      const m = matId[i]!;
+      if (m === 0) continue;
+
+      let b = band[i]!;
+      const dc = depthM[i]!;
+
+      // Inner depth line: >= 0.10m closer neighbor with different material -> own shadow band (0)
+      let innerEdge = false;
+      const neighbors: readonly [number, number][] = [
+        [x, y - 1],
+        [x, y + 1],
+        [x + 1, y],
+        [x - 1, y],
+      ];
+      for (const [nx, ny] of neighbors) {
+        if (nx < 0 || nx >= w || ny < 0 || ny >= h) continue;
+        const ni = ny * w + nx;
+        const nm = matId[ni]!;
+        if (nm !== 0 && nm !== m && dc - depthM[ni]! >= 0.1) {
+          innerEdge = true;
+          break;
+        }
+      }
+
+      if (innerEdge) {
+        b = 0;
+      } else if (b >= 2) {
+        // Light-side rim: left or top neighbor transparent -> rim band (3)
+        const leftEmpty = x === 0 || matId[y * w + (x - 1)] === 0;
+        const topEmpty = y === 0 || matId[(y - 1) * w + x] === 0;
+        if (leftEmpty || topEmpty) {
+          b = 3;
+        }
+      }
+
+      const rgbRamp = rampRgbs.get(m);
+      if (!rgbRamp) {
+        throw new Error(`Missing palette ramp for MAT_ID=${m}`);
+      }
+      const rgb = rgbRamp[Math.min(3, Math.max(0, b))]!;
+      out.setRgba(x, y, rgb.r, rgb.g, rgb.b, 255);
+    }
+  }
+
+  return out;
+}
+
+function uint8ArrayToBase64(bytes: Uint8Array | Uint8ClampedArray): string {
+  let binary = "";
+  const chunk = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunk) {
+    const slice = bytes.subarray(i, Math.min(bytes.length, i + chunk));
+    binary += String.fromCharCode(...slice);
+  }
+  return btoa(binary);
+}
+
+class OptionABakerSession {
+  private readonly renderer: THREE.WebGLRenderer;
+  private readonly scene: THREE.Scene;
+  private readonly gradientMap: THREE.DataTexture;
+  private readonly materials: Record<MatIdValue, THREE.MeshToonMaterial>;
+  private readonly humanRig: CharacterRigInstance;
+  private readonly bearRig: CharacterRigInstance;
+  private readonly keeperRig: CharacterRigInstance;
+  private readonly orthoCam: THREE.OrthographicCamera;
+
+  constructor() {
+    this.renderer = new THREE.WebGLRenderer({
+      antialias: false,
+      alpha: true,
+      preserveDrawingBuffer: true,
+      powerPreference: "high-performance",
+    });
+    this.renderer.toneMapping = THREE.NoToneMapping;
+    this.renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
+    this.renderer.setPixelRatio(1);
+    this.renderer.setClearColor(0x000000, 0);
+
+    this.scene = new THREE.Scene();
+    // Exact lab directional light: normalize(-0.62, 0.74, -0.26), intensity PI, zero ambient!
+    const dirLight = new THREE.DirectionalLight(0xffffff, Math.PI);
+    const lightDir = new THREE.Vector3(-0.62, 0.74, -0.26).normalize();
+    dirLight.position.copy(lightDir).multiplyScalar(30);
+    this.scene.add(dirLight);
+
+    this.gradientMap = buildGradientMap();
+    const materials = {} as Record<MatIdValue, THREE.MeshToonMaterial>;
+    for (const id of Object.values(MAT_ID)) {
+      materials[id] = createBakeGbufMaterial(id, this.gradientMap);
+    }
+    this.materials = materials;
+
+    this.humanRig = buildCharacterRig("human_10", this.materials, {
+      useSockCoralMat: true,
+      includeBackNumberDecal: false,
+    });
+    this.bearRig = buildCharacterRig("bear_9", this.materials, {
+      useSockCoralMat: true,
+      includeBackNumberDecal: false,
+      cleanBearSilhouette: true,
+    });
+    this.keeperRig = buildCharacterRig("human_10", this.materials, {
+      useSockCoralMat: true,
+      includeBackNumberDecal: false,
+      isKeeper: true,
+    });
+
+    this.humanRig.root.visible = false;
+    this.bearRig.root.visible = false;
+    this.keeperRig.root.visible = false;
+    this.scene.add(this.humanRig.root, this.bearRig.root, this.keeperRig.root);
+
+    this.orthoCam = new THREE.OrthographicCamera(-1, 1, 1, -1, ORTHO_NEAR_M, ORTHO_FAR_M);
+    this.orthoCam.position.set(
+      0,
+      Math.sin(PITCH_RAD) * ORTHO_CAM_DIST_M,
+      Math.cos(PITCH_RAD) * ORTHO_CAM_DIST_M
+    );
+    this.orthoCam.lookAt(0, 0, 0);
+    this.orthoCam.updateMatrixWorld(true);
+  }
+
+  private configureOrthoCamera(
+    cellW: number,
+    cellH: number,
+    ax: number,
+    ay: number,
+    pxPerM: number
+  ): void {
+    this.orthoCam.left = -ax / pxPerM;
+    this.orthoCam.right = (cellW - ax) / pxPerM;
+    this.orthoCam.top = ay / pxPerM;
+    this.orthoCam.bottom = -(cellH - ay) / pxPerM;
+    this.orthoCam.near = ORTHO_NEAR_M;
+    this.orthoCam.far = ORTHO_FAR_M;
+    this.orthoCam.updateProjectionMatrix();
+    this.orthoCam.updateMatrixWorld(true);
+  }
+
+  private projectObjectToCell(
+    obj: THREE.Object3D,
+    cellW: number,
+    cellH: number
+  ): { readonly x: number; readonly y: number } {
+    const v = new THREE.Vector3();
+    obj.getWorldPosition(v);
+    v.project(this.orthoCam);
+    return {
+      x: (v.x + 1) * 0.5 * cellW,
+      y: (1 - v.y) * 0.5 * cellH,
+    };
+  }
+
+  private applyPoseClampedToGround(
+    rig: CharacterRigInstance,
+    pose: LabRigPose,
+    labContext?: { readonly action: "curler" | "bicycle"; readonly tMs: number }
+  ): void {
+    if (labContext && pose.ikWeight > 0.001 && pose.ikTarget) {
+      const ground = evaluateGroundPosAtTime(labContext.action, labContext.tMs);
+      applyRigPoseWithIk(rig, pose, ground.xM, ground.zM, labContext.action);
+      // Preserve IK-solved thighR/shinR local quaternions, recenter root at (0,0,0),
+      // and clamp pelvisDy <= 0 (positive lift is NEVER baked per §1.1 step 1).
+      rig.root.position.set(0, 0, 0);
+      rig.bones.pelvis.position.set(0, rig.pelvisRestY + Math.min(pose.pelvisDy, 0), 0);
+      rig.root.updateMatrixWorld(true);
+      return;
+    }
+
+    rig.root.position.set(0, 0, 0);
+    rig.bones.pelvis.position.set(0, rig.pelvisRestY + Math.min(pose.pelvisDy, 0), 0);
+    for (const name of LAB_BONE_NAMES) {
+      const q = pose.rotations[name];
+      rig.bones[name].quaternion.set(q[0], q[1], q[2], q[3]);
+    }
+    rig.root.updateMatrixWorld(true);
+  }
+
+  private renderRigToSupersampledGbuf(
+    rig: CharacterRigInstance,
+    cellW: number,
+    cellH: number
+  ): SupersampledGbuf {
+    this.humanRig.root.visible = rig === this.humanRig;
+    this.bearRig.root.visible = rig === this.bearRig;
+    this.keeperRig.root.visible = rig === this.keeperRig;
+
+    const ssW = cellW * SS;
+    const ssH = cellH * SS;
+    const target = new THREE.WebGLRenderTarget(ssW, ssH, {
+      samples: 0,
+      minFilter: THREE.NearestFilter,
+      magFilter: THREE.NearestFilter,
+      generateMipmaps: false,
+      depthBuffer: true,
+      stencilBuffer: false,
+    });
+
+    this.renderer.setSize(ssW, ssH, false);
+    this.renderer.setRenderTarget(target);
+    this.renderer.setClearColor(0x000000, 0);
+    this.renderer.clear(true, true, false);
+    this.renderer.render(this.scene, this.orthoCam);
+
+    const raw = new Uint8Array(ssW * ssH * 4);
+    this.renderer.readRenderTargetPixels(target, 0, 0, ssW, ssH, raw);
+    target.dispose();
+
+    // Flip bottom-up WebGL readback to top-down pixel coordinates
+    const rgba = new Uint8Array(ssW * ssH * 4);
+    const rowBytes = ssW * 4;
+    for (let y = 0; y < ssH; y += 1) {
+      rgba.set(raw.subarray((ssH - 1 - y) * rowBytes, (ssH - y) * rowBytes), y * rowBytes);
+    }
+
+    return { width: ssW, height: ssH, rgba };
+  }
+
+  private measureLabStrikerPixelHeight(): number {
+    const labCam = createSyncedLabThreeCamera();
+    const idlePose = resolveStrikerFramePose("idle_0", "human_10").pose;
+    const groundZ = 21.2;
+    labCam.position.set(0, CAMERA_HEIGHT_M, groundZ + STRIKER_CAM_GAP_M);
+    labCam.lookAt(0, CAMERA_HEIGHT_M, groundZ + STRIKER_CAM_GAP_M - 1);
+    labCam.updateMatrixWorld(true);
+
+    this.humanRig.root.position.set(0, 0, groundZ);
+    this.humanRig.bones.pelvis.position.set(
+      0,
+      this.humanRig.pelvisRestY + Math.min(idlePose.pelvisDy, 0),
+      0
+    );
+    for (const name of LAB_BONE_NAMES) {
+      const q = idlePose.rotations[name];
+      this.humanRig.bones[name].quaternion.set(q[0], q[1], q[2], q[3]);
+    }
+    this.humanRig.root.updateMatrixWorld(true);
+
+    const crownW = new THREE.Vector3();
+    const soleW = new THREE.Vector3();
+    this.humanRig.crownProbe.getWorldPosition(crownW);
+    this.humanRig.leftSoleProbe.getWorldPosition(soleW);
+
+    const crownP = projectPointWithThreeCamera({ xM: crownW.x, yM: crownW.y, zM: crownW.z }, labCam);
+    const soleP = projectPointWithThreeCamera({ xM: soleW.x, yM: soleW.y, zM: soleW.z }, labCam);
+    return Math.max(1, soleP.screenY - crownP.screenY);
+  }
+
+  private calibrateBakePxPerM(cell: number, ax: number, ay: number): number {
+    const idlePose = resolveStrikerFramePose("idle_0", "human_10").pose;
+    let lo = 50;
+    let hi = 90;
+    let bestPxPerM = 66;
+    let bestErr = Infinity;
+
+    for (let iter = 0; iter < 18; iter += 1) {
+      const mid = (lo + hi) * 0.5;
+      this.configureOrthoCamera(cell, cell, ax, ay, mid);
+      this.applyPoseClampedToGround(this.humanRig, idlePose);
+      const gbuf = this.renderRigToSupersampledGbuf(this.humanRig, cell, cell);
+      const grid = downsampleGbufByMode(gbuf, cell, cell);
+      const buf = resolveIdGridToPixelBuffer(grid, PALETTE_RAMPS);
+      cleanAndReapplyOutline(buf);
+      const bounds = measureOpaqueBounds(buf);
+      const h = bounds.hasPixels ? bounds.maxY - bounds.minY + 1 : 0;
+      const err = Math.abs(h - 116);
+      if (err < bestErr) {
+        bestErr = err;
+        bestPxPerM = mid;
+      }
+      if (h === 116) {
+        return Number(mid.toFixed(4));
+      }
+      if (h < 116) lo = mid;
+      else hi = mid;
+    }
+    return Number(bestPxPerM.toFixed(4));
+  }
+
+  private calibrateKeeperMasterPxPerM(cellW: number, cellH: number, ax: number, ay: number): number {
+    // Target keeper ready_0 opaque height = 84 px (matching public/art/sprites/keeper-frontview.png figH=84 inside 96px!)
+    const readySpec = KEEPER_BAKE_SPECS.find((s) => s.id === "ready_0")!;
+    if (readySpec.source.kind !== "authored") {
+      throw new Error("Expected ready_0 to be authored");
+    }
+    const readyPose = authoredToRigPose(readySpec.source.pose);
+    let lo = 36;
+    let hi = 70;
+    let bestPxPerM = 48;
+    let bestErr = Infinity;
+
+    for (let iter = 0; iter < 18; iter += 1) {
+      const mid = (lo + hi) * 0.5;
+      this.configureOrthoCamera(cellW, cellH, ax, ay, mid);
+      this.applyPoseClampedToGround(this.keeperRig, readyPose);
+      const gbuf = this.renderRigToSupersampledGbuf(this.keeperRig, cellW, cellH);
+      const grid = downsampleGbufByMode(gbuf, cellW, cellH);
+      const buf = resolveIdGridToPixelBuffer(grid, KEEPER_PALETTE_RAMPS);
+      cleanAndReapplyOutline(buf);
+      const bounds = measureOpaqueBounds(buf);
+      const h = bounds.hasPixels ? bounds.maxY - bounds.minY + 1 : 0;
+      const err = Math.abs(h - 84);
+      if (err < bestErr) {
+        bestErr = err;
+        bestPxPerM = mid;
+      }
+      if (h === 84) {
+        return Number(mid.toFixed(4));
+      }
+      if (h < 84) lo = mid;
+      else hi = mid;
+    }
+    return Number(bestPxPerM.toFixed(4));
+  }
+
+  private checkJerseyRect(
+    buf: PixelBuffer,
+    nx: number,
+    ny: number,
+    jerseyPacked: ReadonlySet<number>
+  ): { readonly jerseyCount: number; readonly total: number; readonly panelWidth: number } {
+    const x0 = Math.round(nx - 15 / 2) - 1; // 17px wide (15 + 1px outline each side)
+    const y0 = Math.round(ny) - 1; // 11px tall (9 + 1px outline each side)
+    let jerseyCount = 0;
+    const total = 17 * 11;
+    for (let dy = 0; dy < 11; dy += 1) {
+      const py = y0 + dy;
+      for (let dx = 0; dx < 17; dx += 1) {
+        const px = x0 + dx;
+        if (px < 0 || px >= buf.width || py < 0 || py >= buf.height) continue;
+        const [r, g, b, a] = buf.getRgba(px, py);
+        if (a >= 128 && jerseyPacked.has(packRgbKey(r, g, b))) {
+          jerseyCount += 1;
+        }
+      }
+    }
+
+    // Measure contiguous jersey width across mid-chest row
+    const midY = Math.max(0, Math.min(buf.height - 1, Math.round(ny + 4)));
+    let panelWidth = 0;
+    const startX = Math.max(0, Math.min(buf.width - 1, Math.round(nx)));
+    const [sr, sg, sb, sa] = buf.getRgba(startX, midY);
+    if (sa >= 128 && jerseyPacked.has(packRgbKey(sr, sg, sb))) {
+      panelWidth = 1;
+      for (let lx = startX - 1; lx >= 0; lx -= 1) {
+        const [r, g, b, a] = buf.getRgba(lx, midY);
+        if (a >= 128 && jerseyPacked.has(packRgbKey(r, g, b))) panelWidth += 1;
+        else break;
+      }
+      for (let rx = startX + 1; rx < buf.width; rx += 1) {
+        const [r, g, b, a] = buf.getRgba(rx, midY);
+        if (a >= 128 && jerseyPacked.has(packRgbKey(r, g, b))) panelWidth += 1;
+        else break;
+      }
+    }
+
+    return { jerseyCount, total, panelWidth };
+  }
+
+  private clipViolations: string[] = [];
+
+  private assertClipGuard(
+    buf: PixelBuffer,
+    label: string,
+    margin = 2
+  ): readonly [number, number, number, number] {
+    const b = measureOpaqueBounds(buf);
+    if (!b.hasPixels) {
+      throw new Error(`Blank frame detected: ${label}`);
+    }
+    if (
+      b.minX < margin ||
+      b.minY < margin ||
+      b.maxX > buf.width - 1 - margin ||
+      b.maxY > buf.height - 1 - margin
+    ) {
+      this.clipViolations.push(
+        `${label}: bbox=[${b.minX},${b.minY},${b.maxX},${b.maxY}] in ${buf.width}x${buf.height}`
+      );
+    }
+    return [b.minX, b.minY, b.maxX, b.maxY];
+  }
+
+  private assertStrictPalette(
+    buf: PixelBuffer,
+    allowedHexes: ReadonlySet<string>,
+    label: string
+  ): void {
+    const allowedPacked = new Set([...allowedHexes].map((h) => {
+      const rgb = hexToRgb(h);
+      return packRgbKey(rgb.r, rgb.g, rgb.b);
+    }));
+    const data = buf.data;
+    for (let y = 0; y < buf.height; y += 1) {
+      for (let x = 0; x < buf.width; x += 1) {
+        const idx = (y * buf.width + x) * 4;
+        const a = data[idx + 3] ?? 0;
+        if (a !== 0 && a !== 255) {
+          throw new Error(`Non-binary alpha ${a} at (${x},${y}) in ${label}`);
+        }
+        if (a === 255) {
+          const packed = packRgbKey(data[idx]!, data[idx + 1]!, data[idx + 2]!);
+          if (!allowedPacked.has(packed)) {
+            throw new Error(
+              `Off-palette pixel ${packedRgbToHex(packed)} at (${x},${y}) in ${label}`
+            );
+          }
+        }
+      }
+    }
+  }
+
+  /**
+   * Topmost jersey row at column `cx` (first row starting 3 consecutive jersey pixels), taken
+   * as the median over columns cx-1..cx+1. This landmark is rigid with the torso, so the back
+   * number rides it with one constant per-body offset (Task 2).
+   */
+  private measureJerseyTop(
+    buf: PixelBuffer,
+    cx: number,
+    jerseyPacked: ReadonlySet<number>
+  ): number | null {
+    const isJersey = (x: number, y: number): boolean => {
+      if (x < 0 || x >= buf.width || y < 0 || y >= buf.height) return false;
+      const [r, g, b, a] = buf.getRgba(x, y);
+      return a >= 128 && jerseyPacked.has(packRgbKey(r, g, b));
+    };
+    const tops: number[] = [];
+    for (let x = cx - 1; x <= cx + 1; x += 1) {
+      for (let y = 0; y < buf.height - 2; y += 1) {
+        if (isJersey(x, y) && isJersey(x, y + 1) && isJersey(x, y + 2)) {
+          tops.push(y);
+          break;
+        }
+      }
+    }
+    if (tops.length === 0) return null;
+    tops.sort((a, b) => a - b);
+    return tops[Math.floor(tops.length / 2)]!;
+  }
+
+  /** Same landmark as `measureJerseyTop`, read from the jersey-back decal mask. */
+  private measureMaskTop(mask: Uint8Array, cell: number, cx: number): number | null {
+    const on = (x: number, y: number): boolean =>
+      x >= 0 && x < cell && y >= 0 && y < cell && mask[y * cell + x] === 1;
+    const tops: number[] = [];
+    for (let x = cx - 1; x <= cx + 1; x += 1) {
+      for (let y = 0; y < cell - 2; y += 1) {
+        if (on(x, y) && on(x, y + 1) && on(x, y + 2)) {
+          tops.push(y);
+          break;
+        }
+      }
+    }
+    if (tops.length === 0) return null;
+    tops.sort((a, b) => a - b);
+    return tops[Math.floor(tops.length / 2)]!;
+  }
+
+  private minSoleWorldY(rig: CharacterRigInstance): number {
+    const v = new THREE.Vector3();
+    let minY = Infinity;
+    for (const probe of [rig.leftSoleProbe, rig.rightSoleProbe]) {
+      probe.getWorldPosition(v);
+      if (v.y < minY) minY = v.y;
+    }
+    return minY;
+  }
+
+  /**
+   * Torso ID pass: re-renders the posed rig with only the spine/chest jersey meshes swapped to a
+   * spare material ID (NUMBER_INK, unused in the bake). Every other mesh still renders, so arms,
+   * sleeves, head and legs keep occluding the shirt back. Returns a cell-sized 0/1 mask after the
+   * same pixel squash as the body pass (the opaque footprint is identical, so the squash maps match).
+   */
+  private renderTorsoMask(
+    rig: CharacterRigInstance,
+    cell: number,
+    dW: number,
+    dH: number
+  ): Uint8Array {
+    const torsoMat = this.materials[MAT_ID.NUMBER_INK];
+    const saved = rig.torsoJerseyMeshes.map((m) => m.material);
+    for (const m of rig.torsoJerseyMeshes) m.material = torsoMat;
+    let grid: DownsampledIdGrid;
+    try {
+      grid = downsampleGbufByMode(this.renderRigToSupersampledGbuf(rig, cell, cell), cell, cell);
+    } finally {
+      rig.torsoJerseyMeshes.forEach((m, k) => {
+        m.material = saved[k]!;
+      });
+    }
+    let buf = new PixelBuffer(cell, cell);
+    for (let i = 0; i < cell * cell; i += 1) {
+      const m = grid.matId[i]!;
+      if (m === 0) continue;
+      const torso = m === MAT_ID.NUMBER_INK;
+      buf.setRgba(i % cell, Math.floor(i / cell), torso ? 255 : 1, 0, torso ? 255 : 1, 255);
+    }
+    if (dW !== 0 || dH !== 0) buf = applyPixelSquashAnchored(buf, dW, dH);
+    const mask = new Uint8Array(cell * cell);
+    for (let i = 0; i < cell * cell; i += 1) {
+      mask[i] = buf.data[i * 4] === 255 && buf.data[i * 4 + 3] === 255 ? 1 : 0;
+    }
+    return mask;
+  }
+
+  private applyStrikerPose(
+    rig: CharacterRigInstance,
+    pose: LabRigPose,
+    labCtx: { readonly action: "curler" | "bicycle"; readonly tMs: number } | undefined,
+    groundShiftM: number
+  ): void {
+    this.applyPoseClampedToGround(rig, pose, labCtx);
+    if (groundShiftM !== 0) {
+      rig.root.position.y += groundShiftM;
+      rig.root.updateMatrixWorld(true);
+    }
+  }
+
+  private bakeStrikerBody(
+    skin: LabSkinId,
+    cell: number,
+    ax: number,
+    ay: number,
+    bakePxPerM: number,
+    labScale: number
+  ): {
+    readonly sheet: PixelBuffer;
+    readonly frames: Record<OptionAStrikerFrameId, BakedFrameMeta>;
+    readonly idleHeightPx: number;
+    readonly idleNy: number;
+    readonly numberOffsetPx: number;
+    readonly coverageById: ReadonlyMap<OptionAStrikerFrameId, number>;
+  } {
+    const rig = skin === "bear_9" ? this.bearRig : this.humanRig;
+    const bodyLabel = skin === "bear_9" ? "bear" : "striker";
+    const rows = Math.ceil(OPTION_A_STRIKER_FRAME_IDS.length / STRIKER_COLS);
+    const sheet = new PixelBuffer(STRIKER_COLS * cell, rows * cell);
+    const frames = {} as Record<OptionAStrikerFrameId, BakedFrameMeta>;
+
+    const jerseyPacked = new Set(
+      PALETTE_RAMPS[MAT_ID.KIT_CORAL].map((h) => {
+        const c = hexToRgb(h);
+        return packRgbKey(c.r, c.g, c.b);
+      })
+    );
+    const smearPacked = new Set(
+      OPTION_A_SMEAR_RAMPS.map((h) => {
+        const c = hexToRgb(h);
+        return packRgbKey(c.r, c.g, c.b);
+      })
+    );
+    const toCamDir = this.orthoCam.position.clone().normalize();
+    const chestBackNormalLocal = new THREE.Vector3(0, 0, 1);
+    const camRight = new THREE.Vector3().setFromMatrixColumn(this.orthoCam.matrixWorld, 0).normalize();
+    const camUp = new THREE.Vector3().setFromMatrixColumn(this.orthoCam.matrixWorld, 1).normalize();
+
+    this.configureOrthoCamera(cell, cell, ax, ay, bakePxPerM);
+
+    // Sole reference for grounded revision frames: idle_0's lowest sole height.
+    this.applyPoseClampedToGround(rig, resolveStrikerFramePose("idle_0", skin).pose);
+    const idleSoleY = this.minSoleWorldY(rig);
+
+    interface BodyPass {
+      readonly spec: StrikerFrameBakeSpec;
+      readonly index: number;
+      readonly resolved: ReturnType<typeof resolveStrikerFramePose>;
+      readonly labCtx?: { readonly action: "curler" | "bicycle"; readonly tMs: number };
+      readonly groundShiftM: number;
+      readonly bodyBuf: PixelBuffer;
+      readonly probeNx: number;
+      readonly backFacing: boolean;
+      readonly mappedContact: { x: number; y: number } | null;
+      readonly mappedForehead: { x: number; y: number };
+      readonly jerseyTop: number | null;
+      readonly backDot: number;
+      readonly widthScale: number;
+      readonly rollDeg: number;
+      readonly torsoMask: Uint8Array;
+    }
+
+    // ---- Pass A: pose, ground, render, squash, landmarks -------------------------------------
+    const passes: BodyPass[] = [];
+    OPTION_A_STRIKER_FRAME_IDS.forEach((id, index) => {
+      const spec = STRIKER_SPEC_LOOKUP.get(id);
+      if (!spec) throw new Error(`Missing striker bake spec for ${id}`);
+      const resolved = resolveStrikerFramePose(spec.id, skin);
+      const labCtx =
+        resolved.labAction !== undefined && resolved.labTMs !== undefined
+          ? { action: resolved.labAction, tMs: resolved.labTMs }
+          : undefined;
+
+      let groundShiftM = 0;
+      if (spec.ground) {
+        this.applyPoseClampedToGround(rig, resolved.pose, labCtx);
+        groundShiftM = idleSoleY - this.minSoleWorldY(rig);
+      }
+      this.applyStrikerPose(rig, resolved.pose, labCtx, groundShiftM);
+
+      const chestCenterPt = this.projectObjectToCell(rig.chestBackProbe, cell, cell);
+      let contactPt: { x: number; y: number } | null = null;
+      if (spec.contactProbe === "boot_r") {
+        contactPt = this.projectObjectToCell(rig.bootStrikeProbe, cell, cell);
+      } else if (spec.contactProbe === "boot_l") {
+        contactPt = this.projectObjectToCell(rig.leftBootStrikeProbe, cell, cell);
+      } else if (spec.contactProbe === "forehead") {
+        contactPt = this.projectObjectToCell(rig.foreheadProbe, cell, cell);
+      }
+      const foreheadPt = this.projectObjectToCell(rig.foreheadProbe, cell, cell);
+
+      const chestWorldNormal = chestBackNormalLocal
+        .clone()
+        .transformDirection(rig.bones.chest.matrixWorld)
+        .normalize();
+      const backDot = chestWorldNormal.dot(toCamDir);
+      const backFacing = backDot >= 0.6;
+      // Foreshortening of the shirt back: projected length of the chest's left-right axis on the
+      // camera image plane (roll only rotates it, yaw and side-bend shorten it).
+      const chestXWorld = new THREE.Vector3(1, 0, 0)
+        .transformDirection(rig.bones.chest.matrixWorld)
+        .normalize();
+      const widthScale = Math.hypot(chestXWorld.dot(camRight), chestXWorld.dot(camUp));
+      // Screen-space roll of the torso's up axis (0 = upright, ±180 = inverted). Upright pixel
+      // digits cannot follow a rolled shirt, so strongly rolled frames hide the number.
+      const chestYWorld = new THREE.Vector3(0, 1, 0)
+        .transformDirection(rig.bones.chest.matrixWorld)
+        .normalize();
+      const rollDeg =
+        (Math.atan2(chestYWorld.dot(camRight), chestYWorld.dot(camUp)) * 180) / Math.PI;
+
+      const gbuf = this.renderRigToSupersampledGbuf(rig, cell, cell);
+      const grid = downsampleGbufByMode(gbuf, cell, cell);
+      let bodyBuf = resolveIdGridToPixelBuffer(grid, PALETTE_RAMPS);
+
+      for (let py = 0; py < cell; py += 1) {
+        for (let px = 0; px < cell; px += 1) {
+          const [r, g, b, a] = bodyBuf.getRgba(px, py);
+          if (a >= 128 && smearPacked.has(packRgbKey(r, g, b))) {
+            throw new Error(`Smear hex leaked inside body of ${bodyLabel}:${spec.id}`);
+          }
+        }
+      }
+
+      const preSquashBounds = measureOpaqueBounds(bodyBuf);
+      const [dW, dH] = spec.squash;
+      const mapPointThroughSquash = (pt: { x: number; y: number }): { x: number; y: number } => {
+        if ((dW === 0 && dH === 0) || !preSquashBounds.hasPixels) return pt;
+        const srcW = preSquashBounds.maxX - preSquashBounds.minX + 1;
+        const srcH = preSquashBounds.maxY - preSquashBounds.minY + 1;
+        const dstW = Math.max(8, srcW + dW);
+        const dstH = Math.max(8, srcH + dH);
+        const cx = (preSquashBounds.minX + preSquashBounds.maxX) * 0.5;
+        const dstMinX = Math.round(cx - dstW * 0.5);
+        const dstMinY = preSquashBounds.maxY - dstH + 1;
+        return {
+          x: dstMinX + ((pt.x - preSquashBounds.minX) * dstW) / srcW,
+          y: dstMinY + ((pt.y - preSquashBounds.minY) * dstH) / srcH,
+        };
+      };
+      if (dW !== 0 || dH !== 0) {
+        bodyBuf = applyPixelSquashAnchored(bodyBuf, dW, dH);
+      }
+
+      const probeNx = Math.round(mapPointThroughSquash(chestCenterPt).x);
+      const torsoMask = this.renderTorsoMask(rig, cell, dW, dH);
+      passes.push({
+        spec,
+        index,
+        resolved,
+        labCtx,
+        groundShiftM,
+        bodyBuf,
+        probeNx,
+        backFacing,
+        mappedContact: contactPt ? mapPointThroughSquash(contactPt) : null,
+        mappedForehead: mapPointThroughSquash(foreheadPt),
+        jerseyTop: backFacing ? this.measureJerseyTop(bodyBuf, probeNx, jerseyPacked) : null,
+        backDot,
+        widthScale,
+        rollDeg,
+        torsoMask,
+      });
+    });
+
+    // ---- Number offset: one constant per body, chosen so every upright idle / run / sprint /
+    // walk / chop frame gets a fully covered 17x11 panel with the number riding the jersey top.
+    const targetIdleNy = skin === "bear_9" ? ay - 83 : ay - 82;
+    const passById = new Map(passes.map((p) => [p.spec.id, p]));
+    const idlePass = passById.get("idle_0")!;
+    if (idlePass.jerseyTop === null) {
+      throw new Error(`${bodyLabel}: idle_0 has no measurable jersey top`);
+    }
+    const baseOffset = targetIdleNy - idlePass.jerseyTop;
+    const uprightPasses = OPTION_A_UPRIGHT_NUMBER_FRAMES.map((id) => passById.get(id)!);
+    const fitsAt = (p: BodyPass, nx: number, ny: number): boolean => {
+      const check = this.checkJerseyRect(p.bodyBuf, nx, ny, jerseyPacked);
+      return check.jerseyCount === check.total;
+    };
+    /** Upright frames may slide the panel horizontally (never vertically) to stay on the jersey. */
+    const uprightNx = (p: BodyPass, ny: number): number | null => {
+      for (const dx of [0, -1, 1, -2, 2]) {
+        if (fitsAt(p, p.probeNx + dx, ny)) return p.probeNx + dx;
+      }
+      return null;
+    };
+    let numberOffsetPx: number | null = null;
+    let bestFailures: string[] = [];
+    for (const d of [0, 1, -1, 2, -2]) {
+      const off = baseOffset + d;
+      const failures = uprightPasses
+        .filter((p) => p.jerseyTop === null || uprightNx(p, p.jerseyTop + off) === null)
+        .map((p) => p.spec.id);
+      if (failures.length === 0) {
+        numberOffsetPx = off;
+        break;
+      }
+      if (bestFailures.length === 0 || failures.length < bestFailures.length) bestFailures = failures;
+    }
+    if (numberOffsetPx === null) {
+      throw new Error(
+        `${bodyLabel}: no constant number offset fits every upright frame (failing: ${bestFailures.join(", ")})`
+      );
+    }
+    const uprightIds = new Set<OptionAStrikerFrameId>(OPTION_A_UPRIGHT_NUMBER_FRAMES);
+
+    let idleHeightPx = 0;
+    let idleNy = 0;
+    const coverageById = new Map<OptionAStrikerFrameId, number>();
+
+    // ---- Pass B: number placement, ghosts, crescents, outline, assertions ----------------------
+    for (const p of passes) {
+      const { spec, resolved, bodyBuf, mappedContact, mappedForehead } = p;
+      const [dW, dH] = spec.squash;
+      let nx = p.probeNx;
+      let ny: number = p.jerseyTop !== null ? p.jerseyTop + numberOffsetPx : Math.round(ay - 82);
+      const stripeX = p.probeNx;
+      const upright = uprightIds.has(spec.id);
+
+      if (upright) {
+        const fitNx = uprightNx(p, ny);
+        if (fitNx === null) {
+          throw new Error(`${bodyLabel}:${spec.id} lost its number panel after offset selection`);
+        }
+        nx = fitNx;
+      }
+
+      const working = bodyBuf.clone();
+      if (spec.smear) {
+        const renderGhostBuf = (
+          ghostPose: LabRigPose,
+          ghostLabCtx?: { action: "curler" | "bicycle"; tMs: number }
+        ) => {
+          this.applyStrikerPose(rig, ghostPose, ghostLabCtx, p.groundShiftM);
+          const gGbuf = this.renderRigToSupersampledGbuf(rig, cell, cell);
+          const gGrid = downsampleGbufByMode(gGbuf, cell, cell);
+          let gBuf = resolveIdGridToPixelBuffer(gGrid, PALETTE_RAMPS);
+          if (dW !== 0 || dH !== 0) {
+            gBuf = applyPixelSquashAnchored(gBuf, dW, dH);
+          }
+          return gBuf;
+        };
+
+        if (spec.smear.kind === "lab_times") {
+          const nearPose = evaluatePoseAtTime(spec.smear.action, spec.smear.nearMs, skin, false);
+          const farPose = evaluatePoseAtTime(spec.smear.action, spec.smear.farMs, skin, false);
+          const ghostNear = renderGhostBuf(nearPose, { action: spec.smear.action, tMs: spec.smear.nearMs });
+          const ghostFar = renderGhostBuf(farPose, { action: spec.smear.action, tMs: spec.smear.farMs });
+          compositeGhostBehind(working, ghostNear, "#ECA82C", 11);
+          compositeGhostBehind(working, ghostFar, "#B7701F", 7);
+        } else {
+          const prevPose = resolveStrikerFramePose(spec.smear.prevFrameId, skin).pose;
+          const nearPose = slerpRigPoses(prevPose, resolved.pose, 0.7);
+          const farPose = slerpRigPoses(prevPose, resolved.pose, 0.4);
+          const ghostNear = renderGhostBuf(nearPose);
+          const ghostFar = renderGhostBuf(farPose);
+          compositeGhostBehind(working, ghostNear, "#ECA82C", 11);
+          compositeGhostBehind(working, ghostFar, "#B7701F", 7);
+        }
+
+        const drawCrescent = (c: CrescentSpec) => {
+          const k = c.scaleFromLab ? labScale : 1;
+          let px = ax;
+          let py = ay;
+          if (c.pivot === "contact" && mappedContact) {
+            px = mappedContact.x;
+            py = mappedContact.y;
+          } else if (c.pivot === "forehead") {
+            px = mappedForehead.x;
+            py = mappedForehead.y;
+          }
+          drawPixelSmearCrescent(
+            working,
+            px + c.dx * k,
+            py + c.dy * k,
+            c.radius * k,
+            c.startDeg,
+            c.endDeg,
+            Math.max(1, Math.round(c.thickness * (c.scaleFromLab ? Math.min(1.15, k) : 1))),
+            undefined,
+            { behindOnly: c.behindOnly }
+          );
+        };
+        for (const crescent of spec.smear.crescents) {
+          drawCrescent(crescent);
+        }
+      }
+
+      cleanAndReapplyOutline(working);
+
+      const bbox = this.assertClipGuard(working, `${bodyLabel}:${spec.id}`, 2);
+      this.assertStrictPalette(working, OPTION_A_STRIKER_PALETTE_HEXES, `${bodyLabel}:${spec.id}`);
+
+      // Jersey-back decal mask on the FINAL cell: torso shirt in the ID pass AND still a jersey
+      // hex after squash, ghosts, crescents and outline.
+      const backMask = new Uint8Array(cell * cell);
+      for (let i = 0; i < cell * cell; i += 1) {
+        if (!p.torsoMask[i]) continue;
+        const [r, g, b, a] = working.getRgba(i % cell, Math.floor(i / cell));
+        if (a >= 128 && jerseyPacked.has(packRgbKey(r, g, b))) backMask[i] = 1;
+      }
+      const numberNarrow = p.widthScale < NUMBER_NARROW_WIDTH_SCALE;
+      const rectW = numberNarrow ? 15 : 17;
+      const coverageAt = (cx: number, top: number): number => {
+        const x0 = Math.round(cx - (rectW - 2) / 2) - 1;
+        let n = 0;
+        for (let dy = -1; dy <= 9; dy += 1) {
+          for (let dx = 0; dx < rectW; dx += 1) {
+            const x = x0 + dx;
+            const y = top + dy;
+            if (x >= 0 && x < cell && y >= 0 && y < cell && backMask[y * cell + x]) n += 1;
+          }
+        }
+        return n / (rectW * 11);
+      };
+
+      if (upright) {
+        const finalCheck = this.checkJerseyRect(working, nx, ny, jerseyPacked);
+        if (finalCheck.jerseyCount < finalCheck.total) {
+          throw new Error(`${bodyLabel}:${spec.id} number panel was covered after outline/ghosts`);
+        }
+      } else {
+        // Every other frame rides the same landmark (top of the torso shirt at the tracked chest
+        // probe column, measured on the decal mask so sleeves/forearms never count as "top") with
+        // the same constant offset, then settles at most 2 px sideways onto the most visible back.
+        // Each sideways candidate measures its own landmark, so the offset holds exactly at the
+        // column the number is stamped on. The settle maximises the WORSE of the two digit boxes
+        // (then total coverage, then the smallest shift), so a yawed back never keeps one digit
+        // and loses the other ("10" reading as "1"). Up to NUMBER_SETTLE_MAX_PX either way.
+        const dw = numberNarrow ? 6 : 7;
+        const digitBoxCoverage = (cx: number, top: number): number => {
+          const startX = Math.round(cx - (2 * dw + 1) / 2);
+          let worst = 1;
+          for (let d = 0; d < 2; d += 1) {
+            let n = 0;
+            for (let gy = 0; gy < 9; gy += 1) {
+              for (let gx = 0; gx < dw; gx += 1) {
+                const x = startX + d * (dw + 1) + gx;
+                const y = top + gy;
+                if (x >= 0 && x < cell && y >= 0 && y < cell && backMask[y * cell + x]) n += 1;
+              }
+            }
+            worst = Math.min(worst, n / (dw * 9));
+          }
+          return worst;
+        };
+        let bestDigit = -1;
+        let bestRect = -1;
+        // dy 0 first, then +1 (still within the ±1 px landmark tolerance) so a head can be cleared.
+        for (let candidate = 0; candidate <= 4 * NUMBER_SETTLE_MAX_PX + 1; candidate += 1) {
+          const k = candidate % (2 * NUMBER_SETTLE_MAX_PX + 1);
+          const dy = candidate > 2 * NUMBER_SETTLE_MAX_PX ? 1 : 0;
+          const dx = k === 0 ? 0 : (k % 2 === 1 ? -1 : 1) * Math.ceil(k / 2);
+          const cx = p.probeNx + dx;
+          const maskTop = this.measureMaskTop(backMask, cell, cx);
+          const cy = (maskTop !== null ? maskTop + numberOffsetPx : Math.round(ay - 82)) + dy;
+          const digit = digitBoxCoverage(cx, cy);
+          const rect = coverageAt(cx, cy);
+          if (digit > bestDigit + 1e-9 || (Math.abs(digit - bestDigit) <= 1e-9 && rect > bestRect + 1e-9)) {
+            bestDigit = digit;
+            bestRect = rect;
+            nx = cx;
+            ny = cy;
+          }
+        }
+      }
+      const coverage = coverageAt(nx, ny);
+      const maskX = nx - NUMBER_MASK_HALF_W;
+      const maskY = ny - NUMBER_MASK_ABOVE;
+      const rows: string[] = [];
+      for (let ry = 0; ry < NUMBER_MASK_H; ry += 1) {
+        let bits = 0n;
+        for (let rx = 0; rx < NUMBER_MASK_W; rx += 1) {
+          const x = maskX + rx;
+          const y = maskY + ry;
+          const on = x >= 0 && x < cell && y >= 0 && y < cell && backMask[y * cell + x] === 1;
+          bits = (bits << 1n) | (on ? 1n : 0n);
+        }
+        rows.push(bits.toString(16).padStart(Math.ceil(NUMBER_MASK_W / 4), "0"));
+      }
+      const numberMask: BakedNumberMask = { x: maskX, y: maskY, w: NUMBER_MASK_W, h: NUMBER_MASK_H, rows };
+      coverageById.set(spec.id, coverage);
+      // Task 2 baker assertion: on the final cell, upright frames keep the constant offset.
+      if (uprightIds.has(spec.id)) {
+        const finalTop = this.measureJerseyTop(working, nx, jerseyPacked);
+        if (finalTop === null || ny - finalTop !== numberOffsetPx) {
+          throw new Error(
+            `${bodyLabel}:${spec.id} number offset ${finalTop === null ? "n/a" : ny - finalTop} != ${numberOffsetPx}`
+          );
+        }
+      }
+
+      if (spec.id === "idle_0") {
+        idleHeightPx = bbox[3] - bbox[1] + 1;
+        idleNy = ny;
+      }
+
+      const col = p.index % STRIKER_COLS;
+      const row = Math.floor(p.index / STRIKER_COLS);
+      const cellX = col * cell;
+      const cellY = row * cell;
+      sheet.blitFrom(working, 0, 0, cell, cell, cellX, cellY);
+
+      frames[spec.id] = {
+        i: p.index,
+        rect: [cellX, cellY, cell, cell],
+        nx,
+        ny,
+        // Provisional; runBake() makes the joint striker/bear decision.
+        showNumber: p.backDot >= NUMBER_SHOW_BACK_DOT,
+        numberShear:
+          Math.abs(p.rollDeg) >= NUMBER_SHEAR_ROLL_DEG && Math.abs(p.rollDeg) <= NUMBER_MAX_ROLL_DEG
+            ? p.rollDeg > 0
+              ? 1
+              : -1
+            : 0,
+        backDot: Number(p.backDot.toFixed(3)),
+        numberWidthScale: Number(p.widthScale.toFixed(3)),
+        torsoRollDeg: Number(p.rollDeg.toFixed(1)),
+        numberNarrow,
+        numberMask,
+        stripeX,
+        contact: mappedContact
+          ? { cx: Math.round(mappedContact.x), cy: Math.round(mappedContact.y) }
+          : null,
+        squash: spec.squash,
+        bbox,
+        cls: getOptionAStrikerFrameClass(spec.id),
+      };
+    }
+
+    return { sheet, frames, idleHeightPx, idleNy, numberOffsetPx, coverageById };
+  }
+
+  private bakeKeeperSheet(
+    allowedKeeperHexes: ReadonlySet<string>
+  ): {
+    readonly sheet: PixelBuffer;
+    readonly buckets: Record<string, BakedKeeperBucketMeta>;
+    readonly setHeadDropPx: number;
+    readonly setWidthGainPx: number;
+  } {
+    const masterCfg = KEEPER_BUCKET_CONFIGS[0]!; // 96 bucket: 144x112
+    const masterPxPerM = this.calibrateKeeperMasterPxPerM(
+      masterCfg.cellW,
+      masterCfg.cellH,
+      masterCfg.ax,
+      masterCfg.ay
+    );
+    this.configureOrthoCamera(
+      masterCfg.cellW,
+      masterCfg.cellH,
+      masterCfg.ax,
+      masterCfg.ay,
+      masterPxPerM
+    );
+
+    const probeBounds = () => {
+      const probeGbuf = this.renderRigToSupersampledGbuf(this.keeperRig, masterCfg.cellW, masterCfg.cellH);
+      const probeGrid = downsampleGbufByMode(probeGbuf, masterCfg.cellW, masterCfg.cellH);
+      return measureOpaqueBounds(resolveIdGridToPixelBuffer(probeGrid, KEEPER_PALETTE_RAMPS));
+    };
+
+    // ready_0's lowest row is the feet line every new standing / kneeling frame is grounded to.
+    const readySpec = KEEPER_BAKE_SPECS.find((s) => s.id === "ready_0")!;
+    if (readySpec.source.kind !== "authored") throw new Error("Expected ready_0 to be authored");
+    this.applyPoseClampedToGround(this.keeperRig, authoredToRigPose(readySpec.source.pose));
+    const readyBounds = probeBounds();
+    const feetRow = readyBounds.maxY;
+
+    // 1. Render master 4x supersampled G-buffers for every authored keeper frame
+    const masterGbufs = new Map<OptionAKeeperFrameId, SupersampledGbuf>();
+    const masterGlovePts = new Map<OptionAKeeperFrameId, { l: { x: number; y: number }; r: { x: number; y: number } }>();
+
+    for (const spec of KEEPER_BAKE_SPECS) {
+      if (spec.source.kind !== "authored") continue;
+      const pose = authoredToRigPose(spec.source.pose);
+      this.applyPoseClampedToGround(this.keeperRig, pose);
+      if (spec.placement) {
+        const pb = probeBounds();
+        if (pb.hasPixels) {
+          if (spec.placement === "center" || spec.placement === "lying") {
+            // Center the stretched body inside 144x112 with >= 2px margin on all 4 sides.
+            const midX = (pb.minX + pb.maxX) * 0.5;
+            this.keeperRig.root.position.x = (masterCfg.ax - midX) / masterPxPerM;
+          }
+          const targetRow =
+            spec.placement === "lying" ? masterCfg.ay - 2 : spec.placement === "feet" ? feetRow : null;
+          if (targetRow !== null) {
+            const dyPx = pb.maxY - targetRow;
+            this.keeperRig.root.position.y = dyPx / masterPxPerM / Math.cos(PITCH_RAD);
+          }
+          this.keeperRig.root.updateMatrixWorld(true);
+        }
+      }
+
+      const gbuf = this.renderRigToSupersampledGbuf(
+        this.keeperRig,
+        masterCfg.cellW,
+        masterCfg.cellH
+      );
+      masterGbufs.set(spec.id, gbuf);
+      masterGlovePts.set(spec.id, {
+        l: this.projectObjectToCell(this.keeperRig.gloveLProbe, masterCfg.cellW, masterCfg.cellH),
+        r: this.projectObjectToCell(this.keeperRig.gloveRProbe, masterCfg.cellW, masterCfg.cellH),
+      });
+    }
+
+    // Compute stacked sheet dimensions
+    const sheetW = KEEPER_COLS * masterCfg.cellW; // 8 * 144 = 1152
+    let totalH = 0;
+    const y0ByBucket = new Map<KeeperSizeBucket, number>();
+    for (const cfg of KEEPER_BUCKET_CONFIGS) {
+      y0ByBucket.set(cfg.bucket, totalH);
+      const rows = Math.ceil(cfg.frames.length / KEEPER_COLS);
+      totalH += rows * cfg.cellH;
+    }
+
+    if (sheetW > 2048 || totalH > 2048) {
+      throw new Error(`Keeper sheet exceeds 2048px budget: ${sheetW}x${totalH}`);
+    }
+
+    const sheet = new PixelBuffer(sheetW, totalH);
+    const buckets: Record<string, BakedKeeperBucketMeta> = {};
+    let setHeadDropPx = 0;
+    let setWidthGainPx = 0;
+
+    for (const cfg of KEEPER_BUCKET_CONFIGS) {
+      const y0 = y0ByBucket.get(cfg.bucket)!;
+      const ratio = cfg.bucket / 96;
+      const ssScale = SS / ratio;
+      const srcCenterX = masterCfg.ax * SS;
+      const srcAnchorY = masterCfg.ay * SS;
+
+      const bakedBuffers = new Map<OptionAKeeperFrameId, PixelBuffer>();
+      const rects: Record<string, readonly [number, number, number, number]> = {};
+      const bboxes: Record<string, readonly [number, number, number, number]> = {};
+      const cls: Record<string, string> = {};
+
+      // Bake authored frames needed by this bucket first (mirrors need their _l source).
+      const needed = new Set<OptionAKeeperFrameId>(cfg.frames);
+      for (const frameId of cfg.frames) {
+        const spec = KEEPER_BAKE_SPECS.find((s) => s.id === frameId)!;
+        if (spec.source.kind === "pixel_mirror") needed.add(spec.source.of);
+      }
+      for (const spec of KEEPER_BAKE_SPECS) {
+        if (spec.source.kind !== "authored" || !needed.has(spec.id)) continue;
+        const frameId = spec.id;
+        const gbuf = masterGbufs.get(frameId)!;
+        const grid =
+          cfg.bucket === 96
+            ? downsampleGbufByMode(gbuf, cfg.cellW, cfg.cellH)
+            : downsampleGbufByMode(
+                gbuf,
+                cfg.cellW,
+                cfg.cellH,
+                ssScale,
+                ssScale,
+                srcCenterX,
+                srcAnchorY,
+                cfg.ax,
+                cfg.ay
+              );
+        const buf = resolveIdGridToPixelBuffer(grid, KEEPER_PALETTE_RAMPS);
+
+        // Glove crescents (dive_high_l, parry_low_l) for buckets >= 30 where they read cleanly
+        if (spec.crescent && cfg.bucket >= 30) {
+          const gloves = masterGlovePts.get(frameId)!;
+          const masterGlove = spec.crescent.pivot === "glove_r" ? gloves.r : gloves.l;
+          const gx = cfg.ax + (masterGlove.x - masterCfg.ax) * ratio;
+          const gy = cfg.ay + (masterGlove.y - masterCfg.ay) * ratio;
+          drawPixelSmearCrescent(
+            buf,
+            gx + spec.crescent.dx * ratio,
+            gy + spec.crescent.dy * ratio,
+            Math.max(4, spec.crescent.radius * ratio),
+            spec.crescent.startDeg,
+            spec.crescent.endDeg,
+            Math.max(1, Math.round(spec.crescent.thickness * ratio)),
+            KEEPER_SMEAR_PALETTE
+          );
+        }
+
+        cleanAndReapplyOutline(buf);
+        this.assertClipGuard(buf, `keeper:${cfg.bucket}:${frameId}`, 2);
+        this.assertStrictPalette(buf, allowedKeeperHexes, `keeper:${cfg.bucket}:${frameId}`);
+        bakedBuffers.set(frameId, buf);
+      }
+
+      // Bake pixel-mirrored _r frames
+      for (const frameId of cfg.frames) {
+        const spec = KEEPER_BAKE_SPECS.find((s) => s.id === frameId)!;
+        if (spec.source.kind !== "pixel_mirror") continue;
+        const leftBuf = bakedBuffers.get(spec.source.of);
+        if (!leftBuf) {
+          throw new Error(`Missing left keeper frame ${spec.source.of} for mirror ${frameId}`);
+        }
+        const mirrored = flipPixelBufferHorizontal(leftBuf);
+        this.assertClipGuard(mirrored, `keeper:${cfg.bucket}:${frameId}`, 2);
+        this.assertStrictPalette(mirrored, allowedKeeperHexes, `keeper:${cfg.bucket}:${frameId}`);
+        bakedBuffers.set(frameId, mirrored);
+      }
+
+      for (let i = 0; i < cfg.frames.length; i += 1) {
+        const frameId = cfg.frames[i]!;
+        const buf = bakedBuffers.get(frameId)!;
+        const col = i % KEEPER_COLS;
+        const row = Math.floor(i / KEEPER_COLS);
+        const rx = col * cfg.cellW;
+        const ry = y0 + row * cfg.cellH;
+        sheet.blitFrom(buf, 0, 0, cfg.cellW, cfg.cellH, rx, ry);
+        rects[frameId] = [rx, ry, cfg.cellW, cfg.cellH];
+        const b = measureOpaqueBounds(buf);
+        bboxes[frameId] = [b.minX, b.minY, b.maxX, b.maxY];
+        cls[frameId] = getOptionAKeeperFrameClass(frameId);
+      }
+
+      if (cfg.bucket === 96) {
+        const ready = bboxes.ready_0!;
+        const set = bboxes.set!;
+        setHeadDropPx = set[1] - ready[1];
+        setWidthGainPx = set[2] - set[0] - (ready[2] - ready[0]);
+      }
+
+      buckets[String(cfg.bucket)] = {
+        cellW: cfg.cellW,
+        cellH: cfg.cellH,
+        y0,
+        ax: cfg.ax,
+        ay: cfg.ay,
+        frames: cfg.frames,
+        rects,
+        bboxes,
+        cls,
+      };
+    }
+
+    return { sheet, buckets, setHeadDropPx, setWidthGainPx };
+  }
+
+  /**
+   * Joint striker/bear back-number visibility (§H): the same boolean is written to both bodies,
+   * so the two rigs always agree frame by frame. Throws when any frame lands in a dead band.
+   */
+  private decideBackNumberVisibility(
+    human: { frames: Record<OptionAStrikerFrameId, BakedFrameMeta>; coverageById: ReadonlyMap<OptionAStrikerFrameId, number> },
+    bear: { frames: Record<OptionAStrikerFrameId, BakedFrameMeta>; coverageById: ReadonlyMap<OptionAStrikerFrameId, number> }
+  ): void {
+    const inBand = (v: number, band: readonly [number, number]) => v > band[0] && v < band[1];
+    const ambiguous: string[] = [];
+    for (const id of OPTION_A_STRIKER_FRAME_IDS) {
+      const h = human.frames[id];
+      const b = bear.frames[id];
+      const dot = Math.min(h.backDot, b.backDot);
+      const roll = Math.max(Math.abs(h.torsoRollDeg), Math.abs(b.torsoRollDeg));
+      const coverage = Math.min(human.coverageById.get(id) ?? 0, bear.coverageById.get(id) ?? 0);
+      if (
+        inBand(dot, NUMBER_SHOW_BACK_DOT_DEAD_BAND) ||
+        inBand(dot, NUMBER_FULL_BACK_DOT_DEAD_BAND)
+      ) {
+        ambiguous.push(`${id} backDot=${dot.toFixed(3)}`);
+      }
+      if (dot >= NUMBER_SHOW_BACK_DOT) {
+        if (inBand(roll, NUMBER_ROLL_DEAD_BAND)) ambiguous.push(`${id} roll=${roll.toFixed(1)}`);
+        if (roll <= NUMBER_MAX_ROLL_DEG && inBand(coverage, NUMBER_COVERAGE_DEAD_BAND)) {
+          ambiguous.push(`${id} coverage=${coverage.toFixed(2)}`);
+        }
+      }
+      const show =
+        dot >= NUMBER_SHOW_BACK_DOT && roll <= NUMBER_MAX_ROLL_DEG && coverage >= NUMBER_MIN_COVERAGE;
+      human.frames[id] = { ...h, showNumber: show };
+      bear.frames[id] = { ...b, showNumber: show };
+    }
+    if (ambiguous.length > 0) {
+      throw new Error(`Back number visibility is ambiguous (dead band) for: ${ambiguous.join(", ")}`);
+    }
+  }
+
+  runBake(keeperSampledHexes: readonly string[]): BakePayload {
+    const cell = DEFAULT_CELL;
+    const ax = cell / 2; // 88
+    const ay = cell - 26; // 150: leaves 26px below ground anchor for downward boot crescents & +Z back-stride boots while preserving >=6px top margin for arms-up poses
+
+    const labStrikerPixelHeight = this.measureLabStrikerPixelHeight();
+    const bakePxPerM = this.calibrateBakePxPerM(cell, ax, ay);
+    const labScale = 116 / labStrikerPixelHeight;
+
+    const human = this.bakeStrikerBody("human_10", cell, ax, ay, bakePxPerM, labScale);
+    const bear = this.bakeStrikerBody("bear_9", cell, ax, ay, bakePxPerM, labScale);
+    this.decideBackNumberVisibility(human, bear);
+
+    // §6.5 assertions: human idle height = 116 px, bear idle height = 118 ± 4 px, idle_0 ny within ±2
+    if (human.idleHeightPx !== 116) {
+      throw new Error(`Assertion §6.5 failed: human idle height=${human.idleHeightPx}, expected 116`);
+    }
+    if (Math.abs(bear.idleHeightPx - 118) > 4) {
+      throw new Error(`Assertion §6.5 failed: bear idle height=${bear.idleHeightPx}, expected 118 ± 4`);
+    }
+    if (Math.abs(human.idleNy - (ay - 82)) > 2) {
+      throw new Error(`Assertion §6.5 failed: human idle_0 ny=${human.idleNy}, expected ${ay - 82} ± 2`);
+    }
+    if (Math.abs(bear.idleNy - (ay - 83)) > 2) {
+      throw new Error(`Assertion §6.5 failed: bear idle_0 ny=${bear.idleNy}, expected ${ay - 83} ± 2`);
+    }
+
+    // §6.3 sock twin hex presence check
+    const sockTwinPacked = new Set(
+      PALETTE_RAMPS[MAT_ID.SOCK_CORAL].map((h) => {
+        const c = hexToRgb(h);
+        return packRgbKey(c.r, c.g, c.b);
+      })
+    );
+    let humanSockPixels = 0;
+    for (let i = 0; i < human.sheet.data.length; i += 4) {
+      if ((human.sheet.data[i + 3] ?? 0) === 255) {
+        if (sockTwinPacked.has(packRgbKey(human.sheet.data[i]!, human.sheet.data[i + 1]!, human.sheet.data[i + 2]!))) {
+          humanSockPixels += 1;
+        }
+      }
+    }
+    if (humanSockPixels === 0) {
+      throw new Error("Assertion §6.3 failed: zero SOCK_CORAL twin pixels found in human sheet");
+    }
+
+    const allowedKeeperHexes = new Set<string>([
+      ...keeperSampledHexes.map((h) => h.toUpperCase()),
+      OPTION_A_OUTLINE_HEX,
+    ]);
+    const keeper = this.bakeKeeperSheet(allowedKeeperHexes);
+    // §E.2 / G.3 measurable check: `set` must read lower and wider than `ready_0` from the front.
+    if (keeper.setHeadDropPx < 8) {
+      throw new Error(`Keeper set head drop ${keeper.setHeadDropPx}px < 8px vs ready_0 (bucket 96)`);
+    }
+
+    if (this.clipViolations.length > 0) {
+      throw new Error(
+        `Clip guard failed on ${this.clipViolations.length} frames:\n  ` +
+          this.clipViolations.join("\n  ")
+      );
+    }
+
+    // Compute solved contact lifts for header & bicycle (§4.2 diagnostics)
+    const STRIKER_PX_PER_M = 400 / STRIKER_CAM_GAP_M;
+    const headerContact = human.frames.header_strike_smear.contact!;
+    const bicycleContact = human.frames.bicycle_contact.contact!;
+    // Ball contact yM: header = 1.05m, bicycle = 1.90m (from RAW_BACKVIEW_TIMELINES)
+    const solvedHeaderContactLiftPx = Math.round(1.05 * STRIKER_PX_PER_M - (ay - headerContact.cy));
+    const solvedBicycleContactLiftPx = Math.round(1.9 * STRIKER_PX_PER_M - (ay - bicycleContact.cy));
+
+    const manifest: OptionAAtlasManifest = {
+      version: 1,
+      bakePxPerM,
+      labStrikerPixelHeight,
+      cell,
+      cols: STRIKER_COLS,
+      striker: {
+        image: "striker-option-a-sheet.png",
+        ax,
+        ay,
+        frames: human.frames,
+      },
+      bear: {
+        image: "bear-option-a-sheet.png",
+        ax,
+        ay,
+        frames: bear.frames,
+      },
+      keeper: {
+        image: "keeper-option-a-sheet.png",
+        cols: KEEPER_COLS,
+        buckets: keeper.buckets,
+      },
+    };
+
+    const showNumberFramesHuman = Object.entries(human.frames)
+      .filter(([, f]) => f.showNumber)
+      .map(([id]) => id);
+    const showNumberFramesBear = Object.entries(bear.frames)
+      .filter(([, f]) => f.showNumber)
+      .map(([id]) => id);
+
+    return {
+      manifest,
+      strikerRgbaBase64: uint8ArrayToBase64(human.sheet.data),
+      strikerWidth: human.sheet.width,
+      strikerHeight: human.sheet.height,
+      bearRgbaBase64: uint8ArrayToBase64(bear.sheet.data),
+      bearWidth: bear.sheet.width,
+      bearHeight: bear.sheet.height,
+      keeperRgbaBase64: uint8ArrayToBase64(keeper.sheet.data),
+      keeperWidth: keeper.sheet.width,
+      keeperHeight: keeper.sheet.height,
+      diagnostics: {
+        humanIdleHeightPx: human.idleHeightPx,
+        bearIdleHeightPx: bear.idleHeightPx,
+        humanIdleNy: human.idleNy,
+        bearIdleNy: bear.idleNy,
+        humanNumberOffsetPx: human.numberOffsetPx,
+        bearNumberOffsetPx: bear.numberOffsetPx,
+        keeperSetHeadDropPx: keeper.setHeadDropPx,
+        keeperSetWidthGainPx: keeper.setWidthGainPx,
+        solvedHeaderContactLiftPx,
+        solvedBicycleContactLiftPx,
+        showNumberFramesHuman,
+        showNumberFramesBear,
+        numberFrames: Object.fromEntries(
+          OPTION_A_STRIKER_FRAME_IDS.map((id) => [
+            id,
+            [
+              human.frames[id].backDot,
+              human.frames[id].torsoRollDeg,
+              Number((human.coverageById.get(id) ?? 0).toFixed(2)),
+              Number((bear.coverageById.get(id) ?? 0).toFixed(2)),
+            ] as const,
+          ])
+        ),
+      },
+    };
+  }
+
+  dispose(): void {
+    for (const rig of [this.humanRig, this.bearRig, this.keeperRig]) {
+      for (const d of rig.disposables) d.dispose();
+    }
+    for (const mat of Object.values(this.materials)) mat.dispose();
+    this.gradientMap.dispose();
+    this.renderer.dispose();
+  }
+}
+
+declare global {
+  interface Window {
+    __optionABakerReady?: boolean;
+    __bakeOptionA?: (keeperSampledHexes: string[]) => BakePayload;
+  }
+}
+
+window.__bakeOptionA = (keeperSampledHexes: string[]) => {
+  const statusEl = document.getElementById("status");
+  if (statusEl) statusEl.textContent = "Baking Option A sheets...";
+  const session = new OptionABakerSession();
+  try {
+    const result = session.runBake(keeperSampledHexes);
+    if (statusEl) {
+      statusEl.textContent = `Bake complete: striker=${result.strikerWidth}x${result.strikerHeight}, bear=${result.bearWidth}x${result.bearHeight}, keeper=${result.keeperWidth}x${result.keeperHeight}`;
+    }
+    return result;
+  } finally {
+    session.dispose();
+  }
+};
+window.__optionABakerReady = true;
+const statusEl = document.getElementById("status");
+if (statusEl) statusEl.textContent = "Option A baker ready.";

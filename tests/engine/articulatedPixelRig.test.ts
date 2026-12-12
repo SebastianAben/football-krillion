@@ -191,7 +191,7 @@ describe("articulatedPixelRig (64-bit crisp articulated limb composer)", () => {
         }
       }
     }
-  });
+  }, 20_000); // CPU-bound; shares cores with the 75-frame Option A sheet checks in a full run.
 
   it("preserves strict binary alpha {0, 255} and exact source palette across EVERY Goalkeeper pose", () => {
     const keeperBuf = buildMockKeeper96x96();

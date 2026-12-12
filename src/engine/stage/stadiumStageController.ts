@@ -66,6 +66,7 @@ import {
   buildStrikerRigTextures,
   destroyStadiumThemeTextures,
   destroyStrikerRigTextures,
+  isBearRig,
   loadRealStageArtSources,
   renderBackViewGoal3D,
   renderBackViewPitch3D,
@@ -73,6 +74,19 @@ import {
   type StadiumThemeTextures,
   type StrikerRigTextures,
 } from "./pixelArtFactory";
+import {
+  OptionAStrikerTextureCache,
+  buildOptionAKeeperAtlasTextures,
+  buildOptionAWrapTailTextures,
+  loadOptionAAtlasSources,
+  selectOptionAFrame,
+  selectOptionAKeeperFrame,
+  selectOptionAKeeperIdleFrame,
+  solveOptionAAirborneContactLifts,
+  type LoadedOptionAAtlasSources,
+  type OptionAKeeperAtlasTextures,
+  type OptionAWrapTailTextureSet,
+} from "./optionAAtlas";
 import {
   CHRISTMAS_RAMPS,
   MATCHDAY_RAMPS,
@@ -154,6 +168,7 @@ interface ActiveStageAnimation {
   readonly outcome: GoalOutcome;
   elapsedMs: number;
   contactTriggered: boolean;
+  touchesEmitted: number;
   parryTriggered: boolean;
   impactEmitted: boolean;
   netImpactApplied: boolean;
@@ -183,16 +198,36 @@ interface ActiveStageAnimation {
 }
 
 export interface StageAnimationEvent {
-  readonly type: "impact" | "complete";
+  /** `touch` = silent dribble touch (walk-in, woodwork sole drag), emitted from the sim clock. */
+  readonly type: "touch" | "contact" | "impact" | "complete";
   readonly animationId: GoalAnimationId;
+  readonly contactAtMs?: number;
+  readonly touchAtMs?: number;
 }
+
+export interface StageContactEvent {
+  readonly animationId: GoalAnimationId;
+  readonly contactAtMs: number;
+}
+
+export type StagePlayback =
+  | { readonly status: "booting" | "idle" | "unavailable" }
+  | {
+      readonly status: "playing";
+      readonly animationId: GoalAnimationId;
+      readonly elapsedMs: number;
+    };
 
 export interface StadiumStageControllerOptions
   extends InitialStageControllerOptions {
   readonly onStateChange?: (state: StageState) => void;
   readonly onAnimationEvent?: (event: StageAnimationEvent) => void;
+  readonly onContact?: (event: StageContactEvent) => void;
   readonly pauseOnHidden?: boolean;
 }
+
+/** Master toggle for Option A 2D Multi-Pose Keyframe Sprite Sheets (spec §8.5). */
+export const USE_OPTION_A_STAGE_ATLAS = true;
 
 const FIXED_TICK_MS = 1000 / 60;
 const FIXED_TICK_SEC = 1 / 60;
@@ -207,6 +242,9 @@ const IDLE_KEEPER_POS: PitchPoint = { xM: 0, yM: 0, zM: 0.8 };
 export class StadiumStageController {
   private app: Application | null = null;
   private initPromise: Promise<void> | null = null;
+  private isAppInitializing = false;
+  private pendingAnimation: Extract<StageCommand, { type: "PLAY_ANIMATION" }> | null = null;
+  private pendingTheme: ThemeId | null = null;
   private isInitialized = false;
   private isDestroyed = false;
   private isTabHidden = false;
@@ -214,6 +252,7 @@ export class StadiumStageController {
   private state: StageControllerState;
   private readonly onStateChange?: (state: StageState) => void;
   private readonly onAnimationEvent?: (event: StageAnimationEvent) => void;
+  private readonly onContact?: (event: StageContactEvent) => void;
   private readonly pauseOnHidden: boolean;
 
   private artSources: LoadedStageArtSources = {
@@ -225,6 +264,10 @@ export class StadiumStageController {
   };
   private themeTextures: StadiumThemeTextures | null = null;
   private strikerTextures: StrikerRigTextures | null = null;
+  private optionAAtlas: LoadedOptionAAtlasSources | null = null;
+  private optionAStrikerCache: OptionAStrikerTextureCache | null = null;
+  private optionAKeeperAtlas: OptionAKeeperAtlasTextures | null = null;
+  private optionAWrapTail: OptionAWrapTailTextureSet | null = null;
 
   // Hybrid integer / sharp-bilinear present pipeline (§4.2)
   private presentConfig: PresentTargetConfig = {
@@ -267,6 +310,7 @@ export class StadiumStageController {
   private ballShadowSprite: Sprite | null = null;
   private keeperSprite: Sprite | null = null;
   private strikerSprite: Sprite | null = null;
+  private strikerWrapTailSprite: Sprite | null = null;
   private ballSprite: Sprite | null = null;
   private auroraFlashSprite: Sprite | null = null;
   private sleighSprite: Sprite | null = null;
@@ -305,6 +349,7 @@ export class StadiumStageController {
     this.netLattice = createBackViewNetLatticeState();
     this.onStateChange = options.onStateChange;
     this.onAnimationEvent = options.onAnimationEvent;
+    this.onContact = options.onContact;
     this.pauseOnHidden =
       options.pauseOnHidden ?? DEFAULT_STAGE_VIEWPORT_CONFIG.pauseOnHidden;
 
@@ -314,6 +359,19 @@ export class StadiumStageController {
 
   getState(): StageState {
     return toPublicStageState(this.state);
+  }
+
+  getPlayback(): StagePlayback {
+    if (this.isDestroyed || this.state.errorMessage !== null) {
+      return { status: "unavailable" };
+    }
+    if (!this.isInitialized) {
+      return { status: "booting" };
+    }
+    const animation = this.activeAnimation;
+    return animation
+      ? { status: "playing", animationId: animation.animationId, elapsedMs: animation.elapsedMs }
+      : { status: "idle" };
   }
 
   getCanvas(): HTMLCanvasElement | null {
@@ -378,7 +436,9 @@ export class StadiumStageController {
         const app = new Application();
         this.app = app;
 
+        this.isAppInitializing = true;
         await app.init({
+          autoStart: false,
           width: STAGE_LOGICAL_WIDTH,
           height: STAGE_LOGICAL_HEIGHT,
           resolution: 1,
@@ -389,29 +449,29 @@ export class StadiumStageController {
           preference: "webgl",
         });
 
-        // React 19 StrictMode unmount-during-init guard
+        this.isAppInitializing = false;
         if (this.isDestroyed) {
-          app.destroy(
-            { removeView: true, releaseGlobalResources: true },
-            { children: true, texture: true, textureSource: true }
-          );
-          this.app = null;
           return;
         }
 
-        const loadedArt = await loadRealStageArtSources();
+        const [loadedArt, loadedOptionA] = await Promise.all([
+          loadRealStageArtSources(),
+          USE_OPTION_A_STAGE_ATLAS
+            ? loadOptionAAtlasSources()
+            : Promise.resolve(null),
+        ]);
 
         if (this.isDestroyed) {
-          app.destroy(
-            { removeView: true, releaseGlobalResources: true },
-            { children: true, texture: true, textureSource: true }
-          );
-          this.app = null;
           return;
         }
 
         this.artSources = loadedArt;
-        this.isInitialized = true;
+        this.optionAAtlas = loadedOptionA;
+        if (loadedOptionA) {
+          this.optionAStrikerCache = new OptionAStrikerTextureCache(loadedOptionA);
+          this.optionAKeeperAtlas = buildOptionAKeeperAtlasTextures(loadedOptionA);
+          this.optionAWrapTail = buildOptionAWrapTailTextures();
+        }
         app.canvas.className = "stage-canvas";
         app.canvas.setAttribute("data-testid", "stadium-stage-canvas");
         hostElement.appendChild(app.canvas);
@@ -427,10 +487,6 @@ export class StadiumStageController {
         this.applyPresentPipeline();
         this.renderPresentPass();
 
-        const backend = this.detectRendererBackend(app);
-        this.state = markStageReady(this.state, backend);
-        this.emitState();
-
         if (this.pauseOnHidden && typeof document !== "undefined") {
           this.isTabHidden = document.hidden;
           document.addEventListener(
@@ -441,8 +497,20 @@ export class StadiumStageController {
 
         app.ticker.maxFPS = DEFAULT_STAGE_VIEWPORT_CONFIG.targetFps;
         app.ticker.add(this.handleTickBound);
+
+        this.isInitialized = true;
+        this.state = markStageReady(this.state, this.detectRendererBackend(app));
         this.syncTickerRunning();
+
+        const pendingAnimation = this.pendingAnimation;
+        this.pendingAnimation = null;
+        if (pendingAnimation) {
+          this.dispatch(pendingAnimation);
+        } else {
+          this.emitState();
+        }
       } catch (err) {
+        this.teardown();
         if (this.isDestroyed) {
           return;
         }
@@ -452,6 +520,11 @@ export class StadiumStageController {
             : "Unable to initialize PixiJS v8 WebGL stadium viewport.";
         this.state = markStageError(this.state, message);
         this.emitState();
+      } finally {
+        this.isAppInitializing = false;
+        if (this.isDestroyed) {
+          this.teardown();
+        }
       }
     };
 
@@ -461,10 +534,27 @@ export class StadiumStageController {
   }
 
   dispatch(command: StageCommand): void {
+    if (this.isDestroyed) {
+      return;
+    }
+    if (!this.isInitialized) {
+      if (command.type === "PLAY_ANIMATION") {
+        this.pendingAnimation = command;
+        return;
+      }
+      if (command.type === "RESET_STAGE" || command.type === "SET_PHASE") {
+        this.pendingAnimation = null;
+      }
+    }
+    if (command.type === "SET_THEME" && this.activeAnimation) {
+      this.pendingTheme = command.theme;
+      return;
+    }
+
     const prev = this.state;
     this.state = reduceStageControllerState(prev, command);
 
-    if (this.isInitialized && !this.isDestroyed) {
+    if (this.isInitialized) {
       if (command.type === "SET_THEME" && prev.theme !== this.state.theme) {
         this.applyThemeChange(this.state.theme);
       } else if (command.type === "SET_SKIN") {
@@ -481,6 +571,9 @@ export class StadiumStageController {
         };
         this.syncReducedMotionVisuals();
       } else if (command.type === "PLAY_ANIMATION") {
+        if (this.pendingTheme !== null) {
+          this.resetActorsToRest();
+        }
         this.startGoalAnimation(command.animationId, command.outcome);
       } else if (command.type === "RESET_STAGE") {
         this.resetActorsToRest();
@@ -501,6 +594,21 @@ export class StadiumStageController {
     }
     this.isDestroyed = true;
 
+    if (!this.isAppInitializing) {
+      this.teardown();
+    }
+  }
+
+  private teardown(): void {
+    const app = this.app;
+    if (!app) {
+      return;
+    }
+    this.app = null;
+    this.isInitialized = false;
+    this.activeAnimation = null;
+    this.pendingAnimation = null;
+    this.pendingTheme = null;
     if (typeof document !== "undefined") {
       document.removeEventListener(
         "visibilitychange",
@@ -508,47 +616,35 @@ export class StadiumStageController {
       );
     }
 
-    const teardown = () => {
-      if (this.app && this.isInitialized) {
-        this.app.ticker.remove(this.handleTickBound);
-        this.app.ticker.stop();
-      }
+    app.ticker?.remove(this.handleTickBound);
+    app.ticker?.stop();
+    this.clearTransientFx();
+    this.clearSnowParticles();
+    this.destroySharpPresentTarget();
 
-      this.clearTransientFx();
-      this.clearSnowParticles();
-      this.destroySharpPresentTarget();
+    // The scene may be detached for the sharp presentation path.
+    this.sceneRoot?.destroy({ children: true });
+    this.sceneRoot = null;
 
-      if (this.sceneRoot && !this.sceneRoot.parent) {
-        this.sceneRoot.destroy({ children: true });
-      }
-      this.sceneRoot = null;
-
-      destroyStadiumThemeTextures(this.themeTextures);
-      destroyStrikerRigTextures(this.strikerTextures);
-      this.themeTextures = null;
-      this.strikerTextures = null;
-
-      if (this.app && this.isInitialized) {
-        this.app.destroy(
-          { removeView: true, releaseGlobalResources: true },
-          { children: true, texture: true, textureSource: true }
-        );
-      }
-
-      this.app = null;
-      this.isInitialized = false;
-    };
-
-    if (this.initPromise && !this.isInitialized) {
-      void this.initPromise.finally(() => {
-        if (this.app && this.isInitialized) {
-          teardown();
-        }
-      });
-      return;
+    // Application.init can reject before it assigns a renderer. Pixi's
+    // Application.destroy assumes one exists.
+    if (app.renderer) {
+      app.destroy({ removeView: true }, { children: true });
+    } else {
+      app.stage.destroy({ children: true });
     }
 
-    teardown();
+    destroyStadiumThemeTextures(this.themeTextures);
+    destroyStrikerRigTextures(this.strikerTextures);
+    this.optionAStrikerCache?.destroy();
+    this.optionAKeeperAtlas?.destroy();
+    this.optionAWrapTail?.destroy();
+    this.themeTextures = null;
+    this.strikerTextures = null;
+    this.optionAAtlas = null;
+    this.optionAStrikerCache = null;
+    this.optionAKeeperAtlas = null;
+    this.optionAWrapTail = null;
   }
 
   private destroySharpPresentTarget(): void {
@@ -707,7 +803,9 @@ export class StadiumStageController {
       PADDED_STRIKER_CANVAS.anchorX / PADDED_STRIKER_CANVAS.width,
       PADDED_STRIKER_CANVAS.anchorY / PADDED_STRIKER_CANVAS.height
     );
-    this.strikerLayer.addChild(this.strikerSprite);
+    this.strikerWrapTailSprite = new Sprite(Texture.EMPTY);
+    this.strikerWrapTailSprite.visible = false;
+    this.strikerLayer.addChild(this.strikerSprite, this.strikerWrapTailSprite);
 
     // Exact Back-View draw order (§2.1)
     this.worldContainer.addChild(
@@ -833,6 +931,34 @@ export class StadiumStageController {
   }
 
   private rebuildStrikerAssets(): void {
+    const bearActive = isBearRig(this.state.equippedRig);
+
+    if (this.optionAStrikerCache) {
+      this.optionAStrikerCache.clearForKitChange(this.state.equippedRig);
+      const texSet = this.optionAStrikerCache.getOrBuild(
+        this.state.equippedRig,
+        false
+      );
+      if (this.strikerSprite) {
+        this.strikerSprite.texture = texSet.frames.idle_0;
+        this.strikerSprite.anchor.set(
+          texSet.ax / texSet.cell,
+          texSet.ay / texSet.cell
+        );
+        this.strikerSprite.scale.set(1, 1);
+      }
+      if (this.strikerShadowSprite && this.themeTextures) {
+        this.strikerShadowSprite.texture = bearActive
+          ? this.themeTextures.strikerShadowBear
+          : this.themeTextures.strikerShadowHuman;
+      }
+      if (this.strikerTextures) {
+        destroyStrikerRigTextures(this.strikerTextures);
+        this.strikerTextures = null;
+      }
+      return;
+    }
+
     const oldTextures = this.strikerTextures;
     const next = buildStrikerRigTextures(
       this.state.equippedRig,
@@ -973,6 +1099,9 @@ export class StadiumStageController {
     if (this.strikerSprite) {
       this.strikerSprite.tint = 0xffffff;
     }
+    if (this.strikerWrapTailSprite) {
+      this.strikerWrapTailSprite.visible = false;
+    }
     if (this.ballSprite) {
       this.ballSprite.tint = 0xffffff;
     }
@@ -1034,6 +1163,9 @@ export class StadiumStageController {
   }
 
   private getActiveRigKind(): StrikerRigKind {
+    if (this.optionAStrikerCache) {
+      return isBearRig(this.state.equippedRig) ? "bear" : "striker";
+    }
     return this.strikerTextures?.isBear ? "bear" : "striker";
   }
 
@@ -1059,6 +1191,7 @@ export class StadiumStageController {
       outcome,
       elapsedMs: 0,
       contactTriggered: false,
+      touchesEmitted: 0,
       parryTriggered: false,
       impactEmitted: false,
       netImpactApplied: false,
@@ -1105,8 +1238,18 @@ export class StadiumStageController {
       this.worldContainer.position.set(0, 0);
     }
 
-    this.syncDynamicPitchAndGoal(this.cameraState, 0, 0, true);
-    this.renderIdleFrame(0);
+    const pendingTheme = this.pendingTheme;
+    this.pendingTheme = null;
+    if (pendingTheme !== null && pendingTheme !== this.state.theme) {
+      this.state = reduceStageControllerState(this.state, {
+        type: "SET_THEME",
+        theme: pendingTheme,
+      });
+      this.applyThemeChange(pendingTheme);
+    } else {
+      this.syncDynamicPitchAndGoal(this.cameraState, 0, 0, true);
+      this.renderIdleFrame(0);
+    }
   }
 
   private renderIdleFrame(idleFrameIdx: number): void {
@@ -1117,7 +1260,24 @@ export class StadiumStageController {
 
     const strikerProj = projectPitch(IDLE_STRIKER_POS, cam);
     let idleMeta = undefined;
-    if (this.strikerSprite && this.strikerTextures) {
+    if (this.strikerWrapTailSprite) {
+      this.strikerWrapTailSprite.visible = false;
+    }
+    if (this.strikerSprite && this.optionAStrikerCache) {
+      const texSet = this.optionAStrikerCache.getOrBuild(
+        this.state.equippedRig,
+        false
+      );
+      const idleId = idleFrameIdx % 2 === 0 ? "idle_0" : "idle_1";
+      this.strikerSprite.visible = true;
+      this.strikerSprite.texture = texSet.frames[idleId];
+      this.strikerSprite.anchor.set(
+        texSet.ax / texSet.cell,
+        texSet.ay / texSet.cell
+      );
+      this.strikerSprite.scale.set(1, 1);
+      this.strikerSprite.position.set(strikerProj.screenX, strikerProj.screenY);
+    } else if (this.strikerSprite && this.strikerTextures) {
       const idleFrames = this.strikerTextures.idle;
       const frame = idleFrames[idleFrameIdx % idleFrames.length]!;
       idleMeta = this.strikerTextures.frameMeta.get(frame);
@@ -1132,9 +1292,10 @@ export class StadiumStageController {
     }
     if (this.strikerShadowSprite && this.themeTextures) {
       this.strikerShadowSprite.visible = true;
-      this.strikerShadowSprite.texture = this.strikerTextures?.isBear
-        ? this.themeTextures.strikerShadowBear
-        : this.themeTextures.strikerShadowHuman;
+      this.strikerShadowSprite.texture =
+        this.getActiveRigKind() === "bear"
+          ? this.themeTextures.strikerShadowBear
+          : this.themeTextures.strikerShadowHuman;
       this.strikerShadowSprite.position.set(
         strikerProj.screenX + (idleMeta?.groundContactDx ?? 0),
         strikerProj.screenY
@@ -1144,7 +1305,22 @@ export class StadiumStageController {
     const keeperProj = projectPitch(IDLE_KEEPER_POS, cam);
     const keeperBucket = selectKeeperSizeBucket(keeperProj.scale);
     const keeperSet = this.themeTextures?.keeper.byBucket[keeperBucket];
-    if (this.keeperSprite && keeperSet) {
+    const optKeeperBucket = this.optionAKeeperAtlas?.byBucket[keeperBucket];
+    if (this.keeperSprite && optKeeperBucket) {
+      const frameId = selectOptionAKeeperIdleFrame(idleFrameIdx * 400, keeperBucket);
+      const tex =
+        optKeeperBucket.frames[frameId] ?? optKeeperBucket.frames.ready_0;
+      if (tex) {
+        this.keeperSprite.visible = true;
+        this.keeperSprite.texture = tex;
+        this.keeperSprite.anchor.set(
+          optKeeperBucket.meta.ax / optKeeperBucket.meta.cellW,
+          optKeeperBucket.meta.ay / optKeeperBucket.meta.cellH
+        );
+        this.keeperSprite.scale.set(1, 1);
+        this.keeperSprite.position.set(keeperProj.screenX, keeperProj.screenY);
+      }
+    } else if (this.keeperSprite && keeperSet) {
       const readyFrames = keeperSet.ready;
       this.keeperSprite.visible = true;
       this.keeperSprite.texture =
@@ -1312,9 +1488,32 @@ export class StadiumStageController {
       }
     }
 
-    // 3b. Strike beat cues
+    // 3a'. Silent dribble touches: each emitted ONCE from the sim clock (touch SFX, decision Q2).
+    while (
+      anim.touchesEmitted < timeline.touchesMs.length &&
+      anim.elapsedMs >= timeline.touchesMs[anim.touchesEmitted]!
+    ) {
+      const touchAtMs = timeline.touchesMs[anim.touchesEmitted]!;
+      anim.touchesEmitted += 1;
+      this.onAnimationEvent?.({
+        type: "touch",
+        animationId: anim.animationId,
+        touchAtMs,
+      });
+    }
+
+    // 3b. Strike beat cues (emits contact callback/event ONCE at exact boot-to-ball contact for PB05 SFX sync!)
     if (!anim.contactTriggered && sample.strikeTriggered) {
       anim.contactTriggered = true;
+      this.onContact?.({
+        animationId: anim.animationId,
+        contactAtMs: timeline.contactTimeMs,
+      });
+      this.onAnimationEvent?.({
+        type: "contact",
+        animationId: anim.animationId,
+        contactAtMs: timeline.contactTimeMs,
+      });
       anim.squashTicksRemaining = 1;
       anim.squashKind = "h";
 
@@ -1926,9 +2125,85 @@ export class StadiumStageController {
       }
     }
 
-    // 5. Striker (foreground back view, strict scale (1, 1), padded anchor + auto-grounded shadow!)
+    // 5. Striker (Option A 2D Keyframe Sprite Sheets with Shared Lift + 33ms 2-tone flash + wrap tail!)
     let strikerMeta = undefined;
-    if (this.strikerSprite && this.strikerTextures) {
+    let optAirLiftPx = 0;
+    let optImpactFlashActive = false;
+    const rigKind = this.getActiveRigKind();
+
+    if (this.strikerSprite && this.optionAStrikerCache && this.optionAAtlas) {
+      this.strikerSprite.visible = sample.striker.visible;
+      if (this.strikerWrapTailSprite) {
+        this.strikerWrapTailSprite.visible = false;
+      }
+      if (sample.striker.visible) {
+        const solvedLifts = solveOptionAAirborneContactLifts(
+          this.optionAAtlas.manifest,
+          rigKind
+        );
+        const optSel = selectOptionAFrame(anim.animationId, anim.elapsedMs, {
+          rigKind,
+          reducedMotion: reduced,
+          headerContactLiftM: solvedLifts.headerContactLiftM,
+          bicycleContactLiftM: solvedLifts.bicycleContactLiftM,
+        });
+        optAirLiftPx = optSel.liftPx;
+        optImpactFlashActive = optSel.impactFlash;
+
+        const texSet = this.optionAStrikerCache.getOrBuild(
+          this.state.equippedRig,
+          optSel.mirror
+        );
+        const activeTex = optSel.impactFlash
+          ? texSet.getImpactFlashTexture(optSel.frameId)
+          : texSet.frames[optSel.frameId];
+        this.strikerSprite.texture = activeTex;
+        this.strikerSprite.anchor.set(
+          texSet.ax / texSet.cell,
+          texSet.ay / texSet.cell
+        );
+        this.strikerSprite.scale.set(1, 1);
+        this.strikerSprite.position.set(
+          sample.striker.projected.screenX,
+          sample.striker.projected.screenY - optSel.liftPx
+        );
+
+        // Fixed-palette wrap ribbon overlay (TAIL / TAIL⇄, spec §4.1)
+        if (
+          this.strikerWrapTailSprite &&
+          this.optionAWrapTail &&
+          optSel.wrapTail?.active
+        ) {
+          const bodyMeta =
+            rigKind === "bear"
+              ? this.optionAAtlas.manifest.bear
+              : this.optionAAtlas.manifest.striker;
+          const contactPt = bodyMeta.frames[optSel.contactFrameId].contact;
+          const rawDx = contactPt ? contactPt.cx - bodyMeta.ax : 18;
+          const rawDy = contactPt ? contactPt.cy - bodyMeta.ay : -12;
+          const pivotDx = optSel.mirror ? -rawDx : rawDx;
+          const tailAsset =
+            optSel.wrapTail.radius <= 16
+              ? this.optionAWrapTail.finesse
+              : optSel.wrapTail.mirrored !== optSel.mirror
+                ? this.optionAWrapTail.mirrored
+                : this.optionAWrapTail.normal;
+          const tailW = tailAsset.texture.width || 96;
+          const tailH = tailAsset.texture.height || 96;
+          this.strikerWrapTailSprite.texture = tailAsset.texture;
+          this.strikerWrapTailSprite.anchor.set(
+            tailAsset.anchorX / tailW,
+            tailAsset.anchorY / tailH
+          );
+          this.strikerWrapTailSprite.scale.set(1, 1);
+          this.strikerWrapTailSprite.position.set(
+            sample.striker.projected.screenX + pivotDx,
+            sample.striker.projected.screenY - optSel.liftPx + rawDy
+          );
+          this.strikerWrapTailSprite.visible = true;
+        }
+      }
+    } else if (this.strikerSprite && this.strikerTextures) {
       this.strikerSprite.visible = sample.striker.visible;
       if (sample.striker.visible) {
         const strikerTex = this.resolveStrikerTexture(sample, anim);
@@ -1944,7 +2219,7 @@ export class StadiumStageController {
           sample.striker.projected.screenY
         );
 
-        // §2.5.3 Kick swoosh arc detection (windup->contact, contact->follow, acrobatic A2->A3->A4)
+        // §2.5.3 Kick swoosh arc detection (fallback cutout rig only)
         const curBoot = strikerMeta?.kickBoot
           ? {
               x: sample.striker.projected.screenX + strikerMeta.kickBoot.dx,
@@ -2010,11 +2285,14 @@ export class StadiumStageController {
     if (this.strikerShadowSprite && this.themeTextures) {
       this.strikerShadowSprite.visible = sample.striker.visible;
       if (sample.striker.visible) {
-        const airPx = strikerMeta?.airOffsetPx ?? 0;
+        const airPx = this.optionAStrikerCache
+          ? optAirLiftPx
+          : (strikerMeta?.airOffsetPx ?? 0);
         const shadowIdx = airPx >= 12 ? 2 : airPx >= 4 ? 1 : 0;
-        const shadows = this.strikerTextures?.isBear
-          ? this.themeTextures.strikerShadowsBear
-          : this.themeTextures.strikerShadowsHuman;
+        const shadows =
+          rigKind === "bear"
+            ? this.themeTextures.strikerShadowsBear
+            : this.themeTextures.strikerShadowsHuman;
         this.strikerShadowSprite.texture = shadows[shadowIdx]!;
         this.strikerShadowSprite.position.set(
           sample.striker.projected.screenX + (strikerMeta?.groundContactDx ?? 0),
@@ -2023,15 +2301,36 @@ export class StadiumStageController {
       }
     }
 
-    // 6. Goalkeeper (discrete pre-baked LOD bucket, strict scale (1, 1), ground shadow projected at yM=0!)
+    // 6. Goalkeeper (Option A 6-bucket front-facing sprite sheet, strict scale (1, 1), ground shadow at yM=0!)
     const keeperVis = sample.keeper.projected.visible;
     const keeperBucket = keeperVis
       ? this.resolveStableKeeperBucket(sample.keeper.projected.scale, anim)
       : (anim.keeperBucket ?? 30);
     const keeperSet = this.themeTextures?.keeper.byBucket[keeperBucket];
-    const diveLeft = timeline.keeper.to.xM < timeline.keeper.start.xM;
+    const optKeeperBucket = this.optionAKeeperAtlas?.byBucket[keeperBucket];
+    // §E.4: side comes from the current phase's direction of travel (back post shuffles left, dives right).
+    const diveLeft = sample.keeper.side === "l";
 
-    if (this.keeperSprite && keeperSet) {
+    if (this.keeperSprite && optKeeperBucket) {
+      this.keeperSprite.visible = keeperVis;
+      if (keeperVis) {
+        const { frameId, bobY } = selectOptionAKeeperFrame(sample.keeper, keeperBucket);
+        const tex =
+          optKeeperBucket.frames[frameId] ?? optKeeperBucket.frames.ready_0;
+        if (tex) {
+          this.keeperSprite.texture = tex;
+          this.keeperSprite.anchor.set(
+            optKeeperBucket.meta.ax / optKeeperBucket.meta.cellW,
+            optKeeperBucket.meta.ay / optKeeperBucket.meta.cellH
+          );
+          this.keeperSprite.scale.set(1, 1);
+          this.keeperSprite.position.set(
+            sample.keeper.projected.screenX,
+            sample.keeper.projected.screenY + bobY
+          );
+        }
+      }
+    } else if (this.keeperSprite && keeperSet) {
       this.keeperSprite.visible = keeperVis;
       if (keeperVis) {
         this.keeperSprite.texture = this.resolveKeeperTexture(
@@ -2136,7 +2435,10 @@ export class StadiumStageController {
             alpha: 0.72,
           });
         this.impactFrameOverlay.visible = true;
-        if (this.strikerSprite) this.strikerSprite.tint = tierNum;
+        if (this.strikerSprite) {
+          // Keep Option A 2-tone flash sprite untinted so its exact #FAFAE0/#FF7A2F/#0E1528 pixels stay crisp!
+          this.strikerSprite.tint = optImpactFlashActive ? 0xffffff : tierNum;
+        }
         if (this.ballSprite) this.ballSprite.tint = tierNum;
       } else {
         this.impactFrameOverlay.visible = false;

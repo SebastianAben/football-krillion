@@ -30,7 +30,8 @@ export async function GET(request: NextRequest) {
     }
 
     const service = getServerTriviaService();
-    const matches = service.listRecentMatches(limit);
+    const clientId = request.nextUrl.searchParams.get("clientId") ?? undefined;
+    const matches = service.listRecentMatches(limit, clientId);
     return jsonNoStore({ matches }, 200);
   } catch (error) {
     return handleRouteError(error);
@@ -65,12 +66,15 @@ export async function POST(request: NextRequest) {
     if (body.equippedSkinId !== undefined) {
       if (
         body.equippedSkinId !== null &&
-        typeof body.equippedSkinId !== "string"
+        (typeof body.equippedSkinId !== "string" ||
+          body.equippedSkinId.length === 0 ||
+          body.equippedSkinId.length > 64 ||
+          /[^a-zA-Z0-9_-]/.test(body.equippedSkinId))
       ) {
         throw new TriviaServiceError(
           400,
           "INVALID_SKIN_ID",
-          "equippedSkinId must be a string or null."
+          "equippedSkinId must be null or a 1–64 character ID using letters, digits, underscores, or hyphens."
         );
       }
       equippedSkinId = body.equippedSkinId;
@@ -91,6 +95,19 @@ export async function POST(request: NextRequest) {
       dailyDateUtc = body.dailyDateUtc;
     }
 
+    const { clientDailyDateUtc, clientId, recentPromptIds } = body;
+    if (clientDailyDateUtc != null && typeof clientDailyDateUtc !== "string") {
+      throw new TriviaServiceError(400, "INVALID_DAILY_DATE", "clientDailyDateUtc must be a YYYY-MM-DD string.");
+    }
+    if (clientId !== undefined && typeof clientId !== "string") {
+      throw new TriviaServiceError(400, "INVALID_CLIENT_ID", "clientId must be a device UUID.");
+    }
+    if (body.mode === "casual" && recentPromptIds !== undefined && (
+      !Array.isArray(recentPromptIds) || !recentPromptIds.every((id) => typeof id === "string")
+    )) {
+      throw new TriviaServiceError(400, "INVALID_RECENT_PROMPTS", "recentPromptIds must be an array of prompt IDs.");
+    }
+
     let packId: string | undefined;
     if (body.packId !== undefined) {
       if (typeof body.packId !== "string") {
@@ -109,6 +126,9 @@ export async function POST(request: NextRequest) {
       theme,
       equippedSkinId,
       dailyDateUtc,
+      clientDailyDateUtc,
+      clientId,
+      recentPromptIds: body.mode === "casual" && Array.isArray(recentPromptIds) ? recentPromptIds : undefined,
       packId,
     });
 

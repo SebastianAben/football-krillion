@@ -27,6 +27,17 @@ import {
   type KeeperSizeBucket,
   type PitchPoint,
 } from "./pitchProjection";
+import {
+  OPTION_A_BALL_TOUCH_MS,
+  OPTION_A_CLIP_BEATS,
+  computeBeatDistanceM,
+  sampleApproachOffset,
+} from "./optionABeats";
+import {
+  getOptionAKeeperFrameClass,
+  type OptionAKeeperFrameClass,
+  type OptionAKeeperFrameId,
+} from "./optionAFrameIds";
 
 export type StrikerRigKind = "striker" | "bear";
 
@@ -57,16 +68,67 @@ interface BallWaypoint {
   readonly atMs: number;
   readonly to: PitchPoint;
   readonly apexYM?: number;
+  /** Decelerating leg (quadratic ease-out) instead of constant speed. */
+  readonly easeOut?: true;
 }
 
-interface KeeperCue {
-  readonly start: PitchPoint;
+/**
+ * Keeper phase model (revision spec §D.1). Every ms is authored as pre-impact timeline ms
+ * and evaluated on the freeze-aware keeper clock (`keeperClockMs`), so the keeper is frozen in
+ * all axes during the strike hit-stop and the impact freeze; a landing after impact lands at
+ * L + freeze on the wall clock.
+ */
+export type KeeperTrackKind = "shuffle" | "backpedal" | "rush";
+export interface KeeperTrack {
+  readonly kind: KeeperTrackKind;
   readonly to: PitchPoint;
-  readonly action: KeeperPose;
   readonly startMs: number;
-  readonly reachesTargetAtMs?: number;
-  readonly dive?: { readonly atMs: number; readonly pose: "dive_low" | "dive_high" };
+  readonly endMs: number;
 }
+export type KeeperAction =
+  | {
+      readonly kind: "dive_low" | "dive_high";
+      readonly pushAtMs: number;
+      readonly airMs: number;
+      readonly apexYM: number;
+      readonly to: PitchPoint;
+      readonly saveStretch?: readonly [startMs: number, endMs: number];
+      readonly parryLow?: readonly [startMs: number, endMs: number];
+    }
+  | {
+      readonly kind: "jump" | "smother";
+      readonly pushAtMs: number;
+      readonly airMs: number;
+      readonly apexYM: number;
+      readonly to: PitchPoint;
+    }
+  | { readonly kind: "watch"; readonly startMs: number; readonly endMs: number }
+  | { readonly kind: "none" };
+export type KeeperAftermath =
+  | { readonly kind: "lie" }
+  | { readonly kind: "stand_beaten" }
+  | {
+      readonly kind: "kneel";
+      readonly getUpAtMs: number;
+      readonly kneelAtMs: number;
+      readonly landSlideMs?: number;
+    }
+  | {
+      readonly kind: "recover";
+      readonly getUpAtMs?: number;
+      readonly recoverAtMs: number;
+      readonly readyAtMs: number;
+    };
+export interface KeeperPlan {
+  readonly start: PitchPoint;
+  readonly setAtMs: number;
+  readonly track?: KeeperTrack;
+  readonly action: KeeperAction;
+  readonly aftermath: KeeperAftermath;
+}
+
+/** Back-compat alias: `timeline.keeper` is now the phase plan. */
+export type KeeperCue = KeeperPlan;
 
 type CameraCue =
   | { readonly mode: "lock" }
@@ -85,14 +147,24 @@ interface Choreography {
   readonly ballStart: PitchPoint;
   readonly ballPath: BallPath;
   readonly ballTarget: PitchPoint;
-  readonly keeper: KeeperCue;
-  readonly approach?: { readonly from: PitchPoint; readonly via?: readonly BallWaypoint[] };
+  readonly keeper: KeeperPlan;
+  readonly approach?: {
+    readonly from: PitchPoint;
+    readonly via?: readonly BallWaypoint[];
+    /** The final leg to `ballStart` ends here (the ball then rests until contact). */
+    readonly arriveAtMs?: number;
+    readonly arriveEaseOut?: true;
+  };
   readonly rebound?: { readonly via: readonly BallWaypoint[]; readonly hideAtEnd?: true };
   readonly camera?: CameraCue;
   readonly strikeTrauma?: number;
   readonly mirror?: true;
   /** True when contact occurs in the air (bicycle, diving header) so ballStart keeps its authored yM. */
   readonly airborneContact?: true;
+  /** Skip the dive-overlap framing solver (walk-in: separation is authored and tested with real bboxes). */
+  readonly fixedFraming?: true;
+  /** Approach that starts at `ballStart` + offset and arrives at `ballStart` (woodwork sole drag). */
+  readonly approachFromBallStart?: { readonly dxM: number; readonly dzM: number; readonly arriveAtMs: number };
 }
 
 type TimelineTiming = Pick<
@@ -128,19 +200,55 @@ export interface BackViewAnimationTimeline extends Omit<Choreography, "camera">,
   readonly framingCamX: number;
   readonly camera: CameraCue & { readonly startZM: number };
   readonly traumaImpulses: readonly CameraTraumaImpulse[];
+  /** Silent dribble touches (stage `touch` event), timeline ms. */
+  readonly touchesMs: readonly number[];
 }
 
 const TICK_MS = 1000 / 60;
-const REDUCED_HIT_STOP_CAP_MS = 83;
+export const REDUCED_HIT_STOP_CAP_MS = 83;
 const BALL_REST_Y_M = 0.11;
-const CELEBRATE_RISE_MS = 166;
-const STATIC_REACTION_DELAY_MS = 180;
+export const CELEBRATE_RISE_MS = 166;
+export const STATIC_REACTION_DELAY_MS = 180;
 const SLOW_MOTION_SCALE = 0.35;
-const KEEPER_LAUNCH_MS = 83;
-const KEEPER_LAND_MS = 150;
+const KEEPER_DIVE_PUSH_MS = 83;
+const KEEPER_JUMP_LOAD_MS = 67;
+const KEEPER_PUSH_TRAVEL = 0.12;
+const KEEPER_LAND_SLIDE_MS = 150;
 const KEEPER_SLIDE_MS = 180;
 const KEEPER_SLIDE_M = 0.35;
-const KEEPER_MIN_AIR_MS = 150;
+const KEEPER_TRACK_STEP_M = 0.25;
+const KEEPER_READY_BOB_MS = 400;
+const KEEPER_MIN_HORIZONTAL_YM = 0.02;
+/** Max hold for one airborne keeper frame; longer airs alternate with a sibling frame. */
+const KEEPER_MAX_AIR_FRAME_MS = 250;
+
+/**
+ * Boot-to-ball offsets (px right of the anchor, `contact.cx - ax` in atlas-manifest.json) for
+ * clips whose Option A contact frame is new in the revision spec, so the ball sits on the baked
+ * boot at contact. Other clips keep CONTACT_BOOT_PX. Pinned by a test against the manifest.
+ */
+export const OPTION_A_CONTACT_BOOT_DX: Readonly<
+  Record<StrikerRigKind, Readonly<Partial<Record<GoalAnimationId, number>>>>
+> = {
+  striker: {
+    tap_in_goal_line_walk_in: 10,
+    inside_box_near_post_drive: 9,
+    outside_box_dipping_knuckleball: 6,
+    screamer_30_yard_thunderbastard: 8,
+    half_field_center_circle_lob: 10,
+    half_field_halfway_meteor_strike: 8,
+    miss_fingertip_save: 8,
+  },
+  bear: {
+    tap_in_goal_line_walk_in: 12,
+    inside_box_near_post_drive: 11,
+    outside_box_dipping_knuckleball: 8,
+    screamer_30_yard_thunderbastard: 9,
+    half_field_center_circle_lob: 12,
+    half_field_halfway_meteor_strike: 9,
+    miss_fingertip_save: 9,
+  },
+};
 
 function point(xM: number, yM: number, zM: number): PitchPoint {
   return { xM, yM, zM };
@@ -158,13 +266,41 @@ function path(type: BallPath["type"], apexYM: number, curveXM = 0): BallPath {
   return { type, apexYM, curveXM };
 }
 
-function keeper(
+const KEEPER_LINE_Z_M = 0.8;
+
+function dive(
+  kind: "dive_low" | "dive_high",
+  pushAtMs: number,
+  airMs: number,
+  apexYM: number,
   toXM: number,
-  action: KeeperPose,
-  startMs: number,
-  reachesTargetAtMs?: number
-): KeeperCue {
-  return { start: ground(0, 0.8), to: ground(toXM, 0.8), action, startMs, reachesTargetAtMs };
+  extra: { readonly saveStretch?: readonly [number, number]; readonly parryLow?: readonly [number, number]; readonly toZM?: number } = {}
+): KeeperAction {
+  const { toZM = KEEPER_LINE_Z_M, ...windows } = extra;
+  return { kind, pushAtMs, airMs, apexYM, to: ground(toXM, toZM), ...windows };
+}
+
+function jump(pushAtMs: number, airMs: number, apexYM: number, to: PitchPoint): KeeperAction {
+  return { kind: "jump", pushAtMs, airMs, apexYM, to };
+}
+
+function shuffle(toXM: number, startMs: number, endMs: number): KeeperTrack {
+  return { kind: "shuffle", to: ground(toXM, KEEPER_LINE_Z_M), startMs, endMs };
+}
+
+function keeperPlan(
+  setAtMs: number,
+  action: KeeperAction,
+  aftermath: KeeperAftermath = { kind: "lie" },
+  extra: { readonly start?: PitchPoint; readonly track?: KeeperTrack } = {}
+): KeeperPlan {
+  return {
+    start: extra.start ?? ground(0, KEEPER_LINE_Z_M),
+    setAtMs,
+    ...(extra.track ? { track: extra.track } : {}),
+    action,
+    aftermath,
+  };
 }
 
 function dolly(
@@ -196,10 +332,20 @@ export function contactBallStart(
   return { xM, yM: BALL_REST_Y_M, zM };
 }
 
+/** Start of the authored approach path: `strikerContact` + the first beat-table offset (§C.5). */
+export function computeStrikerStart(id: GoalAnimationId, strikerContact: PitchPoint): PitchPoint {
+  const first = OPTION_A_CLIP_BEATS[id].approach[0]!;
+  return ground(strikerContact.xM + first.dxM, strikerContact.zM + first.dzM);
+}
+
 function defineBaseTimeline<Id extends GoalAnimationId>(
   id: Id,
-  choreography: Choreography
+  authored: Omit<Choreography, "strikerStart">
 ): BackViewAnimationTimeline & { readonly id: Id } {
+  const choreography: Choreography = {
+    ...authored,
+    strikerStart: computeStrikerStart(id, authored.strikerContact),
+  };
   const { outcome, durationMs, impactAtMs } = GOAL_ANIMATIONS[id];
   const {
     contactTimeMs,
@@ -263,6 +409,7 @@ function defineBaseTimeline<Id extends GoalAnimationId>(
       startZM: choreography.strikerStart.zM + STRIKER_CAM_GAP_M,
     },
     traumaImpulses,
+    touchesMs: OPTION_A_BALL_TOUCH_MS[id] ?? [],
   };
 }
 
@@ -271,89 +418,113 @@ const RAW_BACKVIEW_TIMELINES: {
   readonly [Id in GoalAnimationId]: BackViewAnimationTimeline & { readonly id: Id };
 } = {
   tap_in_back_post: defineBaseTimeline("tap_in_back_post", {
-    strikerStart: ground(0.8, 4.3),
     strikerContact: ground(1.15, 3.5),
     approach: { from: onTurf(-12, 3.2) },
     ballStart: onTurf(1.68, 3.0),
     ballPath: path("roll", 0.11),
     ballTarget: point(3.2, 0.2, -GOAL_DEPTH_M),
-    keeper: keeper(-2.2, "dive_low", 400),
+    // Follows the cross to the near post, then lunges back late (§D.2).
+    // Lunge target +0.3 (spec +0.5) keeps the landed keeper out from behind the striker,
+    // so the framing solver stays at camX 0 (human) / -0.5 (bear) instead of nudging the striker.
+    keeper: keeperPlan(300, dive("dive_low", 580, 250, 0.25, 0.3), { kind: "lie" }, {
+      track: shuffle(-0.7, 0, 300),
+    }),
   }),
   tap_in_rebound_poach: defineBaseTimeline("tap_in_rebound_poach", {
-    strikerStart: ground(-1.3, 4.3),
     strikerContact: ground(-1.1, 3.2),
-    approach: { from: onTurf(-0.9, 3.8), via: [{ atMs: 500, to: point(0.5, 0.5, 0.9) }] },
+    // The first shot now arrives from off-frame instead of launching at the striker's feet (§C.5).
+    approach: { from: onTurf(-3.5, 8.5), via: [{ atMs: 500, to: point(0.5, 0.5, 0.9) }] },
     ballStart: onTurf(-0.72, 2.7),
     ballPath: path("roll", 0.2),
     ballTarget: point(1.7, 0.19, -GOAL_DEPTH_M),
-    keeper: { ...keeper(0.5, "dive_low", 300, 500), to: ground(0.5, 0.9) },
+    keeper: keeperPlan(
+      0,
+      dive("dive_low", 250, 284, 0.3, 0.5, { toZM: 0.9, parryLow: [483, 533] }),
+      { kind: "kneel", getUpAtMs: 767, kneelAtMs: 917 },
+      { start: ground(-0.3, KEEPER_LINE_Z_M) }
+    ),
   }),
+  // §B: feint, take it round the keeper, stroll, sole-stop, toe-tap and point before it crosses.
   tap_in_goal_line_walk_in: defineBaseTimeline("tap_in_goal_line_walk_in", {
-    strikerStart: ground(-1.2, 4.3),
-    strikerContact: ground(1.4, 3.2),
-    approach: { from: onTurf(-0.75, 3.95), via: [{ atMs: 300, to: onTurf(-0.35, 3.1) }] },
-    ballStart: onTurf(1.0, 2.7),
-    ballPath: path("roll", 0.11),
-    ballTarget: point(0.5, 0.16, -0.3),
-    keeper: {
-      ...keeper(-0.7, "rush", 0, 300),
-      to: ground(-0.7, 2.3),
-      dive: { atMs: 450, pose: "dive_low" },
+    strikerContact: ground(0.75, 0.85),
+    approach: {
+      from: onTurf(0.25, 2.85),
+      via: [
+        { atMs: 150, to: onTurf(0.27, 2.3) },
+        { atMs: 550, to: onTurf(0.58, 1.3), easeOut: true },
+      ],
+      arriveAtMs: 1017,
+      arriveEaseOut: true,
     },
+    ballStart: onTurf(0.8, 0.4),
+    ballPath: path("roll", 0.11),
+    ballTarget: point(0.55, BALL_REST_Y_M, -0.25),
+    fixedFraming: true,
+    keeper: keeperPlan(
+      0,
+      // Spec lands at x -0.8; -0.95 is its fallback for the wider bear so the lying keeper
+      // is clear of the striker once the striker walks past the keeper's depth (§B.2, F6f).
+      { kind: "smother", pushAtMs: 383, airMs: 83, apexYM: 0.15, to: ground(-0.95, 1.2) },
+      { kind: "kneel", landSlideMs: 167, getUpAtMs: 1000, kneelAtMs: 1133 },
+      { track: { kind: "rush", to: ground(-0.15, 1.15), startMs: 150, endMs: 383 } }
+    ),
   }),
   inside_box_near_post_drive: defineBaseTimeline("inside_box_near_post_drive", {
-    strikerStart: ground(0.8, 12.2),
     strikerContact: ground(0.75, 11.6),
     ballStart: onTurf(1.25, 11.1),
     ballPath: path("drive", 0.5),
     ballTarget: point(3.5, 0.3, -1.2),
-    keeper: { ...keeper(2.4, "dive_low", 530, 600), start: ground(-0.6, 0.8) },
+    // Beaten for pace (§D.2).
+    keeper: keeperPlan(330, dive("dive_low", 530, 250, 0.25, 2.3), { kind: "lie" }, {
+      start: ground(-0.6, KEEPER_LINE_Z_M),
+    }),
   }),
   inside_box_penalty_finesse: defineBaseTimeline("inside_box_penalty_finesse", {
-    strikerStart: ground(-1.6, 12.3),
     strikerContact: ground(-0.8, 11.5),
     ballStart: onTurf(-0.4, 11.0),
     ballPath: path("curl", 0.45, -0.6),
     ballTarget: point(3.15, 0.3, -GOAL_DEPTH_M),
-    keeper: keeper(-2.4, "dive_low", 500),
+    // Sent the wrong way: the only deliberate pre-commit before contact.
+    keeper: keeperPlan(380, dive("dive_low", 450, 300, 0.35, -2.4)),
   }),
   inside_box_acrobatic_header_chip: defineBaseTimeline("inside_box_acrobatic_header_chip", {
-    strikerStart: ground(-1.4, 12.3),
     strikerContact: ground(-0.9, 11.7),
     approach: { from: point(-9, 2.2, 13) },
     ballStart: point(-0.85, 1.05, 11.2),
     ballPath: path("drive", 1.1),
     ballTarget: point(1.9, 0.9, -GOAL_DEPTH_M),
-    keeper: keeper(-0.8, "dive_low", 650),
+    keeper: keeperPlan(480, dive("dive_high", 710, 300, 0.6, 1.6)),
     airborneContact: true,
   }),
   outside_box_top_bins_curler: defineBaseTimeline("outside_box_top_bins_curler", {
-    strikerStart: ground(-2, 21.2),
     strikerContact: ground(-1.4, 21),
     ballStart: onTurf(-1.04, 20.5),
     ballPath: path("curl", 3.4, 1.8),
     ballTarget: point(3.43, 2.01, -0.8),
-    keeper: keeper(2.4, "dive_high", 880, 1050),
+    // Fingertips short at the apex.
+    keeper: keeperPlan(430, dive("dive_high", 820, 400, 0.8, 2.6), { kind: "lie" }, {
+      track: shuffle(0.35, 600, 800),
+    }),
   }),
   outside_box_dipping_knuckleball: defineBaseTimeline("outside_box_dipping_knuckleball", {
-    strikerStart: ground(1.6, 21.3),
     strikerContact: ground(1.4, 21),
     ballStart: onTurf(1.94, 20.5),
     ballPath: path("dip", 4.2),
     ballTarget: point(-0.45, 0.92, -GOAL_DEPTH_M),
-    keeper: keeper(0.3, "dive_high", 1050),
+    // Reads it high; the ball dips under the arms (vertical jump, decision Q4).
+    keeper: keeperPlan(430, jump(980, 350, 0.45, ground(0.15, KEEPER_LINE_Z_M)), {
+      kind: "stand_beaten",
+    }),
   }),
   outside_box_edge_half_volley: defineBaseTimeline("outside_box_edge_half_volley", {
-    strikerStart: ground(-1.3, 21.3),
     strikerContact: ground(-1.2, 21),
     approach: { from: point(-0.6, 9, 27), via: [{ atMs: 500, to: point(-1.1, 1.35, 20.9) }] },
     ballStart: onTurf(-0.83, 20.5),
     ballPath: path("drive", 1.6),
     ballTarget: point(1.6, 1.3, -GOAL_DEPTH_M),
-    keeper: keeper(1, "dive_high", 1100),
+    keeper: keeperPlan(680, dive("dive_high", 1030, 350, 0.7, 1.3)),
   }),
   screamer_30_yard_thunderbastard: defineBaseTimeline("screamer_30_yard_thunderbastard", {
-    strikerStart: ground(-1, 30.7),
     strikerContact: ground(-0.9, 29.5),
     ballStart: onTurf(-0.51, 29.0),
     ballPath: path("drive", 2.6),
@@ -364,69 +535,71 @@ const RAW_BACKVIEW_TIMELINES: {
         { atMs: 200, to: point(0.7, 0.9, -GOAL_DEPTH_M) },
       ],
     },
-    keeper: keeper(0.2, "dive_high", 950),
+    // Deliberately late flinch; airborne at impact (vertical jump, decision Q4).
+    keeper: keeperPlan(580, jump(850, 250, 0.35, ground(0.2, KEEPER_LINE_Z_M)), {
+      kind: "stand_beaten",
+    }),
     camera: dolly(18, 1650),
     strikeTrauma: 0.3,
   }),
   // AP-D6 & AP-Q2: Side-on overhead scissor kick with right-side cross and 100ms dolly delay
   screamer_bicycle_scorpion_kick: defineBaseTimeline("screamer_bicycle_scorpion_kick", {
-    strikerStart: ground(-0.8, 29.6),
     strikerContact: ground(-0.8, 29.6),
     approach: { from: point(8, 3, 28) },
     ballStart: point(-0.6, 1.9, 29.2),
     ballPath: path("drive", 2.4),
     ballTarget: point(2.4, 1.9, -GOAL_DEPTH_M),
-    keeper: keeper(1.2, "dive_high", 1000),
+    keeper: keeperPlan(600, dive("dive_high", 960, 350, 0.75, 1.5)),
     camera: dolly(18, 1650, 1, undefined, 100),
     strikeTrauma: 0.4,
     airborneContact: true,
   }),
   screamer_banana_trivela_rocket: defineBaseTimeline("screamer_banana_trivela_rocket", {
-    strikerStart: ground(-3.6, 30.3),
     strikerContact: ground(-3.3, 29.8),
     ballStart: onTurf(-3.06, 29.3),
     ballPath: path("curl", 3, -6),
     ballTarget: point(3, 1.5, -GOAL_DEPTH_M),
-    keeper: { ...keeper(2.2, "rush", 850), dive: { atMs: 1100, pose: "dive_high" } },
+    // Follows the initial line, then is wrong-footed by the bend.
+    keeper: keeperPlan(530, dive("dive_high", 1000, 350, 0.8, 2.2), { kind: "lie" }, {
+      track: shuffle(-0.5, 700, 950),
+    }),
     camera: dolly(18, 1800),
   }),
   half_field_center_circle_lob: defineBaseTimeline("half_field_center_circle_lob", {
-    strikerStart: ground(-1.2, 51.5),
     strikerContact: ground(-1.1, 51.5),
     ballStart: onTurf(-0.72, 51.0),
     ballPath: path("lob", 9.5),
     ballTarget: point(0.45, 0.74, -GOAL_DEPTH_M),
-    keeper: {
+    // Off the line, backpedals, and is beaten over the fingertips (vertical jump, decision Q4).
+    keeper: keeperPlan(380, jump(1750, 400, 0.6, ground(0.5, 1.1)), { kind: "stand_beaten" }, {
       start: ground(0.6, 4.5),
-      to: ground(0.5, 1.2),
-      action: "rush",
-      startMs: 1300,
-      dive: { atMs: 1850, pose: "dive_high" },
-    },
+      track: { kind: "backpedal", to: ground(0.5, 1.4), startMs: 700, endMs: 1750 },
+    }),
     camera: dolly(16, 2900, 1.6),
   }),
   half_field_halfway_meteor_strike: defineBaseTimeline("half_field_halfway_meteor_strike", {
-    strikerStart: ground(-1.3, 51.6),
     strikerContact: ground(-1.3, 51.6),
     ballStart: onTurf(-0.93, 51.1),
     ballPath: path("drive", 3.2),
     ballTarget: point(1.3, 1.5, -GOAL_DEPTH_M),
-    keeper: keeper(0.9, "dive_high", 1750),
+    keeper: keeperPlan(480, dive("dive_high", 1640, 350, 0.75, 1.2), { kind: "lie" }, {
+      track: shuffle(0.35, 900, 1300),
+    }),
     camera: dolly(16, 2700, 1.2),
     strikeTrauma: 0.5,
   }),
   half_field_no_look_rabona_wonder: defineBaseTimeline("half_field_no_look_rabona_wonder", {
-    strikerStart: ground(1.3, 51.4),
     strikerContact: ground(1.3, 51.4),
     ballStart: onTurf(0.93, 50.9),
     ballPath: path("lob", 6),
     ballTarget: point(-2.9, 1.45, -GOAL_DEPTH_M),
-    keeper: keeper(-2, "dive_high", 2100),
+    keeper: keeperPlan(580, dive("dive_high", 2030, 350, 0.75, -2.2), { kind: "lie" }, {
+      track: shuffle(-0.4, 1000, 1500),
+    }),
     camera: dolly(16, 3000, 1.6, 1067),
     mirror: true,
   }),
   miss_fingertip_save: defineBaseTimeline("miss_fingertip_save", {
-    strikerStart: ground(-1.3, 18.1),
     strikerContact: ground(-1.2, 17.5),
     ballStart: onTurf(-0.83, 17.0),
     ballPath: path("drive", 2.4),
@@ -438,13 +611,19 @@ const RAW_BACKVIEW_TIMELINES: {
       ],
       hideAtEnd: true,
     },
-    keeper: keeper(2.6, "dive_high", 450, 650),
+    // The apex lands on the fingertip touch at impact.
+    keeper: keeperPlan(
+      280,
+      dive("dive_high", 450, 334, 1.0, 2.6, { saveStretch: [650, 750] }),
+      { kind: "recover", getUpAtMs: 1150, recoverAtMs: 1300, readyAtMs: 1450 }
+    ),
     camera: dolly(20.5, 1000),
   }),
   miss_hit_the_woodwork: defineBaseTimeline("miss_hit_the_woodwork", {
-    strikerStart: ground(1.4, 18.1),
     strikerContact: ground(1.3, 17.5),
     ballStart: onTurf(1.84, 17.0),
+    // The ball follows the sole drag into the strike position (§C.5).
+    approachFromBallStart: { dxM: 0.45, dzM: 0.05, arriveAtMs: 133 },
     ballPath: path("drive", 1.4),
     ballTarget: point(-GOAL_HALF_WIDTH_M, 1.2, 0),
     rebound: {
@@ -455,16 +634,24 @@ const RAW_BACKVIEW_TIMELINES: {
       ],
       hideAtEnd: true,
     },
-    keeper: keeper(-1, "dive_low", 450),
+    keeper: keeperPlan(
+      280,
+      dive("dive_high", 440, 300, 0.5, -2.3),
+      { kind: "recover", getUpAtMs: 973, recoverAtMs: 1123, readyAtMs: 1373 }
+    ),
     camera: dolly(20.5, 920),
   }),
   miss_skied_over_the_bar: defineBaseTimeline("miss_skied_over_the_bar", {
-    strikerStart: ground(-1.2, 18.1),
     strikerContact: ground(-1.1, 17.5),
     ballStart: onTurf(-0.72, 17.0),
     ballPath: path("skied", 8.6),
     ballTarget: point(0.4, 8.6, -10),
-    keeper: keeper(0, "ready", 0),
+    // Was idle for the whole clip; now sets, watches it over and resets.
+    keeper: keeperPlan(
+      280,
+      { kind: "watch", startMs: 433, endMs: 1000 },
+      { kind: "recover", recoverAtMs: 1000, readyAtMs: 1150 }
+    ),
   }),
 };
 
@@ -476,11 +663,6 @@ function progressBetween(timeMs: number, startMs: number, endMs: number): number
 
 function lerp(from: number, to: number, t: number): number {
   return from + (to - from) * t;
-}
-
-function easeOutCubic(t: number): number {
-  const inv = 1 - Math.max(0, Math.min(1, t));
-  return 1 - inv * inv * inv;
 }
 
 function easeOutQuad(t: number): number {
@@ -526,9 +708,10 @@ function sampleWaypoints(
 ): PitchPoint {
   let from = origin;
   let fromMs = startMs;
-  for (const { to, atMs, apexYM } of waypoints) {
+  for (const { to, atMs, apexYM, easeOut } of waypoints) {
     if (timeMs <= atMs) {
-      const t = progressBetween(timeMs, fromMs, atMs);
+      const linearT = progressBetween(timeMs, fromMs, atMs);
+      const t = easeOut ? easeOutQuad(linearT) : linearT;
       return apexYM === undefined
         ? interpolatePoint(from, to, t)
         : sampleArc(from, to, t, path("lob", apexYM));
@@ -549,7 +732,9 @@ function sampleBallApproach(timeline: BackViewAnimationTimeline, timeMs: number)
   }
   const from = lastWaypoint?.to ?? approach.from;
   const startMs = (lastWaypoint?.atMs ?? 0) + (parry?.hitStopMs ?? 0);
-  const t = progressBetween(timeMs, startMs, contactTimeMs);
+  const arriveMs = Math.min(contactTimeMs, approach.arriveAtMs ?? contactTimeMs);
+  const linearT = progressBetween(timeMs, startMs, arriveMs);
+  const t = approach.arriveEaseOut ? easeOutQuad(linearT) : linearT;
   return parry
     ? sampleArc(from, ballStart, t, path("lob", 0.9))
     : interpolatePoint(from, ballStart, t);
@@ -595,7 +780,7 @@ function sampleBallAfterImpact(
 }
 
 /** Freeze-aware monotonic animation clock (§2.1.2). */
-function computeAnimClockMs(
+export function computeAnimClockMs(
   timeline: BackViewAnimationTimeline,
   timeMs: number,
   reducedMotion: boolean
@@ -614,217 +799,316 @@ function computeAnimClockMs(
   );
 }
 
+/**
+ * Keeper clock (§D.1): the freeze-aware anim clock, with authored keeper ms mapped onto it by
+ * removing only the strike hit-stop and parry stop that precede them. A keeper event authored at
+ * X therefore fires at wall X before impact and at X + impact freeze after it.
+ */
+function authoredKeeperClockMs(
+  timeline: BackViewAnimationTimeline,
+  authoredMs: number,
+  reducedMotion: boolean
+): number {
+  const stopCapMs = reducedMotion ? REDUCED_HIT_STOP_CAP_MS : Infinity;
+  const strikeStopMs = Math.min(stopCapMs, timeline.flightStartMs - timeline.contactTimeMs);
+  const parryStopMs = timeline.parry ? Math.min(stopCapMs, timeline.parry.hitStopMs) : 0;
+  return (
+    authoredMs -
+    elapsedInside(authoredMs, timeline.contactTimeMs, strikeStopMs) -
+    (timeline.parry ? elapsedInside(authoredMs, timeline.parry.atMs, parryStopMs) : 0)
+  );
+}
+
 export interface KeeperDiveTiming {
+  /** True for any airborne action (dive, jump, smother). */
   readonly isDiving: boolean;
+  readonly actionKind: KeeperAction["kind"];
   readonly diveKind: "low" | "high";
   readonly divePose: "dive_low" | "dive_high";
+  /** Push start D (authored ms). */
   readonly diveStartMs: number;
+  /** Takeoff D + push (authored ms). */
   readonly airStartMs: number;
-  readonly reachesTargetAtMs: number;
+  /** Landing L (authored ms). */
   readonly landMs: number;
   readonly apexYM: number;
   readonly isSaveClip: boolean;
 }
 
 export function getKeeperDiveTiming(timeline: BackViewAnimationTimeline): KeeperDiveTiming {
-  const { keeper: cue, impactAtMs, parry, netPreset } = timeline;
-  const isDiving =
-    cue.action === "dive_low" || cue.action === "dive_high" || cue.dive !== undefined;
-  const divePose: "dive_low" | "dive_high" =
-    cue.dive?.pose ?? (cue.action === "dive_high" ? "dive_high" : "dive_low");
-  const diveKind: "low" | "high" = divePose === "dive_high" ? "high" : "low";
-  const diveStartMs = cue.dive ? cue.dive.atMs : cue.startMs;
-  const airStartMs = diveStartMs + KEEPER_LAUNCH_MS;
-  const reachesTargetAtMs = cue.reachesTargetAtMs ?? impactAtMs;
-  const isSaveClip = netPreset === "brush";
-
-  let landMs: number;
-  if (isSaveClip) {
-    // Apex lands cleanly on the fingertip touch at impactAtMs (§2.7)
-    landMs = 2 * impactAtMs - airStartMs;
-  } else if (parry) {
-    // Rebound poach: keeper dives to parry the initial shot at parry.atMs, then lands on turf
-    landMs = Math.max(2 * parry.atMs - airStartMs, parry.atMs + 100);
-  } else {
-    landMs = Math.max(reachesTargetAtMs, impactAtMs) + (diveKind === "high" ? 100 : 50);
+  const { action } = timeline.keeper;
+  const isSaveClip = timeline.netPreset === "brush";
+  if (action.kind === "watch" || action.kind === "none") {
+    return {
+      isDiving: false,
+      actionKind: action.kind,
+      diveKind: "low",
+      divePose: "dive_low",
+      diveStartMs: Infinity,
+      airStartMs: Infinity,
+      landMs: Infinity,
+      apexYM: 0,
+      isSaveClip,
+    };
   }
-  if (landMs - airStartMs < KEEPER_MIN_AIR_MS) {
-    landMs = airStartMs + KEEPER_MIN_AIR_MS;
-  }
-  // Cap physical gravity airtime so dive_fall (35% of air window) never exceeds 250ms (§2.7, T5)
-  const maxAirMs = diveKind === "high" ? 550 : 450;
-  if (landMs - airStartMs > maxAirMs) {
-    landMs = airStartMs + maxAirMs;
-  }
-
-  const apexYM = isSaveClip ? 1.0 : diveKind === "high" ? 0.8 : 0.3;
-
+  const pushMs = action.kind === "jump" || action.kind === "smother" ? KEEPER_JUMP_LOAD_MS : KEEPER_DIVE_PUSH_MS;
+  const airStartMs = action.pushAtMs + pushMs;
+  const divePose = action.kind === "dive_high" ? "dive_high" : "dive_low";
   return {
-    isDiving,
-    diveKind,
+    isDiving: true,
+    actionKind: action.kind,
+    diveKind: divePose === "dive_high" ? "high" : "low",
     divePose,
-    diveStartMs,
+    diveStartMs: action.pushAtMs,
     airStartMs,
-    reachesTargetAtMs,
-    landMs,
-    apexYM,
+    landMs: airStartMs + action.airMs,
+    apexYM: action.apexYM,
     isSaveClip,
   };
 }
 
-/**
- * Goalkeeper dive lifecycle (§2.7):
- * launch (grounded) -> parabolic rise/stretch -> apex (save/parry) -> fall -> land & slide -> beaten/recover/ready.
- */
-function sampleKeeperState(
-  timeline: BackViewAnimationTimeline,
-  timeMs: number,
-  poseTimeMs: number,
-  isParrying: boolean,
-  animClockMs: number,
-  reducedMotion: boolean
-): {
+export interface KeeperPhaseSample {
   readonly position: PitchPoint;
+  /** Raw Option A frame before the small-bucket fallback (`selectOptionAKeeperFrame`). */
+  readonly frameId: OptionAKeeperFrameId;
+  readonly cls: OptionAKeeperFrameClass;
+  readonly side: "l" | "r";
+  readonly bobY: number;
+  /** Legacy pose for the cutout-rig fallback renderer and lab. */
   readonly pose: KeeperPose;
   readonly diveKind: "low" | "high";
   readonly poseClockMs: number;
   readonly airProgress: number;
-} {
-  const { keeper: cue, outcome, parry } = timeline;
+}
+
+function sideOf(dxM: number, fallback: "l" | "r" = "r"): "l" | "r" {
+  if (Math.abs(dxM) < 1e-6) return fallback;
+  return dxM < 0 ? "l" : "r";
+}
+
+const LEGACY_KEEPER_POSE: Readonly<Record<OptionAKeeperFrameId, KeeperPose>> = {
+  ready_0: "ready",
+  ready_1: "ready",
+  set: "set",
+  shuffle_l: "set",
+  shuffle_r: "set",
+  rush_0: "rush",
+  backpedal_0: "rush",
+  backpedal_1: "rush",
+  push_l: "dive_low",
+  push_r: "dive_low",
+  dive_low_l: "dive_low",
+  dive_low_r: "dive_low",
+  dive_high_l: "dive_high",
+  dive_high_r: "dive_high",
+  save_stretch_l: "save",
+  save_stretch_r: "save",
+  parry_low_l: "dive_low",
+  parry_low_r: "dive_low",
+  smother_l: "dive_low",
+  smother_r: "dive_low",
+  parry: "parry",
+  jump_reach: "parry",
+  land_slide_l: "dive_land",
+  land_slide_r: "dive_land",
+  lie_beaten_l: "dive_land",
+  lie_beaten_r: "dive_land",
+  get_up_l: "recover",
+  get_up_r: "recover",
+  kneel_beaten: "recover",
+  recover: "recover",
+  beaten: "beaten",
+  watch_up: "ready",
+};
+
+/** Splits a long airborne window into main / sibling / main thirds (≤ 250 ms per frame). */
+function airFrame<T>(u: number, airMs: number, main: T, sibling: T): T {
+  if (airMs <= KEEPER_MAX_AIR_FRAME_MS) return main;
+  return u >= 1 / 3 && u < 2 / 3 ? sibling : main;
+}
+
+/**
+ * Goalkeeper phase sampler (§D.1): ready → set → track → push → ballistic air → aftermath.
+ * x and z travel linearly through the air window, so lateral motion is locked to the height arc.
+ */
+function sampleKeeperState(
+  timeline: BackViewAnimationTimeline,
+  animClockMs: number,
+  reducedMotion: boolean
+): KeeperPhaseSample {
+  const plan = timeline.keeper;
+  const { action, aftermath, track } = plan;
+  const tau = animClockMs;
+  const k = (ms: number) => authoredKeeperClockMs(timeline, ms, reducedMotion);
   const timing = getKeeperDiveTiming(timeline);
-  const poseClockFrom = (startMs: number): number =>
-    Math.max(0, animClockMs - computeAnimClockMs(timeline, startMs, reducedMotion));
 
-  if (!timing.isDiving || cue.action === "ready") {
-    const setStart = Math.max(0, cue.startMs - 150);
-    if (cue.action === "ready") {
-      return {
-        position: cue.start,
-        pose: "ready",
-        diveKind: "low",
-        poseClockMs: poseClockFrom(0),
-        airProgress: 0,
-      };
-    }
-    const inSet = poseTimeMs >= setStart;
-    return {
-      position: cue.start,
-      pose: inSet ? "set" : "ready",
-      diveKind: "low",
-      poseClockMs: poseClockFrom(inSet ? setStart : 0),
-      airProgress: 0,
-    };
+  const out = (
+    position: PitchPoint,
+    frameId: OptionAKeeperFrameId,
+    segStartMs: number,
+    side: "l" | "r",
+    extra: { readonly bobY?: number; readonly airProgress?: number } = {}
+  ): KeeperPhaseSample => ({
+    position,
+    frameId,
+    cls: getOptionAKeeperFrameClass(frameId),
+    side,
+    bobY: extra.bobY ?? 0,
+    pose: LEGACY_KEEPER_POSE[frameId],
+    diveKind: timing.diveKind,
+    poseClockMs: Math.max(0, tau - segStartMs),
+    airProgress: extra.airProgress ?? 0,
+  });
+
+  // 1. Ground position through the track phase.
+  let trackPos = plan.start;
+  let trackSide: "l" | "r" = "r";
+  let trackDistM = 0;
+  let tracking = false;
+  if (track) {
+    const s = k(track.startMs);
+    const e = k(track.endMs);
+    const u = progressBetween(tau, s, Math.max(s + 1, e));
+    trackPos = interpolatePoint(plan.start, track.to, u);
+    trackSide = sideOf(track.to.xM - plan.start.xM);
+    trackDistM = Math.hypot(trackPos.xM - plan.start.xM, trackPos.zM - plan.start.zM);
+    tracking = tau >= s && tau < e;
   }
 
-  const { diveStartMs, airStartMs, reachesTargetAtMs, landMs, apexYM, divePose, diveKind, isSaveClip } =
-    timing;
-  const slideDir = Math.sign(cue.to.xM - cue.start.xM) || 1;
+  const readyFrame = (segStart: number): OptionAKeeperFrameId =>
+    Math.floor(Math.max(0, tau - segStart) / KEEPER_READY_BOB_MS) % 2 === 0 ? "ready_0" : "ready_1";
 
-  // Compute world-space horizontal position (eased x + post-land turf slide)
-  let xM = cue.start.xM;
-  let zM = cue.start.zM;
-  if (cue.dive) {
-    // Rush phase [startMs .. diveStartMs] then dive [diveStartMs .. reachesTargetAtMs]
-    const rushEnd = Math.min(diveStartMs, reachesTargetAtMs);
-    if (poseTimeMs < diveStartMs) {
-      const rushT = progressBetween(poseTimeMs, cue.startMs, Math.max(cue.startMs + 1, rushEnd));
-      xM = lerp(cue.start.xM, lerp(cue.start.xM, cue.to.xM, 0.35), rushT);
-      zM = lerp(cue.start.zM, cue.to.zM, rushT);
-    } else {
-      const diveStartX = lerp(cue.start.xM, cue.to.xM, 0.35);
-      const diveEndMs = Math.max(diveStartMs + 1, Math.max(reachesTargetAtMs, landMs - 50));
-      const diveT = easeOutCubic(progressBetween(poseTimeMs, diveStartMs, diveEndMs));
-      xM = lerp(diveStartX, cue.to.xM, diveT);
-      zM = cue.to.zM;
+  // 2. Before the airborne action (or for watch / none actions).
+  const preActionFrame = (): KeeperPhaseSample => {
+    if (tracking && track) {
+      const step = Math.floor(trackDistM / KEEPER_TRACK_STEP_M);
+      const s = k(track.startMs);
+      if (track.kind === "shuffle") {
+        return out(trackPos, step % 2 === 0 ? `shuffle_${trackSide}` : "set", s, trackSide);
+      }
+      if (track.kind === "backpedal") {
+        return out(trackPos, step % 2 === 0 ? "backpedal_0" : "backpedal_1", s, trackSide);
+      }
+      return out(trackPos, "rush_0", s, trackSide, { bobY: step % 2 === 0 ? 0 : -1 });
     }
-  } else if (poseTimeMs >= diveStartMs) {
-    const diveT = easeOutCubic(
-      progressBetween(poseTimeMs, diveStartMs, Math.max(diveStartMs + 1, reachesTargetAtMs))
-    );
-    xM = lerp(cue.start.xM, cue.to.xM, diveT);
-    zM = lerp(cue.start.zM, cue.to.zM, diveT);
-  }
-
-  // Post-landing turf slide: +0.35m along dive direction over [L, L + 180) easeOutQuad
-  if (timeMs >= landMs) {
-    const slideT = easeOutQuad(progressBetween(timeMs, landMs, landMs + KEEPER_SLIDE_MS));
-    xM += slideDir * KEEPER_SLIDE_M * slideT;
-  }
-
-  // Vertical parabolic height arc yM(t) over [D + 83, L)
-  let yM = 0;
-  let airProgress = 0;
-  if (timeMs >= airStartMs && timeMs < landMs) {
-    const u = progressBetween(timeMs, airStartMs, landMs);
-    airProgress = u;
-    yM = apexYM * 4 * u * (1 - u);
-  }
-
-  // Determine keeper pose & deterministic segment start
-  let pose: KeeperPose = "ready";
-  let segmentStartMs = 0;
-
-  if (isParrying && parry) {
-    pose = "parry";
-    segmentStartMs = parry.atMs;
-  } else if (timeMs < cue.startMs) {
-    const setAt = Math.max(0, cue.startMs - 150);
-    if (timeMs >= setAt && cue.startMs > 0) {
-      pose = "set";
-      segmentStartMs = setAt;
-    } else {
-      pose = "ready";
-      segmentStartMs = 0;
-    }
-  } else if (cue.dive && timeMs < diveStartMs) {
-    pose = "rush";
-    segmentStartMs = cue.startMs;
-  } else if (timeMs < airStartMs) {
-    pose = divePose;
-    segmentStartMs = diveStartMs;
-  } else if (timeMs < landMs) {
-    const u = progressBetween(timeMs, airStartMs, landMs);
-    const saveStartMs = airStartMs + 0.35 * (landMs - airStartMs);
-    const fallStartMs = airStartMs + 0.65 * (landMs - airStartMs);
-    if (isSaveClip && Math.abs(u - 0.5) <= 0.15) {
-      pose = "save";
-      segmentStartMs = saveStartMs;
-    } else if (u < 0.65) {
-      pose = divePose;
-      segmentStartMs = diveStartMs;
-    } else {
-      pose = "dive_fall";
-      segmentStartMs = fallStartMs;
-    }
-  } else if (timeMs < landMs + KEEPER_LAND_MS) {
-    pose = "dive_land";
-    segmentStartMs = landMs;
-  } else if (outcome !== "miss") {
-    pose = "beaten";
-    segmentStartMs = landMs + KEEPER_LAND_MS;
-  } else {
-    // Miss / Save recovery lifecycle: [L+150, L+350) stay grounded on turf, [L+350, L+600) recover -> ready
-    const recoverStart = landMs + 350;
-    const readyAt = landMs + 600;
-    if (timeMs >= readyAt) {
-      pose = "ready";
-      segmentStartMs = readyAt;
-    } else if (timeMs >= recoverStart) {
-      pose = "recover";
-      segmentStartMs = recoverStart;
-    } else {
-      pose = "dive_land";
-      segmentStartMs = landMs;
-    }
-  }
-
-  return {
-    position: point(xM, yM, zM),
-    pose,
-    diveKind,
-    poseClockMs: poseClockFrom(segmentStartMs),
-    airProgress,
+    const setAt = k(plan.setAtMs);
+    if (tau < setAt) return out(trackPos, readyFrame(0), 0, trackSide);
+    return out(trackPos, "set", setAt, trackSide);
   };
+
+  if (action.kind === "none") {
+    return preActionFrame();
+  }
+
+  if (action.kind === "watch") {
+    const ws = k(action.startMs);
+    const we = k(action.endMs);
+    if (tau < ws) return preActionFrame();
+    if (tau < we) return out(trackPos, "watch_up", ws, trackSide);
+    if (aftermath.kind === "recover") {
+      const rs = k(aftermath.recoverAtMs);
+      const ready = k(aftermath.readyAtMs);
+      if (tau < Math.max(rs, we)) return out(trackPos, "watch_up", ws, trackSide);
+      if (tau < ready) return out(trackPos, "recover", rs, trackSide);
+      return out(trackPos, readyFrame(ready), ready, trackSide);
+    }
+    return out(trackPos, "watch_up", ws, trackSide);
+  }
+
+  // 3. Airborne actions: dive_low / dive_high / jump / smother.
+  const D = k(action.pushAtMs);
+  if (tau < D) return preActionFrame();
+
+  const from = trackPos;
+  const side = sideOf(action.to.xM - from.xM, trackSide);
+  const isDive = action.kind === "dive_low" || action.kind === "dive_high";
+  const pushMs = isDive ? KEEPER_DIVE_PUSH_MS : KEEPER_JUMP_LOAD_MS;
+  const airStart = k(action.pushAtMs + pushMs);
+  const land = k(action.pushAtMs + pushMs + action.airMs);
+
+  if (tau < airStart) {
+    // Push: grounded, travels 12 % of the way (jump loads in place on `set`).
+    const u = progressBetween(tau, D, airStart);
+    const travel = action.kind === "jump" ? 0 : KEEPER_PUSH_TRAVEL * u;
+    const pos = interpolatePoint(from, action.to, travel);
+    const frame: OptionAKeeperFrameId = action.kind === "jump" ? "set" : `push_${side}`;
+    return out(pos, frame, D, side);
+  }
+
+  if (tau < land) {
+    const u = progressBetween(tau, airStart, land);
+    const travel = action.kind === "jump" ? u : KEEPER_PUSH_TRAVEL + (1 - KEEPER_PUSH_TRAVEL) * u;
+    const ground2 = interpolatePoint(from, action.to, travel);
+    const pos = point(ground2.xM, action.apexYM * 4 * u * (1 - u), ground2.zM);
+    let frame: OptionAKeeperFrameId;
+    let segStart = airStart;
+    if (action.kind === "jump") {
+      frame = airFrame<OptionAKeeperFrameId>(u, action.airMs, "jump_reach", "parry");
+    } else if (action.kind === "smother") {
+      frame = `smother_${side}`;
+    } else {
+      const diveAction = action as Extract<KeeperAction, { readonly kind: "dive_low" | "dive_high" }>;
+      const main: OptionAKeeperFrameId =
+        diveAction.kind === "dive_high" ? `dive_high_${side}` : `dive_low_${side}`;
+      const inWindow = (w?: readonly [number, number]) =>
+        w !== undefined && tau >= k(w[0]) && tau < k(w[1]);
+      if (diveAction.parryLow && inWindow(diveAction.parryLow)) {
+        frame = `parry_low_${side}`;
+        segStart = k(diveAction.parryLow[0]);
+      } else if (diveAction.saveStretch && inWindow(diveAction.saveStretch)) {
+        frame = `save_stretch_${side}`;
+        segStart = k(diveAction.saveStretch[0]);
+      } else if (diveAction.parryLow || diveAction.saveStretch) {
+        frame = main;
+      } else {
+        frame = airFrame<OptionAKeeperFrameId>(u, action.airMs, main, `save_stretch_${side}`);
+      }
+    }
+    // §F6b: a horizontal body is only drawn once it is visibly off the turf (yM >= 0.02);
+    // the first / last sliver of the arc keeps the push (takeoff) or landing frame.
+    if (getOptionAKeeperFrameClass(frame) === "HORIZONTAL" && pos.yM < KEEPER_MIN_HORIZONTAL_YM) {
+      frame = u < 0.5 ? `push_${side}` : `land_slide_${side}`;
+    }
+    return out(pos, frame, segStart, side, { airProgress: u });
+  }
+
+  // 4. Aftermath. Dives keep the post-landing turf slide (0.35 m, 180 ms, easeOutQuad).
+  let landed = action.to;
+  if (isDive) {
+    const slideDir = Math.sign(action.to.xM - from.xM) || 1;
+    const slideT = easeOutQuad(progressBetween(tau, land, land + KEEPER_SLIDE_MS));
+    landed = point(action.to.xM + slideDir * KEEPER_SLIDE_M * slideT, 0, action.to.zM);
+  }
+
+  if (action.kind === "jump" || aftermath.kind === "stand_beaten") {
+    return out(landed, action.kind === "jump" ? "beaten" : `lie_beaten_${side}`, land, side);
+  }
+
+  const landSlideMs = aftermath.kind === "kneel" ? aftermath.landSlideMs ?? KEEPER_LAND_SLIDE_MS : KEEPER_LAND_SLIDE_MS;
+  const slideEnd = land + landSlideMs;
+
+  if (aftermath.kind === "lie") {
+    if (tau < slideEnd) return out(landed, `land_slide_${side}`, land, side);
+    return out(landed, `lie_beaten_${side}`, slideEnd, side);
+  }
+
+  if (aftermath.kind === "kneel") {
+    const getUp = k(aftermath.getUpAtMs);
+    const kneel = k(aftermath.kneelAtMs);
+    if (tau < Math.min(slideEnd, getUp)) return out(landed, `land_slide_${side}`, land, side);
+    if (tau < getUp) return out(landed, `lie_beaten_${side}`, slideEnd, side);
+    if (tau < kneel) return out(landed, `get_up_${side}`, getUp, side);
+    return out(landed, "kneel_beaten", kneel, side);
+  }
+
+  // recover (misses): stay down on the landing frame, get up, recover, back to ready.
+  const getUp = aftermath.getUpAtMs !== undefined ? k(aftermath.getUpAtMs) : land;
+  const recoverAt = k(aftermath.recoverAtMs);
+  const readyAt = k(aftermath.readyAtMs);
+  if (tau < getUp) return out(landed, `land_slide_${side}`, land, side);
+  if (tau < recoverAt) return out(landed, `get_up_${side}`, getUp, side);
+  if (tau < readyAt) return out(landed, "recover", recoverAt, side);
+  return out(landed, readyFrame(readyAt), readyAt, side);
 }
 
 /**
@@ -862,6 +1146,14 @@ function sampleStrikerPoseState(
     if (id === "half_field_no_look_rabona_wonder") {
       return {
         pose: "walk_front",
+        animPhase: "reaction",
+        poseClockMs: poseClockFrom(reactionAtMs),
+      };
+    }
+    if (id === "tap_in_goal_line_walk_in") {
+      // §B.1: the walk-in holds the point; no celebrate_jump and no lateral run.
+      return {
+        pose: "celebrate_front",
         animPhase: "reaction",
         poseClockMs: poseClockFrom(reactionAtMs),
       };
@@ -992,7 +1284,7 @@ function sampleStrikerPoseState(
   };
 }
 
-function computeLateralRunStartMs(
+export function computeLateralRunStartMs(
   timeline: BackViewAnimationTimeline,
   reactionAtMs: number
 ): number {
@@ -1000,7 +1292,7 @@ function computeLateralRunStartMs(
   return timeline.camera.mode === "dolly" ? reactionAtMs : reactionAtMs + CELEBRATE_RISE_MS;
 }
 
-function computeLateralRunEndMs(
+export function computeLateralRunEndMs(
   timeline: BackViewAnimationTimeline,
   reactionAtMs: number
 ): number {
@@ -1070,24 +1362,16 @@ export function estimateKeeperScreenBBox(
   screenX: number,
   screenY: number,
   bucket: KeeperSizeBucket,
-  pose: KeeperPose
+  cls: OptionAKeeperFrameClass
 ): Rect2D {
   const [cellW, cellH] = KEEPER_CELL_DIMS[bucket];
-  const isHorizontal =
-    pose === "dive_low" ||
-    pose === "dive_high" ||
-    pose === "dive_fall" ||
-    pose === "dive_land" ||
-    pose === "save" ||
-    pose === "beaten";
+  const isHorizontal = cls === "HORIZONTAL" || cls === "LYING";
 
   if (isHorizontal) {
     const halfW = Math.round(cellW * 0.42);
     const h = Math.max(8, Math.round(cellH * 0.42));
     const bottomY =
-      pose === "dive_land" || pose === "beaten"
-        ? screenY
-        : screenY - Math.round(bucket * 0.12);
+      cls === "LYING" ? screenY : screenY - Math.round(bucket * 0.12);
     return {
       minX: screenX - halfW,
       maxX: screenX + halfW,
@@ -1161,12 +1445,12 @@ function resolveGroundedBallStart(
   if (base.airborneContact) {
     return base.ballStart;
   }
-  // Walk-in uses run[0]'s leading left boot nudge right beside the turf foot (§2.5.1)
+  const bootDx = OPTION_A_CONTACT_BOOT_DX[rigKind][base.id] ?? CONTACT_BOOT_PX.dx;
+  // Walk-in: the ball rests under the toe-tap boot, 0.45 m ahead of the striker (§B.2).
   if (base.id === "tap_in_goal_line_walk_in") {
-    const leadBootDx = rigKind === "bear" ? -22 : -25;
-    return contactBallStart(strikerContact, false, camX, 0.05, leadBootDx);
+    return contactBallStart(strikerContact, false, camX, 0.45, bootDx);
   }
-  return contactBallStart(strikerContact, base.mirror === true, camX, 0.5);
+  return contactBallStart(strikerContact, base.mirror === true, camX, 0.5, bootDx);
 }
 
 function measureMaxDiveOverlap(
@@ -1187,7 +1471,7 @@ function measureMaxDiveOverlap(
       sample.keeper.projected.screenX,
       sample.keeper.projected.screenY,
       sample.keeper.sizeBucket,
-      sample.keeper.pose
+      sample.keeper.cls
     );
     const sBands = estimateStrikerOccluderBands(
       sample.striker.projected.screenX,
@@ -1211,11 +1495,19 @@ function buildResolvedTimeline(
     const strikerStart = { ...raw.strikerStart, xM: raw.strikerStart.xM + strikerNudgeXM };
     const strikerContact = { ...raw.strikerContact, xM: raw.strikerContact.xM + strikerNudgeXM };
     const ballStart = resolveGroundedBallStart(raw, strikerContact, camX, rigKind);
+    const fromBall = raw.approachFromBallStart;
+    const approach = fromBall
+      ? {
+          from: point(ballStart.xM + fromBall.dxM, ballStart.yM, ballStart.zM + fromBall.dzM),
+          arriveAtMs: fromBall.arriveAtMs,
+        }
+      : raw.approach;
     return {
       ...raw,
       strikerStart,
       strikerContact,
       ballStart,
+      ...(approach ? { approach } : {}),
       framingCamX: camX,
     };
   };
@@ -1228,6 +1520,9 @@ function buildResolvedTimeline(
   }
 
   let bestTimeline = makeCandidate(0, 0);
+  if (raw.fixedFraming) {
+    return bestTimeline;
+  }
   let bestOverlap = measureMaxDiveOverlap(bestTimeline, rigKind);
   if (bestOverlap <= 0.3) {
     return bestTimeline;
@@ -1341,11 +1636,24 @@ function sampleResolvedTimeline(
   const reacting = reactionElapsedMs >= 0;
   const reactionCut = reacting && timeline.camera.mode === "dolly";
   const runProgress = progressBetween(poseTimeMs, 0, contactTimeMs);
-  const runPosition = interpolatePoint(timeline.strikerStart, timeline.strikerContact, runProgress);
+  // §C.1: distance-driven run-up. LOCO/AIR beats advance their moveM along the approach path;
+  // HOLD beats never move, so there is no treadmill and no glide by construction.
+  const clipBeats = OPTION_A_CLIP_BEATS[animationId];
+  const approachOffset = sampleApproachOffset(
+    clipBeats,
+    computeBeatDistanceM(clipBeats, Math.min(poseTimeMs, contactTimeMs))
+  );
+  const runPosition = ground(
+    timeline.strikerContact.xM + approachOffset.dxM,
+    timeline.strikerContact.zM + approachOffset.dzM
+  );
 
   const lateralRunStartMs = computeLateralRunStartMs(timeline, reactionAtMs);
   const lateralRunEndMs = computeLateralRunEndMs(timeline, reactionAtMs);
-  const hasLateralRun = isGoal && animationId !== "half_field_no_look_rabona_wonder";
+  const hasLateralRun =
+    isGoal &&
+    animationId !== "half_field_no_look_rabona_wonder" &&
+    animationId !== "tap_in_goal_line_walk_in";
   const lateralRunProgress = hasLateralRun
     ? progressBetween(timeMs, lateralRunStartMs, lateralRunEndMs)
     : 1;
@@ -1399,14 +1707,7 @@ function sampleResolvedTimeline(
     animationId === "screamer_bicycle_scorpion_kick";
   const strikerProjected = projectPitch(strikerPosition, camera);
 
-  const keeperState = sampleKeeperState(
-    timeline,
-    timeMs,
-    poseTimeMs,
-    isParrying,
-    animClockMs,
-    reducedMotion
-  );
+  const keeperState = sampleKeeperState(timeline, animClockMs, reducedMotion);
   const keeperProjected = projectPitch(keeperState.position, camera);
 
   const flightProgress = progressBetween(timeMs, flightStartMs, impactAtMs);
@@ -1420,7 +1721,18 @@ function sampleResolvedTimeline(
         trailT: lerp(0.2, 1, flightProgress),
       };
   const ballProjected = projectPitch(ball.position, camera);
-  const ballSizePx = timeMs <= contactTimeMs ? 16 : selectBallSizePx(ballProjected.scale);
+  // §C.5: before contact the ball is drawn at its projected size, except at the boot (≤ 0.6 m).
+  const nearBallStart =
+    Math.hypot(
+      ball.position.xM - timeline.ballStart.xM,
+      ball.position.zM - timeline.ballStart.zM
+    ) <= 0.6 &&
+    Math.hypot(
+      strikerPosition.xM - timeline.strikerContact.xM,
+      strikerPosition.zM - timeline.strikerContact.zM
+    ) <= 0.6;
+  const ballSizePx =
+    timeMs <= contactTimeMs && nearBallStart ? 16 : selectBallSizePx(ballProjected.scale);
   const spinTimeMs =
     timeline.approach && timeMs < contactTimeMs
       ? poseTimeMs
@@ -1468,6 +1780,10 @@ function sampleResolvedTimeline(
     keeper: {
       position: keeperState.position,
       pose: keeperState.pose,
+      frameId: keeperState.frameId,
+      cls: keeperState.cls,
+      side: keeperState.side,
+      bobY: keeperState.bobY,
       diveKind: keeperState.diveKind,
       poseClockMs: keeperState.poseClockMs,
       airProgress: keeperState.airProgress,

@@ -7,8 +7,7 @@ import {
   createApiMatchRepository,
   type ApiMatchRepository,
 } from "./apiMatchRepository";
-import { createApiTriviaRepository } from "./apiTriviaRepository";
-import type { TriviaRepository } from "@/contracts/repositories";
+import { createApiTriviaRepository, type ApiTriviaRepository } from "./apiTriviaRepository";
 
 export * from "./apiClient";
 export * from "./entityCatalogClient";
@@ -16,7 +15,7 @@ export * from "./apiTriviaRepository";
 export * from "./apiMatchRepository";
 
 export interface ApiRepositoriesBundle {
-  readonly triviaRepo: TriviaRepository;
+  readonly triviaRepo: ApiTriviaRepository;
   readonly matchRepo: ApiMatchRepository;
   readonly bridge: ApiMatchSessionBridge;
 }

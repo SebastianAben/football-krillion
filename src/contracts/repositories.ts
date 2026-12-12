@@ -1,4 +1,4 @@
-import type { GameMode, GoalTier, ThemeId } from "./game";
+import type { GameMode, GoalOutcome, GoalTier, ThemeId } from "./game";
 import type {
   DailyLeaderboardEntry,
   GlobalLeaderboardEntry,
@@ -17,6 +17,9 @@ import type {
   MatchSummary,
   TriviaPromptPublic,
 } from "./trivia";
+
+export const DEVICE_ID_PATTERN =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export interface UserPreferences {
   readonly theme: ThemeId;
@@ -78,7 +81,58 @@ export interface CreateMatchInput {
   readonly theme: ThemeId;
   readonly equippedSkinId: string | null;
   readonly dailyDateUtc?: string | null;
+  readonly clientDailyDateUtc?: string | null;
+  readonly clientId?: string;
+  /** Most recent Casual match first, followed by the preceding match. */
+  readonly recentPromptIds?: readonly string[];
   readonly packId?: string;
+}
+
+export interface CompleteMatchOptions {
+  readonly forfeit?: boolean;
+}
+
+export interface DailyStatus {
+  readonly serverDailyDateUtc: string;
+  readonly dailyNumber: number;
+  readonly nextResetAtUtcIso: string;
+  readonly attempt: { readonly matchId: string; readonly summary: MatchSummary | null } | null;
+}
+
+export interface DailyDateRolledDetails {
+  readonly serverDailyDateUtc: string;
+}
+
+export interface DailyAlreadyPlayedDetails {
+  readonly existingMatchId: string;
+  readonly summary?: MatchSummary;
+}
+
+export interface DailyEntry {
+  readonly dateUtc: string;
+  readonly matchId: string;
+  readonly dailyNumber: number;
+  readonly totalScore: number;
+  readonly baseScore: number;
+  readonly mode: "daily";
+  readonly outcomes: readonly GoalOutcome[];
+  readonly forfeitedWithoutAnswers?: boolean;
+  readonly completedAtIso: string;
+}
+
+export interface DailyProgress {
+  readonly version: 1;
+  readonly currentStreak: number;
+  readonly bestStreak: number;
+  readonly lastCompletedDateUtc: string | null;
+  readonly recentCasualPromptIds: readonly string[];
+  readonly completedByDateUtc: Readonly<Record<string, DailyEntry>>;
+}
+
+export interface DailyProgressRepository {
+  getProgress(): Promise<DailyProgress>;
+  recordCompletion(entry: DailyEntry): Promise<DailyProgress>;
+  recordCasualMatch(promptIds: readonly string[]): Promise<DailyProgress>;
 }
 
 export interface MatchRepository {
@@ -88,7 +142,7 @@ export interface MatchRepository {
     matchId: string,
     result: AnswerEvaluationResult
   ): Promise<MatchState>;
-  completeMatch(matchId: string): Promise<MatchSummary>;
+  completeMatch(matchId: string, options?: CompleteMatchOptions): Promise<MatchSummary>;
   listRecentMatches(limit?: number): Promise<readonly MatchSummary[]>;
 }
 
@@ -96,6 +150,7 @@ export interface SkinInventoryRepository {
   listAllSkins(): Promise<readonly SkinDefinition[]>;
   getSkinById(skinId: string): Promise<SkinDefinition | null>;
   getInventory(playerId?: string): Promise<PlayerSkinInventory>;
+  creditKrillCoins(matchId: string, amount: number): Promise<PlayerSkinInventory>;
   equipSkin(
     skinId: string | null,
     playerId?: string

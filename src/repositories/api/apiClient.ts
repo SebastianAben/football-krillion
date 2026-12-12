@@ -1,19 +1,49 @@
-import type { PostMatchRareExample } from "@/contracts/repositories";
+import type {
+  DailyAlreadyPlayedDetails,
+  DailyDateRolledDetails,
+  PostMatchRareExample,
+} from "@/contracts/repositories";
 import type {
   MatchState,
   MatchSummary,
   TriviaPromptPublic,
 } from "@/contracts/trivia";
+import { getDeviceId } from "@/repositories/local/deviceId";
 
-export class ApiRequestError extends Error {
+export class ApiRequestError<Details extends object = Readonly<Record<string, unknown>>> extends Error {
   readonly status: number;
   readonly code: string;
 
-  constructor(status: number, code: string, message: string) {
+  constructor(
+    status: number,
+    code: string,
+    message: string,
+    readonly details?: Details
+  ) {
     super(message);
     this.name = "ApiRequestError";
     this.status = status;
     this.code = code;
+  }
+}
+
+export class DailyDateRolledError extends ApiRequestError<DailyDateRolledDetails> {
+  declare readonly code: "DAILY_DATE_ROLLED";
+  declare readonly details: DailyDateRolledDetails;
+
+  constructor(message: string, details: DailyDateRolledDetails) {
+    super(409, "DAILY_DATE_ROLLED", message, details);
+    this.name = "DailyDateRolledError";
+  }
+}
+
+export class DailyAlreadyPlayedError extends ApiRequestError<DailyAlreadyPlayedDetails> {
+  declare readonly code: "DAILY_ALREADY_PLAYED";
+  declare readonly details: DailyAlreadyPlayedDetails;
+
+  constructor(message: string, details: DailyAlreadyPlayedDetails) {
+    super(409, "DAILY_ALREADY_PLAYED", message, details);
+    this.name = "DailyAlreadyPlayedError";
   }
 }
 
@@ -35,6 +65,7 @@ export interface CompletedMatchBundle {
 }
 
 export interface ApiMatchSessionBridge {
+  readonly clientIdsByMatchId: Map<string, string>;
   readonly matchesById: Map<string, MatchState>;
   readonly timingsByMatchId: Map<string, ServerMatchTiming>;
   readonly promptsById: Map<string, TriviaPromptPublic>;
@@ -52,6 +83,7 @@ export interface ApiMatchSessionBridge {
 
 export function createApiMatchSessionBridge(): ApiMatchSessionBridge {
   return {
+    clientIdsByMatchId: new Map(),
     matchesById: new Map(),
     timingsByMatchId: new Map(),
     promptsById: new Map(),
@@ -60,6 +92,11 @@ export function createApiMatchSessionBridge(): ApiMatchSessionBridge {
     completionPromisesByMatchId: new Map(),
     rareExamplesByPromptKey: new Map(),
   };
+}
+
+export function getMatchClientHeaders(bridge: ApiMatchSessionBridge, matchId: string): HeadersInit | undefined {
+  const clientId = bridge.clientIdsByMatchId.get(matchId) ?? getDeviceId();
+  return clientId ? { "x-fk-client-id": clientId } : undefined;
 }
 
 let defaultBridge: ApiMatchSessionBridge | null = null;
@@ -85,7 +122,8 @@ export function makeEvaluatedPromptKey(
 export async function apiRequest<T>(
   path: string,
   init: RequestInit = {},
-  options: ApiClientOptions = {}
+  options: ApiClientOptions = {},
+  onResponse?: (response: Response) => void
 ): Promise<T> {
   const fetchFn = options.fetchImpl ?? globalThis.fetch;
   if (typeof fetchFn !== "function") {
@@ -113,9 +151,10 @@ export async function apiRequest<T>(
   if (!response.ok) {
     let code = "REQUEST_FAILED";
     let message = `Request failed with status ${response.status}.`;
+    let details: Readonly<Record<string, unknown>> | undefined;
     try {
       const errorPayload = (await response.json()) as {
-        error?: { code?: string; message?: string };
+        error?: { code?: string; message?: string; details?: Readonly<Record<string, unknown>> };
       };
       if (errorPayload?.error?.code) {
         code = errorPayload.error.code;
@@ -123,11 +162,24 @@ export async function apiRequest<T>(
       if (errorPayload?.error?.message) {
         message = errorPayload.error.message;
       }
+      details = errorPayload?.error?.details;
     } catch {
       // Fall back to generic status message when response body is not JSON.
     }
-    throw new ApiRequestError(response.status, code, message);
+    if (response.status === 409) {
+      if (code === "DAILY_DATE_ROLLED" && typeof details?.serverDailyDateUtc === "string") {
+        throw new DailyDateRolledError(message, { serverDailyDateUtc: details.serverDailyDateUtc });
+      }
+      if (code === "DAILY_ALREADY_PLAYED" && typeof details?.existingMatchId === "string") {
+        throw new DailyAlreadyPlayedError(message, {
+          existingMatchId: details.existingMatchId,
+          ...(details.summary ? { summary: details.summary as MatchSummary } : {}),
+        });
+      }
+    }
+    throw new ApiRequestError(response.status, code, message, details);
   }
 
+  onResponse?.(response);
   return (await response.json()) as T;
 }

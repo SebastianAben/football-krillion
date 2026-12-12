@@ -32,7 +32,7 @@ export const LAB_THREE_FOV_DEG =
 export const LAB_THREE_VIEW_OFFSET_Y = VIEWPORT_HEIGHT * 0.5 - HORIZON_Y; // 4
 
 // Exact Material IDs indexed into the 4x16 RGBA palette ramp texture
-const MAT_ID = {
+export const MAT_ID = {
   KIT_CORAL: 1,
   SHORTS_NAVY: 2,
   SKIN: 3,
@@ -46,15 +46,17 @@ const MAT_ID = {
   NUMBER_INK: 11,
   NUMBER_OUTLINE: 12,
   SMEAR_RIBBON: 13,
+  SOCK_CORAL: 14,
+  KEEPER_GLOVE: 15,
 } as const;
 
-type MatIdValue = (typeof MAT_ID)[keyof typeof MAT_ID];
+export type MatIdValue = (typeof MAT_ID)[keyof typeof MAT_ID];
 
 /**
  * 64-bit indexed-color ramps: [shadow, mid, lit, rim] per material ID.
- * Row 0 unused; rows 1..13 correspond to MAT_ID.
+ * Row 0 unused; rows 1..15 correspond to MAT_ID.
  */
-const PALETTE_RAMPS: Readonly<Record<MatIdValue, readonly [string, string, string, string]>> = {
+export const PALETTE_RAMPS: Readonly<Record<MatIdValue, readonly [string, string, string, string]>> = {
   [MAT_ID.KIT_CORAL]: ["#541A28", "#B42C1D", "#E84C3D", "#F49A6A"],
   [MAT_ID.SHORTS_NAVY]: ["#0E0E1A", "#1B1E3E", "#293A5F", "#476886"],
   [MAT_ID.SKIN]: ["#8E4D48", "#BF785B", "#D2B08C", "#E6DEC8"],
@@ -69,6 +71,10 @@ const PALETTE_RAMPS: Readonly<Record<MatIdValue, readonly [string, string, strin
   [MAT_ID.NUMBER_INK]: ["#DFDCCA", "#F5F5EE", "#F9F9F6", "#FFFFFF"],
   [MAT_ID.NUMBER_OUTLINE]: ["#0E1528", "#0E1528", "#0E1528", "#16203A"],
   [MAT_ID.SMEAR_RIBBON]: ["#CF7842", "#E89852", "#DEDBC4", "#DEDBC4"],
+  // Distinct twin hexes (1 LSB off KIT_CORAL) so socks recolor without ever receiving stripes
+  [MAT_ID.SOCK_CORAL]: ["#541A29", "#B42C1E", "#E84C3E", "#F49A6B"],
+  // Keeper gloves (sampled from keeper-frontview.png)
+  [MAT_ID.KEEPER_GLOVE]: ["#9A5E3A", "#CC7F48", "#E49548", "#F2BF94"],
 };
 
 const RAMP_TEX_WIDTH = 4;
@@ -200,7 +206,7 @@ function createFurTuftGeometry(width: number, length: number): THREE.LatheGeomet
 // Indexed-Color G-Buffer Toon Materials + 17x11 Back-Number Decal Texture
 // ============================================================================
 
-function buildGradientMap(): THREE.DataTexture {
+export function buildGradientMap(): THREE.DataTexture {
   const data = new Uint8Array([
     0, 0, 0, 255,
     128, 128, 128, 255,
@@ -242,7 +248,7 @@ function buildPaletteRampTexture(): THREE.DataTexture {
   return tex;
 }
 
-function createIndexedToonMaterial(
+export function createIndexedToonMaterial(
   matId: MatIdValue,
   gradientMap: THREE.DataTexture
 ): THREE.MeshToonMaterial {
@@ -462,25 +468,55 @@ void main() {
 // 14-Bone Stylized Character Rig Builder (Human #10 & Grizzly Bear #9)
 // ============================================================================
 
-interface CharacterRigInstance {
+export interface CharacterRigInstance {
   readonly skin: LabSkinId;
   readonly root: THREE.Group;
   readonly bones: Readonly<Record<LabBoneName, THREE.Group>>;
   readonly crownProbe: THREE.Object3D;
+  readonly foreheadProbe: THREE.Object3D;
+  readonly chestBackProbe: THREE.Object3D;
+  readonly chestBackTopProbe: THREE.Object3D;
   readonly bootStrikeProbe: THREE.Object3D;
+  readonly leftBootStrikeProbe: THREE.Object3D;
   readonly leftSoleProbe: THREE.Object3D;
   readonly rightSoleProbe: THREE.Object3D;
+  readonly gloveLProbe: THREE.Object3D;
+  readonly gloveRProbe: THREE.Object3D;
+  /** Torso (spine + chest) jersey meshes: the shirt back the number decal lives on. */
+  readonly torsoJerseyMeshes: readonly THREE.Mesh[];
   readonly pelvisRestY: number;
   readonly thighLength: number;
   readonly shinLength: number;
   readonly disposables: Array<{ dispose(): void }>;
 }
 
-function buildCharacterRig(
+export interface BuildCharacterRigOptions {
+  /** Use distinct SOCK_CORAL mat ID on sock trim torus (required for Option A bake). */
+  readonly useSockCoralMat?: boolean;
+  /** Include 3D back-number decal mesh (true for lab Option B; false for Option A bake). */
+  readonly includeBackNumberDecal?: boolean;
+  /** Add padded goalkeeper glove spheres + long sleeves (baker-only keeper sheet). */
+  readonly isKeeper?: boolean;
+  /**
+   * Option A bear silhouette (baker-only): smooth 20-segment surfaces, sleeves that cover the
+   * shoulder joints, a fur neck instead of the shoulder hump, no fur-tuft spikes and the tail
+   * tucked inside the shorts. The lab's Option B bear keeps the original geometry.
+   */
+  readonly cleanBearSilhouette?: boolean;
+}
+
+export function buildCharacterRig(
   skin: LabSkinId,
-  materials: Readonly<Record<MatIdValue, THREE.MeshToonMaterial>>
+  materials: Readonly<Record<MatIdValue, THREE.MeshToonMaterial>>,
+  options: BuildCharacterRigOptions = {}
 ): CharacterRigInstance {
   const isBear = skin === "bear_9";
+  const isKeeper = options.isKeeper === true;
+  const useSockCoralMat = options.useSockCoralMat === true;
+  const includeBackNumberDecal = options.includeBackNumberDecal !== false;
+  const cleanBear = isBear && options.cleanBearSilhouette === true;
+  /** Radial / sphere segment count: doubled for the clean bear so silhouettes stay round at bake size. */
+  const seg = (n: number): number => (cleanBear ? n * 2 : n);
   const disposables: Array<{ dispose(): void }> = [];
 
   const track = <T extends { dispose(): void }>(obj: T): T => {
@@ -558,6 +594,7 @@ function buildCharacterRig(
 
   // Materials shorthand
   const mKit = materials[MAT_ID.KIT_CORAL];
+  const mSockTrim = useSockCoralMat ? materials[MAT_ID.SOCK_CORAL] : mKit;
   const mShorts = materials[MAT_ID.SHORTS_NAVY];
   const mSkin = isBear ? materials[MAT_ID.BEAR_FUR] : materials[MAT_ID.SKIN];
   const mHair = materials[MAT_ID.HAIR];
@@ -567,19 +604,20 @@ function buildCharacterRig(
   const mFur = materials[MAT_ID.BEAR_FUR];
   const mMuzzle = materials[MAT_ID.BEAR_MUZZLE];
   const mClaw = materials[MAT_ID.BEAR_NOSE_CLAW];
+  const mGlove = materials[MAT_ID.KEEPER_GLOVE];
 
   // --- PELVIS / SHORTS ---
   addMesh(
     bones.pelvis,
-    createTaperCapsuleGeometry(isBear ? 0.19 : 0.155, isBear ? 0.21 : 0.145, 0.2, 10, 1.05),
+    createTaperCapsuleGeometry(isBear ? 0.19 : 0.155, isBear ? 0.21 : 0.145, 0.2, seg(10), 1.05),
     mShorts,
     [0, -0.08, 0],
     undefined,
     [1.1, 1.0, isBear ? 0.95 : 0.82]
   );
 
-  // Stubby round bear tail on back of pelvis (+Z)
-  if (isBear) {
+  // Stubby round bear tail on back of pelvis (+Z). The clean bear tucks it inside the shorts.
+  if (isBear && !cleanBear) {
     addMesh(
       bones.pelvis,
       new THREE.SphereGeometry(0.065, 10, 8),
@@ -589,36 +627,47 @@ function buildCharacterRig(
   }
 
   // --- SPINE / LOWER JERSEY ---
-  addMesh(
+  // Clean bear: one continuous barrel (chest bottom >= spine top) so no stacked shading bands.
+  const torsoJerseyMeshes: THREE.Mesh[] = [];
+  torsoJerseyMeshes.push(addMesh(
     bones.spine,
-    createTaperCapsuleGeometry(isBear ? 0.19 : 0.135, isBear ? 0.23 : 0.165, 0.24, 10, 1.04),
+    cleanBear
+      ? createTaperCapsuleGeometry(0.2, 0.236, 0.31, seg(10), 1.0)
+      : createTaperCapsuleGeometry(isBear ? 0.19 : 0.135, isBear ? 0.23 : 0.165, 0.24, 10, 1.04),
     mKit,
     [0, -0.03, 0],
     undefined,
     [1.08, 1.0, isBear ? 0.94 : 0.78]
-  );
+  ));
 
   // --- CHEST / V-TORSO OR BARREL BEAR TORSO ---
-  addMesh(
+  torsoJerseyMeshes.push(addMesh(
     bones.chest,
-    createTaperCapsuleGeometry(isBear ? 0.21 : 0.155, isBear ? 0.245 : 0.205, 0.28, 10, 1.06),
+    cleanBear
+      ? createTaperCapsuleGeometry(0.235, 0.24, 0.28, seg(10), 1.02)
+      : createTaperCapsuleGeometry(isBear ? 0.21 : 0.155, isBear ? 0.245 : 0.205, 0.28, 10, 1.06),
     mKit,
     [0, -0.04, 0],
     undefined,
     [1.12, 1.0, isBear ? 0.92 : 0.74]
-  );
+  ));
 
   // Neck collar torus
   addMesh(
     bones.chest,
-    new THREE.TorusGeometry(isBear ? 0.125 : 0.095, 0.022, 6, 12),
+    new THREE.TorusGeometry(isBear ? 0.125 : 0.095, 0.022, seg(6), seg(12)),
     mCollar,
     [0, 0.235, 0],
     [Math.PI / 2, 0, 0]
   );
 
+  // Clean bear: a readable fur neck rising through the collar into the head (replaces the hump).
+  if (cleanBear) {
+    addMesh(bones.chest, createTaperCapsuleGeometry(0.1, 0.095, 0.16, seg(10)), mFur, [0, 0.17, 0.0]);
+  }
+
   // Bear broad furry shoulder hump + 2 shoulder tufts
-  if (isBear) {
+  if (isBear && !cleanBear) {
     addMesh(
       bones.chest,
       new THREE.SphereGeometry(0.18, 10, 8),
@@ -645,23 +694,25 @@ function buildCharacterRig(
   }
 
   // --- CRISP 17x11 PIXEL-BITMAP BACK NUMBER PLANE (#10 human / #9 bear) ---
-  const numTex = track(buildBackNumberIdTexture(isBear ? "9" : "10"));
-  const numMat = track(
-    new THREE.MeshBasicMaterial({
-      map: numTex,
-      alphaTest: 0.5,
-      polygonOffset: true,
-      polygonOffsetFactor: -4,
-      polygonOffsetUnits: -4,
-    })
-  );
-  // 17x11 px at ~51.948 px/m => ~0.33m x 0.21m; bear #9 sits 2px (~0.04m) lower!
-  addMesh(
-    bones.chest,
-    new THREE.PlaneGeometry(0.32, 0.205),
-    numMat,
-    [0, isBear ? 0.035 : 0.075, isBear ? 0.225 : 0.158]
-  );
+  if (includeBackNumberDecal) {
+    const numTex = track(buildBackNumberIdTexture(isBear ? "9" : "10"));
+    const numMat = track(
+      new THREE.MeshBasicMaterial({
+        map: numTex,
+        alphaTest: 0.5,
+        polygonOffset: true,
+        polygonOffsetFactor: -4,
+        polygonOffsetUnits: -4,
+      })
+    );
+    // 17x11 px at ~51.948 px/m => ~0.33m x 0.21m; bear #9 sits 2px (~0.04m) lower!
+    addMesh(
+      bones.chest,
+      new THREE.PlaneGeometry(0.32, 0.205),
+      numMat,
+      [0, isBear ? 0.035 : 0.075, isBear ? 0.225 : 0.158]
+    );
+  }
 
   // --- HEAD ---
   if (!isBear) {
@@ -716,21 +767,23 @@ function buildCharacterRig(
     addMesh(bones.head, new THREE.SphereGeometry(0.03, 8, 6), mSkin, [-0.125, 0.14, 0]);
     addMesh(bones.head, new THREE.SphereGeometry(0.03, 8, 6), mSkin, [0.125, 0.14, 0]);
   } else {
-    // Grizzly Bear head: furry skull, rounded muzzle + dark nose, round ears with inner disc
+    // Grizzly Bear head: furry skull, rounded muzzle + dark nose, round ears with inner disc.
+    // The clean bear's head sits 0.03 m higher so the fur neck reads between collar and skull.
+    const headLift = cleanBear ? 0.03 : 0;
     addMesh(
       bones.head,
-      new THREE.SphereGeometry(0.155, 12, 10),
+      new THREE.SphereGeometry(0.155, seg(12), seg(10)),
       mFur,
-      [0, 0.14, 0],
+      [0, 0.14 + headLift, 0],
       undefined,
       [1.08, 0.98, 1.04]
     );
     // Rounded muzzle pointing forward (-Z)
     addMesh(
       bones.head,
-      new THREE.SphereGeometry(0.078, 10, 8),
+      new THREE.SphereGeometry(0.078, seg(10), seg(8)),
       mMuzzle,
-      [0, 0.1, -0.135],
+      [0, 0.1 + headLift, -0.135],
       undefined,
       [1.08, 0.85, 1.05]
     );
@@ -739,7 +792,7 @@ function buildCharacterRig(
       bones.head,
       new THREE.SphereGeometry(0.034, 8, 6),
       mClaw,
-      [0, 0.122, -0.205],
+      [0, 0.122 + headLift, -0.205],
       undefined,
       [1.2, 0.85, 0.9]
     );
@@ -747,9 +800,9 @@ function buildCharacterRig(
     for (const side of [-1, 1] as const) {
       addMesh(
         bones.head,
-        new THREE.SphereGeometry(0.058, 10, 8),
+        new THREE.SphereGeometry(0.058, seg(10), seg(8)),
         mFur,
-        [side * 0.135, 0.265, 0.01],
+        [side * 0.135, 0.265 + headLift, 0.01],
         undefined,
         [1.0, 1.0, 0.65]
       );
@@ -757,7 +810,7 @@ function buildCharacterRig(
         bones.head,
         new THREE.SphereGeometry(0.034, 8, 6),
         mMuzzle,
-        [side * 0.135, 0.265, -0.022],
+        [side * 0.135, 0.265 + headLift, -0.022],
         undefined,
         [1.0, 1.0, 0.45]
       );
@@ -772,32 +825,36 @@ function buildCharacterRig(
     // Shoulder cap & jersey sleeve
     addMesh(
       upper,
-      new THREE.SphereGeometry(isBear ? 0.095 : 0.075, 10, 8),
+      new THREE.SphereGeometry(isBear ? 0.095 : 0.075, seg(10), seg(8)),
       mKit,
       [0, 0, 0]
     );
+    // Clean bear: a longer sleeve whose top radius matches the shoulder cap (no fur joint ball
+    // pokes through) and whose cuff stays wider than the fur bicep under it.
     addMesh(
       upper,
-      createTaperCapsuleGeometry(isBear ? 0.075 : 0.056, isBear ? 0.09 : 0.072, 0.16, 10),
+      cleanBear
+        ? createTaperCapsuleGeometry(0.084, 0.095, 0.21, seg(10))
+        : createTaperCapsuleGeometry(isBear ? 0.075 : 0.056, isBear ? 0.09 : 0.072, 0.16, 10),
       mKit,
-      [0, -0.15, 0]
+      cleanBear ? [0, -0.2, 0] : [0, -0.15, 0]
     );
-    // Lower bicep (skin or bear fur)
+    // Lower bicep (skin or bear fur; long-sleeve kit for goalkeeper)
     addMesh(
       upper,
-      createTaperCapsuleGeometry(isBear ? 0.068 : 0.048, isBear ? 0.074 : 0.054, 0.15, 10),
-      mSkin,
+      createTaperCapsuleGeometry(isBear ? 0.068 : 0.048, isBear ? 0.074 : 0.054, 0.15, seg(10)),
+      isKeeper ? mKit : mSkin,
       [0, -upperArmLen, 0]
     );
     // Elbow joint cap
     addMesh(
       fore,
-      new THREE.SphereGeometry(isBear ? 0.066 : 0.047, 10, 8),
-      mSkin,
+      new THREE.SphereGeometry(cleanBear ? 0.062 : isBear ? 0.066 : 0.047, seg(10), seg(8)),
+      isKeeper ? mKit : mSkin,
       [0, 0, 0]
     );
     // Bear elbow fur tufts (2 of 6)
-    if (isBear) {
+    if (isBear && !cleanBear) {
       addMesh(
         fore,
         createFurTuftGeometry(0.026, 0.072),
@@ -810,21 +867,21 @@ function buildCharacterRig(
     const foreLen = isBear ? 0.23 : 0.24;
     addMesh(
       fore,
-      createTaperCapsuleGeometry(isBear ? 0.056 : 0.04, isBear ? 0.066 : 0.048, foreLen, 10),
-      mSkin,
+      createTaperCapsuleGeometry(isBear ? 0.056 : 0.04, cleanBear ? 0.062 : isBear ? 0.066 : 0.048, foreLen, seg(10)),
+      isKeeper ? mKit : mSkin,
       [0, -foreLen, 0]
     );
-    // Stylized 1.25x hand / bear paw with claws
+    // Stylized 1.25x hand / bear paw / goalkeeper padded glove
     const handY = -foreLen - 0.04;
     addMesh(
       fore,
-      new THREE.SphereGeometry(isBear ? 0.072 : 0.056, 10, 8),
-      mSkin,
+      new THREE.SphereGeometry(isKeeper ? 0.085 : isBear ? 0.072 : 0.056, seg(10), seg(8)),
+      isKeeper ? mGlove : mSkin,
       [0, handY, -0.01],
       undefined,
-      [1.05, 1.15, 0.85]
+      isKeeper ? [1.18, 1.28, 0.92] : [1.05, 1.15, 0.85]
     );
-    if (isBear) {
+    if (isBear && !cleanBear) {
       for (const cIdx of [-1, 0, 1] as const) {
         addMesh(
           fore,
@@ -846,54 +903,54 @@ function buildCharacterRig(
     // Hip joint & shorts cuff
     addMesh(
       thigh,
-      new THREE.SphereGeometry(isBear ? 0.115 : 0.095, 10, 8),
+      new THREE.SphereGeometry(isBear ? 0.115 : 0.095, seg(10), seg(8)),
       mShorts,
       [0, 0, 0]
     );
     addMesh(
       thigh,
-      createTaperCapsuleGeometry(isBear ? 0.105 : 0.086, isBear ? 0.115 : 0.096, 0.24, 10),
+      createTaperCapsuleGeometry(isBear ? 0.105 : 0.086, isBear ? 0.115 : 0.096, 0.24, seg(10)),
       mShorts,
       [0, -0.23, 0]
     );
     // Lower thigh (skin / bear fur)
     addMesh(
       thigh,
-      createTaperCapsuleGeometry(isBear ? 0.082 : 0.065, isBear ? 0.096 : 0.078, 0.22, 10),
+      createTaperCapsuleGeometry(isBear ? 0.082 : 0.065, isBear ? 0.096 : 0.078, 0.22, seg(10)),
       mSkin,
       [0, -thighLength, 0]
     );
     // Knee cap
     addMesh(
       shin,
-      new THREE.SphereGeometry(isBear ? 0.08 : 0.063, 10, 8),
+      new THREE.SphereGeometry(isBear ? 0.08 : 0.063, seg(10), seg(8)),
       mSkin,
       [0, 0, 0]
     );
     // Upper calf (skin / bear fur) + sock
     addMesh(
       shin,
-      createTaperCapsuleGeometry(isBear ? 0.075 : 0.06, isBear ? 0.082 : 0.065, 0.12, 10),
+      createTaperCapsuleGeometry(isBear ? 0.075 : 0.06, isBear ? 0.082 : 0.065, 0.12, seg(10)),
       mSkin,
       [0, -0.11, 0]
     );
-    // Sock coral-trim band torus
+    // Sock coral-trim band torus (uses distinct SOCK_CORAL twin during Option A bake)
     addMesh(
       shin,
-      new THREE.TorusGeometry(isBear ? 0.076 : 0.062, 0.016, 6, 12),
-      mKit,
+      new THREE.TorusGeometry(isBear ? 0.076 : 0.062, 0.016, seg(6), seg(12)),
+      mSockTrim,
       [0, -0.115, 0],
       [Math.PI / 2, 0, 0]
     );
     // White athletic sock calf
     addMesh(
       shin,
-      createTaperCapsuleGeometry(isBear ? 0.06 : 0.048, isBear ? 0.076 : 0.064, 0.31, 10, 1.08),
+      createTaperCapsuleGeometry(isBear ? 0.06 : 0.048, isBear ? 0.076 : 0.064, 0.31, seg(10), 1.08),
       mSock,
       [0, -shinLength, 0]
     );
     // Bear calf fur tufts (2 of 6)
-    if (isBear) {
+    if (isBear && !cleanBear) {
       addMesh(
         shin,
         createFurTuftGeometry(0.028, 0.075),
@@ -905,7 +962,7 @@ function buildCharacterRig(
     // Ankle joint cap & 1.25x stylized boot
     addMesh(
       foot,
-      new THREE.SphereGeometry(isBear ? 0.06 : 0.05, 10, 8),
+      new THREE.SphereGeometry(isBear ? 0.06 : 0.05, seg(10), seg(8)),
       mBoot,
       [0, -0.01, 0]
     );
@@ -922,9 +979,26 @@ function buildCharacterRig(
   crownProbe.position.set(0, isBear ? 0.30 : 0.295, 0);
   bones.head.add(crownProbe);
 
+  const foreheadProbe = new THREE.Object3D();
+  foreheadProbe.position.set(0, 0.19, -0.13);
+  bones.head.add(foreheadProbe);
+
+  const chestBackProbe = new THREE.Object3D();
+  chestBackProbe.position.set(0, isBear ? 0.035 : 0.075, isBear ? 0.225 : 0.158);
+  bones.chest.add(chestBackProbe);
+
+  const chestBackTopProbe = new THREE.Object3D();
+  // Anchored so idle_0 ny lands at ay - 82 (human) / ay - 83 (bear)
+  chestBackTopProbe.position.set(0, isBear ? 0.155 : 0.145, isBear ? 0.225 : 0.158);
+  bones.chest.add(chestBackTopProbe);
+
   const bootStrikeProbe = new THREE.Object3D();
   bootStrikeProbe.position.set(0, -0.04, -0.12);
   bones.footR.add(bootStrikeProbe);
+
+  const leftBootStrikeProbe = new THREE.Object3D();
+  leftBootStrikeProbe.position.set(0, -0.04, -0.12);
+  bones.footL.add(leftBootStrikeProbe);
 
   const leftSoleProbe = new THREE.Object3D();
   leftSoleProbe.position.set(0, -0.07, 0);
@@ -934,14 +1008,29 @@ function buildCharacterRig(
   rightSoleProbe.position.set(0, -0.07, 0);
   bones.footR.add(rightSoleProbe);
 
+  const gloveLProbe = new THREE.Object3D();
+  gloveLProbe.position.set(0, -(isBear ? 0.23 : 0.24) - 0.04, -0.01);
+  bones.foreArmL.add(gloveLProbe);
+
+  const gloveRProbe = new THREE.Object3D();
+  gloveRProbe.position.set(0, -(isBear ? 0.23 : 0.24) - 0.04, -0.01);
+  bones.foreArmR.add(gloveRProbe);
+
   return {
     skin,
     root,
     bones,
     crownProbe,
+    foreheadProbe,
+    chestBackProbe,
+    chestBackTopProbe,
     bootStrikeProbe,
+    leftBootStrikeProbe,
     leftSoleProbe,
     rightSoleProbe,
+    gloveLProbe,
+    gloveRProbe,
+    torsoJerseyMeshes,
     pelvisRestY,
     thighLength,
     shinLength,
@@ -1033,7 +1122,7 @@ const _qParentWorld = new THREE.Quaternion();
 const _qParentInv = new THREE.Quaternion();
 const _qTargetLocal = new THREE.Quaternion();
 
-function applyRigPoseWithIk(
+export function applyRigPoseWithIk(
   rig: CharacterRigInstance,
   pose: LabRigPose,
   groundX: number,

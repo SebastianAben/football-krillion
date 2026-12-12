@@ -1,6 +1,7 @@
 import type { NextRequest } from "next/server";
 import {
   TriviaServiceError,
+  getMatchClientId,
   getServerTriviaService,
   handleRouteError,
   jsonNoStore,
@@ -9,7 +10,7 @@ import {
 export const dynamic = "force-dynamic";
 
 export async function POST(
-  _request: NextRequest,
+  request: NextRequest,
   context: { params: Promise<{ matchId: string }> }
 ) {
   try {
@@ -24,7 +25,7 @@ export async function POST(
     }
 
     const service = getServerTriviaService();
-    const advanced = service.advancePrompt(trimmedId);
+    const advanced = service.advancePrompt(trimmedId, getMatchClientId(request));
     return jsonNoStore(advanced, 200);
   } catch (error) {
     return handleRouteError(error);

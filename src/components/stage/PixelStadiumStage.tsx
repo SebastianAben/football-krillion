@@ -21,11 +21,14 @@ import {
   StadiumStageController,
   fitStageCanvas,
   type StageAnimationEvent,
+  type StageContactEvent,
   type StageFitResult,
+  type StagePlayback,
 } from "@/engine/stage";
 
 export interface PixelStadiumStageHandle {
   dispatch(command: StageCommand): void;
+  getPlayback(): StagePlayback;
 }
 
 export interface PixelStadiumStageProps {
@@ -38,6 +41,7 @@ export interface PixelStadiumStageProps {
   readonly onStateChange?: (state: StageState) => void;
   readonly onFitChange?: (fit: StageFitResult) => void;
   readonly onAnimationEvent?: (event: StageAnimationEvent) => void;
+  readonly onContact?: (event: StageContactEvent) => void;
 }
 
 export const PixelStadiumStage = forwardRef<
@@ -54,6 +58,7 @@ export const PixelStadiumStage = forwardRef<
     onStateChange,
     onFitChange,
     onAnimationEvent,
+    onContact,
   },
   ref
 ) {
@@ -71,11 +76,13 @@ export const PixelStadiumStage = forwardRef<
   const onStateChangeRef = useRef(onStateChange);
   const onFitChangeRef = useRef(onFitChange);
   const onAnimationEventRef = useRef(onAnimationEvent);
+  const onContactRef = useRef(onContact);
   useEffect(() => {
     onStateChangeRef.current = onStateChange;
     onFitChangeRef.current = onFitChange;
     onAnimationEventRef.current = onAnimationEvent;
-  }, [onStateChange, onFitChange, onAnimationEvent]);
+    onContactRef.current = onContact;
+  }, [onStateChange, onFitChange, onAnimationEvent, onContact]);
 
   const initialPropsRef = useRef({
     theme,
@@ -110,6 +117,9 @@ export const PixelStadiumStage = forwardRef<
       dispatch(command: StageCommand) {
         controllerRef.current?.dispatch(command);
       },
+      getPlayback() {
+        return controllerRef.current?.getPlayback() ?? { status: "unavailable" };
+      },
     }),
     []
   );
@@ -141,6 +151,12 @@ export const PixelStadiumStage = forwardRef<
           return;
         }
         onAnimationEventRef.current?.(event);
+      },
+      onContact: (event) => {
+        if (cancelled) {
+          return;
+        }
+        onContactRef.current?.(event);
       },
     });
     controllerRef.current = controller;
@@ -189,7 +205,7 @@ export const PixelStadiumStage = forwardRef<
     }
   }, [equippedSkinId, equippedRig]);
 
-  // Observe layout bezel size + DPR changes (never visualViewport resize)
+  // Refit after keyboard focus ends, including when only the visual viewport changes.
   useEffect(() => {
     const bezel = bezelRef.current;
     if (!bezel) {
@@ -200,6 +216,20 @@ export const PixelStadiumStage = forwardRef<
       applyStageFit();
     });
     observer.observe(bezel);
+
+    const viewport = window.visualViewport;
+    let refitFrame: number | null = null;
+    const scheduleRefit = () => {
+      if (refitFrame !== null) {
+        return;
+      }
+      refitFrame = window.requestAnimationFrame(() => {
+        refitFrame = null;
+        applyStageFit();
+      });
+    };
+    document.addEventListener("focusout", scheduleRefit);
+    viewport?.addEventListener("resize", scheduleRefit);
 
     // Track DPR changes via matchMedia (resolution: Xdppx)
     let mediaQuery: MediaQueryList | null = null;
@@ -221,6 +251,11 @@ export const PixelStadiumStage = forwardRef<
 
     return () => {
       observer.disconnect();
+      document.removeEventListener("focusout", scheduleRefit);
+      viewport?.removeEventListener("resize", scheduleRefit);
+      if (refitFrame !== null) {
+        window.cancelAnimationFrame(refitFrame);
+      }
       mediaQuery?.removeEventListener("change", onDprChange);
     };
   }, [applyStageFit]);
