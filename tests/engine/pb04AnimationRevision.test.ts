@@ -335,13 +335,19 @@ describe("PB04 animation revision (docs/pb04-animation-revision-spec.md §F)", (
               `${id} @${Math.round(ms)} grounded skate (${k.frameId})`
             ).toBeLessThanOrEqual(4);
           }
-          // Ballistic: lateral x is linear in the air progress.
+          // Ballistic: goal dives use PB05b §A.5 explosive launch 1 - (1 - u)^2.2; miss dives stay linear.
           const action = tl.keeper.action;
           if (k.airProgress > 0 && "to" in action && action.kind !== "jump") {
             const startX = sampleBackViewAnimation(id, 0).keeper.position.xM;
             const trackEndX = tl.keeper.track ? tl.keeper.track.to.xM : startX;
             const fromX = tl.keeper.track ? trackEndX : tl.keeper.start.xM;
-            const expected = fromX + (action.to.xM - fromX) * (0.12 + 0.88 * k.airProgress);
+            const isGoalDive =
+              tl.outcome !== "miss" &&
+              (action.kind === "dive_low" || action.kind === "dive_high");
+            const airCurve = isGoalDive
+              ? 1 - (1 - k.airProgress) ** 2.2
+              : k.airProgress;
+            const expected = fromX + (action.to.xM - fromX) * (0.12 + 0.88 * airCurve);
             expect(Math.abs(k.position.xM - expected), `${id} @${Math.round(ms)} air x`).toBeLessThanOrEqual(0.05);
           }
           prev = s;

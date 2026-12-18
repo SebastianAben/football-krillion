@@ -1,6 +1,8 @@
 "use client";
 
 import { Menu, Snowflake, Volume2, VolumeX, Wind } from "lucide-react";
+import { memo } from "react";
+import { KrillIcon } from "@/components/shell/KrillIcon";
 import type { GameMode, ThemeId } from "@/contracts/game";
 import type { MotionPreference } from "@/ui/theme";
 import { GOAL_TIER_TOKENS, tintedChipBackground } from "@/ui/tokens";
@@ -17,6 +19,7 @@ export interface MatchHudProps {
   readonly skinBonusScore: number;
   readonly skinBonusActive: boolean;
   readonly compact: boolean;
+  readonly krillCoins: number;
   readonly onOpenMenu: () => void;
   // Desktop-only right controls
   readonly theme: ThemeId;
@@ -48,7 +51,7 @@ function describeShot(entry: ShotEntry, index: number): string {
   }
 }
 
-export function MatchHud({
+export const MatchHud = memo(function MatchHud({
   mode,
   promptIndex,
   totalPrompts,
@@ -57,6 +60,7 @@ export function MatchHud({
   skinBonusScore,
   skinBonusActive,
   compact,
+  krillCoins,
   onOpenMenu,
   theme,
   isMuted,
@@ -70,34 +74,27 @@ export function MatchHud({
   const displayPromptNumber = Math.min(totalPrompts, promptIndex + 1);
 
   return (
-    <div
-      data-testid="match-hud"
-      className={`mx-auto flex w-full max-w-[1920px] items-center justify-between gap-2 px-3 sm:px-4 lg:h-16 lg:px-6 ${
-        compact ? "h-10" : "h-12"
-      }`}
-    >
-      {/* Left: Mobile Match Menu + Desktop Wordmark */}
-      <div className="flex min-w-0 items-center gap-2">
-        <button
-          type="button"
-          onClick={onOpenMenu}
-          aria-label="Match menu"
-          aria-haspopup="dialog"
-          data-sfx="tap"
-          className={`tactile-press inline-flex shrink-0 items-center justify-center rounded-control border border-line-strong bg-raised text-fg-secondary hover:bg-overlay hover:text-fg lg:hidden ${
-            compact ? "h-9 w-11" : "h-11 w-11"
-          }`}
-        >
-          <Menu className="h-4 w-4" aria-hidden="true" />
-        </button>
-
-        <span className="font-display wordmark-shadow hidden text-display-2 text-gold uppercase lg:inline">
+    <div data-testid="match-hud" className="flex h-full min-w-0 items-center justify-between gap-2 lg:gap-4">
+      <button
+        type="button"
+        onClick={onOpenMenu}
+        aria-label="Match menu"
+        aria-haspopup="dialog"
+        data-sfx="tap"
+        className={`tactile-press inline-flex w-11 shrink-0 items-center justify-center gap-1.5 rounded-control border border-line-strong bg-raised text-sm font-semibold text-fg hover:bg-overlay md:order-last md:w-auto md:px-3 ${
+          compact ? "h-9" : "h-11"
+        }`}
+      >
+        <Menu className="h-4 w-4" aria-hidden="true" />
+        <span className="hidden md:inline">Menu</span>
+      </button>
+      <div className="flex shrink-0 items-center gap-2">
+        <span data-testid="hud-wordmark" className="font-display wordmark-shadow hidden whitespace-nowrap text-display-2 text-gold uppercase min-[1280px]:inline">
           FOOTBALL KRILLION
         </span>
-
-        {/* Mobile Mode Chip */}
         <span
-          className="notch-chip inline-flex shrink-0 border px-1.5 py-0.5 font-display text-display-1 uppercase lg:hidden"
+          data-testid="hud-mode"
+          className="notch-chip inline-flex shrink-0 border px-1.5 py-0.5 font-display text-display-1 uppercase md:px-2"
           style={{
             color: modeMeta.accentVar,
             borderColor: modeMeta.accentVar,
@@ -108,100 +105,54 @@ export function MatchHud({
         </span>
       </div>
 
-      {/* Center: Mode Chip (desktop) + Shot Tracker + Progress + Score (desktop) */}
-      <div className="flex items-center gap-2 lg:gap-4">
-        <span
-          className="notch-chip hidden shrink-0 border px-2 py-0.5 font-display text-display-1 uppercase lg:inline-flex"
-          style={{
-            color: modeMeta.accentVar,
-            borderColor: modeMeta.accentVar,
-            backgroundColor: tintedChipBackground(modeMeta.accentVar),
-          }}
-        >
-          {modeMeta.chip}
-        </span>
-
-        {/* 7-Shot Heat Column Tracker */}
-        <ul
-          role="list"
-          aria-label="Shots"
-          className="flex items-end gap-[3px] lg:gap-1"
-        >
+      <div className="flex min-w-0 items-center gap-1.5 md:gap-2 lg:gap-4">
+        <ul role="list" aria-label="Shots" className="flex shrink-0 items-end gap-[3px] md:gap-1">
           {shots.map((entry, idx) => (
             <li key={idx} aria-label={describeShot(entry, idx)}>
-              <span className="lg:hidden">
-                <HeatColumn entry={entry} size="hud" />
-              </span>
-              <span className="hidden lg:inline-flex">
-                <HeatColumn entry={entry} size="hudLg" />
-              </span>
+              <span className="md:hidden"><HeatColumn entry={entry} size="hud" /></span>
+              <span className="hidden md:inline-flex"><HeatColumn entry={entry} size="hudLg" /></span>
             </li>
           ))}
         </ul>
-
-        {/* Progress text */}
-        <span className="tabular font-display text-display-1 text-fg-secondary lg:hidden">
-          {displayPromptNumber}/{totalPrompts}
+        <span data-testid="hud-progress" className="tabular hidden shrink-0 text-fg-secondary min-[375px]:inline">
+          <span className="font-display text-display-1 md:hidden">{displayPromptNumber}/{totalPrompts}</span>
+          <span className="hidden text-sm font-semibold md:inline">Prompt {displayPromptNumber}/{totalPrompts}</span>
         </span>
-        <span className="tabular hidden text-sm font-semibold text-fg-secondary lg:inline">
-          Prompt {displayPromptNumber}/{totalPrompts}
-        </span>
-
-        {/* Desktop Base Score + Casual-only Skin Bonus */}
-        <div className="hidden items-center gap-2 lg:flex">
-          <span className="text-xs font-semibold text-fg-secondary">
-            Base score
-          </span>
-          <span
-            data-testid="hud-base-score-desktop"
-            className="tabular font-display text-display-2 text-gold"
-          >
-            {baseScore}
-          </span>
-          {skinBonusActive ? (
-            <span
-              data-testid="hud-skin-bonus-pill-desktop"
-              className="notch-chip tabular border px-2 py-0.5 font-display text-display-1"
-              style={{
-                color: "var(--fk-emerald)",
-                borderColor: "var(--fk-emerald)",
-                backgroundColor: tintedChipBackground("var(--fk-emerald)"),
-              }}
-            >
-              +{skinBonusScore} Skin bonus
-            </span>
-          ) : null}
-        </div>
       </div>
 
-      {/* Right: Mobile Score + Casual Bonus Pill / Desktop Utility Controls + Menu */}
-      <div className="flex shrink-0 items-center gap-1.5 lg:gap-2">
-        {/* Mobile Score */}
-        <div className="flex items-center gap-1.5 lg:hidden">
+      <div className="flex shrink-0 items-center gap-1.5 md:gap-2">
+        <span data-testid="hud-base-label" className="hidden whitespace-nowrap text-xs font-semibold text-fg-secondary lg:inline">
+          Base score
+        </span>
+        <span
+          data-testid="hud-base-score"
+          aria-label={`Base score ${baseScore}`}
+          className="tabular font-display text-display-1 text-gold md:text-display-2"
+        >
+          {baseScore}
+        </span>
+        {mode === "casual" && skinBonusActive ? (
           <span
-            data-testid="hud-base-score"
-            className="tabular font-display text-display-1 text-gold"
+            data-testid="hud-skin-bonus-pill"
+            aria-label={`Skin bonus ${skinBonusScore}`}
+            className="notch-chip tabular whitespace-nowrap border border-emerald px-1.5 py-0.5 font-display text-display-1 text-emerald"
+            style={{ backgroundColor: tintedChipBackground("var(--fk-emerald)") }}
           >
-            {baseScore}
+            +{skinBonusScore}<span className="hidden md:inline"> Skin bonus</span>
           </span>
-          {skinBonusActive ? (
-            <span
-              data-testid="hud-skin-bonus-pill"
-              aria-label={`Skin bonus ${skinBonusScore}`}
-              className="notch-chip tabular border px-1.5 py-0.5 font-display text-display-1"
-              style={{
-                color: "var(--fk-emerald)",
-                borderColor: "var(--fk-emerald)",
-                backgroundColor: tintedChipBackground("var(--fk-emerald)"),
-              }}
-            >
-              +{skinBonusScore}
-            </span>
-          ) : null}
+        ) : null}
+        <div
+          aria-label={`Krill Coins ${krillCoins.toLocaleString("en-US")}`}
+          data-testid="hud-krill-coins"
+          className="notch-chip hidden items-center gap-1 border border-line-strong bg-raised px-1.5 py-0.5 min-[420px]:inline-flex"
+        >
+          <KrillIcon className="h-4 w-4 shrink-0" />
+          <span className="tabular font-display text-display-1 text-krill">
+            {krillCoins.toLocaleString("en-US")}
+          </span>
         </div>
 
-        {/* Desktop Theme / Sound / Motion / Menu */}
-        <div className="hidden items-center gap-2 lg:flex">
+        <div data-testid="hud-toggles" className="hidden items-center gap-2 lg:flex">
           <button
             type="button"
             onClick={onToggleTheme}
@@ -247,21 +198,10 @@ export function MatchHud({
             }`}
           >
             <Wind className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span className="hidden xl:inline">{MOTION_LABELS[motionPref]}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={onOpenMenu}
-            aria-haspopup="dialog"
-            data-sfx="tap"
-            className="tactile-press inline-flex h-11 items-center gap-1.5 rounded-control border border-line-strong bg-raised px-3 text-sm font-semibold text-fg hover:bg-overlay"
-          >
-            <Menu className="h-4 w-4" aria-hidden="true" />
-            <span>Menu</span>
+            <span className="hidden min-[1280px]:inline">{MOTION_LABELS[motionPref]}</span>
           </button>
         </div>
       </div>
     </div>
   );
-}
+});

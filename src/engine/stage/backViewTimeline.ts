@@ -12,8 +12,10 @@ import {
   sampleBackViewCameraEffects,
   sampleBackViewCameraZ,
   STRIKER_CAM_GAP_M,
+  type CameraShakeCaps,
   type CameraTraumaImpulse,
 } from "./backViewCamera";
+import { findBallCrossingMs } from "./gimmicks/gimmickSolver";
 import {
   computeBackdropOffsetY,
   FOCAL_LENGTH_PX,
@@ -38,6 +40,7 @@ import {
   type OptionAKeeperFrameClass,
   type OptionAKeeperFrameId,
 } from "./optionAFrameIds";
+import { STAGE_PROTECTED_RECT } from "./fitStage";
 
 export type StrikerRigKind = "striker" | "bear";
 
@@ -198,6 +201,11 @@ export interface BackViewAnimationTimeline extends Omit<Choreography, "camera">,
   readonly flightStartMs: number;
   readonly impactRecoveryMs: number;
   readonly framingCamX: number;
+  /**
+   * Post-reaction outward celebration run distance in metres (authored 1.5 m). The framing
+   * solver shortens it per rig so the striker's feet anchor never leaves the PAR.
+   */
+  readonly lateralRunM: number;
   readonly camera: CameraCue & { readonly startZM: number };
   readonly traumaImpulses: readonly CameraTraumaImpulse[];
   /** Silent dribble touches (stage `touch` event), timeline ms. */
@@ -209,6 +217,8 @@ export const REDUCED_HIT_STOP_CAP_MS = 83;
 const BALL_REST_Y_M = 0.11;
 export const CELEBRATE_RISE_MS = 166;
 export const STATIC_REACTION_DELAY_MS = 180;
+/** Authored outward celebration-run distance after a goal (metres). */
+export const AUTHORED_LATERAL_RUN_M = 1.5;
 const SLOW_MOTION_SCALE = 0.35;
 const KEEPER_DIVE_PUSH_MS = 83;
 const KEEPER_JUMP_LOAD_MS = 67;
@@ -404,6 +414,7 @@ function defineBaseTimeline<Id extends GoalAnimationId>(
     flightStartMs: contactTimeMs + (strikeHitStopMs ?? 0) + (strikeImpactFrameMs ?? 0),
     impactRecoveryMs: aftermath.durationMs,
     framingCamX: 0,
+    lateralRunM: AUTHORED_LATERAL_RUN_M,
     camera: {
       ...(choreography.camera ?? { mode: "lock" }),
       startZM: choreography.strikerStart.zM + STRIKER_CAM_GAP_M,
@@ -681,6 +692,28 @@ function interpolatePoint(from: PitchPoint, to: PitchPoint, t: number): PitchPoi
   return point(lerp(from.xM, to.xM, t), lerp(from.yM, to.yM, t), lerp(from.zM, to.zM, t));
 }
 
+/**
+ * PB05b §A.4.1 monotonic arcade ball flight time warp: w(0) = 0, w(1) = 1.
+ * Gives shots punch off the boot, late curl bend, and apex hang-time on lobs.
+ */
+export function warpBallFlightT(type: BallPath["type"], rawT: number): number {
+  const t = Math.max(0, Math.min(1, rawT));
+  if (t === 0 || t === 1) return t;
+  switch (type) {
+    case "roll":
+      return 1 - (1 - t) ** 1.35;
+    case "drive":
+    case "curl":
+      return 0.7 * t + 0.3 * (1 - (1 - t) * (1 - t));
+    case "lob":
+      return Math.max(0, Math.min(1, t + (0.3 * Math.sin(2 * Math.PI * t)) / (2 * Math.PI)));
+    case "skied":
+      return t;
+    case "dip":
+      return Math.max(0, Math.min(1, t + (0.15 * Math.sin(2 * Math.PI * t)) / (2 * Math.PI)));
+  }
+}
+
 function sampleArc(from: PitchPoint, to: PitchPoint, t: number, ballPath: BallPath): PitchPoint {
   const position = interpolatePoint(from, to, t);
   if (t === 0 || t === 1) return position;
@@ -696,8 +729,9 @@ function sampleArc(from: PitchPoint, to: PitchPoint, t: number, ballPath: BallPa
     yM += 4 * Math.max(0, apexYM - Math.max(from.yM, to.yM)) * t * (1 - t);
   }
 
-  // The Bézier's control point is the chord midpoint plus the lateral curve.
-  return point(position.xM + 2 * (1 - t) * t * curveXM, yM, position.zM);
+  // Late bend on curlers (PB05b §A.4.1): curve term evaluated at t^1.06 (inside goalmouth & 0 at both ends)
+  const curveT = type === "curl" ? t ** 1.06 : t;
+  return point(position.xM + 2 * (1 - curveT) * curveT * curveXM, yM, position.zM);
 }
 
 function sampleWaypoints(
@@ -740,9 +774,10 @@ function sampleBallApproach(timeline: BackViewAnimationTimeline, timeMs: number)
     : interpolatePoint(from, ballStart, t);
 }
 
-function sampleBallFlight(timeline: BackViewAnimationTimeline, timeMs: number): PitchPoint {
+export function sampleBallFlight(timeline: BackViewAnimationTimeline, timeMs: number): PitchPoint {
   const { flightStartMs, impactAtMs, ballStart, ballTarget, ballPath } = timeline;
-  const t = progressBetween(timeMs, flightStartMs, impactAtMs);
+  const rawT = progressBetween(timeMs, flightStartMs, impactAtMs);
+  const t = warpBallFlightT(ballPath.type, rawT);
   const position = sampleArc(ballStart, ballTarget, t, ballPath);
   if (ballPath.type !== "dip") return position;
 
@@ -1037,7 +1072,15 @@ function sampleKeeperState(
 
   if (tau < land) {
     const u = progressBetween(tau, airStart, land);
-    const travel = action.kind === "jump" ? u : KEEPER_PUSH_TRAVEL + (1 - KEEPER_PUSH_TRAVEL) * u;
+    // PB05b §A.5: explosive goal-dive launch curve (miss clips stay linear for exact save contact)
+    const airTravel =
+      isDive && timeline.outcome !== "miss"
+        ? 1 - (1 - u) ** 2.2
+        : u;
+    const travel =
+      action.kind === "jump"
+        ? u
+        : KEEPER_PUSH_TRAVEL + (1 - KEEPER_PUSH_TRAVEL) * airTravel;
     const ground2 = interpolatePoint(from, action.to, travel);
     const pos = point(ground2.xM, action.apexYM * 4 * u * (1 - u), ground2.zM);
     let frame: OptionAKeeperFrameId;
@@ -1072,16 +1115,33 @@ function sampleKeeperState(
     return out(pos, frame, segStart, side, { airProgress: u });
   }
 
-  // 4. Aftermath. Dives keep the post-landing turf slide (0.35 m, 180 ms, easeOutQuad).
+  // 4. Aftermath. Goal dives add a 150ms visual defeat bounce bob before the 0.35m turf slide (§A.5).
   let landed = action.to;
+  let defeatBounceBobY = 0;
   if (isDive) {
     const slideDir = Math.sign(action.to.xM - from.xM) || 1;
-    const slideT = easeOutQuad(progressBetween(tau, land, land + KEEPER_SLIDE_MS));
-    landed = point(action.to.xM + slideDir * KEEPER_SLIDE_M * slideT, 0, action.to.zM);
+    const hasDefeatBounce =
+      timeline.outcome !== "miss" && aftermath.kind === "lie" && !reducedMotion;
+    const bounceMs = hasDefeatBounce ? 150 : 0;
+    const bounceV = bounceMs > 0 ? progressBetween(tau, land, land + bounceMs) : 1;
+    if (bounceMs > 0 && tau < land + bounceMs) {
+      defeatBounceBobY = -Math.round(3 * 4 * bounceV * (1 - bounceV));
+    }
+    const slideStart = land + bounceMs;
+    const slideT = easeOutQuad(
+      progressBetween(tau, slideStart, slideStart + KEEPER_SLIDE_MS)
+    );
+    landed = point(
+      action.to.xM + slideDir * KEEPER_SLIDE_M * slideT,
+      0,
+      action.to.zM
+    );
   }
 
   if (action.kind === "jump" || aftermath.kind === "stand_beaten") {
-    return out(landed, action.kind === "jump" ? "beaten" : `lie_beaten_${side}`, land, side);
+    return out(landed, action.kind === "jump" ? "beaten" : `lie_beaten_${side}`, land, side, {
+      bobY: defeatBounceBobY,
+    });
   }
 
   const landSlideMs = aftermath.kind === "kneel" ? aftermath.landSlideMs ?? KEEPER_LAND_SLIDE_MS : KEEPER_LAND_SLIDE_MS;
@@ -1312,17 +1372,23 @@ function sampleCameraDepth(
   reducedMotion: boolean,
   reactionCut: boolean
 ): number {
-  const { camera, flightStartMs, impactAtMs, ballStart, ballTarget, outcome } = timeline;
+  const { camera, flightStartMs, impactAtMs, outcome } = timeline;
   if (reactionCut || camera.mode === "lock" || timeMs < flightStartMs) return lockZM;
 
   const { endZM, curvePow, holdUntilMs, dollyStartDelayMs = 0 } = camera;
   if (reducedMotion) {
     if (outcome === "miss") return lockZM;
 
-    // Depth along the flight is linear. Snap the first safe view to the 60 Hz tick.
+    // PB05b §A.4.1: solve safe cut time on the warped ball path so gap >= 8m holds for lob & rabona.
     const safeBallZM = endZM - REDUCED_MOTION_DOLLY_BALL_GAP_M;
-    const t = progressBetween(-safeBallZM, -ballStart.zM, -ballTarget.zM);
-    const safeMs = lerp(flightStartMs, impactAtMs, t);
+    const safeMs = findBallCrossingMs(
+      {
+        flightStartMs,
+        impactAtMs,
+        sampleAtMs: (ms) => sampleBallFlight(timeline, ms),
+      },
+      safeBallZM
+    );
     const cutMs = Math.min(impactAtMs, Math.ceil(safeMs / TICK_MS) * TICK_MS);
     return sampleBackViewCameraZ(lockZM, endZM, timeMs >= cutMs ? 1 : 0, reducedMotion);
   }
@@ -1485,6 +1551,85 @@ function measureMaxDiveOverlap(
   return maxRatio;
 }
 
+/** Feet-anchor x range the striker must stay inside on every rig (PB05a PAR, logical px). */
+export const STRIKER_PAR_MIN_X = STAGE_PROTECTED_RECT.left;
+export const STRIKER_PAR_MAX_X = STAGE_PROTECTED_RECT.right;
+
+function timelineHasLateralRun(timeline: BackViewAnimationTimeline): boolean {
+  return (
+    timeline.outcome !== "miss" &&
+    timeline.id !== "half_field_no_look_rabona_wonder" &&
+    timeline.id !== "tap_in_goal_line_walk_in"
+  );
+}
+
+function resolveTimelineReactionAtMs(timeline: BackViewAnimationTimeline): number {
+  return timeline.camera.mode === "dolly"
+    ? timeline.camera.reactionCutAtMs
+    : timeline.impactAtMs + (timeline.outcome !== "miss" ? STATIC_REACTION_DELAY_MS : 0);
+}
+
+/**
+ * Largest distance (px) the striker's visible feet anchor leaves the PAR x-range.
+ * `"approach"` covers run-up, contact and follow-through (everything before the outward
+ * celebration run, or the whole clip when the clip has none); `"all"` covers the whole clip.
+ * Both reduced-motion settings are sampled because hit-stop caps shift the run-up timing.
+ */
+function measureStrikerParExcessPx(
+  timeline: BackViewAnimationTimeline,
+  span: "approach" | "all"
+): number {
+  const stopMs =
+    span === "approach" && timelineHasLateralRun(timeline)
+      ? computeLateralRunStartMs(timeline, resolveTimelineReactionAtMs(timeline))
+      : Infinity;
+  let excess = 0;
+  for (const reduced of [false, true]) {
+    for (let ms = 0; ms <= timeline.durationMs; ms += TICK_MS) {
+      if (ms >= stopMs) break;
+      const sample = sampleResolvedTimeline(timeline, ms, reduced);
+      if (!sample.striker.visible) continue;
+      const x = sample.striker.projected.screenX;
+      const e = Math.max(STRIKER_PAR_MIN_X - x, x - STRIKER_PAR_MAX_X, 0);
+      if (e > excess) excess = e;
+    }
+  }
+  return excess;
+}
+
+/**
+ * Shortens the outward celebration run (never lengthens it) so the whole visible clip keeps
+ * the striker's feet anchor inside the PAR. Bisection on metres; deterministic and cached.
+ */
+function clampLateralRunToPar(timeline: BackViewAnimationTimeline): BackViewAnimationTimeline {
+  if (!timelineHasLateralRun(timeline)) return timeline;
+  if (measureStrikerParExcessPx(timeline, "all") <= 0) return timeline;
+  let lo = 0;
+  let hi = timeline.lateralRunM;
+  for (let i = 0; i < 10; i += 1) {
+    const mid = (lo + hi) / 2;
+    if (measureStrikerParExcessPx({ ...timeline, lateralRunM: mid }, "all") <= 0) {
+      lo = mid;
+    } else {
+      hi = mid;
+    }
+  }
+  // Round down to the centimetre so the stored value is stable and still inside the PAR.
+  return { ...timeline, lateralRunM: Math.floor(lo * 100) / 100 };
+}
+
+interface FramingScore {
+  readonly timeline: BackViewAnimationTimeline;
+  readonly parExcessPx: number;
+  readonly overlap: number;
+}
+
+/** Cropping the striker is worse than any keeper overlap: rank PAR excess first. */
+function isBetterFraming(a: FramingScore, b: FramingScore): boolean {
+  if (a.parExcessPx !== b.parExcessPx) return a.parExcessPx < b.parExcessPx;
+  return a.overlap < b.overlap;
+}
+
 function buildResolvedTimeline(
   id: GoalAnimationId,
   rigKind: StrikerRigKind
@@ -1512,32 +1657,31 @@ function buildResolvedTimeline(
     };
   };
 
-  // 1. Search framingCamX from 0 outward in 0.05m steps over [-1.0, +1.0] (§2.9)
-  const candidates: number[] = [0];
+  const score = (timeline: BackViewAnimationTimeline): FramingScore => ({
+    timeline,
+    parExcessPx: measureStrikerParExcessPx(timeline, "approach"),
+    overlap: measureMaxDiveOverlap(timeline, rigKind),
+  });
+  const isAccepted = (s: FramingScore) => s.parExcessPx <= 0 && s.overlap <= 0.3;
+
+  // Every accepted framing is passed through `clampLateralRunToPar`: the smallest re-frame
+  // wins (approved shots move as little as possible) and only the outward celebration run is
+  // shortened when it alone would leave the PAR.
+  let best = score(makeCandidate(0, 0));
+  if (raw.fixedFraming || isAccepted(best)) {
+    return clampLateralRunToPar(best.timeline);
+  }
+
+  // 1. Search framingCamX from 0 outward in 0.05m steps over [-1.0, +1.0] (§2.9).
+  //    Hard filter: the striker's run-up + contact stays inside the PAR (both rigs).
   for (let step = 1; step <= 20; step += 1) {
     const val = Number((step * 0.05).toFixed(2));
-    candidates.push(val, -val);
-  }
-
-  let bestTimeline = makeCandidate(0, 0);
-  if (raw.fixedFraming) {
-    return bestTimeline;
-  }
-  let bestOverlap = measureMaxDiveOverlap(bestTimeline, rigKind);
-  if (bestOverlap <= 0.3) {
-    return bestTimeline;
-  }
-
-  for (const c of candidates) {
-    if (c === 0) continue;
-    const cand = makeCandidate(c, 0);
-    const overlap = measureMaxDiveOverlap(cand, rigKind);
-    if (overlap <= 0.3) {
-      return cand;
-    }
-    if (overlap < bestOverlap) {
-      bestOverlap = overlap;
-      bestTimeline = cand;
+    for (const c of [val, -val]) {
+      const cand = score(makeCandidate(c, 0));
+      if (isAccepted(cand)) {
+        return clampLateralRunToPar(cand.timeline);
+      }
+      if (isBetterFraming(cand, best)) best = cand;
     }
   }
 
@@ -1549,20 +1693,18 @@ function buildResolvedTimeline(
       for (const nudge of [mag, -mag]) {
         const nextContactX = raw.strikerContact.xM + nudge;
         if (origSign !== 0 && Math.sign(nextContactX) !== origSign) continue;
-        const cand = makeCandidate(c, nudge);
-        const overlap = measureMaxDiveOverlap(cand, rigKind);
-        if (overlap <= 0.3) {
-          return cand;
+        const cand = score(makeCandidate(c, nudge));
+        if (isAccepted(cand)) {
+          return clampLateralRunToPar(cand.timeline);
         }
-        if (overlap < bestOverlap) {
-          bestOverlap = overlap;
-          bestTimeline = cand;
-        }
+        if (isBetterFraming(cand, best)) best = cand;
       }
     }
   }
 
-  return bestTimeline;
+  // 3. Nothing satisfied both: keep the striker inside the PAR and accept the least keeper
+  //    overlap (a slightly covered keeper beats a cropped striker on cover-fit phones).
+  return clampLateralRunToPar(best.timeline);
 }
 
 const TIMELINE_CACHE: Record<
@@ -1657,7 +1799,7 @@ function sampleResolvedTimeline(
   const lateralRunProgress = hasLateralRun
     ? progressBetween(timeMs, lateralRunStartMs, lateralRunEndMs)
     : 1;
-  const lateralRun = hasLateralRun ? 1.5 * lateralRunProgress : 0;
+  const lateralRun = hasLateralRun ? timeline.lateralRunM * lateralRunProgress : 0;
   const isLateralRunning =
     hasLateralRun && timeMs >= lateralRunStartMs && timeMs < lateralRunEndMs;
 
@@ -1669,17 +1811,33 @@ function sampleResolvedTimeline(
   const camZ = sampleCameraDepth(timeline, timeMs, lockZM, reducedMotion, reactionCut);
   const zoom = isImpactHold ? timeline.impactZoom ?? 1 : 1;
   const openingBackdrop = computeBackdropOffsetY(timeline.camera.startZM);
+  const reactionCamX = reactionCut
+    ? Math.max(-3, Math.min(3, 0.75 * runPosition.xM))
+    : timeline.framingCamX;
   const framing = createBackViewCamera(
     reducedMotion,
     camZ,
     reactionCut ? undefined : openingBackdrop,
-    timeline.framingCamX
+    reactionCamX
   );
+  const tierShakeCaps: CameraShakeCaps =
+    outcome === "tap_in"
+      ? { maxX: 1, maxY: 1 }
+      : outcome === "inside_box"
+        ? { maxX: 2, maxY: 1 }
+        : outcome === "outside_box"
+          ? { maxX: 3, maxY: 2 }
+          : outcome === "screamer"
+            ? { maxX: 5, maxY: 4 }
+            : outcome === "half_field"
+              ? { maxX: 6, maxY: 5 }
+              : { maxX: 3, maxY: 2 };
   const camera = sampleBackViewCameraEffects(
     framing,
     timeMs,
     reactionCut ? [] : timeline.traumaImpulses,
-    zoom
+    zoom,
+    tierShakeCaps
   );
 
   let phase: AnimationPhase = "anticipation";
@@ -1731,8 +1889,8 @@ function sampleResolvedTimeline(
       strikerPosition.xM - timeline.strikerContact.xM,
       strikerPosition.zM - timeline.strikerContact.zM
     ) <= 0.6;
-  const ballSizePx =
-    timeMs <= contactTimeMs && nearBallStart ? 16 : selectBallSizePx(ballProjected.scale);
+  const pinnedToBoot = timeMs <= contactTimeMs && nearBallStart;
+  const ballSizePx = pinnedToBoot ? 16 : selectBallSizePx(ballProjected.scale);
   const spinTimeMs =
     timeline.approach && timeMs < contactTimeMs
       ? poseTimeMs
@@ -1794,6 +1952,7 @@ function sampleResolvedTimeline(
       position: ball.position,
       projected: ballProjected,
       sizePx: ballSizePx,
+      pinnedToBoot,
       spinStep: Math.floor(spinTimeMs / (1000 / 12)) % (ballSizePx === 5 ? 2 : 8),
       visible: ball.visible && ballProjected.visible,
       trailStyle: timeline.trailStyle,

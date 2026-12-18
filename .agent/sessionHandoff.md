@@ -2,10 +2,178 @@
 
 | Atribut | Nilai |
 | --- | --- |
-| Terakhir diperbarui | 12 Desember 2026 |
-| Branch aktif | `main` dengan implementasi Opsi A, PB05, dan perbaikan audit Phase 1 di working tree |
-| Fase saat ini | Phase 1 — Verifikasi akhir PB05 (Daily, Casual, audio, dan perbaikan audit); perbaikan playtest PB04 (beruang + nomor decal) menunggu tinjauan pengguna |
-| PBI berikutnya | Tutup `PB05` setelah verifikasi perangkat fisik dan tinjauan PM |
+| Terakhir diperbarui | 18 Desember 2026 |
+| Branch aktif | `main` dengan implementasi Opsi A, PB05, perbaikan audit Phase 1, dan prototipe **`Hybrid Back-View PoC`** di `/animation-lab` |
+| Fase saat ini | Phase 1 — `PB01`–`PB04`, `PB05a`, `PB05b`, dan **`Hybrid Back-View PoC`** di `/animation-lab` selesai & lulus regresi penuh (42 file, 872/872 tes + Browser QA `codex/gpt-6.2-sol` 0 error); menunggu approval visual pengguna pada `/animation-lab` sebelum migrasi 18 klip produksi |
+| PBI berikutnya | Approval visual `Hybrid Back-View PoC` di `/animation-lab` → migrasi 18 klip produksi (termasuk perbaikan bug bucket NPC di produksi & penyesuaian PAR PB05a bila framing `camY 4.2` diadopsi), uji perangkat fisik (`PB05`), lalu masuk Phase 2 (`PB06`) |
+
+---
+
+## 0o. Keputusan Nomor Punggung & Penghapusan Toggle Oblique (18 Desember 2026)
+
+- **Toggle 3/4 Oblique dihapus** (Codex): Hybrid Back-View kini satu-satunya stage di `/animation-lab`; `obliqueStageController.ts` & `choreographyB.ts` dihapus, `obliqueProjection.ts` dipertahankan (dipakai hybrid). Regresi penuh setelah digabung dengan §0n: **43 file, 933/933 tes** (diverifikasi PM).
+- **Keputusan pengguna:** warna rambut tergelap tidak perlu dicerahkan; pose menonton tampak belakang tidak perlu versi arah sebaliknya (tidak ada salah arah yang terlihat).
+- **Nomor punggung (baru, belum diimplementasikan):** pengguna melihat pemain tampak belakang di bucket sedang tanpa nomor, dan bertanya cara menjamin tidak ada nomor kembar saat skin memakai nomor dunia nyata. Diputuskan & dicatat:
+  - PRD §5.1a (aturan nomor per tim, deterministik, LOD: `b14`–`b30` tanpa nomor, `b44`–`b68` font mini `3×5` native, `b96` angka penuh) + kriteria `F04`.
+  - Deliverable tambahan `PB06` (alokator nomor NPC + font mini + tes) dan acceptance `PB07` (tes seluruh nomor roster → 0 kembar di tim striker).
+  - Font mini boleh diprototipekan dulu di `/animation-lab`.
+
+## 0n. Tampilan Belakang untuk Lawan + Tekstur Rambut di `/animation-lab` (17 Desember 2026)
+
+- **Permintaan pengguna (disetujui):** art belakang (`rearView`) juga dipakai lawan (kit slate) saat membelakangi kamera di T3 & T4: berbalik menonton bola, lari pemulihan ke gawang, `stare` pasca-gol, dan pagar T3 yang berbalik. Nomor punggung hanya b96 untuk kedua tim. Garis tinggi bek tengah T4 tetap (keputusan pengguna).
+- **Implementasi (`claudeAgent/claude-opus-5-5`), aditif & opt-in:**
+  - `npcSpriteFactory.ts`: pose belakang baru `def_look_back` di `NPC_REAR_VIEW_POSES` (tegak, lengan rapat, dagu naik; `napeV` lebih tinggi). Tinggi dikalibrasi = front `def_look_back` hasil ukur (15/20/29/42/64/90 px, baris `look` di `NPC_REAR_VIEW_HEIGHT_PX`, helper `npcRearViewHeightKey`). Jangkauan ≤ volume badan `def_look_back` (15/60). Tekstur rambut b44+: gumpalan dari pusaran mahkota dengan langkah ramp berselang, kilau putus-putus, dan langkah tergelap hanya di rim bayangan. b68+ garis rambut ber-*tuft* 2 px. Ukuran rambut tone 2, porsi langkah tergelap: b44 30 % → 13 %, b68 25 % → 7 %; kilau b68 2 → 5 px. Hanya di `drawRearBaseFrame`; `HAIR_TONES`, labeller, dan recolor tidak disentuh. Tanpa `rearView` tetap byte-identik (tes lama).
+  - `hybridSquad.ts`: `hybridUsesRearView(back, pose)` tanpa filter tim; `hybridWallUsesRearView(pose)` untuk pagar. Mirror tetap `false` untuk art belakang. RM tidak berubah (hanya bob/lift yang hilang).
+  - `hybridSquadLayout.ts`: nomor punggung untuk semua lawan T3/T4 + `HYBRID_T3_WALL_SHIRT_NUMBERS` (5, 4, 6, 15); unik per tim per klip.
+  - `hybridBackViewController.ts`: jalur gambar pagar memakai art belakang (slate, tanpa stempel wajah, tanpa mirror) hanya saat `def_look_back`; pose pagar lain tidak berubah.
+  - `abTypes.ts` tidak diedit (milik agent lain). Komentar field `rearView` di sana masih menyebut "teammates" saja.
+- **Tes:** `hybridSquad.test.ts`: tes "never by rivals" diganti dengan "anyone facing the goal". Isinya: rival `def_look_back` + `back` selalu memakai art belakang, hitungan > 0 per klip & RM, dan pagar T3. Tes baru: kit slate tanpa merah tim, nomor hanya b96 (dibandingkan dengan/tanpa nomor, karena celana lawan sudah putih), rambut gelap b44/b68 (langkah tergelap < 20 %, gagal pada art lama 25–30 %; ≥ 3 langkah; kilau b68 ≥ 3 px), dan nomor unik per tim. Ambang sightline/PAR/phone-safe/near miss (0,206 m)/sweep tidak diubah.
+- **Verifikasi:** `pnpm typecheck` PASS, `pnpm lint` PASS, `pnpm test` PASS (**43 file, 933/933**; `hybridSquad` 38, `hybridSquad` + `hybridBackViewPoc` 85). Selisih vs 935 di §0m: sesi ini menambah netto +2 tes (`hybridSquad` 36 → 38), jadi 4 tes hilang di file lain. Kemungkinan besar dari `arcadeFeelLab.test.ts` (diubah 17:06, kini 6 tes) dan `hybridBackViewPoc.test.ts` (diubah 16:54, kini 47 tes), keduanya disentuh agent penghapus Oblique B. Atribusi belum diverifikasi karena kedua file belum di-track git. Browser `/animation-lab` 1280×800: 0 console error. Screenshot dan contact sheet 3× (sebelum/sesudah tekstur rambut) ada di `/private/tmp/fk-lab-npc3/`.
+- **Pertanyaan terbuka:** (1) ramp rambut tone 2 (`HAIR_TONES[2]`) memang nyaris hitam, jadi tekstur hanya halus. Mencerahkan ramp akan mengubah art produksi, sehingga butuh keputusan pengguna. (2) Pose `def_look_back` belakang hanya satu arah (tanpa mirror), sama untuk bola ke kiri (T3) dan kanan (T4). (3) Nomor lawan jarang terlihat karena hanya lawan dekat (b96) yang menampilkannya. Belum di-commit.
+
+## 0m. T4 Phone-Safe, Tampilan Belakang Rekan Setim & Near Miss di `/animation-lab` (17 Desember 2026)
+
+- **Permintaan pengguna (disetujui):** (1) seluruh 12 pemain T4 masuk crop HP sepanjang klip; (2) pose belakang khusus untuk rekan setim; (3) near miss ~0,2 m pada satu bek tengah dengan reaksi flinch/turn.
+- **Implementasi (`claudeAgent/claude-opus-5-5`):**
+  - `npcSpriteFactory.ts` (aditif, opt-in): opsi `rearView` + `shirtNumber`, `NPC_REAR_VIEW_POSES` (`def_ready`, `def_close_run_0/1`), `buildNpcRearViewSpriteBuffer`; pipeline kapsul prosedural yang sama (label → recolor kit/role → detail role → crop) di semua bucket (b14–b96, termasuk b30), tinggi dikalibrasi persis = art depan (27/39/60/84 ready, 26/38/57/80 run), jangkauan ≤ art depan. Nomor punggung hanya b96 (goresan 2 px); `paintCapsule` dapat flag `fill` (default lama tidak berubah). Tanpa opsi baru → byte-identik dengan jalur lama (dites).
+  - `hybridSquad.ts`: reaksi `flinch` (hunch 2 tick sebelum bola, duck + ikon kejut saat bola lewat, RM = ganti pose saja), `hybridUsesRearView` → rekan setim yang menghadap gawang (diam/lari ke gawang) memakai art belakang, tidak pernah di-mirror. `abTypes.ts`: field `rearView`, `shirtNumber`. Controller: cache key + lewati stempel wajah.
+  - `hybridSquadLayout.ts`: formasi T4 baru. Pasangan bek tengah kini garis tinggi z ≈ 23,4–24 m; bek kanan (x 1,28) menerima near miss lalu scramble ke x 2,23 dan berbalik. Lane solver diukur di kedalaman bek kanan dengan pose saat bola lewat sehingga HUD `clear=` = clearance squad.
+- **Angka nyata:** near miss `t4_cb_right` **0,206 m** (normal & RM; solver 0,206 m); NPC lain ≥ 0,475 m (sebelumnya terdekat 0,83 m). Crop HP: **12/12** pemain di dalam `STAGE_PROTECTED_RECT` di setiap tick (wide + dolly, RM, kedua skin), margin terburuk 2 px; tidak ada lagi NPC T4 yang di-cull. Sightline vs layout lama: overlap sudut kanan atas 0 px (lama 7 px × 28 tick saat selebrasi), mulut gawang tertutup t0 9,1 % (lama 12,8 %), rata-rata pasca-tendangan 18,2 % (lama 21,5 %).
+- **Tes fixture yang diganti (alasan: layout lama):** `x range > 18 m` → sebaran layar ≥ 75 % lebar PAR + ≥ 3 pemain tiap sayap + x > 10 m; "support runner di-cull" → T4 tidak pernah cull (lebih ketat); PoC: baris pass 214→233, tinggi lane 35→47 px, bola di lane > 1,2→> 0,9 m (garis tinggi), tepi lane kanan `def_block`→`ref_duck`, bek yang duck kiri→kanan. Tes baru: containment crop HP, near miss [0,15; 0,3], sweep 1 ms bola vs badan (tak pernah tabrakan), timing flinch, art belakang (tinggi/jangkauan/kepala belakang/kit/nomor/Natal/aditif), wiring sampler.
+- **Verifikasi:** `pnpm typecheck` PASS, `pnpm lint` PASS, `pnpm test` PASS (**43 file, 935/935**). Browser `/animation-lab` (1280×800): 0 console error; screenshot + contact sheet di `/private/tmp/fk-lab-npc2/`.
+- **Pertanyaan terbuka:** (1) bek tengah T4 kini garis tinggi (~7 m di luar kotak), bukan di garis 18 yard: di kedalaman itu kepala bek yang berjarak ≤ 0,3 m dari bola menyentuh kotak sepatu kiper saat dive di dolly (1–4 px); (2) lawan yang berbalik (`def_look_back`) masih memakai art depan + rambut; (3) nomor punggung hanya di b96; (4) komentar `abSolver.ts` baris "18-yard line" belum diubah (file sedang disentuh agent lain). Belum di-commit.
+
+## 0l. PBI Baru `PB03a` — Perluasan Bank Soal (17 Desember 2026)
+
+- **Permintaan pengguna:** menambahkan PBI untuk perluasan bank soal trivia.
+- **Temuan:** bank soal baru berisi 35 soal (434 jawaban, 449 entitas). Daily mengambil 7 soal/hari dari 35 soal yang sama; Casual butuh minimal 28 soal tersisa setelah pengecualian soal Daily hari ini dan 2 match terakhir. Belum ada PBI yang memperbesar pool Daily/Casual/Ranked (`PB15` hanya paket Natal).
+- **Perubahan dokumen:** `PB03a` ditambahkan ke `.agent/implementationPhases.md` sebagai ekstensi Phase 1 (status `planned`), dengan usulan target Tahap 1 ≥ 120 soal (≥ 8 per kategori) dan Tahap 2 ≥ 200 soal sebelum `PB11`. `PB11` kini bergantung pada `PB03a`. Rekap progres diperbarui (19 PBI).
+- **Pertanyaan terbuka:** target 120/200 soal masih usulan dan perlu dikonfirmasi pengguna. Tidak ada kode atau dataset yang diubah.
+
+## 0k. Satu Stage Arcade di `/animation-lab` (17 Desember 2026)
+
+- **Keputusan pengguna:** Hybrid Back-View menjadi tampilan utama Arcade Preview. Hapus panel pembanding Snappy Back-View, skor, protokol penilaian, dan kontrol khusus panel tersebut. Toggle 3/4 Oblique B tetap tersedia.
+- **Implementasi:** Stage tunggal responsif dengan lebar maksimum 960 px. Label Thunderbastard menampilkan konteks open play. Hapus `backViewArcadeController.ts`, `choreographyA.ts`, jalur bola dan pemetaan waktu khusus panel lama, serta assertion yang menguji kode yang dihapus.
+- **Verifikasi:** `pnpm typecheck && pnpm lint && pnpm test` lulus (**43 file, 924 tes**). Pencarian referensi panel lama di `src` dan `tests` kosong. Browser lokal pada viewport 1440×1000 dan 390×844 melaporkan 0 console error dan 0 overflow horizontal. Peralihan Hybrid → Oblique → Hybrid berhasil. Screenshot di `/private/tmp/fk-lab-noA/`.
+- **Langkah berikutnya:** Lanjutkan evaluasi visual NPC dan framing sebelum migrasi 18 klip produksi.
+
+## 0j. NPC Open Play & Rekan Setim di `/animation-lab` (17 Desember 2026)
+
+- **Permintaan pengguna:** NPC Thunderbastard menyebar seperti open play (bukan pagar betis) + lebih banyak NPC termasuk tim sendiri di kedua klip.
+- **Implementasi (`claudeAgent/claude-opus-5-5`):** file baru `src/prototypes/animation-lab/arcadeAB/hybridSquadLayout.ts`, `hybridSquad.ts`, `tests/engine/hybridSquad.test.ts`; T4 = 7 lawan + 5 rekan setim tersebar (bola lewat di antara 2 bek tengah, clearance ≥ 0,83 m, reaksi berurutan per kedalaman, selebrasi/lesu pasca-gol); T3 = pagar 4 + Excluder + 4 lawan + 4 rekan (pengecoh di samping bola, 3 pasangan marking). Rekan setim memakai kit striker (ramp kit rig aktif; skin beruang → rekan manusia berkit sama). `npcSpriteFactory.ts` hanya ditambah opsi `kit`/`hairToneIdx`/`back` (jalur produksi tidak berubah); bucket b30 ditambahkan untuk NPC jauh.
+- **Verifikasi PM:** `pnpm typecheck`, `pnpm lint`, `pnpm test` (**43 file, 925/925**) lulus; screenshot `/private/tmp/fk-lab-npc/` dicek PM.
+- **Pertanyaan terbuka:** pemain sayap T4 di luar area aman HP (5/12); pemain di tiang kanan T3 di pita tinggi mulut gawang; tampilan belakang rekan setim masih turunan art kiper; near miss bisa diperketat (~0,2 m); Prototype A masih pagar 6. Alokasi per-frame kecil masih ada di sampler. Belum di-commit.
+
+## 0i. Thunderbastard: Rumput Hilang & Kesan Jarak Jauh di `/animation-lab` (17 Desember 2026)
+
+- **QA visual (`codex/gpt-6.2-sol`)**: rumput hilang di akhir dolly T4 (767–1167 ms; RM 534–1167 ms) karena pita stripe `z 40–44 m` melintasi near plane → endpoint di belakang kamera bernilai `screenY 0` → satu kotak hijau menutupi semua stripe. Kesan jarak: T3 & T4 punya komposisi latar depan identik (striker/wall di baris 278/211, lensa telefoto ~27°), tanpa penanda lapangan.
+- **Perbaikan (`claudeAgent/claude-opus-5-5`)**: helper baru `src/prototypes/animation-lab/arcadeAB/hybridPitchMarkings.ts` (clip near-plane di world space untuk stripe 5,5 m + garis gawang, kotak 6 yard, kotak 18 yard, titik penalti, busur D); vignette dilunakkan; framing baru — T3 `f 952` (HFOV 37,2°), T4 wide `f 506` (HFOV 64,6°, mulut gawang 84×28 px vs T3 160×53) + dolly 6 m & zoom ke `f 640`, RM menahan shot wide; cek PAR lab memakai `STAGE_PROTECTED_RECT` produksi (0 px overflow kedua klip/skin/mode); lintasan curler T3 & dive kiper disesuaikan agar dalam PAR.
+- **Verifikasi PM**: `pnpm typecheck`, `pnpm lint`, `pnpm test` (**42 file, 900/900**) lulus; contact sheet browser `/private/tmp/fk-lab-fix/` (1280×800 & 390×844) dicek PM — stripe kontinu, T4 jelas lebih jauh, 0 console error.
+- **Menunggu keputusan pengguna**: (1) sudut depan kotak 18 yard tetap di luar kanvas vs striker ~95 px; (2) striker 116 px tetap tergambar saat keluar bawah layar ±100 ms di dolly; (3) perubahan T3 (gawang 192→160 px, curler lebih rendah, dive kiper lebih kecil); (4) RM: tahan wide vs hard cut. Belum di-commit.
+
+## 0h. Hybrid Back-View Arcade PoC di `/animation-lab` (16 Desember 2026)
+
+- **Keputusan pengguna:** Memilih **tetap kamera Back-View** (belakang striker) dengan **dinamika & komedi Prototype B** + **desain karakter 64-bit gaya Prototype A** + **ekspresi wajah** (dibuat sebagai PoC di `/animation-lab` terlebih dahulu sebelum migrasi 18 klip produksi).
+- **Spesifikasi Desain (`claudeAgent/claude-opus-5-5`):** [docs/pb05b-hybrid-backview-poc-spec.md](/Users/aben/Documents/Lain/Coding%20Side%20Projects/Football%20Krillion/docs/pb05b-hybrid-backview-poc-spec.md) — menemukan akar penumpukan Prototype A (bug double-scale `selectKeeperSizeBucket(proj.scale * 1.8)` + kamera rendah `camY 1.55`), menetapkan framing Back-View baru (`camY 4.2`, `horizonY 156`, Clip 2 dolly + reaction cut `i+350`), resep overlay wajah 64-bit (`focus / grit / wide / grin / happy` + *cheek reveal* melacak bola + LOD wajah NPC per bucket + *gag-beat bucket bump* 44→68 untuk Excluder & Manager), serta komposit sel selebrasi menghadap kamera (`celeb_front_airplane`, `celeb_front_knee_slide`).
+- **Implementasi Lab-Only (`src/prototypes/animation-lab/arcadeAB/`):**
+  - Framing, Solver, Koreografi & Unit Tests (`codex/gpt-6.2-sol`): `hybridFraming.ts`, `abSolver.ts` (`solveHybridClip`), `hybridChoreography.ts`, `tests/engine/hybridBackViewPoc.test.ts` (19/19 tes lulus).
+  - Face Overlay, Renderer 2D Canvas & Integrasi UI (`antigravity/gemini-4-neon`): `faceOverlay.ts`, `hybridBackViewController.ts` (0 WebGL context, `imageSmoothingEnabled = false`), dan toggle **`Hybrid Back-View PoC`** (default) vs **`3/4 Oblique B`** pada panel kanan `ArcadeABView.tsx`.
+- **Verifikasi PM & Browser QA (`codex/gpt-6.2-sol`):**
+  - `pnpm typecheck`: **PASS** (0 error)
+  - `pnpm lint`: **PASS** (0 error, 0 warning)
+  - `pnpm test`: **PASS** (**42/42 file tes, 872/872 tes lulus**)
+  - `pnpm build`: **PASS** (Next.js 16.5.1 standalone sukses)
+  - **Browser Visual QA (`1280×800`, `codex/gpt-6.2-sol`):** **0 Next.js overlay issue**; setelah penyesuaian referensi Topbinz ke **lensa telephoto arcade (`focalLength: 960`, `horizonY: 64`, `camY: 3.0`, gawang heroik ~220×73 px, rasio harmonis Striker : Tembok : Kiper ≈ 115 : 84 : 60 px)**, pembersihan lengan selebrasi Opsi A asli, *perspective ball LOD* (`selectBallSizePx`) + pantulan bola di dalam jaring, dan tiang/mistar terurut di `z = 0`, frame *Contact* dan *Celebration* tampil proporsional, bersih, dan tanpa *giant-vs-mini distortion*.
+
+---
+
+## 0g. Prototipe Perbandingan "Arcade Feel A/B" di `/animation-lab` (12–13 Desember 2026)
+
+- **Latar belakang:** Pengguna menilai animasi produksi saat ini masih terasa lebih *awkward* dibanding referensi *arcade* seperti `topbinz.io`, lalu memilih **Opsi 3**: membangun tab perbandingan *side-by-side* di `/animation-lab` sebelum merombak 18 klip produksi.
+- **Spesifikasi Desain (`claudeAgent/claude-opus-5-5`):** [docs/pb05b-animation-lab-prototypes-spec.md](/Users/aben/Documents/Lain/Coding%20Side%20Projects/Football%20Krillion/docs/pb05b-animation-lab-prototypes-spec.md) — menetapkan 2 prototipe pada satu jam tersinkronisasi di titik *contact* (`C = max(leadA, leadB)`), 2 klip uji (*Top-Bins Curler T3 + 4-Man Wall & Draught Excluder* dan *30-Yard Thunderbastard T4 + 6-Man Linked Wall + Rival Manager*), kontrol *Play/Pause*, *0.35× Slow-Mo*, *Scrubber 1 ms*, *Human #10 ↔ Bear #10*, *Silhouette*, *Phone Crop (PAR)*, *Debug Overlay*, *Reduced Motion*, protokol tonton 30 detik, dan *Scorecard M1–M5 + A1* (aturan keputusan: B menang hanya jika `ΣM(B) − ΣM(A) ≥ 4`).
+- **Implementasi Lab-Only (`src/prototypes/animation-lab/arcadeAB/`):**
+  - **Simulasi, Clock, Proyeksi, Solver & Koreografi:** `abTypes.ts`, `easing.ts`, `abClock.ts`, `obliqueProjection.ts`, `abSolver.ts`, `choreographyA.ts`, `choreographyB.ts` (nol perubahan pada engine produksi).
+  - **Renderer 2D Canvas Nearest-Neighbor (`640×360`, `imageSmoothingEnabled = false`, 0 WebGL context — bebas WebGL context limit berdampingan dengan `ProductionClipInspector` & `Side-by-Side`):**
+    - `backViewArcadeController.ts` (**Prototype A — Snappy Back-View Arcade**): memakai *sprite sheet* Opsi A asli (termasuk stamping `#10` di Beruang), *run-up* 240 ms, *integer feet-anchored squash & stretch*, kurva *eased ball*, *hit-stop* + *camera punch* + *trauma² shake*, dan gag tembok/Excluder/pelatih ter-*retime*.
+    - `chunkyRig.ts` & `obliqueStageController.ts` (**Prototype B — 3/4 Oblique Chunky 64-Bit Arcade**): karakter *chunky* 3,5 kepala (`PLACEHOLDER`, Human 64 px, Bear 70 px, outline `#0E1528` 1 px, 3-tone shading), kamera 3/4 *oblique broadcast*, *coil* 180 ms → *smear* 60 ms → *hit-stop* → lintasan Bézier 3D + *net bulge* + *confetti/fireworks* + selebrasi menghadap kamera.
+  - **Integrasi UI:** `ArcadeABView.tsx` dipasang sebagai tab utama **"Arcade Feel A/B"** di `AnimationLabView.tsx` (tetap ter-mount saat pindah tab, clock di-pause via prop `active`; tab lama `Side-by-Side` dan `A/B Blink` tetap utuh).
+- **Verifikasi PM & Browser QA (`codex/gpt-6.2-sol`):**
+  - `pnpm typecheck`: **PASS** (0 error)
+  - `pnpm lint`: **PASS** (0 error, 0 warning)
+  - `pnpm test`: **PASS** (**41/41 file tes, 853/853 tes lulus**, termasuk 11 tes baru di `tests/engine/arcadeFeelLab.test.ts` yang memverifikasi AC2–AC7)
+  - `pnpm build`: **PASS** (Next.js 16.5.1 standalone sukses)
+  - **Browser Visual QA (`1280×800`, `codex/gpt-6.2-sol`):** **PASS** — kedua panel Prototype A dan Prototype B tampil bersih saat load awal maupun setelah pindah tab `Side-by-Side → Arcade Feel A/B`, untuk `Human #10` dan `Bear #10`, dengan **0 Next.js error overlay issue** dan **0 WebGL context** terpakai oleh kedua panel lab.
+
+---
+
+## 0f. Perbaikan Playtest: Skin Beruang Hilang & NPC 64-Bit Multi-Bucket Perspektif (12 Desember 2026)
+
+- **Laporan pengguna:** (1) Saat memakai skin **Beruang #10**, karakter sempat hilang di tengah animasi; (2) NPC masih tampak balok/aneh, kadang terlalu besar atau terlalu kecil, dan tidak natural.
+- **Audit 3-Agent Paralel** (`antigravity/claude-opus-5-5`, `antigravity/gemini-4-neon`, dan temuan awal `codex/gpt-6.2-sol` sebelum kuota Codex tercapai):
+  1. **Akar masalah Beruang hilang (terkonfirmasi 100%):**
+     - `knee_slide` di `celebrationPlan.ts` mengaktifkan `mirror = true` saat striker berada di kanan tengah (`screenX > 320`, misalnya `outside_box_dipping_knuckleball`), lalu meminta frame yang tidak ada di compact mirrored sheet 7-frame (`optionAFrameTimeline.ts` / `optionAAtlas.ts`), sehingga mengembalikan `Texture.EMPTY` selama 970 ms sementara bayangan tetap meluncur.
+     - Pada klip `inside_box_near_post_drive` dan `inside_box_penalty_finesse`, `framingCamX` solver mendorong Beruang (yang band-nya lebih lebar) keluar batas PAR `[184..456]` sehingga terpotong di layar HP.
+     - Lifecycle `SET_SKIN` (`rebuildStrikerAssets`) sempat menghancurkan tekstur sebelum rebind dan belum memulihkan `.visible` saat paused.
+  2. **Akar masalah NPC aneh & perspektif salah:**
+     - `npcSpriteFactory.ts` sebelumnya menggambar semua manusia di satu ukuran tetap `32×48` px (kameramen belakang gawang 2× terlalu besar, wasit/bek dekat kamera 2,5× terlalu kecil), berbentuk kotak datar 2-tone tanpa bayangan kontak, `keeperOverride` tetap `48×48`, `npcBehindSprites` hanya 4 slot (kurang untuk 5 merpati + 3 fotografer), dan `ballInFrontLayer` terpisah dari `npcOnPitchLayer` sehingga bola tidak depth-sort dengan tembok bek.
+- **Perbaikan yang diterapkan** (Desain oleh `claude-opus-5-5`, integrasi engine oleh `antigravity/gemini-4-neon`):
+  - **Beruang tidak pernah hilang:** frame selebrasi mirrorable masuk ke `getMirroredOptionAFrameIds()` + larangan mirror frame menghadap kamera + fallback on-demand tanpa `Texture.EMPTY`; framing solver menjaga Beruang tetap di dalam PAR; lifecycle `SET_SKIN` aman saat paused/playing; ditambah 60 tes regresi di `tests/engine/bearVisibilityFixes.test.ts`.
+  - **NPC 64-bit Hi-Bit Multi-Bucket (`src/engine/stage/gimmicks/npcSpriteFactory.ts`):** NPC manusia & `keeperOverride` kini dirender dari siluet kiper Opsi A yang diwarnai ulang per peran (bek slate + 3 variasi warna kulit, wasit hitam/kuning, kameramen/fotografer rompi hi-vis + kamera, pelatih jas/syal, varian Natal) di **6 bucket ukuran (`14/20/30/44/68/96 px`)** dengan grounding 0 px float dan `headTopOffsetPx` akurat; burung/drone memakai 2 ukuran (`small`/`large` di ambang `16 px/m`).
+  - **Integrasi Engine (`src/engine/stage/stadiumStageController.ts`, `sampleGimmicks.ts`):** pemilihan bucket per-NPC dengan *hysteresis* 300 ms, *universal depth culling* (`6.5..66.9 m`), 8 bayangan kontak NPC di `shadowsLayer` + sinkronisasi bayangan `keeperOverride`, *true world-Z depth sorting* (bola, kiper, NPC, prop, ikon berbagi `npcOnPitchLayer` terurut `zM`), pool 8-sprite untuk `npcBehindGoalLayer`, wipe 3-langkah `KEEPER CAM`, dan ritme NPC diselaraskan ke 83 ms.
+- **Verifikasi PM:**
+  - `pnpm typecheck`: **PASS** (0 errors)
+  - `pnpm lint`: **PASS** (0 errors, 0 warnings)
+  - `pnpm test`: **PASS** (**40/40 file tes, 842/842 tes lulus**, termasuk 60 tes baru `bearVisibilityFixes.test.ts`)
+  - `pnpm build`: **PASS** (Next.js 16.5.1 standalone sukses)
+  - **Browser WebGL QA (`1280×800`, skin Bear #10 via Locker Room):** diverifikasi visual pada `Top-Bins Curler` (tembok 4-bek + bek tiduran kini berproporsi 64-bit natural dengan bayangan kontak & perspektif pas, Bear #10 utuh dengan decal `#10`) dan `Dipping Knuckleball`.
+
+---
+
+## 0e. Implementasi PB05a & PB05b (12 Desember 2026)
+
+- **Tujuan:** Mengeksekusi ekstensi Phase 1 (`PB05a` dan `PB05b`) sesuai aturan orkestrasi agent (`.agent/rules.md` §9, termasuk pembaruan §9.5 tentang fleksibilitas provider alternatif untuk pengelolaan usage).
+- **Orkestrasi Agent:**
+  - **Desain (`claudeAgent/claude-opus-5-5`, `effort: high`):** Menyusun `docs/pb05a-fullscreen-stage-ui-spec.md` dan `docs/pb05b-arcade-motion-gimmicks-celebrations-spec.md`.
+  - **Engineering critical (`antigravity/gemini-4-neon`):** Mengimplementasikan engine core `PB05a` (`src/contracts/stage.ts`, `src/engine/stage/fitStage.ts` + 19/19 tes `V-FS1`, PixiJS v8 *windowed overscan* di `stadiumStageController.ts` / `netLattice.ts` / `pixelArtFactory.ts`, `PixelStadiumStage.tsx`) serta engine core `PB05b` (`src/contracts/celebrations.ts`, `src/engine/stage/celebrationPlan.ts`, `src/engine/stage/gimmicks/*`, koherensi gerak di `backViewTimeline.ts` & `backViewCamera.ts`, integrasi depth-sorting, epilogue selebrasi, smash zoom, dan `stage_cue` di `stadiumStageController.ts` & `useMatchFlow.ts`).
+  - **Engineering UI/Audio/Tests (`codex/gpt-6.2-sol`, `high` & `medium`):** Mengimplementasikan shell full-screen, Top Floating HUD, `MatchDock`, `RevealPill`, upward `AnswerCombobox`, `useKeyboardSafeLayout`, floating debug drawer, 12 cue audio Web Audio SFX prosedural baru di `src/engine/audio/soundEngine.ts`, serta suite tes `celebrationHook.test.ts`, `pb05bMotionAndGimmicks.test.ts`, `useKeyboardSafeLayout.test.tsx`, dan pembaruan tes komponen.
+- **Verifikasi PM:**
+  - `pnpm typecheck`: **PASS** (0 error)
+  - `pnpm lint`: **PASS** (0 error, 0 warning)
+  - `pnpm test`: **PASS** (**39 file tes, 781/781 tes lulus**)
+  - `pnpm build`: **PASS** (Next.js 16.5.1 standalone sukses)
+  - `git diff --check`: **PASS** (bersih)
+  - Browser HUD & iOS keyboard pan check (Codex): 0 overflow di 8 lebar viewport (Daily/Casual/Ranked), compact HUD 40 px & dock mengikuti keyboard.
+  - **Visual QA Browser Nyata (PM, 12 Desember 2026):** Diuji di browser WebGL pada **Desktop `1280×800`** dan **Mobile `390×844`** (`/?debug=1`, alur match Casual nyata):
+    - Desktop `1280×800`: Lobby full-bleed (pitch + busur D mulus hingga bawah, 0 kotak hitam), `MatchDock` tengah bawah + dropdown upward (`Steaua Bucharest` → **100 pts Half Field Shot** + `+10 Skin bonus` di Top Floating HUD), `MatchDock` *collapse* saat animasi gol & `RevealPill` tampil rapi, serta klip PB05b `Top-Bins Curler` (tembok hidup 4-bek + bek tiduran + 4 ikon `!` pixel tajam, 0 blur/mixels).
+    - Mobile `390×844`: Lobby & match full-bleed dengan pitch overscan mulus di belakang sheet & `MatchDock`, striker `#10` + gawang + kiper tidak tertutup, dropdown upward (`Oleg Salenko`) rapi di atas dock, `MatchDock` *collapse* & `RevealPill` tampil rapi, 0 overflow horizontal, dan **0 console error**.
+- **Terbuka (jujur, belum dijalankan):**
+  - Uji audio & FPS di perangkat fisik (iPhone Safari via Tailscale, Android Chrome, Bluetooth) untuk menutup `PB05`.
+  - Review pengguna atas opsi desain yang diambil sebagai default (`docs/pb05a-fullscreen-stage-ui-spec.md` §11 O1–O6 dan `docs/pb05b-arcade-motion-gimmicks-celebrations-spec.md` §E E1–E8).
+
+---
+
+## 0d. Riset TopBinz & Revisi PRD v1.2 / Ekstensi Phase 1 (12 Desember 2026)
+
+- **Tujuan:** Melakukan riset kompetitor `topbinz.io` dan mencatat 4 adopsi arah produk yang disetujui pengguna ke `.agent/PRD.md` (v1.2) serta `.agent/implementationPhases.md`.
+- **Keputusan pengguna yang dicatat:**
+  1. **Full-Screen Stage + Floating Prompt Tengah Bawah (`PB05a`):** Panggung stadion diubah menjadi *full-viewport canvas* (`100vw × 100dvh`) dengan Top Floating HUD dan kotak prompt mengambang di tengah bawah yang *collapse/fade-out* saat animasi gol diputar.
+  2. **Gimik NPC Gol Langka Orisinal (`PB05b`):** Gol Tier 3–5 dilengkapi NPC/gimik lapangan orisinal tanpa menyalin gimik "bus" (*Outside the Box*: tembok hidup + bek tiduran, papan LED + kameramen; *Screamer*: formasi 6-bek berangkulan + pelatih pegang kepala, burung/drone + flash fotografer; *Half Field Shot*: kiper *off his line* minum botol air lalu panik mundur ke jaring, wasit kena hempasan angin + kembang api *Krillion*, dan *easter egg* kucing stadion).
+  3. **Koherensi Bahasa Gerak Pixel-Arcade (`PB05b`):** Masalah gerak pemain & bola yang terasa *awkward*/"dipaksakan" diatasi dengan menyelaraskan animasi ke gaya pixel-arcade/cartoonish (*anticipation*, *squash & stretch* dinamis, timing *snappy*, *follow-through* kenyal, *camera punch*), bukan memaksakan realisme kaku di atas sprite pixel.
+  4. **Sistem Selebrasi Pasca-Gol (`PB05b`, `PB06`, `PB07`):** Selebrasi generik bereskalasi per tier (*Fist Pump* → *Knee Slide* → *Acrobatic Backflip / Power Roar* → *Cold Shrug / Arms Wide + Confetti*), ditambah **Signature Celebration eksklusif per skin** di Phase 2 dengan nama samaran aman hak cipta — **selebrasi gaya *Siuu* (*Air Spin Leap*) eksklusif hanya untuk skin homage Ronaldo**, sedangkan skin lain memiliki selebrasi ikonik khas masing-masing.
+- **File diubah:** `.agent/PRD.md`, `.agent/implementationPhases.md`, `.agent/sessionHandoff.md`. Tidak ada perubahan kode runtime atau aset pada sesi ini.
+
+---
+
+## 0c. Bug search final Phase 1 & perbaikan (12 Desember 2026)
+
+- **Bug search 3-agent paralel** (aturan §9.6) di HEAD `f45d063`: `claude-opus-5-5` (integritas produk & alur), `gemini-4-neon` (render/performa/audio/React), `gpt-6.2-astra` (server/API/anti-cheat/persistensi). Tidak ada P0.
+- **Keputusan pengguna:** Daily tanpa satu pun jawaban yang dikirim (hanya timeout) lalu quit = forfeit (0 Krill Coins, tanpa streak), di server dan offline (`playerSubmittedAnswer`).
+- **Fixes A (`gemini-4-neon`)** — server & alur match: prompt Daily hari ini dikeluarkan dari pool Casual/Ranked + rare example/hint diblokir sampai 00:00 UTC; answer/advance idempoten, server auto-record timeout lewat deadline, klien menyimpan & mengirim ulang timeout tertunda; deadline selalu di-anchor ke waktu respons (monotonic); klip miss timeout disamakan klien–server; hint ditolak saat preview; ownership check report; pruning mendahulukan riwayat selesai; brand `Symbol.for` untuk error service (tidak jadi 500 setelah reload); `DAILY_IN_PROGRESS`; JSON store single-writer (lockfile + atomic rename); entri Daily offline `provisional`; `useMatchFlow` di-memo.
+- **Fixes B (`gemini-4-neon`)** — stage: ukuran bola pra-kontak mengikuti proyeksi; atlas kiper legacy & 3 PNG legacy tidak dibangun/dimuat saat Opsi A aktif (theme toggle ±21 ms dari 48–69 ms); `DynamicPixelSurface` memakai ctx/ImageData yang di-cache dan visual dijalankan sekali per rAF (event tetap di tick sim 60 Hz); jadwal & lift di-memo, sheet mirrored rabona hanya 7 frame + pre-warm idle; penanganan `webglcontextlost/restored`; fit awal selalu diterapkan; Retry menampilkan status booting; FPS hanya dilaporkan di mode debug.
+- **Fixes C (`gpt-6.2-sol`, dilanjutkan setelah run pertama gagal karena kapasitas model)** — fokus Sheet tidak dicuri; progress hold RevealPanel tidak reset & rAF dibatalkan; listener keyboard MatchScreen stabil; unlock audio iOS (`click`, silent frame saat suspended); cue `countdown_final` terpisah; `setMuted` aman dari exception; completion `localMatchRepository` idempoten; validasi wallet; coins Daily hasil recovery/provisional dikredit sekali per matchId hanya bila perangkat ini yang memainkan; lobby mengutamakan hasil server; shell tidak lagi re-render tiap detik saat match.
+- **Perbaikan PM:** overflow horizontal di desktop saat match (kolom grid `minmax(0,1fr)` + freeze fit hanya untuk perangkat `pointer: coarse` lewat `prefersSoftKeyboard()`); timeout tes palet kiper dinaikkan ke 20 s (CPU-bound saat suite paralel; asersi tidak berubah).
+- **Verifikasi PM:** `pnpm typecheck`, `pnpm lint`, `pnpm test` (**35 file, 588/588**), `pnpm build` lulus; `git diff --check` bersih; smoke test Chrome 1200 px: Casual berjalan, 0 error/warning konsol, tanpa scroll horizontal.
+- **Terbuka:** uji audio & FPS di iPhone fisik via Tailscale (`http://100.71.106.126:3000`), Android, dan Bluetooth.
 
 ---
 

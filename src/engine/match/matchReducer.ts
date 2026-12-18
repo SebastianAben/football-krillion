@@ -3,6 +3,7 @@ import {
   GOAL_OUTCOME_BASE_POINTS,
   MATCH_CONFIG,
   type GameMode,
+  type GoalAnimationId,
   type ThemeId,
 } from "@/contracts/game";
 import { isSkinBonusActive, type SkinDefinition } from "@/contracts/skins";
@@ -57,6 +58,7 @@ export interface MatchEngineState {
   readonly hintUsed: boolean;
   readonly activeHint: MatchHintState | null;
   readonly rarityUpgradeUsed: boolean;
+  readonly playerSubmittedAnswer: boolean;
   readonly animationSelector: AnimationSelectorState;
   readonly results: readonly AnswerEvaluationResult[];
   readonly lastResult: AnswerEvaluationResult | null;
@@ -110,6 +112,7 @@ export type MatchAction =
       readonly type: "TIMEOUT_PROMPT";
       readonly nowMs: number;
       readonly rawInput?: string;
+      readonly animationId?: GoalAnimationId;
       readonly rng?: () => number;
     }
   | {
@@ -146,6 +149,7 @@ export function createInitialMatchState(
     hintUsed: false,
     activeHint: null,
     rarityUpgradeUsed: false,
+    playerSubmittedAnswer: false,
     animationSelector: createAnimationSelectorState(),
     results: [],
     lastResult: null,
@@ -274,6 +278,7 @@ export function matchReducer(
         hintUsed: false,
         activeHint: null,
         rarityUpgradeUsed: false,
+        playerSubmittedAnswer: false,
         animationSelector: createAnimationSelectorState(),
         results: [],
         lastResult: null,
@@ -400,6 +405,7 @@ export function matchReducer(
           rarityUpgradeUsed:
             state.rarityUpgradeUsed ||
             finalResult.upgradedFromTier !== undefined,
+          playerSubmittedAnswer: true,
           animationSelector: nextAnimationSelector,
           results: [...state.results, finalResult],
           lastResult: finalResult,
@@ -484,6 +490,7 @@ export function matchReducer(
           state.rarityUpgradeUsed ||
           upgrade.consumedUpgrade ||
           rawEval.upgradedFromTier !== undefined,
+        playerSubmittedAnswer: true,
         animationSelector: nextAnimationSelector,
         results: [...state.results, finalResult],
         lastResult: finalResult,
@@ -513,8 +520,22 @@ export function matchReducer(
         return state;
       }
 
+      const requestedAnim = action.animationId
+        ? GOAL_ANIMATIONS[action.animationId]
+        : undefined;
       const { animation, nextState: nextAnimationSelector } =
-        selectNextGoalAnimation(state.animationSelector, "miss", action.rng);
+        requestedAnim?.outcome === "miss"
+          ? {
+              animation: requestedAnim,
+              nextState: {
+                lastVariant: requestedAnim.variant,
+                lastAnimationByOutcome: {
+                  ...state.animationSelector.lastAnimationByOutcome,
+                  miss: requestedAnim.id,
+                },
+              },
+            }
+          : selectNextGoalAnimation(state.animationSelector, "miss", action.rng);
 
       const timeoutResult: AnswerEvaluationResult = {
         promptId: currentPrompt.id,

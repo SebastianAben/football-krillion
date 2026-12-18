@@ -1,9 +1,13 @@
 import { randomUUID } from "node:crypto";
 import {
+  closeSync,
   existsSync,
   mkdirSync,
+  openSync,
   readFileSync,
   renameSync,
+  statSync,
+  unlinkSync,
   writeFileSync,
 } from "node:fs";
 import { dirname, join } from "node:path";
@@ -14,11 +18,13 @@ import {
   isUtcDateKey,
 } from "@/contracts/daily";
 import {
+  GOAL_ANIMATIONS,
   GOAL_OUTCOME_BASE_POINTS,
   GOAL_TIER_BASE_POINTS,
   MATCH_CONFIG,
   THEME_IDS,
   type GameMode,
+  type GoalAnimationId,
   type ThemeId,
 } from "@/contracts/game";
 import {
@@ -67,12 +73,23 @@ import {
 const THEME_SET = new Set<string>(THEME_IDS);
 const MAX_STORED_RECENT_MATCHES = 50;
 const MAX_STORED_ACTIVE_MATCHES = 500;
+const ABANDONED_MATCH_INACTIVITY_MS = 2 * 60 * 60 * 1000;
+const LOCK_STALE_MS = 10_000;
+const LOCK_WAIT_TIMEOUT_MS = 2_000;
+const LOCK_POLL_INTERVAL_MS = 5;
 const PREVIEW_CLOCK_TOLERANCE_MS = 500;
-const SERVICE_VERSION = 2;
+const SERVICE_VERSION = 3;
+
+export const TRIVIA_SERVICE_ERROR_BRAND = Symbol.for(
+  "football_krillion.TriviaServiceError"
+);
+
+const VALID_SERVICE_STATUS_CODES = new Set<number>([400, 403, 404, 409, 413]);
 
 export type TriviaServiceStatusCode = 400 | 403 | 404 | 409 | 413;
 
 export class TriviaServiceError extends Error {
+  readonly [TRIVIA_SERVICE_ERROR_BRAND] = true;
   readonly statusCode: TriviaServiceStatusCode;
   readonly code: string;
 
@@ -87,6 +104,28 @@ export class TriviaServiceError extends Error {
     this.statusCode = statusCode;
     this.code = code;
   }
+}
+
+export function isTriviaServiceError(
+  error: unknown
+): error is TriviaServiceError {
+  if (error instanceof TriviaServiceError) {
+    return true;
+  }
+  if (!error || typeof error !== "object") {
+    return false;
+  }
+  const candidate = error as Partial<TriviaServiceError> & {
+    readonly [TRIVIA_SERVICE_ERROR_BRAND]?: unknown;
+  };
+  return (
+    (candidate[TRIVIA_SERVICE_ERROR_BRAND] === true ||
+      candidate.name === "TriviaServiceError") &&
+    typeof candidate.statusCode === "number" &&
+    VALID_SERVICE_STATUS_CODES.has(candidate.statusCode) &&
+    typeof candidate.code === "string" &&
+    typeof candidate.message === "string"
+  );
 }
 
 export interface StoredServerMatch {
@@ -104,6 +143,7 @@ export interface StoredServerMatch {
   readonly answerDurationMs: number;
   readonly hintUsed: boolean;
   readonly rarityUpgradeUsed: boolean;
+  readonly playerSubmittedAnswer?: boolean;
   readonly animationSelector: AnimationSelectorState;
   readonly results: readonly AnswerEvaluationResult[];
   readonly baseScore: number;
@@ -160,6 +200,10 @@ export interface CreateLocalServerStoreOptions {
    * outside test runs; set `null` for pure in-memory store).
    */
   readonly persistFilePath?: string | null;
+  /** Maximum matches retained before completed history is pruned (default 500). */
+  readonly maxStoredMatches?: number;
+  /** Inactivity window (ms) after which abandoned in-progress matches expire (default 2h). */
+  readonly abandonedMatchInactivityMs?: number;
 }
 
 function makePickKey(promptId: string, normalizedCanonical: string): string {
@@ -173,10 +217,70 @@ function resolveDefaultPersistPath(): string | null {
   return join(process.cwd(), ".data", "local-state.json");
 }
 
+function sleepSyncMs(ms: number): void {
+  if (ms <= 0) return;
+  if (typeof SharedArrayBuffer !== "undefined" && typeof Atomics?.wait === "function") {
+    const view = new Int32Array(new SharedArrayBuffer(4));
+    Atomics.wait(view, 0, 0, ms);
+    return;
+  }
+  const until = Date.now() + ms;
+  while (Date.now() < until) {
+    // Bounded fallback spin when SharedArrayBuffer is unavailable.
+  }
+}
+
+function getMatchLastActivityMs(match: StoredServerMatch): number {
+  let latest = Number.isFinite(match.promptStartedAtMs) ? match.promptStartedAtMs : 0;
+  const startedMs = Date.parse(match.startedAtIso);
+  if (Number.isFinite(startedMs)) latest = Math.max(latest, startedMs);
+  if (Number.isFinite(match.answerDeadlineMs)) {
+    latest = Math.max(latest, match.answerDeadlineMs);
+  }
+  const lastResult = match.results[match.results.length - 1];
+  if (lastResult) {
+    const evalMs = Date.parse(lastResult.evaluatedAtIso);
+    if (Number.isFinite(evalMs)) latest = Math.max(latest, evalMs);
+  }
+  if (match.completedAtIso) {
+    const completedMs = Date.parse(match.completedAtIso);
+    if (Number.isFinite(completedMs)) latest = Math.max(latest, completedMs);
+  }
+  return latest;
+}
+
+function isMoreAdvancedMatch(
+  candidate: StoredServerMatch,
+  existing: StoredServerMatch
+): boolean {
+  if (Boolean(candidate.completedAtIso) !== Boolean(existing.completedAtIso)) {
+    return Boolean(candidate.completedAtIso);
+  }
+  if (candidate.results.length !== existing.results.length) {
+    return candidate.results.length > existing.results.length;
+  }
+  if (candidate.currentPromptIndex !== existing.currentPromptIndex) {
+    return candidate.currentPromptIndex > existing.currentPromptIndex;
+  }
+  if (candidate.hintUsed !== existing.hintUsed) {
+    return candidate.hintUsed;
+  }
+  if (candidate.rarityUpgradeUsed !== existing.rarityUpgradeUsed) {
+    return candidate.rarityUpgradeUsed;
+  }
+  return getMatchLastActivityMs(candidate) >= getMatchLastActivityMs(existing);
+}
+
 /**
- * Local-first server store backed by in-memory maps + optional atomic JSON file
- * persistence (`.data/local-state.json`). Designed behind `ServerTriviaStore`
- * so PostgreSQL/Drizzle persistence plugs in cleanly when DATABASE_URL is active.
+ * Local-first dev & single-host home-server store backed by in-memory maps +
+ * optional JSON file persistence (`.data/local-state.json`).
+ *
+ * Uses an exclusive lockfile (`<file>.lock`) with stale-lock recovery,
+ * merge-on-write, and atomic temp-file rename so concurrent local instances
+ * never silently clobber each other's writes.
+ *
+ * Production / multi-instance deployments use PostgreSQL via Drizzle
+ * (`DATABASE_URL`) behind the same `ServerTriviaStore` interface.
  */
 export function createLocalServerStore(
   options: CreateLocalServerStoreOptions = {}
@@ -185,89 +289,289 @@ export function createLocalServerStore(
     options.persistFilePath === undefined
       ? resolveDefaultPersistPath()
       : options.persistFilePath;
+  const maxStoredMatches = Math.max(
+    1,
+    Math.floor(options.maxStoredMatches ?? MAX_STORED_ACTIVE_MATCHES)
+  );
+  const abandonedMatchInactivityMs = Math.max(
+    1,
+    Math.floor(options.abandonedMatchInactivityMs ?? ABANDONED_MATCH_INACTIVITY_MS)
+  );
+  const lockFilePath = persistFilePath ? `${persistFilePath}.lock` : null;
 
   const matchesMap = new Map<string, StoredServerMatch>();
   const pickCountsMap = new Map<string, number>();
-  const reportsList: StoredServerMissingAnswerReport[] = [];
+  const reportsById = new Map<string, StoredServerMissingAnswerReport>();
+  const prunedMatchIds = new Set<string>();
 
-  if (persistFilePath && existsSync(persistFilePath)) {
+  let lastDiskIno = -1;
+  let lastDiskMtimeMs = -1;
+  let lastDiskSize = -1;
+
+  function mergePersistedSnapshot(parsed: Partial<LocalPersistedState>): void {
+    if (parsed.matches && typeof parsed.matches === "object") {
+      for (const [id, rawMatch] of Object.entries(parsed.matches)) {
+        if (!rawMatch || typeof rawMatch !== "object" || rawMatch.matchId !== id) {
+          continue;
+        }
+        if (prunedMatchIds.has(id)) {
+          continue;
+        }
+        const normalized: StoredServerMatch = {
+          ...rawMatch,
+          clientId: rawMatch.clientId ?? null,
+          playerSubmittedAnswer:
+            rawMatch.playerSubmittedAnswer ??
+            (Array.isArray(rawMatch.results)
+              ? rawMatch.results.some((r) => !r.timedOut)
+              : false),
+        };
+        const existing = matchesMap.get(id);
+        if (!existing || isMoreAdvancedMatch(normalized, existing)) {
+          matchesMap.set(id, normalized);
+        }
+      }
+    }
+    if (parsed.pickCounts && typeof parsed.pickCounts === "object") {
+      for (const [key, count] of Object.entries(parsed.pickCounts)) {
+        if (typeof count === "number" && Number.isFinite(count) && count >= 0) {
+          const floored = Math.floor(count);
+          const existing = pickCountsMap.get(key);
+          if (existing === undefined || floored > existing) {
+            pickCountsMap.set(key, floored);
+          }
+        }
+      }
+    }
+    if (Array.isArray(parsed.reports)) {
+      for (const report of parsed.reports) {
+        if (
+          report &&
+          typeof report === "object" &&
+          typeof report.id === "string" &&
+          !reportsById.has(report.id)
+        ) {
+          reportsById.set(report.id, report);
+        }
+      }
+    }
+  }
+
+  function syncFromDisk(force = false): void {
+    if (!persistFilePath || !existsSync(persistFilePath)) {
+      return;
+    }
     try {
+      const stat = statSync(persistFilePath);
+      if (
+        !force &&
+        stat.ino === lastDiskIno &&
+        stat.mtimeMs === lastDiskMtimeMs &&
+        stat.size === lastDiskSize
+      ) {
+        return;
+      }
       const raw = readFileSync(persistFilePath, "utf-8");
       const parsed = JSON.parse(raw) as Partial<LocalPersistedState>;
-      if (parsed.matches && typeof parsed.matches === "object") {
-        for (const [id, match] of Object.entries(parsed.matches)) {
-          if (match && typeof match === "object" && match.matchId === id) {
-            matchesMap.set(id, { ...match, clientId: match.clientId ?? null });
-          }
-        }
-      }
-      if (parsed.pickCounts && typeof parsed.pickCounts === "object") {
-        for (const [key, count] of Object.entries(parsed.pickCounts)) {
-          if (typeof count === "number" && Number.isFinite(count) && count >= 0) {
-            pickCountsMap.set(key, Math.floor(count));
-          }
-        }
-      }
-      if (Array.isArray(parsed.reports)) {
-        for (const report of parsed.reports) {
-          if (report && typeof report === "object" && typeof report.id === "string") {
-            reportsList.push(report);
-          }
-        }
-      }
+      mergePersistedSnapshot(parsed);
+      lastDiskIno = stat.ino;
+      lastDiskMtimeMs = stat.mtimeMs;
+      lastDiskSize = stat.size;
     } catch {
-      // Corrupt local dev state should not crash server startup; start fresh.
+      // Corrupt or transient disk state should not crash server startup or reads.
     }
   }
 
-  function persistToDisk(): void {
-    if (!persistFilePath) {
-      return;
+  function acquireFileLock(): boolean {
+    if (!lockFilePath || !persistFilePath) {
+      return false;
     }
+    mkdirSync(dirname(persistFilePath), { recursive: true });
+    const deadlineMs = Date.now() + LOCK_WAIT_TIMEOUT_MS;
+    while (true) {
+      try {
+        const fd = openSync(lockFilePath, "wx");
+        try {
+          writeFileSync(
+            fd,
+            JSON.stringify({ pid: process.pid, createdAtMs: Date.now() }),
+            "utf-8"
+          );
+        } finally {
+          closeSync(fd);
+        }
+        return true;
+      } catch (error) {
+        const code = (error as NodeJS.ErrnoException | null)?.code;
+        if (code !== "EEXIST") {
+          return false;
+        }
+        try {
+          const stat = statSync(lockFilePath);
+          if (Date.now() - stat.mtimeMs > LOCK_STALE_MS) {
+            try {
+              unlinkSync(lockFilePath);
+            } catch {
+              // Another process already removed the stale lock.
+            }
+            continue;
+          }
+        } catch {
+          // Lock disappeared between EEXIST and statSync; retry immediately.
+          continue;
+        }
+        if (Date.now() >= deadlineMs) {
+          return false;
+        }
+        sleepSyncMs(LOCK_POLL_INTERVAL_MS);
+      }
+    }
+  }
+
+  function releaseFileLock(): void {
+    if (!lockFilePath) return;
     try {
-      mkdirSync(dirname(persistFilePath), { recursive: true });
-      const payload: LocalPersistedState = {
-        matches: Object.fromEntries(matchesMap.entries()),
-        pickCounts: Object.fromEntries(pickCountsMap.entries()),
-        reports: reportsList,
-      };
-      const tmpPath = `${persistFilePath}.${process.pid}.${Date.now()}.tmp`;
-      writeFileSync(tmpPath, JSON.stringify(payload, null, 2), "utf-8");
-      renameSync(tmpPath, persistFilePath);
+      unlinkSync(lockFilePath);
     } catch {
-      // Non-fatal in read-only or ephemeral containers; in-memory state remains authoritative.
+      // Ignore ENOENT if already removed.
     }
   }
 
-  function pruneOldMatchesIfNeeded(referenceDateUtc: string): void {
-    if (matchesMap.size <= MAX_STORED_ACTIVE_MATCHES) {
+  function withLockedPersist<T>(mutate: () => T): T {
+    if (!persistFilePath) {
+      return mutate();
+    }
+    const locked = acquireFileLock();
+    try {
+      syncFromDisk(true);
+      const result = mutate();
+      try {
+        mkdirSync(dirname(persistFilePath), { recursive: true });
+        const payload: LocalPersistedState = {
+          matches: Object.fromEntries(matchesMap.entries()),
+          pickCounts: Object.fromEntries(pickCountsMap.entries()),
+          reports: [...reportsById.values()],
+        };
+        const tmpPath = `${persistFilePath}.${process.pid}.${randomUUID()}.tmp`;
+        writeFileSync(tmpPath, JSON.stringify(payload, null, 2), "utf-8");
+        renameSync(tmpPath, persistFilePath);
+        const stat = statSync(persistFilePath);
+        lastDiskIno = stat.ino;
+        lastDiskMtimeMs = stat.mtimeMs;
+        lastDiskSize = stat.size;
+      } catch {
+        // Non-fatal in read-only or ephemeral containers; in-memory state remains authoritative.
+      }
+      return result;
+    } finally {
+      if (locked) {
+        releaseFileLock();
+      }
+    }
+  }
+
+  // Hydrate initial snapshot on startup.
+  syncFromDisk(true);
+
+  function isProtectedTodayDaily(
+    match: StoredServerMatch,
+    referenceDateUtc: string
+  ): boolean {
+    return Boolean(
+      match.clientId &&
+        match.mode === "daily" &&
+        match.dailyDateUtc &&
+        match.dailyDateUtc >= referenceDateUtc
+    );
+  }
+
+  function pruneOldMatchesIfNeeded(
+    referenceNowMs: number,
+    referenceDateUtc: string,
+    preserveMatchId?: string
+  ): void {
+    // 1. Expire abandoned in-progress matches via inactivity policy first.
+    for (const match of [...matchesMap.values()]) {
+      if (
+        match.matchId === preserveMatchId ||
+        match.completedAtIso !== null ||
+        isProtectedTodayDaily(match, referenceDateUtc)
+      ) {
+        continue;
+      }
+      if (referenceNowMs - getMatchLastActivityMs(match) > abandonedMatchInactivityMs) {
+        matchesMap.delete(match.matchId);
+        prunedMatchIds.add(match.matchId);
+      }
+    }
+
+    if (matchesMap.size <= maxStoredMatches) {
       return;
     }
-    // Keep today's device attempts recoverable, even after heavy Casual traffic.
-    const entries = [...matchesMap.values()].filter(
-      (match) => !match.clientId || !match.dailyDateUtc || match.dailyDateUtc < referenceDateUtc
-    );
-    const excess = entries.length - MAX_STORED_ACTIVE_MATCHES;
-    if (excess > 0) {
-      entries.sort((a, b) => a.startedAtIso.localeCompare(b.startedAtIso));
-      for (const oldest of entries.slice(0, excess)) {
-        matchesMap.delete(oldest.matchId);
+
+    // 2. Prune completed history BEFORE touching live in-progress matches.
+    const completedCandidates = [...matchesMap.values()]
+      .filter(
+        (match) =>
+          match.matchId !== preserveMatchId &&
+          match.completedAtIso !== null &&
+          !isProtectedTodayDaily(match, referenceDateUtc)
+      )
+      .sort((a, b) =>
+        (a.completedAtIso ?? a.startedAtIso).localeCompare(
+          b.completedAtIso ?? b.startedAtIso
+        )
+      );
+
+    for (const oldest of completedCandidates) {
+      if (matchesMap.size <= maxStoredMatches) {
+        return;
       }
+      matchesMap.delete(oldest.matchId);
+      prunedMatchIds.add(oldest.matchId);
+    }
+
+    if (matchesMap.size <= maxStoredMatches) {
+      return;
+    }
+
+    // 3. Only if live matches alone still exceed the cap, evict least-recently-active live matches.
+    const liveCandidates = [...matchesMap.values()]
+      .filter(
+        (match) =>
+          match.matchId !== preserveMatchId &&
+          match.completedAtIso === null &&
+          !isProtectedTodayDaily(match, referenceDateUtc)
+      )
+      .sort((a, b) => getMatchLastActivityMs(a) - getMatchLastActivityMs(b));
+
+    for (const oldestLive of liveCandidates) {
+      if (matchesMap.size <= maxStoredMatches) {
+        return;
+      }
+      matchesMap.delete(oldestLive.matchId);
+      prunedMatchIds.add(oldestLive.matchId);
     }
   }
 
   return {
     getMatch(matchId: string): StoredServerMatch | null {
+      syncFromDisk();
       return matchesMap.get(matchId) ?? null;
     },
 
     saveMatch(match: StoredServerMatch): void {
-      matchesMap.set(match.matchId, match);
-      pruneOldMatchesIfNeeded((match.completedAtIso ?? match.startedAtIso).slice(0, 10));
-      persistToDisk();
+      withLockedPersist(() => {
+        prunedMatchIds.delete(match.matchId);
+        matchesMap.set(match.matchId, match);
+        const referenceNowMs = getMatchLastActivityMs(match);
+        const referenceDateUtc = (match.completedAtIso ?? match.startedAtIso).slice(0, 10);
+        pruneOldMatchesIfNeeded(referenceNowMs, referenceDateUtc, match.matchId);
+      });
     },
 
     getDailyAttempt(clientId, dailyDateUtc) {
+      syncFromDisk();
       for (const match of matchesMap.values()) {
         if (
           match.mode === "daily" &&
@@ -281,13 +585,16 @@ export function createLocalServerStore(
     },
 
     listRecentPromptIds(clientId, mode, matchCount) {
-      return [...matchesMap.values()].reverse()
+      syncFromDisk();
+      return [...matchesMap.values()]
         .filter((match) => match.clientId === clientId && match.mode === mode)
+        .reverse()
         .slice(0, matchCount)
         .flatMap((match) => match.promptIds);
     },
 
     listCompletedSummaries(clientId, limit = 5): readonly MatchSummary[] {
+      syncFromDisk();
       const safeLimit = Math.max(
         0,
         Math.min(MAX_STORED_RECENT_MATCHES, Math.floor(limit))
@@ -312,6 +619,7 @@ export function createLocalServerStore(
       normalizedCanonical: string,
       baseline: number
     ): number {
+      syncFromDisk();
       const key = makePickKey(promptId, normalizedCanonical);
       const stored = pickCountsMap.get(key);
       return stored !== undefined ? stored : Math.max(0, baseline);
@@ -322,21 +630,24 @@ export function createLocalServerStore(
       normalizedCanonical: string,
       baseline: number
     ): number {
-      const key = makePickKey(promptId, normalizedCanonical);
-      const current = pickCountsMap.get(key) ?? Math.max(0, baseline);
-      const next = current + 1;
-      pickCountsMap.set(key, next);
-      persistToDisk();
-      return next;
+      return withLockedPersist(() => {
+        const key = makePickKey(promptId, normalizedCanonical);
+        const current = pickCountsMap.get(key) ?? Math.max(0, baseline);
+        const next = current + 1;
+        pickCountsMap.set(key, next);
+        return next;
+      });
     },
 
     saveMissingAnswerReport(report: StoredServerMissingAnswerReport): void {
-      reportsList.push(report);
-      persistToDisk();
+      withLockedPersist(() => {
+        reportsById.set(report.id, report);
+      });
     },
 
     listMissingAnswerReports(): readonly StoredServerMissingAnswerReport[] {
-      return [...reportsList];
+      syncFromDisk();
+      return [...reportsById.values()];
     },
   };
 }
@@ -454,10 +765,15 @@ export interface AdvancePromptResponse {
   readonly answerDurationMs: number;
 }
 
+export interface AdvancePromptOptions {
+  readonly fromPromptIndex?: number;
+}
+
 export interface EvaluateServerAnswerInput {
   readonly promptId: string;
   readonly rawInput: string;
   readonly timedOut?: boolean;
+  readonly animationId?: string;
 }
 
 export interface CompleteServerMatchResponse {
@@ -478,7 +794,11 @@ export interface ServerTriviaService {
   createMatch(input: CreateServerMatchInput): CreateServerMatchResponse;
   getMatchPublicState(matchId: string, clientId?: string): MatchState | null;
   listRecentMatches(limit?: number, clientId?: string): readonly MatchSummary[];
-  advancePrompt(matchId: string, clientId?: string): AdvancePromptResponse;
+  advancePrompt(
+    matchId: string,
+    clientId?: string,
+    options?: AdvancePromptOptions
+  ): AdvancePromptResponse;
   evaluateAnswer(
     matchId: string,
     input: EvaluateServerAnswerInput,
@@ -490,7 +810,7 @@ export interface ServerTriviaService {
     promptIds: readonly string[]
   ): Readonly<Record<string, PostMatchRareExample>>;
   completeMatch(matchId: string, options?: CompleteMatchOptions, clientId?: string): CompleteServerMatchResponse;
-  reportMissingAnswer(input: MissingAnswerReportInput): {
+  reportMissingAnswer(input: MissingAnswerReportInput, clientId?: string): {
     readonly ok: true;
     readonly id: string;
   };
@@ -585,6 +905,12 @@ export function createServerTriviaService(
     return chosen;
   }
 
+  function getTodayDailyPromptIds(referenceMs = now()): ReadonlySet<string> {
+    return new Set(
+      selectDailyPrompts(getUtcDateKey(referenceMs)).map((prompt) => prompt.id)
+    );
+  }
+
   function selectPoolPrompts(
     mode: Exclude<GameMode, "daily">,
     theme: ThemeId,
@@ -596,8 +922,19 @@ export function createServerTriviaService(
       MATCH_CONFIG.promptsPerMatch,
       dataset.prompts.length
     );
+    const todayDailyIds = getTodayDailyPromptIds();
     const modePool = dataset.prompts.filter((p) => p.modePools.includes(mode));
-    const effectivePool = modePool.length >= targetCount ? modePool : dataset.prompts;
+    const nonDailyModePool = modePool.filter((p) => !todayDailyIds.has(p.id));
+    const nonDailyAllPool = dataset.prompts.filter((p) => !todayDailyIds.has(p.id));
+    // Anti-spoiler invariant: exclude today's Daily prompts from Casual/Ranked whenever enough non-Daily prompts exist.
+    const effectivePool =
+      nonDailyModePool.length >= targetCount
+        ? nonDailyModePool
+        : nonDailyAllPool.length >= targetCount
+          ? nonDailyAllPool
+          : modePool.length >= targetCount
+            ? modePool
+            : dataset.prompts;
     const history = mode === "casual" && clientId
       ? store.listRecentPromptIds(clientId, "casual", 2)
       : [];
@@ -669,9 +1006,26 @@ export function createServerTriviaService(
     animationSelector: AnimationSelectorState,
     evaluatedAtIso: string,
     normalizedInput = "",
-    timedOut = true
+    timedOut = true,
+    preferredAnimationId?: string
   ) {
-    const { animation, nextState } = selectNextGoalAnimation(animationSelector, "miss", rng);
+    const requestedAnim =
+      preferredAnimationId && preferredAnimationId in GOAL_ANIMATIONS
+        ? GOAL_ANIMATIONS[preferredAnimationId as GoalAnimationId]
+        : undefined;
+    const { animation, nextState } =
+      requestedAnim?.outcome === "miss"
+        ? {
+            animation: requestedAnim,
+            nextState: {
+              lastVariant: requestedAnim.variant,
+              lastAnimationByOutcome: {
+                ...animationSelector.lastAnimationByOutcome,
+                miss: requestedAnim.id,
+              },
+            },
+          }
+        : selectNextGoalAnimation(animationSelector, "miss", rng);
     const result: AnswerEvaluationResult = {
       promptId,
       promptIndex,
@@ -699,8 +1053,13 @@ export function createServerTriviaService(
       return {};
     }
 
+    // Second anti-spoiler guard: strip today's Daily prompts from rare examples until 00:00 UTC.
+    const todayDailyIds = getTodayDailyPromptIds();
     const examples: Record<string, PostMatchRareExample> = {};
     for (const promptId of promptIds) {
+      if (todayDailyIds.has(promptId)) {
+        continue;
+      }
       const prompt = promptById.get(promptId);
       if (!prompt || prompt.answers.length === 0) {
         continue;
@@ -865,13 +1224,25 @@ export function createServerTriviaService(
         // Guest device IDs prevent accidental replays. Accounts will enforce the lock by user ID.
         const existing = store.getDailyAttempt(clientId, dailyClock.serverDailyDateUtc);
         if (existing) {
+          if (!existing.summary) {
+            throw new TriviaServiceError(
+              409,
+              "DAILY_IN_PROGRESS",
+              "You already have today's Daily in progress.",
+              {
+                matchId: existing.matchId,
+                existingMatchId: existing.matchId,
+              }
+            );
+          }
           throw new TriviaServiceError(
             409,
             "DAILY_ALREADY_PLAYED",
             "You've already played today's Daily.",
             {
+              matchId: existing.matchId,
               existingMatchId: existing.matchId,
-              ...(existing.summary ? { summary: existing.summary } : {}),
+              summary: existing.summary,
             }
           );
         }
@@ -924,6 +1295,7 @@ export function createServerTriviaService(
         answerDurationMs,
         hintUsed: false,
         rarityUpgradeUsed: false,
+        playerSubmittedAnswer: false,
         animationSelector: createAnimationSelectorState(),
         results: [],
         baseScore: 0,
@@ -968,8 +1340,8 @@ export function createServerTriviaService(
       return deviceId ? store.listCompletedSummaries(deviceId, limit) : [];
     },
 
-    advancePrompt(matchId, clientId): AdvancePromptResponse {
-      const match = requireMatch(matchId);
+    advancePrompt(matchId, clientId, options = {}): AdvancePromptResponse {
+      let match = requireMatch(matchId);
       assertMatchAccess(match, clientId);
 
       if (match.completedAtIso) {
@@ -980,16 +1352,71 @@ export function createServerTriviaService(
         );
       }
 
+      const toTimingResponse = (m: StoredServerMatch): AdvancePromptResponse => ({
+        matchId: m.matchId,
+        currentPromptIndex: m.currentPromptIndex,
+        previewEndsAtIso: new Date(m.previewEndsAtMs).toISOString(),
+        answerDeadlineIso: new Date(m.answerDeadlineMs).toISOString(),
+        answerDurationMs: m.answerDurationMs,
+      });
+
+      const nowMs = now();
+
+      // Idempotent advance retry: client sends the prompt index it is advancing from.
+      if (options.fromPromptIndex !== undefined) {
+        if (options.fromPromptIndex === match.currentPromptIndex - 1) {
+          return toTimingResponse(match);
+        }
+        if (options.fromPromptIndex !== match.currentPromptIndex) {
+          throw new TriviaServiceError(
+            400,
+            "PROMPT_MISMATCH",
+            "fromPromptIndex does not match the active prompt."
+          );
+        }
+      }
+
       if (match.results.length <= match.currentPromptIndex) {
-        throw new TriviaServiceError(
-          409,
-          "PROMPT_NOT_ANSWERED",
-          "Current prompt must be evaluated before advancing."
-        );
+        // Legacy/no-body idempotent retry while still in the newly-advanced prompt's preview window.
+        if (
+          options.fromPromptIndex === undefined &&
+          match.currentPromptIndex > 0 &&
+          nowMs < match.previewEndsAtMs
+        ) {
+          return toTimingResponse(match);
+        }
+
+        // Auto-record an expired timeout miss if the server deadline + tolerance has elapsed.
+        if (nowMs > match.answerDeadlineMs + MATCH_CONFIG.serverLatencyToleranceMs) {
+          const expiredPromptId = match.promptIds[match.currentPromptIndex];
+          if (expiredPromptId) {
+            const { result, nextState } = buildMiss(
+              expiredPromptId,
+              match.currentPromptIndex,
+              match.animationSelector,
+              new Date(nowMs).toISOString(),
+              "",
+              true
+            );
+            match = {
+              ...match,
+              animationSelector: nextState,
+              results: [...match.results, result],
+            };
+          }
+        } else {
+          throw new TriviaServiceError(
+            409,
+            "PROMPT_NOT_ANSWERED",
+            "Current prompt must be evaluated before advancing."
+          );
+        }
       }
 
       const nextIndex = match.currentPromptIndex + 1;
       if (nextIndex >= match.promptIds.length) {
+        // Persist any auto-recorded final prompt timeout before signaling completion.
+        store.saveMatch(match);
         throw new TriviaServiceError(
           409,
           "NO_MORE_PROMPTS",
@@ -997,7 +1424,6 @@ export function createServerTriviaService(
         );
       }
 
-      const nowMs = now();
       const previewEndsAtMs = nowMs + MATCH_CONFIG.previewDurationMs;
       const answerDeadlineMs = previewEndsAtMs + match.answerDurationMs;
 
@@ -1010,13 +1436,7 @@ export function createServerTriviaService(
       };
       store.saveMatch(updated);
 
-      return {
-        matchId: updated.matchId,
-        currentPromptIndex: updated.currentPromptIndex,
-        previewEndsAtIso: new Date(previewEndsAtMs).toISOString(),
-        answerDeadlineIso: new Date(answerDeadlineMs).toISOString(),
-        answerDurationMs: updated.answerDurationMs,
-      };
+      return toTimingResponse(updated);
     },
 
     evaluateAnswer(
@@ -1032,6 +1452,25 @@ export function createServerTriviaService(
           409,
           "MATCH_COMPLETED",
           "Cannot evaluate an answer for a completed match."
+        );
+      }
+
+      const normalizedInput = normalizeFootballText(input.rawInput);
+      const clientTimedOut = Boolean(input.timedOut);
+
+      // Idempotent retry: return the stored result when retrying the same evaluated prompt submission/timeout.
+      const existingResult = match.results.find((r) => r.promptId === input.promptId);
+      if (existingResult) {
+        if (
+          existingResult.normalizedInput === normalizedInput ||
+          (existingResult.timedOut && clientTimedOut)
+        ) {
+          return existingResult;
+        }
+        throw new TriviaServiceError(
+          409,
+          "PROMPT_ALREADY_ANSWERED",
+          "The current prompt has already been evaluated."
         );
       }
 
@@ -1066,20 +1505,28 @@ export function createServerTriviaService(
         throw new TriviaServiceError(409, "PREVIEW_ACTIVE", "Prompt preview is still active.");
       }
       const evaluatedAtIso = new Date(nowMs).toISOString();
-      const normalizedInput = normalizeFootballText(input.rawInput);
 
       // Authoritative server deadline check (PRD §8: +1500ms latency tolerance).
       const serverExpired =
         nowMs > match.answerDeadlineMs + MATCH_CONFIG.serverLatencyToleranceMs;
-      const clientTimedOut = Boolean(input.timedOut);
+      const playerSubmitted = !clientTimedOut && normalizedInput.length > 0;
+      const nextPlayerSubmittedAnswer =
+        Boolean(match.playerSubmittedAnswer) || playerSubmitted;
 
       if (serverExpired || clientTimedOut || normalizedInput.length === 0) {
         const { result, nextState } = buildMiss(
-          prompt.id, match.currentPromptIndex, match.animationSelector, evaluatedAtIso, normalizedInput
+          prompt.id,
+          match.currentPromptIndex,
+          match.animationSelector,
+          evaluatedAtIso,
+          normalizedInput,
+          true,
+          clientTimedOut || serverExpired ? input.animationId : undefined
         );
 
         store.saveMatch({
           ...match,
+          playerSubmittedAnswer: nextPlayerSubmittedAnswer,
           animationSelector: nextState,
           results: [...match.results, result],
         });
@@ -1098,11 +1545,17 @@ export function createServerTriviaService(
 
       if (!matched) {
         const { result, nextState } = buildMiss(
-          prompt.id, match.currentPromptIndex, match.animationSelector, evaluatedAtIso, normalizedInput, false
+          prompt.id,
+          match.currentPromptIndex,
+          match.animationSelector,
+          evaluatedAtIso,
+          normalizedInput,
+          false
         );
 
         store.saveMatch({
           ...match,
+          playerSubmittedAnswer: true,
           animationSelector: nextState,
           results: [...match.results, result],
         });
@@ -1175,6 +1628,7 @@ export function createServerTriviaService(
       store.saveMatch({
         ...match,
         rarityUpgradeUsed: match.rarityUpgradeUsed || upgrade.consumedUpgrade,
+        playerSubmittedAnswer: true,
         animationSelector: nextAnimationSelector,
         results: [...match.results, result],
         baseScore: nextBaseScore,
@@ -1211,8 +1665,38 @@ export function createServerTriviaService(
         return null;
       }
 
+      // Hints are only allowed on an unresolved prompt during the authoritative answering window.
+      if (match.results.length > match.currentPromptIndex) {
+        throw new TriviaServiceError(
+          409,
+          "PROMPT_ALREADY_ANSWERED",
+          "Cannot request a hint after the prompt has been answered."
+        );
+      }
+
+      const nowMs = now();
+      if (nowMs < match.previewEndsAtMs - PREVIEW_CLOCK_TOLERANCE_MS) {
+        throw new TriviaServiceError(
+          409,
+          "PREVIEW_ACTIVE",
+          "Prompt preview is still active."
+        );
+      }
+      if (nowMs > match.answerDeadlineMs + MATCH_CONFIG.serverLatencyToleranceMs) {
+        throw new TriviaServiceError(
+          409,
+          "ANSWER_WINDOW_EXPIRED",
+          "The answering window for this prompt has expired."
+        );
+      }
+
       const equippedSkin = resolveSkin(match.equippedSkinId);
       if (!hasAvailableMatchHint(match.mode, equippedSkin, match.hintUsed)) {
+        return null;
+      }
+
+      // Second anti-spoiler guard: never leak country/era for a prompt in today's Daily pack.
+      if (getTodayDailyPromptIds(nowMs).has(promptId)) {
         return null;
       }
 
@@ -1265,8 +1749,36 @@ export function createServerTriviaService(
     getPostMatchRareExamples,
 
     completeMatch(matchId, options = {}, clientId): CompleteServerMatchResponse {
-      const match = requireMatch(matchId);
+      let match = requireMatch(matchId);
       assertMatchAccess(match, clientId);
+      const nowMs = now();
+
+      // Auto-record the final prompt's timeout miss if its authoritative deadline + tolerance elapsed.
+      if (
+        !match.summary &&
+        !options.forfeit &&
+        match.results.length === match.promptIds.length - 1 &&
+        match.currentPromptIndex === match.promptIds.length - 1 &&
+        nowMs > match.answerDeadlineMs + MATCH_CONFIG.serverLatencyToleranceMs
+      ) {
+        const finalPromptId = match.promptIds[match.currentPromptIndex];
+        if (finalPromptId) {
+          const { result, nextState } = buildMiss(
+            finalPromptId,
+            match.currentPromptIndex,
+            match.animationSelector,
+            new Date(nowMs).toISOString(),
+            "",
+            true
+          );
+          match = {
+            ...match,
+            animationSelector: nextState,
+            results: [...match.results, result],
+          };
+        }
+      }
+
       if (!match.summary && !options.forfeit && match.results.length !== match.promptIds.length) {
         throw new TriviaServiceError(
           409, "MATCH_INCOMPLETE", "Complete all 7 prompts before finishing the match."
@@ -1281,11 +1793,15 @@ export function createServerTriviaService(
         };
       }
 
-      const forfeitedWithoutAnswers = options.forfeit === true && match.results.length === 0;
+      // Rule: a Daily where the player never submitted an answer (0 results or only timeouts) then quits = forfeit (0 coins, no streak).
+      const hasSubmittedAnswer =
+        match.playerSubmittedAnswer ?? match.results.some((r) => !r.timedOut);
+      const forfeitedWithoutAnswers =
+        options.forfeit === true && !hasSubmittedAnswer;
       const krillCoinsEarned = forfeitedWithoutAnswers
         ? 0
         : calculateKrillCoinsReward(match.mode, match.baseScore, resolveSkin(match.equippedSkinId)).totalCoins;
-      const completedAtIso = new Date(now()).toISOString();
+      const completedAtIso = new Date(nowMs).toISOString();
       const results = [...match.results];
       let animationSelector = match.animationSelector;
       if (options.forfeit) {
@@ -1332,7 +1848,10 @@ export function createServerTriviaService(
       };
     },
 
-    reportMissingAnswer(input: MissingAnswerReportInput): {
+    reportMissingAnswer(
+      input: MissingAnswerReportInput,
+      clientId?: string
+    ): {
       readonly ok: true;
       readonly id: string;
     } {
@@ -1371,6 +1890,7 @@ export function createServerTriviaService(
       }
 
       const match = requireMatch(matchId);
+      assertMatchAccess(match, clientId);
       if (!match.promptIds.includes(promptId)) {
         throw new TriviaServiceError(400, "PROMPT_MISMATCH", "The prompt does not belong to this match.");
       }
@@ -1392,6 +1912,7 @@ export function createServerTriviaService(
 
 interface GlobalTriviaServiceContainer {
   __fkServerTriviaService?: ServerTriviaService & { readonly __serviceVersion: number };
+  __fkServerTriviaStore?: ServerTriviaStore;
 }
 
 const globalForService = globalThis as unknown as GlobalTriviaServiceContainer;
@@ -1401,7 +1922,11 @@ export function getServerTriviaService(): ServerTriviaService {
   if (existing?.__serviceVersion === SERVICE_VERSION && typeof existing.getDailyStatus === "function") {
     return existing;
   }
-  const service = Object.assign(createServerTriviaService(), { __serviceVersion: SERVICE_VERSION });
+  const store = globalForService.__fkServerTriviaStore ?? createLocalServerStore();
+  globalForService.__fkServerTriviaStore = store;
+  const service = Object.assign(createServerTriviaService({ store }), {
+    __serviceVersion: SERVICE_VERSION,
+  });
   globalForService.__fkServerTriviaService = service;
   return service;
 }
@@ -1409,7 +1934,12 @@ export function getServerTriviaService(): ServerTriviaService {
 export function setServerTriviaServiceForTesting(
   service: ServerTriviaService | undefined
 ): void {
-  globalForService.__fkServerTriviaService = service
-    ? Object.assign(service, { __serviceVersion: SERVICE_VERSION })
-    : undefined;
+  if (!service) {
+    globalForService.__fkServerTriviaService = undefined;
+    globalForService.__fkServerTriviaStore = undefined;
+    return;
+  }
+  globalForService.__fkServerTriviaService = Object.assign(service, {
+    __serviceVersion: SERVICE_VERSION,
+  });
 }

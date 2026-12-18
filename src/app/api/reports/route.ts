@@ -1,6 +1,7 @@
 import type { NextRequest } from "next/server";
 import {
   TriviaServiceError,
+  getMatchClientId,
   getServerTriviaService,
   handleRouteError,
   jsonNoStore,
@@ -43,12 +44,15 @@ export async function POST(request: NextRequest) {
     }
 
     const service = getServerTriviaService();
-    service.reportMissingAnswer({
-      matchId: body.matchId,
-      promptId: body.promptId,
-      answer: body.answer,
-      note: body.note ?? "",
-    });
+    service.reportMissingAnswer(
+      {
+        matchId: body.matchId,
+        promptId: body.promptId,
+        answer: body.answer,
+        note: body.note ?? "",
+      },
+      getMatchClientId(request)
+    );
 
     return jsonNoStore({ ok: true as const }, 201);
   } catch (error) {

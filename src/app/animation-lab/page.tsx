@@ -8,11 +8,11 @@ export const metadata: Metadata = {
 
 export default function AnimationLabPage() {
   return (
-    <>
+    <div className="h-dvh overflow-y-auto overscroll-contain">
       <AnimationLabView />
       <div className="px-[max(0.75rem,env(safe-area-inset-left))] pb-6">
         <ProductionClipInspector />
       </div>
-    </>
+    </div>
   );
 }

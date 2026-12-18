@@ -21,6 +21,8 @@ export interface PromptCardProps {
   readonly hintSlot: ReactNode | null;
   readonly bar: ReactNode;
   readonly headingRef: Ref<HTMLDivElement>;
+  readonly chrome?: "panel" | "embedded";
+  readonly compact?: boolean;
   readonly cardRef?: Ref<HTMLDivElement>;
 }
 
@@ -99,6 +101,8 @@ export function PromptCard({
   bar,
   headingRef,
   cardRef,
+  chrome = "panel",
+  compact = false,
 }: PromptCardProps) {
   const categoryLabel = PROMPT_CATEGORY_LABELS[prompt.category];
   const ruleNote = getDistinctRuleNote(prompt.promptText, prompt.eraConstraint ?? "");
@@ -108,20 +112,24 @@ export function PromptCard({
     <div
       ref={cardRef}
       data-testid="prompt-card"
-      className="notch-panel relative flex flex-col overflow-hidden border border-line bg-surface"
+      className={`relative flex min-h-0 flex-col ${
+        chrome === "panel" ? "notch-panel overflow-hidden border border-line bg-surface" : ""
+      }`}
     >
       <div
         ref={headingRef}
         tabIndex={-1}
-        className="flex flex-col gap-1.5 px-2.5 pt-2.5 pb-2 focus:outline-none lg:px-3 lg:pt-3"
+        className={`prompt-card__content flex min-h-0 flex-col gap-1.5 overflow-y-auto overscroll-contain px-2.5 focus:outline-none lg:px-3 ${
+          compact ? "pt-2 pb-1.5" : "pt-2.5 pb-2 lg:pt-3"
+        }`}
       >
         <h2 className="sr-only">
           Prompt {promptIndex + 1} of {totalPrompts}
         </h2>
 
         {/* Meta Row: Category + desktop Prompt N/7 | Right: Hint / Extra time / Timer or Verdict */}
-        <div className="flex min-h-8 items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
+        <div className={`prompt-card__meta flex shrink-0 flex-wrap items-center justify-between gap-x-2 ${compact ? "min-h-6" : "min-h-8"}`}>
+          <div className={`prompt-card__category ${compact ? "hidden" : "flex items-center gap-2"}`}>
             <span className="notch-chip inline-flex border border-line-strong bg-raised px-2 py-0.5 font-display text-display-1 text-fg-secondary uppercase">
               {categoryLabel}
             </span>
@@ -130,7 +138,7 @@ export function PromptCard({
             </span>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="ml-auto flex items-center gap-2">
             {phase === "reveal" && verdict !== null ? (
               <span
                 className={`inline-flex items-center gap-1 text-sm font-semibold ${

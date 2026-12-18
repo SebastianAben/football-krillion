@@ -12,21 +12,22 @@ import { hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { PixelStadiumStageProps } from "@/components/stage/PixelStadiumStage";
+import { PreviewRing } from "@/components/match/PreviewRing";
+import { RevealPanel } from "@/components/match/RevealPanel";
+
+const stageRender = vi.hoisted(() => vi.fn<(props: PixelStadiumStageProps) => void>());
 
 vi.mock("@/components/stage/PixelStadiumStage", () => ({
   PixelStadiumStage: forwardRef(function MockPixelStadiumStage(
     props: PixelStadiumStageProps,
     ref
   ) {
+    stageRender(props);
     useImperativeHandle(ref, () => ({
       dispatch: vi.fn(),
       getPlayback: () => ({ status: "unavailable" }),
     }), []);
-    return (
-      <div data-testid="mock-pixel-stadium-stage">
-        {props.overlay ?? null}
-      </div>
-    );
+    return <div data-testid="mock-pixel-stadium-stage" />;
   }),
 }));
 import type { ServerMatchTiming } from "@/repositories/api/apiClient";
@@ -77,6 +78,7 @@ import {
 import {
   DailyAlreadyPlayedError,
   DailyDateRolledError,
+  DailyInProgressError,
 } from "@/repositories/api/apiClient";
 import {
   SYNTHETIC_FIXTURE_PROMPTS,
@@ -542,6 +544,46 @@ describe("PB05-4 — FullTimeCard Daily header, streak, Casual Play again primar
 });
 
 describe("PB05 Daily Quit Guard & MatchMenuSheet copy", () => {
+  it("keeps menu focus through rerenders and restores the opener on Escape", () => {
+    const originalClose = vi.fn();
+    const latestClose = vi.fn();
+    function menu(open: boolean, onClose: () => void) {
+      return (
+        <>
+          <button type="button">Open match menu</button>
+          <MatchMenuSheet
+            open={open}
+            clockRunning
+            theme="matchday"
+            isMuted={false}
+            motionPref="system"
+            onToggleTheme={vi.fn()}
+            onToggleSound={vi.fn()}
+            onSelectMotion={vi.fn()}
+            onClose={onClose}
+            onQuitConfirmed={vi.fn()}
+          />
+        </>
+      );
+    }
+
+    const { rerender } = render(menu(false, originalClose));
+    const opener = screen.getByRole("button", { name: "Open match menu" });
+    opener.focus();
+    rerender(menu(true, originalClose));
+    const sound = screen.getByTestId("menu-sound-toggle");
+    sound.focus();
+
+    rerender(menu(true, latestClose));
+    expect(document.activeElement).toBe(sound);
+    fireEvent.keyDown(sound, { key: "Escape" });
+    expect(latestClose).toHaveBeenCalledOnce();
+    expect(originalClose).not.toHaveBeenCalled();
+
+    rerender(menu(false, latestClose));
+    expect(document.activeElement).toBe(opener);
+  });
+
   it("renders Daily forfeit warning copy in MatchMenuSheet for daily mode and standard copy for casual", () => {
     const onQuit = vi.fn();
     const { rerender } = render(
@@ -596,6 +638,48 @@ describe("PB05 Daily Quit Guard & MatchMenuSheet copy", () => {
     fireEvent.click(screen.getByText("Quit match"));
     expect(screen.getByText("Quit this match?")).toBeTruthy();
     expect(screen.getByText("This match won't be saved.")).toBeTruthy();
+  });
+});
+
+describe("match progress animation lifetimes", () => {
+  const hold = { startedAtPerfMs: 0, durationMs: 1000, remainingMs: 1000, paused: false };
+  const result = makeEval(0);
+  const reveal = () => (
+    <RevealPanel
+      result={result}
+      rawInput=""
+      skinBonusActive={false}
+      isLastPrompt={false}
+      reducedMotion
+      hold={{ ...hold }}
+      onNext={vi.fn()}
+      nextRef={null}
+    />
+  );
+
+  it("keeps the running reveal animation through an equivalent hold update", () => {
+    vi.useFakeTimers();
+    const { rerender } = render(reveal());
+    act(() => vi.advanceTimersToNextFrame());
+    act(() => vi.advanceTimersToNextFrame());
+    const progress = screen.getByTestId("reveal-hold-bar");
+    expect(progress.style.transition).toBe("transform 1000ms linear");
+    expect(progress?.style.transform).toBe("scaleX(1)");
+
+    rerender(reveal());
+    act(() => vi.advanceTimersToNextFrame());
+    expect(progress?.style.transform).toBe("scaleX(1)");
+  });
+
+  it.each([
+    ["reveal hold bar", reveal],
+    ["preview ring", () => <PreviewRing durationMs={3000} endsAtPerfMs={3000} />],
+  ] as const)("cancels the %s's nested frame on unmount", (_name, content) => {
+    vi.useFakeTimers();
+    const { unmount } = render(content());
+    act(() => vi.advanceTimersToNextFrame());
+    unmount();
+    expect(vi.getTimerCount()).toBe(0);
   });
 });
 
@@ -686,9 +770,13 @@ describe("PB05-6, PB05-7 & PB05-8 — Shell integration: Daily status fetch, UTC
 
     // Clicking header Sound toggle mutes immediately WITHOUT playing ui_tap
     audio.play.mockClear();
+    audio.setMuted.mockImplementationOnce(() => { throw new Error("Audio interrupted"); });
     fireEvent.click(screen.getByTestId("header-sound-toggle"));
     expect(audio.setMuted).toHaveBeenLastCalledWith(true);
     expect(audio.play).not.toHaveBeenCalledWith("ui_tap");
+    await waitFor(async () => {
+      expect((await localPrefs.getPreferences()).isMuted).toBe(true);
+    });
 
     // Toggling Winter Krillion theme updates soundEngine theme
     fireEvent.click(screen.getByTitle("Winter Krillion theme"));
@@ -697,6 +785,111 @@ describe("PB05-6, PB05-7 & PB05-8 — Shell integration: Daily status fetch, UTC
     unmount();
     expect(audio.detachUnlock).toHaveBeenCalledTimes(1);
   });
+
+  it.each(["status", "unfinished status", "no local play", "different match", "unanswered forfeit"] as const)(
+    "reconciles the Daily card and wallet on %s",
+    async (scenario) => {
+      const store = createMemoryKeyValueStore();
+      const dailyProgressRepo = createLocalDailyProgressRepository(store);
+      const skinInventoryRepo = createLocalSkinInventoryRepository(store);
+      const matchId = "fk-daily-recovery";
+      const hasLocalPlay = scenario !== "no local play";
+      if (hasLocalPlay) {
+        await dailyProgressRepo.recordCompletion(makeDailyEntry({
+          matchId: scenario === "different match" ? "other-match" : matchId,
+          provisional: true,
+        }));
+      }
+      const summary = makeSummary("daily", {
+        matchId,
+        totalScore: 135,
+        forfeitedWithoutAnswers: scenario === "unanswered forfeit",
+      });
+      const shouldComplete = scenario === "unfinished status";
+      const completeMatch = vi.fn(async () => summary);
+      const flowOptions = makeFlowOptions();
+      const renderShell = () => render(
+        <FootballKrillionShell
+          initialTheme="matchday"
+          initialMotionPreference="reduce"
+          dailyProgressRepo={dailyProgressRepo}
+          skinInventoryRepo={skinInventoryRepo}
+          prefsRepo={createLocalUserPreferencesRepository(store)}
+          soundEngine={makeMockSoundEngine().engine}
+          matchRepo={{ ...flowOptions.matchRepo, completeMatch }}
+          triviaRepo={{
+            ...flowOptions.triviaRepo,
+            getDailyStatus: async () => ({
+              serverDailyDateUtc: "2026-12-12",
+              dailyNumber: 12,
+              nextResetAtUtcIso: "2026-12-13T00:00:00.000Z",
+              attempt: { matchId, summary: shouldComplete && completeMatch.mock.calls.length === 0 ? null : summary },
+            }),
+          }}
+          nowFn={() => Date.parse("2026-12-12T18:00:00.000Z")}
+        />
+      );
+      const { unmount } = renderShell();
+      await screen.findByText("135 / 700");
+      const earnsCoins = scenario === "status" || shouldComplete;
+      await waitFor(async () => {
+        expect((await skinInventoryRepo.getInventory()).krillCoins).toBe(earnsCoins ? 344 : 300);
+      });
+      expect(completeMatch).toHaveBeenCalledTimes(shouldComplete ? 1 : 0);
+
+      unmount();
+      renderShell();
+      await screen.findByText("135 / 700");
+      expect((await skinInventoryRepo.getInventory()).creditedMatchIds).toEqual(
+        earnsCoins ? [matchId] : []
+      );
+      expect(completeMatch).toHaveBeenCalledTimes(shouldComplete ? 1 : 0);
+    }
+  );
+
+  it.each(["unfinished", "already played"] as const)(
+    "only credits client-completed duplicate starts (%s)",
+    async (scenario) => {
+      const store = createMemoryKeyValueStore();
+      const prefsRepo = createLocalUserPreferencesRepository(store);
+      await prefsRepo.savePreferences({ lastMode: "daily" });
+      const dailyProgressRepo = createLocalDailyProgressRepository(store);
+      const skinInventoryRepo = createLocalSkinInventoryRepository(store);
+      const matchId = "fk-daily-duplicate";
+      const summary = makeSummary("daily", { matchId });
+      const shouldComplete = scenario === "unfinished";
+      const completeMatch = vi.fn(async () => summary);
+      const options = makeFlowOptions();
+      render(
+        <FootballKrillionShell
+          initialTheme="matchday"
+          initialMotionPreference="reduce"
+          prefsRepo={prefsRepo}
+          dailyProgressRepo={dailyProgressRepo}
+          skinInventoryRepo={skinInventoryRepo}
+          soundEngine={makeMockSoundEngine().engine}
+          matchRepo={{
+            ...options.matchRepo,
+            createMatch: async () => {
+              throw shouldComplete
+                ? new DailyInProgressError("Daily in progress", { matchId })
+                : new DailyAlreadyPlayedError("Daily already played", { existingMatchId: matchId, summary });
+            },
+            completeMatch,
+          }}
+          triviaRepo={options.triviaRepo}
+          nowFn={() => Date.parse("2026-12-12T18:00:00.000Z")}
+        />
+      );
+      await screen.findByText("Play Daily");
+      fireEvent.click(screen.getByTestId("kick-off-button"));
+      await screen.findByTestId("daily-complete-heading");
+      expect(completeMatch).toHaveBeenCalledTimes(shouldComplete ? 1 : 0);
+      expect((await skinInventoryRepo.getInventory()).creditedMatchIds).toEqual(
+        shouldComplete ? [matchId] : []
+      );
+    }
+  );
 
   it("hydrates the Daily date from the server render even when the device is a day ahead", async () => {
     vi.useFakeTimers();
@@ -784,6 +977,8 @@ describe("PB05-6, PB05-7 & PB05-8 — Shell integration: Daily status fetch, UTC
       vi.advanceTimersByTime(10);
       await Promise.resolve();
     });
+    // Flush the timer scheduled after applying the server clock offset.
+    act(() => vi.advanceTimersByTime(10));
 
     expect(screen.getByTestId("daily-complete-heading").textContent).toBe(
       "Daily complete"
@@ -791,6 +986,16 @@ describe("PB05-6, PB05-7 & PB05-8 — Shell integration: Daily status fetch, UTC
     expect(screen.getByTestId("daily-next-countdown").textContent).toBe(
       "Next Daily in 00:00:02"
     );
+    expect(stageRender.mock.lastCall?.[0]).toMatchObject({
+      reportFps: false,
+      onStateChange: undefined,
+    });
+
+    const stageRenders = stageRender.mock.calls.length;
+    nowMs += 1000;
+    act(() => vi.advanceTimersByTime(1000));
+    expect(screen.getByTestId("daily-next-countdown").textContent).toBe("Next Daily in 00:00:01");
+    expect(stageRender).toHaveBeenCalledTimes(stageRenders);
 
     // Cross UTC midnight to 2026-12-13
     nowMs = Date.parse("2026-12-14T01:00:01.000Z");
@@ -1000,6 +1205,7 @@ describe("PB05-8 & Match Flow — Daily forfeit lock, Casual recentPromptIds + w
     expect(onDailyAlreadyPlayed).toHaveBeenCalledWith({
       existingMatchId: "fk-daily-existing",
       summary: forfeitedSummary,
+      completedHere: true,
     });
     expect(onToast).toHaveBeenCalledWith(
       "You've already played today's Daily."
@@ -1547,7 +1753,7 @@ describe("Phase 1 match race regressions", () => {
   it("preserves focused button keyboard input while allowing type-to-answer from the page", async () => {
     vi.useFakeTimers();
     const options = makeFlowOptions();
-    let controller: ReturnType<typeof useMatchFlow>;
+    let controller!: ReturnType<typeof useMatchFlow>;
     function Screen() {
       const flow = useMatchFlow(options);
       controller = flow;
@@ -1558,7 +1764,6 @@ describe("Phase 1 match race regressions", () => {
         equippedSkin={options.equippedSkin}
         dailyResetAtIso="2026-12-13T00:00:00Z"
         reducedMotion
-        hudHeightPx={0}
         onToast={options.onToast}
       />;
     }
@@ -1577,6 +1782,41 @@ describe("Phase 1 match race regressions", () => {
     fireEvent.keyDown(document.body, { key: "a" });
     expect(document.activeElement).toBe(answerInput);
     expect(answerInput).toHaveProperty("value", "a");
+    expect(screen.getByTestId("match-dock").dataset.state).toBe("open");
+    await act(async () => controller.submitRawAnswer("SYNTHETIC_FIXTURE"));
+    const dock = screen.getByTestId("match-dock");
+    expect(dock.dataset.state).toBe("collapsed");
+    expect(dock.hasAttribute("inert")).toBe(true);
+    expect(dock.getAttribute("aria-hidden")).toBe("true");
+    expect(answerInput.className).not.toMatch(/border-(emerald|danger)/);
+    expect(screen.getByTestId("prompt-card").textContent).not.toMatch(/Goal|No goal/i);
+    expect(document.activeElement?.id).toBe("fk-shot-sink");
+    expect(controller.hudBaseScore).toBe(0);
+    expect(controller.hudSkinBonusScore).toBe(0);
+    expect(controller.hudShots[0]).toEqual({ status: "current" });
+
+    act(() => controller.handleStageAnimationEvent({
+      type: "impact", animationId: controller.engine.lastResult!.animationId,
+    }));
+    expect(screen.getByTestId("reveal-pill")).toBeTruthy();
+    expect(document.activeElement).toBe(screen.getByTestId("next-prompt-button"));
+    expect(controller.hudBaseScore).toBe(controller.engine.baseScore);
+    expect(controller.hudSkinBonusScore).toBe(controller.engine.skinBonusScore);
+    expect(controller.hudShots[0]?.status).toBe("goal");
+
+    act(() => controller.handleStageAnimationEvent({
+      type: "complete", animationId: controller.engine.lastResult!.animationId,
+    }));
+    act(() => vi.advanceTimersToNextFrame());
+    act(() => vi.advanceTimersToNextFrame());
+    expect(screen.getByTestId("reveal-hold-bar").style.transition)
+      .toBe(`transform ${controller.ui.holdRemainingMs}ms linear`);
+    act(() => controller.advancePrompt());
+    expect(dock.dataset.state).toBe("open");
+    expect(screen.queryByRole("group", { name: "Shot result" })).toBeNull();
+    act(() => vi.advanceTimersByTime(140));
+    expect(screen.queryByTestId("reveal-pill")).toBeNull();
+
   });
 
   it("records an offline zero-answer Daily forfeit with no coins or streak", async () => {

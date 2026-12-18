@@ -126,6 +126,76 @@ describe("PB05 Daily progress", () => {
     expect(progress.completedByDateUtc["2026-12-01"]).toBeUndefined();
     expect(progress.currentStreak).toBe(31);
   });
+
+  it("replaces a provisional offline entry on server confirmation for the same matchId and reconciles streak once", async () => {
+    const storage = createMemoryStore();
+    const repo = createLocalDailyProgressRepository(storage);
+
+    // Seed day 1 confirmed streak = 1
+    await repo.recordCompletion(entry("2026-12-01", "match-d1"));
+
+    // Day 2: offline zero-answer forfeit saved provisionally (streak stays 1)
+    const provisionalForfeit: DailyEntry = {
+      dateUtc: "2026-12-02",
+      matchId: "match-d2",
+      dailyNumber: getDailyNumber("2026-12-02"),
+      totalScore: 0,
+      baseScore: 0,
+      mode: "daily",
+      outcomes: Array<"miss">(7).fill("miss"),
+      forfeitedWithoutAnswers: true,
+      provisional: true,
+      completedAtIso: "2026-12-02T12:00:00.000Z",
+    };
+    const afterProvisional = await repo.recordCompletion(provisionalForfeit);
+    expect(afterProvisional.currentStreak).toBe(1);
+    expect(afterProvisional.completedByDateUtc["2026-12-02"]?.provisional).toBe(true);
+
+    // Different matchId must NOT replace the provisional entry
+    const wrongMatchConfirm = await repo.recordCompletion(entry("2026-12-02", "other-match"));
+    expect(wrongMatchConfirm.completedByDateUtc["2026-12-02"]?.provisional).toBe(true);
+    expect(wrongMatchConfirm.currentStreak).toBe(1);
+
+    // Server confirmation for the same matchId with real score replaces provisional entry AND advances streak ONCE to 2
+    const confirmedD2: DailyEntry = {
+      ...entry("2026-12-02", "match-d2"),
+      totalScore: 75,
+      baseScore: 75,
+    };
+    const afterConfirm = await repo.recordCompletion(confirmedD2);
+    expect(afterConfirm.completedByDateUtc["2026-12-02"]).toMatchObject({
+      matchId: "match-d2",
+      totalScore: 75,
+    });
+    expect(afterConfirm.completedByDateUtc["2026-12-02"]?.provisional).toBeUndefined();
+    expect(afterConfirm.currentStreak).toBe(2);
+    expect(afterConfirm.bestStreak).toBe(2);
+
+    // Repeating confirmation is idempotent (streak stays 2)
+    const afterRepeat = await repo.recordCompletion(confirmedD2);
+    expect(afterRepeat.currentStreak).toBe(2);
+
+    // Day 3: provisional non-forfeit (score 50 -> streak becomes 3), then server confirms score 100 -> replaces score, streak stays 3 (no double increment!)
+    const provisionalScore: DailyEntry = {
+      ...entry("2026-12-03", "match-d3"),
+      totalScore: 50,
+      baseScore: 50,
+      provisional: true,
+    };
+    const afterProvD3 = await repo.recordCompletion(provisionalScore);
+    expect(afterProvD3.currentStreak).toBe(3);
+
+    const confirmedD3: DailyEntry = {
+      ...entry("2026-12-03", "match-d3"),
+      totalScore: 100,
+      baseScore: 100,
+    };
+    const afterConfirmD3 = await repo.recordCompletion(confirmedD3);
+    expect(afterConfirmD3.completedByDateUtc["2026-12-03"]?.totalScore).toBe(100);
+    expect(afterConfirmD3.completedByDateUtc["2026-12-03"]?.provisional).toBeUndefined();
+    expect(afterConfirmD3.currentStreak).toBe(3);
+    expect(afterConfirmD3.bestStreak).toBe(3);
+  });
 });
 
 describe("PB05 device ID and wallet", () => {

@@ -34,6 +34,7 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
+  interactiveWidget: "resizes-visual",
   colorScheme: "dark",
   themeColor: "#070B14",
 };
@@ -59,7 +60,7 @@ export default async function RootLayout({ children }: RootLayoutProps) {
       className={`${jerseyDisplay.variable} ${barlowSans.variable}`}
       style={{ colorScheme: "dark" }}
     >
-      <body className="min-h-dvh bg-canvas font-sans text-fg antialiased">
+      <body className="bg-canvas font-sans text-fg antialiased">
         {children}
       </body>
     </html>

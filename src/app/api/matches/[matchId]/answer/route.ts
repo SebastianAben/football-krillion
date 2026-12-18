@@ -54,12 +54,20 @@ export async function POST(
         "timedOut must be a boolean when provided."
       );
     }
+    if (body.animationId !== undefined && typeof body.animationId !== "string") {
+      throw new TriviaServiceError(
+        400,
+        "INVALID_ANIMATION_ID",
+        "animationId must be a string when provided."
+      );
+    }
 
     const service = getServerTriviaService();
     const evaluation = service.evaluateAnswer(trimmedId, {
       promptId: body.promptId.trim(),
       rawInput: body.rawInput,
       timedOut: body.timedOut,
+      animationId: body.animationId,
     }, getMatchClientId(request));
 
     return jsonNoStore(evaluation, 200);

@@ -13,6 +13,10 @@ import {
 export const LOCAL_SKIN_INVENTORY_STORAGE_KEY =
   "football_krillion:skin_inventory:v1";
 
+function isCurrencyAmount(value: unknown): value is number {
+  return typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
+}
+
 function createDefaultInventory(
   skins: readonly SkinDefinition[]
 ): PlayerSkinInventory {
@@ -56,18 +60,18 @@ export function createLocalSkinInventoryRepository(
             ? parsed.equippedSkinId
             : defaults.equippedSkinId,
         krillCoins:
-          typeof parsed.krillCoins === "number"
+          isCurrencyAmount(parsed.krillCoins)
             ? parsed.krillCoins
             : defaults.krillCoins,
         creditedMatchIds: Array.isArray(parsed.creditedMatchIds)
           ? parsed.creditedMatchIds.filter((id) => typeof id === "string")
           : defaults.creditedMatchIds,
         gachaTickets:
-          typeof parsed.gachaTickets === "number"
+          isCurrencyAmount(parsed.gachaTickets)
             ? parsed.gachaTickets
             : defaults.gachaTickets,
         jerseyShards:
-          typeof parsed.jerseyShards === "number"
+          isCurrencyAmount(parsed.jerseyShards)
             ? parsed.jerseyShards
             : defaults.jerseyShards,
         pityByBanner:
@@ -112,7 +116,7 @@ export function createLocalSkinInventoryRepository(
     },
 
     async creditKrillCoins(matchId, amount) {
-      if (!matchId.trim() || !Number.isSafeInteger(amount) || amount < 0) {
+      if (!matchId.trim() || !isCurrencyAmount(amount)) {
         throw new Error("A match ID and non-negative integer coin amount are required.");
       }
 
@@ -120,9 +124,13 @@ export function createLocalSkinInventoryRepository(
         if (current.creditedMatchIds.includes(matchId)) {
           return current;
         }
+        const krillCoins = current.krillCoins + amount;
+        if (!isCurrencyAmount(krillCoins)) {
+          throw new Error("The resulting coin balance exceeds the supported range.");
+        }
         return {
           ...current,
-          krillCoins: current.krillCoins + amount,
+          krillCoins,
           // Retain old credits so replays of old summaries remain idempotent.
           creditedMatchIds: [...current.creditedMatchIds, matchId],
         };

@@ -62,19 +62,18 @@ export function Toast({ toast, isInMatch, onDismiss }: ToastProps) {
       role="status"
       aria-live="polite"
       aria-atomic="true"
-      className={`pointer-events-none fixed inset-x-0 z-[60] flex justify-center px-4 transition-all duration-[220ms] ease-[var(--ease-out)] ${
+      className={`pointer-events-none fixed inset-x-0 z-[var(--z-toast)] flex justify-center px-4 transition-all duration-[220ms] ease-[var(--ease-out)] ${
         toast
           ? "translate-y-0 opacity-100"
           : "translate-y-2 opacity-0"
       }`}
-      style={{
-        bottom: isInMatch
-          ? "calc(16px + env(safe-area-inset-bottom))"
-          : "calc(76px + env(safe-area-inset-bottom))",
-      }}
+      style={isInMatch ? {
+        top: "calc(var(--fk-hud-bottom-now) + 8px)",
+        transform: "translateY(var(--fk-vv-top))",
+      } : { bottom: "calc(76px + env(safe-area-inset-bottom))" }}
     >
       {toast ? (
-        <div className="notch-chip pointer-events-auto border border-line-strong bg-overlay px-4 py-2 text-sm font-semibold text-fg">
+        <div className="notch-chip border border-line-strong bg-overlay px-4 py-2 text-sm font-semibold text-fg">
           {toast.text}
         </div>
       ) : null}

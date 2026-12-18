@@ -129,5 +129,6 @@ export interface MatchSummary {
   readonly results: readonly AnswerEvaluationResult[];
   readonly dailyDateUtc: string | null;
   readonly forfeitedWithoutAnswers?: boolean;
+  readonly provisional?: boolean;
   readonly completedAtIso: string;
 }

@@ -135,6 +135,7 @@ export function createApiTriviaRepository(
         "/api/reports",
         {
           method: "POST",
+          headers: getMatchClientHeaders(bridge, input.matchId),
           body: JSON.stringify({
             matchId: input.matchId,
             promptId: input.promptId,

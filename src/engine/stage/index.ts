@@ -14,3 +14,8 @@ export * from "./backViewTimeline";
 export * from "./optionAPixelOps";
 export * from "./optionAFrameTimeline";
 export * from "./optionAAtlas";
+export * from "./celebrationPlan";
+export * from "./gimmicks/gimmickTypes";
+export * from "./gimmicks/gimmickSolver";
+export * from "./gimmicks/sampleGimmicks";
+export * from "./gimmicks/npcSpriteFactory";

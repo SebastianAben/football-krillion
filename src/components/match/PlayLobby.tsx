@@ -20,6 +20,8 @@ export interface PlayLobbyProps {
   readonly dailyNumber?: number;
   readonly dailyResetAtIso: string;
   readonly dailyMsUntilReset?: number | null;
+  readonly dailyNow?: () => number;
+  readonly dailyClockOffsetMs?: number;
   readonly dailyCompletedEntry?: DailyEntry | null;
   readonly dailyStreak?: DailyStreakDisplay;
   readonly dailyNotice?: string | null;
@@ -40,6 +42,8 @@ export function PlayLobby({
   dailyNumber,
   dailyResetAtIso,
   dailyMsUntilReset,
+  dailyNow,
+  dailyClockOffsetMs,
   dailyCompletedEntry,
   dailyStreak,
   dailyNotice,
@@ -151,6 +155,8 @@ export function PlayLobby({
             dailyNumber={m === "daily" ? dailyNumber : undefined}
             dailyResetAtIso={m === "daily" ? dailyResetAtIso : undefined}
             dailyMsUntilReset={m === "daily" ? dailyMsUntilReset : undefined}
+            dailyNow={m === "daily" ? dailyNow : undefined}
+            dailyClockOffsetMs={m === "daily" ? dailyClockOffsetMs : undefined}
             dailyCompletedEntry={m === "daily" ? dailyCompletedEntry : undefined}
             dailyStreak={m === "daily" ? dailyStreak : undefined}
             titleId={`fk-mode-title-${m}`}
@@ -177,7 +183,7 @@ export function PlayLobby({
       ) : null}
 
       {/* Sticky Mode-Aware CTA bar */}
-      <div className="sticky bottom-16 z-10 -mx-4 mt-1 border-t border-line bg-surface px-4 py-3 lg:static lg:mx-0 lg:border-t-0 lg:bg-transparent lg:p-0">
+      <div className="sticky bottom-0 z-10 -mx-3 mt-1 border-t border-line bg-surface px-3 py-2">
         {isSelectedDailyComplete ? (
           <div className="grid grid-cols-2 gap-2">
             <button

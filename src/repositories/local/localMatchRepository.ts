@@ -1,4 +1,4 @@
-import { MATCH_CONFIG } from "@/contracts/game";
+import { getAnimationsForOutcome, MATCH_CONFIG } from "@/contracts/game";
 import type {
   CreateMatchInput,
   MatchRepository,
@@ -18,7 +18,33 @@ import { SYNTHETIC_FIXTURE_SKINS } from "./syntheticFixtures";
 export const LOCAL_RECENT_MATCHES_STORAGE_KEY =
   "football_krillion:recent_matches:v1";
 
+const COMPLETED_MATCH_STORAGE_PREFIX = "football_krillion:completed_local_match:v1:";
 const MAX_STORED_RECENT_MATCHES = 20;
+const MISS_ANIMATIONS = getAnimationsForOutcome("miss");
+
+function padForfeitResults(
+  match: MatchState,
+  evaluatedAtIso: string
+): readonly AnswerEvaluationResult[] {
+  const resultsByIndex = new Map(match.results.map((result) => [result.promptIndex, result]));
+  return match.prompts.map((prompt, promptIndex) =>
+    resultsByIndex.get(promptIndex) ?? {
+      promptId: prompt.id,
+      promptIndex,
+      isCorrect: false,
+      normalizedInput: "",
+      matchedCanonicalName: null,
+      outcome: "miss",
+      basePoints: 0,
+      skinBonusPoints: 0,
+      totalPoints: 0,
+      communityPickPercentage: null,
+      animationId: MISS_ANIMATIONS[promptIndex % MISS_ANIMATIONS.length]!.id,
+      timedOut: true,
+      evaluatedAtIso,
+    }
+  );
+}
 
 function generateLocalMatchId(mode: string): string {
   const rand = Math.random().toString(36).slice(2, 8);
@@ -47,10 +73,25 @@ export function createLocalMatchRepository(
 
   function saveRecentMatch(summary: MatchSummary): void {
     const existing = readRecentMatches().filter(
-      (item) => item.matchId !== summary.matchId
+      (item) => item && item.matchId !== summary.matchId
     );
     const next = [summary, ...existing].slice(0, MAX_STORED_RECENT_MATCHES);
     store.setItem(LOCAL_RECENT_MATCHES_STORAGE_KEY, JSON.stringify(next));
+  }
+
+  function readCompletedSummary(matchId: string): MatchSummary | undefined {
+    const raw = store.getItem(COMPLETED_MATCH_STORAGE_PREFIX + matchId);
+    if (raw) {
+      try {
+        const summary = JSON.parse(raw) as MatchSummary | null;
+        if (summary?.matchId === matchId) {
+          return summary;
+        }
+      } catch {
+        // Try the recent matches cache if this copy is unreadable.
+      }
+    }
+    return readRecentMatches().find((item) => item?.matchId === matchId);
   }
 
   return {
@@ -107,7 +148,7 @@ export function createLocalMatchRepository(
       const alreadyRecorded = existing.results.some(
         (r) => r.promptIndex === result.promptIndex
       );
-      if (alreadyRecorded) {
+      if (alreadyRecorded || existing.phase === "summary") {
         return existing;
       }
 
@@ -131,9 +172,19 @@ export function createLocalMatchRepository(
     },
 
     async completeMatch(matchId, options): Promise<MatchSummary> {
+      const previous = readCompletedSummary(matchId);
+      if (previous) {
+        return previous;
+      }
+
       const existing = activeMatches.get(matchId);
       if (!existing) {
         throw new Error(`Match not found: ${matchId}`);
+      }
+
+      const forfeit = options?.forfeit === true;
+      if (!forfeit && existing.results.length !== existing.totalPrompts) {
+        throw new Error(`Complete all ${existing.totalPrompts} prompts before finishing the match.`);
       }
 
       const equippedSkin = existing.equippedSkinId
@@ -144,14 +195,19 @@ export function createLocalMatchRepository(
         existing.baseScore,
         equippedSkin
       );
-      const forfeitedWithoutAnswers = options?.forfeit === true && existing.results.length === 0;
+      const forfeitedWithoutAnswers = forfeit && (
+        existing.mode === "daily"
+          ? existing.results.every((result) => result.timedOut)
+          : existing.results.length === 0
+      );
       const completedAtIso = new Date().toISOString();
+      const results = forfeit ? padForfeitResults(existing, completedAtIso) : existing.results;
 
       const summary: MatchSummary = {
         matchId: existing.matchId,
         mode: existing.mode,
         totalPrompts: existing.totalPrompts,
-        correctCount: existing.results.filter((r) => r.isCorrect).length,
+        correctCount: results.filter((r) => r.isCorrect).length,
         baseScore: existing.baseScore,
         skinBonusScore: existing.skinBonusScore,
         totalScore: existing.totalScore,
@@ -162,17 +218,19 @@ export function createLocalMatchRepository(
         krillCoinsEarned: forfeitedWithoutAnswers ? 0 : krillCoins.totalCoins,
         ...(forfeitedWithoutAnswers ? { forfeitedWithoutAnswers } : {}),
         gachaTicketsEarned: 0,
-        results: existing.results,
+        results,
         dailyDateUtc: existing.dailyDateUtc,
         completedAtIso,
       };
 
+      saveRecentMatch(summary);
+      store.setItem(COMPLETED_MATCH_STORAGE_PREFIX + matchId, JSON.stringify(summary));
       activeMatches.set(matchId, {
         ...existing,
         phase: "summary",
+        results,
         completedAtIso,
       });
-      saveRecentMatch(summary);
       return summary;
     },
 

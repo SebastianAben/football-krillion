@@ -44,6 +44,7 @@ function isDailyEntry(value: unknown, dateUtc: string): value is DailyEntry {
     isNonNegativeInteger(entry.totalScore) &&
     isNonNegativeInteger(entry.baseScore) &&
     (entry.forfeitedWithoutAnswers === undefined || typeof entry.forfeitedWithoutAnswers === "boolean") &&
+    (entry.provisional === undefined || typeof entry.provisional === "boolean") &&
     typeof entry.completedAtIso === "string" &&
     Number.isFinite(Date.parse(entry.completedAtIso)) &&
     Array.isArray(entry.outcomes) &&
@@ -52,15 +53,89 @@ function isDailyEntry(value: unknown, dateUtc: string): value is DailyEntry {
   );
 }
 
+function isZeroAnswerForfeit(entry: DailyEntry): boolean {
+  return Boolean(entry.forfeitedWithoutAnswers);
+}
+
 export function applyDailyCompletion(progress: DailyProgress, entry: DailyEntry): DailyProgress {
-  if (entry.dateUtc === progress.lastCompletedDateUtc || progress.completedByDateUtc[entry.dateUtc]) {
+  const existing = progress.completedByDateUtc[entry.dateUtc];
+
+  if (existing) {
+    // Allow a confirmed (non-provisional) server entry for the same matchId to replace a provisional offline entry.
+    if (!existing.provisional || entry.provisional || existing.matchId !== entry.matchId) {
+      return progress;
+    }
+
+    const { provisional: _dropProvisional, ...confirmedEntry } = entry;
+    void _dropProvisional;
+    const entries = Object.entries({
+      ...progress.completedByDateUtc,
+      [entry.dateUtc]: confirmedEntry,
+    })
+      .sort(([a], [b]) => a.localeCompare(b))
+      .slice(-MAX_DAILY_ENTRIES);
+    const completedByDateUtc = Object.fromEntries(entries);
+
+    const existingCountedForStreak = !isZeroAnswerForfeit(existing);
+    const confirmedCountedForStreak = !isZeroAnswerForfeit(confirmedEntry);
+
+    // Streak already reconciled identically (both counted once, or neither counted).
+    if (existingCountedForStreak === confirmedCountedForStreak) {
+      return { ...progress, completedByDateUtc };
+    }
+
+    // Provisional was zero-answer forfeit (did not count), server confirmed real play -> reconcile streak ONCE.
+    if (!existingCountedForStreak && confirmedCountedForStreak) {
+      const elapsedDays = progress.lastCompletedDateUtc
+        ? diffUtcDays(progress.lastCompletedDateUtc, confirmedEntry.dateUtc)
+        : Infinity;
+      const currentStreak =
+        elapsedDays < 0
+          ? progress.currentStreak
+          : elapsedDays === 1
+            ? progress.currentStreak + 1
+            : 1;
+      return {
+        ...progress,
+        currentStreak,
+        bestStreak: Math.max(progress.bestStreak, currentStreak),
+        lastCompletedDateUtc:
+          elapsedDays < 0 ? progress.lastCompletedDateUtc : confirmedEntry.dateUtc,
+        completedByDateUtc,
+      };
+    }
+
+    // Provisional counted for streak, server confirmed zero-answer forfeit -> roll back that day's streak.
+    if (progress.lastCompletedDateUtc === confirmedEntry.dateUtc) {
+      const priorNonForfeitDates = Object.values(completedByDateUtc)
+        .filter((item) => item.dateUtc < confirmedEntry.dateUtc && !isZeroAnswerForfeit(item))
+        .map((item) => item.dateUtc)
+        .sort();
+      const prevDate = priorNonForfeitDates[priorNonForfeitDates.length - 1] ?? null;
+      const rolledBackStreak =
+        prevDate && diffUtcDays(prevDate, confirmedEntry.dateUtc) === 1
+          ? Math.max(1, progress.currentStreak - 1)
+          : 0;
+      return {
+        ...progress,
+        currentStreak: rolledBackStreak,
+        lastCompletedDateUtc: prevDate,
+        completedByDateUtc,
+      };
+    }
+
+    return { ...progress, completedByDateUtc };
+  }
+
+  if (entry.dateUtc === progress.lastCompletedDateUtc) {
     return progress;
   }
+
   const entries = Object.entries({ ...progress.completedByDateUtc, [entry.dateUtc]: entry })
     .sort(([a], [b]) => a.localeCompare(b))
     .slice(-MAX_DAILY_ENTRIES);
   const completedByDateUtc = Object.fromEntries(entries);
-  if (entry.forfeitedWithoutAnswers && entry.baseScore === 0 && entry.outcomes.every((outcome) => outcome === "miss")) {
+  if (isZeroAnswerForfeit(entry)) {
     return { ...progress, completedByDateUtc };
   }
 

@@ -25,9 +25,14 @@ export function Sheet({ open, title, subtitle, onClose, children }: SheetProps) 
   const titleId = useId();
   const panelRef = useRef<HTMLDivElement | null>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
+  const onCloseRef = useRef(onClose);
   const dragStartYRef = useRef<number | null>(null);
   const dragStartTimeRef = useRef<number>(0);
   const [dragOffsetY, setDragOffsetY] = useState(0);
+
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
 
   // Save/restore focus and trap Tab + Escape while open
   useEffect(() => {
@@ -50,7 +55,7 @@ export function Sheet({ open, title, subtitle, onClose, children }: SheetProps) 
       if (event.key === "Escape") {
         event.preventDefault();
         event.stopPropagation();
-        onClose();
+        onCloseRef.current();
         return;
       }
 
@@ -80,7 +85,7 @@ export function Sheet({ open, title, subtitle, onClose, children }: SheetProps) 
       previousFocusRef.current?.focus({ preventScroll: true });
       previousFocusRef.current = null;
     };
-  }, [open, onClose]);
+  }, [open]);
 
   if (!open) {
     return null;
@@ -117,7 +122,7 @@ export function Sheet({ open, title, subtitle, onClose, children }: SheetProps) 
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center lg:items-center lg:p-6"
+      className="fixed inset-0 z-[var(--z-sheet)] flex items-end justify-center lg:items-center lg:p-6"
       role="presentation"
     >
       {/* Backdrop */}
@@ -135,7 +140,7 @@ export function Sheet({ open, title, subtitle, onClose, children }: SheetProps) 
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        className="motion-move notch-panel relative z-10 w-full max-w-lg border border-line-strong bg-surface p-4 text-fg focus:outline-none lg:max-w-md lg:p-5"
+        className="motion-move notch-panel relative z-10 max-h-[calc(100dvh-env(safe-area-inset-top))] w-full max-w-lg overflow-y-auto overscroll-contain border border-line-strong bg-surface p-4 text-fg focus:outline-none lg:max-w-md lg:p-5"
         style={{
           paddingBottom: "calc(1rem + env(safe-area-inset-bottom))",
           transform: dragOffsetY > 0 ? `translateY(${dragOffsetY}px)` : undefined,

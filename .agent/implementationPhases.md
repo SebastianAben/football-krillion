@@ -3,11 +3,11 @@
 | Atribut | Nilai |
 | --- | --- |
 | Status dokumen | Aktif; status per PBI diperbarui setiap sesi |
-| Tanggal | 10 Desember 2026 |
+| Tanggal | 12 Desember 2026 |
 | Kontrak produk | `.agent/PRD.md`; aturan kerja di `.agent/rules.md` |
 | Platform | Web-Based Game (Next.js standalone + PixiJS v8 + `pnpm`, local-first → self-hosted home server → scalable cloud) |
-| Backlog | `PB01`–`PB16` dalam 4 Fase Implementasi (ID tidak boleh dinomori ulang) |
-| Fokus saat ini | `PB01`–`PB04` selesai (revisi animasi PB04 12 Desember dan perbaikan playtest beruang/nomor decal §H diimplementasikan, menunggu tinjauan pengguna). `PB05` dalam verifikasi akhir setelah perbaikan audit Phase 1. |
+| Backlog | `PB01`–`PB16` + ekstensi Phase 1 (`PB03a`, `PB05a`, `PB05b`) dalam 4 Fase Implementasi (ID `PB01`–`PB16` tidak dinomori ulang) |
+| Fokus saat ini | `PB01`–`PB04` selesai; `PB05` tinggal uji perangkat fisik pasca bug search final 3-agent; **`PB05a`** (Full-Screen Stage + Floating Bottom-Center Prompt) dan **`PB05b`** (Koherensi Animasi Pixel-Arcade, Gimik NPC Gol Langka, & Selebrasi Tiered) selesai diimplementasikan & lulus regresi penuh (tinggal uji visual/perangkat fisik bersama `PB05`). |
 
 Dokumen ini menetapkan urutan implementasi, dependency, dan *Definition of Done* (DoD) setiap PBI. Rencana bukan bukti implementasi.
 
@@ -29,15 +29,15 @@ Syarat sebuah PBI berstatus `done`:
 - Skill yang relevan dari `.agent/rules.md` §3 telah diterapkan.
 - Status pada dokumen ini dan `.agent/sessionHandoff.md` diperbarui.
 
-### Rekap Progres — 11 Desember 2026
+### Rekap Progres — 12 Desember 2026
 
 | Fase | `done` | `in_progress` | `planned` | `blocked` | Total |
 | --- | :---: | :---: | :---: | :---: | :---: |
-| Phase 1 — MVP Web Core & Pixel Goal Stage | 4 | 1 | 0 | 0 | 5 |
-| Phase 2 — 4-Category Skins, Modular Rig & Gacha | 0 | 0 | 4 | 0 | 4 |
-| Phase 3 — Ranked Mode, Anti-Cheat & Leaderboards | 0 | 0 | 4 | 0 | 4 |
-| Phase 4 — Christmas Seasonal Event & Launch Polish | 0 | 0 | 3 | 0 | 3 |
-| **Total PBI** | **4** | **1** | **11** | **0** | **16** |
+| Phase 1 — MVP Web Core & Pixel Goal Stage (`PB01`–`PB05b`, termasuk `PB03a`) | 6 | 1 | 1 | 0 | 8 |
+| Phase 2 — 4-Category Skins, Modular Rig & Gacha (`PB06`–`PB09`) | 0 | 0 | 4 | 0 | 4 |
+| Phase 3 — Ranked Mode, Anti-Cheat & Leaderboards (`PB10`–`PB13`) | 0 | 0 | 4 | 0 | 4 |
+| Phase 4 — Christmas Seasonal Event & Launch Polish (`PB14`–`PB16`) | 0 | 0 | 3 | 0 | 3 |
+| **Total PBI** | **6** | **1** | **12** | **0** | **19** |
 
 ---
 
@@ -64,6 +64,24 @@ Syarat sebuah PBI berstatus `done`:
 - **Deliverable:** Drizzle ORM PostgreSQL schema siap home-server (`src/db/schema.ts`, `src/db/index.ts`, `src/db/seed.ts`, `drizzle.config.ts`), dataset trivia English terkurasi & terverifikasi penuh (`src/data/trivia/prompts.json`: **35/35 soal terverifikasi catatan resmi FIFA/UEFA/liga/RSSSF**, **434 jawaban** lengkap 5 tier, 8 soal bertag Natal; `src/data/trivia/entities.json`: **449 entitas global**), server-authoritative trivia engine (`src/server/trivia/*`), 8 Next.js API routes (`/api/entities`, `/api/matches/*`, `/api/reports`), client API repositories (`src/repositories/api/*`), perbaikan `answerEntityType` untuk seluruh 35 soal, serta penyambungan penuh ke `FootballKrillionShell` & `useMatchFlow`.
 - **Verifikasi:** `pnpm typecheck` PASS, `pnpm lint` PASS (0 warning), `pnpm test` PASS (**18 test files / 100 tests**, termasuk `curatedDatasetIntegrity.test.ts`), `pnpm build` PASS (standalone mem-bundle `prompts.json` & `entities.json` byte-for-byte), live HTTP smoke test `.next/standalone/server.js` PASS, dan audit fakta independen 35/35 soal oleh `codex/gpt-6.2-sol` (`high`) PASS. *Catatan jujur:* `rarityTier` & `seedPickCount` tetap ditandai sebagai editorial placeholder (belum telemetri pemain nyata), dan `seed.ts` ke PostgreSQL live belum dijalankan karena dev masih local-first tanpa `DATABASE_URL`.
 
+### `PB03a` — Perluasan Bank Soal Trivia (Curated Prompt Bank Expansion)
+- **Status:** `planned`
+- **Dependency:** `PB03` (`done`). PBI ini menjadi dependency `PB11` (Ranked) dan `PB12`/`PB13` (leaderboard & reset mingguan).
+- **Skill Prioritas:** `game-design-review`, `game-balance-analysis`, `test-driven-development`, `drizzle-orm-expert`.
+- **Latar belakang (kondisi 17 Desember 2026):** `src/data/trivia/prompts.json` baru berisi **35 soal** (434 jawaban, 449 entitas). Satu match memakai 7 soal, jadi bank soal hanya cukup untuk 5 match tanpa pengulangan. Daily (`selectDailyPrompts`) mengambil 7 soal per hari dari 35 soal yang sama, sehingga soal Daily cepat berulang. Casual (`selectPoolPrompts`) mengecualikan 7 soal Daily hari ini serta 14 soal dari 2 match Casual terakhir, sehingga butuh minimal 28 soal tersisa. Dengan 35 soal, pool berada sangat dekat dengan batas tersebut. Ranked mingguan akan memperparah masalah ini.
+- **Target jumlah soal (usulan, perlu dikonfirmasi pemilik produk):**
+  - **Tahap 1:** minimal **120 soal** untuk pool `daily`/`casual`/`ranked`, dengan setiap kategori (`player`, `country`, `club`, `manager`, `stadium`, `tournament`, `trophy`, `record`, `transfer`) berisi minimal **8 soal**.
+  - **Tahap 2 (sebelum `PB11`):** minimal **200 soal**. Angka ini memberi rotasi Daily sekitar 4 minggu tanpa soal berulang (7 × 28 = 196).
+  - Paket Natal (`christmas`) tidak termasuk target ini dan tetap dikerjakan di `PB15`. Namun, pipeline verifikasi dari PBI ini dipakai ulang di sana.
+- **Deliverable:**
+  - Soal & jawaban baru di `src/data/trivia/prompts.json`, ditambah entitas baru di `src/data/trivia/entities.json`. Semuanya dalam bahasa Inggris dan memakai format serta 5 tier rarity yang sama dengan `PB03`. Setiap soal wajib memiliki `cutoffNote` (batas waktu data), `sourceNote` (sumber resmi: FIFA/UEFA/liga/RSSSF atau setara), dan `verifiedAt`.
+  - Alur kurasi terdokumentasi (`docs/trivia-curation-guide.md`): kriteria soal yang baik (jumlah jawaban valid, sebaran tier, menghindari jawaban yang ambigu atau cepat basi), format sumber, alias/diakritik entitas, serta langkah verifikasi.
+  - Audit fakta independen untuk setiap batch soal baru (seperti audit 35/35 di `PB03`) oleh agent/model terpisah, dengan hasil per soal dicatat.
+  - Penguatan `tests/server/curatedDatasetIntegrity.test.ts`: jumlah minimal soal per mode & kategori, ID unik, setiap jawaban merujuk entitas yang ada, tidak ada alias bentrok antarentitas, dan field sumber/tanggal verifikasi wajib terisi.
+  - Kenaikan `version` dataset dan sinkronisasi `src/db/seed.ts` agar bank soal baru ikut ter-seed ke PostgreSQL.
+- **Aturan anti-halusinasi:** Jangan mengarang fakta, statistik, atau daftar jawaban. Soal yang belum terverifikasi tidak boleh masuk pool produksi; tandai sebagai draft/placeholder secara eksplisit. `rarityTier` & `seedPickCount` tetap berstatus editorial placeholder sampai ada telemetri pemain nyata.
+- **DoD tambahan:** Target tahap yang dikerjakan tercapai, audit fakta lulus 100% untuk soal yang masuk pool, `pnpm typecheck`/`lint`/`test`/`build` lulus, dan uji Casual berturut-turut (≥ 3 match) tidak mengulang soal dari 2 match terakhir maupun soal Daily hari ini.
+
 ### `PB04` — 64-Bit Pixel Art Stadium Stage & 15 Goal Animations (+3 Miss)
 - **Status:** `done` (10 Desember 2026)
 - **Dependency:** `PB01` (`done`)
@@ -75,27 +93,53 @@ Syarat sebuah PBI berstatus `done`:
 - **Perbaikan playtest (12 Desember 2026, `docs/pb04-animation-revision-spec.md` §H):** siluet beruang dibersihkan (tanpa punuk, ekor, jumbai; ada leher; lengan baju menutup bahu; torso mulus 20 segmen) dan nomor punggung kini decal jersey dengan gaya A (box/outline penuh) sesuai pilihan pengguna. Masker punggung dari pass ID torso dipakai untuk clip saat runtime. Visibilitas memakai aturan 2 tingkat yang sama untuk kedua body (`backDot ≥ 0,15` / `|roll| ≤ 90°` / cakupan ≥ 0,35 dengan dead band; tingkat penuh `≥ 0,37` menjaga ≥ 0,75 tinta per digit, tingkat parsial `[0,15; 0,37)` menampilkan nomor terpotong masker pada `wrap_follow`, `volley_follow`, `lean_back_strike`). Frame tersembunyi turun dari 32/31 → 14/14 → **11/11** (hanya `FRONT_FACING_OPTION_A_FRAMES`: 8 menghadap kamera + 3 salto terbalik), dengan **0 pop** di seluruh 18 klip/rig/reduced motion. Verifikasi: rantai `typecheck`/`lint` (0 warning)/`test` (31 file, 536 tes)/`build` lulus, bake deterministik (PNG sheet byte-identik), dan proof sheet `proof-number-{human,bear}.png` diperbarui serta dicek visual. Status tetap `done`; persetujuan akhir pengguna atas proof sheet masih terbuka.
 
 ### `PB05` — Daily Challenge & Casual Mode Dasar + Procedural Audio SFX
-- **Status** `in_progress` (sinkronisasi SFX dan banner dengan animasi telah diperbaiki, verifikasi perangkat fisik dan tinjauan PM masih terbuka)
+- **Status:** `in_progress` — bug search final 3-agent Phase 1 (12 Desember) selesai dan seluruh temuan diperbaiki; tinggal uji perangkat fisik (iPhone via Tailscale, Android, Bluetooth) sebelum `done`.
 - **Dependency:** `PB02`, `PB03`, `PB04`
 - **Skill Prioritas:** `ui-sound-design`, `game-development/game-audio`, `progressive-web-app`.
 - **Deliverable:** Daily Challenge (1 paket/hari + streak lokal), Casual Mode replayable, serta Web Audio API / Tone.js SFX (klik, countdown, peluit, tendangan, sorak gol sesuai tier) dengan toggle mute.
-- **Verifikasi otomatis 11 Desember.** `pnpm typecheck`, `pnpm lint`, `pnpm test` (30 file, 500 tes), dan `pnpm build` lulus. Lihat [handoff](./sessionHandoff.md) untuk hasil uji Chrome dan cakupan perangkat.
+- **Verifikasi otomatis 12 Desember.** `pnpm typecheck`, `pnpm lint`, `pnpm test` (35 file, 588 tes), dan `pnpm build` lulus setelah perbaikan bug search final. Rincian di [handoff](./sessionHandoff.md) §0c.
+
+### `PB05a` — Full-Screen Stadium Viewport & Floating Bottom-Center Prompt UI
+- **Status:** `done` (12 Desember 2026 — tinggal uji visual perangkat fisik iPhone/Android bersama `PB05`)
+- **Dependency:** `PB02`, `PB04`, `PB05`
+- **Skill Prioritas:** `emil-design-eng`, `game-ui-ux`, `animate`, `choreograph`, `pixijs`, plugin `ui-ux-pro-max`.
+- **Deliverable:** Spesifikasi lengkap (`docs/pb05a-fullscreen-stage-ui-spec.md`, Claude Opus 5.5), algoritma PAR-driven `computeStageCoverFit` (`src/engine/stage/fitStage.ts`), PixiJS v8 *windowed overscan* (pitch terus terproyeksi mulus melewati baris 359, sky fill, snow density/wrap, letterbox & punch-in berbasis window di `stadiumStageController.ts`, `netLattice.ts`, `pixelArtFactory.ts`), satu `PixelStadiumStage` persisten `fixed inset-0` lintas mode (`lobby`/`match`/`summary`/`page` dengan `SET_PAUSED` di `page`), Top Floating HUD responsif + Krill Coins + rilis skor/pip tepat saat `STAGE_IMPACT`, Floating Bottom-Center `MatchDock` (otomatis *collapse/fade-out* saat `reveal_awaiting_impact`), `RevealPill` 2 baris dengan hold bar 3 px, `AnswerCombobox` selalu membuka ke atas (`useKeyboardSafeLayout` aman terhadap *safe area* & *virtual keyboard*), serta floating debug drawer (`?debug=1`).
+- **Verifikasi:** `pnpm typecheck` PASS, `pnpm lint` PASS (0 warning), `pnpm test` PASS (**39 file, 781/781 tes**, termasuk 19/19 `fitStageCover.test.ts`, `useKeyboardSafeLayout.test.tsx`, `stadiumStageLifecycle.test.tsx`), `pnpm build` PASS, `git diff --check` PASS, serta cek browser HUD tanpa overflow di 8 lebar viewport + simulasi iOS keyboard pan (Codex). *Catatan jujur:* uji perangkat fisik iPhone/Android masih terbuka bersama `PB05`.
+
+### `PB05b` — Cohesive Pixel-Arcade Animation Overhaul, Rare-Goal NPC Gimmicks & Generic Tiered Celebrations
+- **Status:** `done` (12 Desember 2026 — tinggal inspeksi visual interaktif & review proof/gaya oleh pengguna)
+- **Dependency:** `PB04`, `PB05a`
+- **Skill Prioritas:** `codixel`, `pixelcore`, `pixijs`, `game-feel`, `camera-systems`, `game-development/2d-games`, `ui-sound-design`.
+- **Deliverable:** Spesifikasi lengkap (`docs/pb05b-arcade-motion-gimmicks-celebrations-spec.md`, Claude Opus 5.5), kontrak selebrasi & guard compile-time + runtime (`src/contracts/celebrations.ts`, `src/engine/stage/celebrationPlan.ts` — *Air Spin Leap* terkunci eksklusif untuk `homage_ronaldo`), koherensi gerak pixel-arcade (*ball flight warp*, *explosive goal-dive*, *defeat bounce*, *reduced-motion warped dolly cut*, per-tier shake caps + directional shake, PAR reaction-shot framing di `backViewTimeline.ts` & `backViewCamera.ts`), modul gimik NPC Tier 3–5 orisinal (`src/engine/stage/gimmicks/*` — tembok hidup + bek tiduran, split wall, kameramen + LED `TOP BINS!`/`WHAT A HIT!`, 6-bek berangkulan + pelatih, merpati/robin, drone + flash fotografer, kiper minum botol + `KEEPER CAM`, wasit kena angin + kembang api/konfeti, dan *easter egg* kucing stadion 12,5% deterministik), selebrasi generik per tier + epilogue ≤ 1000 ms (skippable instan saat `RESET_STAGE` / advance dari `reveal_holding`) + Tier 4 integer 2× smash zoom, serta 12 cue Web Audio SFX prosedural baru (`src/engine/audio/soundEngine.ts`) dengan prioritas ≤ 3.
+- **Verifikasi:** `pnpm typecheck` PASS, `pnpm lint` PASS (0 warning), `pnpm test` PASS (**39 file, 781/781 tes**, termasuk `celebrationHook.test.ts`, 90 tes `pb05bMotionAndGimmicks.test.ts`, dan 147 tes `soundEngine.test.ts`), `pnpm build` PASS, `git diff --check` PASS. *Catatan jujur:* inspeksi visual interaktif browser pada seluruh 9 klip gimik + 5 selebrasi dan uji perangkat fisik iPhone/Android masih terbuka sebelum masuk Phase 2 (`PB06`).
+
+- **Pembaruan lab (17 Desember 2026):** Arcade Preview memakai Hybrid Back-View sebagai satu-satunya stage. Migrasi 18 klip produksi masih terbuka.
+- **Pembaruan lab (17 Desember 2026, lanjutan):** T4 phone-safe (12/12 pemain dalam crop HP), art belakang prosedural rekan setim (opt-in `rearView`), near miss bek tengah 0,206 m. Lulus 43 file / 935 tes. Rincian di [handoff](./sessionHandoff.md) §0m.
 
 ---
 
 ## 3. Phase 2 — 4-Category Skins, Modular Rig & Gacha
 
-### `PB06` — Modular Layered 64-Bit Sprite Rig
+### `PB06` — Modular Layered 64-Bit Sprite Rig & Signature Celebration Hook
 - **Status:** `planned`
-- **Dependency:** `PB04`
+- **Dependency:** `PB04`, `PB05b`
 - **Skill Prioritas:** `codixel`, `pixelcore`, `game-development/game-art`, `pixijs`.
-- **Deliverable:** Sistem layer sprite (base body animasi + kepala/maskot + jersey/warna/nomor punggung + FX) sehingga setiap skin baru otomatis kompatibel dengan seluruh 15 animasi gol.
+- **Deliverable:** Sistem layer sprite (base body animasi bergaya pixel-arcade koheren + kepala/maskot + jersey/warna/nomor punggung + FX + **hook Signature Celebration per skin**) sehingga setiap skin baru otomatis kompatibel dengan seluruh 15 animasi gol, gimik NPC, dan sistem selebrasi.
+- **Deliverable tambahan — Layer Nomor Punggung & Alokasi Nomor NPC (ditambahkan 18 Desember 2026, PRD §5.1a):**
+  - **Alokator nomor NPC:**
+    - Rekan setim mendapat nomor dari `2–99`, kecuali nomor skin striker yang sedang dipakai dan nomor kiper.
+    - Lawan unik di dalam timnya sendiri.
+    - Alokasi deterministik (seed per klip + nomor skin).
+    - Menggantikan nomor hardcode di lab (`hybridSquadLayout.ts`, striker saat ini selalu `#10`).
+  - **Font angka mini pixel `3×5`** untuk bucket sedang `b44`–`b68`, digambar native (bukan downscale); `b96` memakai angka penuh; `b14`–`b30` tanpa nomor. Satu sistem untuk striker dan NPC, termasuk art tampak belakang (`rearView`, tanpa mirror).
+  - **Tes:** tidak ada nomor kembar per tim untuk nomor skin acak, determinisme alokasi, dan keterbacaan angka di setiap bucket.
+  - **Catatan:** font angka mini boleh diprototipekan lebih dulu di `/animation-lab` (Hybrid Back-View), lalu dibawa ke produksi bersama migrasi 18 klip.
 
-### `PB07` — Initial Roster 4 Kategori Skin (Stylized Homage)
+### `PB07` — Initial Roster 4 Kategori Skin (Stylized Homage) & Per-Skin Signature Celebrations
 - **Status:** `planned`
 - **Dependency:** `PB06`
-- **Skill Prioritas:** `codixel`, `pixelcore`, `game-development/game-art`.
-- **Deliverable:** Roster awal minimal 12–16 skin mencakup 4 kategori: Direct Player (*Messi #10*, *Ronaldo #7*), Animal ber-jersey (*Beruang #10*, dll.), Team Entity (*Setan MU*, *Bango Liverpool*, *Singa Chelsea*, dll.), dan Team Mascot ber-jersey pemain (*Maskot Barça Lamine Yamal #19*, dll.).
+- **Skill Prioritas:** `codixel`, `pixelcore`, `game-development/game-art`, `game-feel`.
+- **Deliverable:** Roster awal minimal 12–16 skin mencakup 4 kategori: Direct Player (*Messi #10*, *Ronaldo #7*), Animal ber-jersey (*Beruang #10*, dll.), Team Entity (*Setan MU*, *Bango Liverpool*, *Singa Chelsea*, dll.), dan Team Mascot ber-jersey pemain (*Maskot Barça Lamine Yamal #19*, dll.) — setiap skin wajib memiliki nomor punggung di data skin, dan acceptance `PB07` mencakup tes yang menjalankan alokator `PB06` untuk **seluruh nomor skin di roster** dengan hasil 0 nomor kembar di tim striker — lengkap dengan **Signature Celebration eksklusif per skin** untuk gol spektakuler (Tier 4–5) menggunakan nama samaran aman hak cipta — termasuk ***Air Spin Leap*** (homage bergaya *Siuu*) yang **eksklusif hanya untuk skin homage Ronaldo**, serta selebrasi ikonik masing-masing untuk skin pemain/hewan/maskot lainnya.
 
 ### `PB08` — Locker Room & Gacha System (F2P, Pity & Jersey Shards)
 - **Status:** `planned`
@@ -121,7 +165,7 @@ Syarat sebuah PBI berstatus `done`:
 
 ### `PB11` — Server-Authoritative Ranked Mode (0 Skin Bonus)
 - **Status:** `planned`
-- **Dependency:** `PB09`, `PB10`
+- **Dependency:** `PB03a` (minimal Tahap 2), `PB09`, `PB10`
 - **Skill Prioritas:** `game-balance-analysis`, `test-driven-development`, `postgres-best-practices`.
 - **Deliverable:** Ranked Mode yang menampilkan skin pemain secara kosmetik dengan **0 bonus gameplay/skor**, validasi jawaban & batas waktu 25 detik di server (toleransi ±1.5s), dan sistem divisi (*Sunday League* → *Krillion Legend*).
 

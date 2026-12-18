@@ -8,6 +8,8 @@ import { SKIN_RARITY_TOKENS } from "@/ui/tokens";
 export interface EquippedStrikerPlateProps {
   readonly skin: SkinDefinition | null;
   readonly mode: GameMode;
+  readonly variant: "stage-left" | "panel";
+  readonly maxWidthPx?: number;
   readonly onPress: () => void;
 }
 
@@ -19,6 +21,8 @@ export function EquippedStrikerPlate({
   skin,
   mode,
   onPress,
+  variant,
+  maxWidthPx,
 }: EquippedStrikerPlateProps) {
   const rarity = skin ? SKIN_RARITY_TOKENS[skin.rarity] : null;
   const cleanName = skin ? cleanFixtureSkinName(skin.name) : "No striker equipped";
@@ -39,16 +43,15 @@ export function EquippedStrikerPlate({
   }
 
   return (
-    // The back-view striker stands at the horizontal centre of the stage, so the
-    // plate is capped to the left half (minus a gutter) to never cover the sprite.
-    // On phones it collapses to a single compact line; the mode/bonus line is
-    // already repeated on the mode cards below the stage.
-    <div className="pointer-events-auto absolute bottom-1.5 left-1.5 max-w-[calc(50%-36px)] sm:bottom-2 sm:left-2 sm:max-w-[calc(50%-48px)]">
+    <div
+      className={variant === "stage-left" ? "striker-plate--stage-left" : "mb-3"}
+      style={{ maxWidth: maxWidthPx }}
+    >
       <button
         type="button"
         onClick={onPress}
         aria-label={`Change striker. Equipped: ${cleanName}. ${modeLine}`}
-        className="tactile-press notch-chip flex min-h-11 max-w-full items-center gap-1.5 border border-line-strong px-2 py-1 text-left sm:gap-2 sm:px-2.5 sm:py-1.5"
+        className="tactile-press notch-chip flex w-full min-h-11 max-w-full items-center gap-1.5 border border-line-strong px-2 py-1 text-left sm:gap-2 sm:px-2.5 sm:py-1.5"
         style={{ backgroundColor: "var(--fk-scrim)" }}
       >
         <div className="min-w-0">
@@ -77,7 +80,7 @@ export function EquippedStrikerPlate({
           </p>
         </div>
         <ChevronRight
-          className="h-4 w-4 shrink-0 text-fg-secondary"
+          className="h-4 w-4 ml-auto shrink-0 text-fg-secondary"
           aria-hidden="true"
         />
       </button>

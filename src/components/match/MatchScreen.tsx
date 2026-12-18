@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef } from "react";
+import { useEffect, useId, useRef, type ReactNode, type RefObject } from "react";
 import { MATCH_CONFIG, type GameMode } from "@/contracts/game";
 import type { DailyEntry } from "@/contracts/repositories";
 import type { SkinDefinition } from "@/contracts/skins";
@@ -8,17 +8,19 @@ import { AnswerCombobox } from "./AnswerCombobox";
 import { CountdownBar } from "./CountdownBar";
 import { CountdownNumeral } from "./CountdownNumeral";
 import { FullTimeCard, type FullTimeDailyStreak } from "./FullTimeCard";
+import { FloatingPanel, useExitPresence } from "./FloatingPanel";
 import { HintButton } from "./HintButton";
 import { MatchAnnouncer } from "./MatchAnnouncer";
+import { MatchDock } from "./MatchDock";
 import type { DailyStreakDisplay } from "./ModeCard";
 import { PlayLobby } from "./PlayLobby";
 import { PreviewRing } from "./PreviewRing";
 import { PromptCard, type PromptPhase } from "./PromptCard";
 import { ReportMissingAnswerSheet } from "./ReportMissingAnswerSheet";
-import { RevealPanel } from "./RevealPanel";
+import { RevealPill } from "./RevealPill";
 import { ShareSheet } from "./ShareSheet";
 import type { MatchFlowController } from "./useMatchFlow";
-import { useVisualViewportRows } from "./useVisualViewportRows";
+import type { useKeyboardSafeLayout } from "./useKeyboardSafeLayout";
 
 export interface MatchScreenProps {
   readonly flow: MatchFlowController;
@@ -30,6 +32,8 @@ export interface MatchScreenProps {
   readonly dailyNumber?: number;
   readonly dailyResetAtIso: string;
   readonly dailyMsUntilReset?: number | null;
+  readonly dailyNow?: () => number;
+  readonly dailyClockOffsetMs?: number;
   readonly dailyCompletedEntry?: DailyEntry | null;
   readonly dailyStreak?: DailyStreakDisplay;
   readonly dailySummaryStreak?: FullTimeDailyStreak | null;
@@ -37,7 +41,10 @@ export interface MatchScreenProps {
   readonly onPlayCasualFromDaily?: () => void;
   readonly onShareDailyResult?: () => void;
   readonly reducedMotion: boolean;
-  readonly hudHeightPx: number;
+  readonly shellRef?: RefObject<HTMLElement | null>;
+  readonly dockRef?: RefObject<HTMLDivElement | null>;
+  readonly viewportLayout?: ReturnType<typeof useKeyboardSafeLayout>;
+  readonly lobbyStriker?: ReactNode;
   readonly isPracticeBuild?: boolean;
   readonly onToast: (message: string) => void;
 }
@@ -67,6 +74,8 @@ export function MatchScreen({
   dailyNumber,
   dailyResetAtIso,
   dailyMsUntilReset,
+  dailyNow,
+  dailyClockOffsetMs,
   dailyCompletedEntry,
   dailyStreak,
   dailySummaryStreak,
@@ -74,12 +83,17 @@ export function MatchScreen({
   onPlayCasualFromDaily,
   onShareDailyResult,
   reducedMotion,
-  hudHeightPx,
+  shellRef,
+  dockRef,
+  viewportLayout,
+  lobbyStriker,
   isPracticeBuild,
   onToast,
 }: MatchScreenProps) {
   const timerDescId = useId();
-  const promptCardRef = useRef<HTMLDivElement | null>(null);
+  const screenRef = useRef<HTMLDivElement | null>(null);
+  const localDockRef = useRef<HTMLDivElement | null>(null);
+  const shotSinkRef = useRef<HTMLDivElement | null>(null);
   const promptHeadingRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const nextBtnRef = useRef<HTMLButtonElement | null>(null);
@@ -87,15 +101,20 @@ export function MatchScreen({
   const selectedModeCardRef = useRef<HTMLButtonElement | null>(null);
   const prevBeatRef = useRef(flow.ui.beat);
   const enterPressedDuringLockRef = useRef(false);
+  const flowRef = useRef(flow);
 
-  const viewportRows = useVisualViewportRows(promptCardRef, hudHeightPx);
+  const compact = viewportLayout?.isKeyboardOpen ?? false;
+
+  useEffect(() => {
+    flowRef.current = flow;
+  }, [flow]);
 
   // Focus management per docs/pb02-match-ui-spec.md §2.6
   useEffect(() => {
     const prevBeat = prevBeatRef.current;
     const nextBeat = flow.ui.beat;
+    if (flow.ui.menuOpen) return;
     prevBeatRef.current = nextBeat;
-
     const coarse = isCoarsePointerDevice();
 
     if (nextBeat === "preview" && prevBeat !== "preview") {
@@ -105,17 +124,8 @@ export function MatchScreen({
         inputRef.current?.focus({ preventScroll: true });
       }
     } else if (
-      (nextBeat === "answering_submitting" ||
-        nextBeat === "reveal_awaiting_impact") &&
-      (prevBeat === "answering_typing" || prevBeat === "answering_submitting")
-    ) {
-      if (coarse && document.activeElement === inputRef.current) {
-        inputRef.current?.blur();
-        window.scrollTo({ top: 0, behavior: "instant" });
-      }
-    } else if (
-      nextBeat === "reveal_playing" &&
-      prevBeat === "reveal_awaiting_impact"
+      (nextBeat === "reveal_playing" || nextBeat === "reveal_holding") &&
+      prevBeat !== "reveal_playing" && prevBeat !== "reveal_holding"
     ) {
       nextBtnRef.current?.focus({ preventScroll: true });
     } else if (nextBeat === "summary" && prevBeat !== "summary") {
@@ -123,11 +133,12 @@ export function MatchScreen({
     } else if (nextBeat === "lobby" && prevBeat === "summary") {
       selectedModeCardRef.current?.focus({ preventScroll: true });
     }
-  }, [flow.ui.beat, flow.ui.promptIndex]);
+  }, [flow.ui.beat, flow.ui.promptIndex, flow.ui.menuOpen]);
 
   // Desktop "type-to-answer" & fresh-keydown Enter-bleed guard
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
+      const flow = flowRef.current;
       if (flow.ui.menuOpen) {
         return;
       }
@@ -185,7 +196,7 @@ export function MatchScreen({
       window.removeEventListener("keydown", handleKeyDown);
       window.removeEventListener("keyup", handleKeyUp);
     };
-  }, [flow]);
+  }, []);
 
   const { engine, ui, currentPrompt } = flow;
 
@@ -194,16 +205,15 @@ export function MatchScreen({
     (engine.prompts.length > 0 &&
       engine.prompts.some((p) => Boolean(p.isSyntheticFixture)));
 
-  const promptPhase: PromptPhase =
-    ui.beat === "preview"
-      ? "preview"
-      : ui.beat === "answering_typing" || ui.beat === "answering_submitting"
-        ? "answering"
-        : "reveal";
-
-  const showRevealPanel =
-    (ui.beat === "reveal_playing" || ui.beat === "reveal_holding") &&
-    engine.lastResult !== null;
+  const promptPhase: PromptPhase = ui.beat === "preview" ? "preview" : "answering";
+  const dockOpen = promptPhase === "preview" ||
+    ui.beat === "answering_typing" || ui.beat === "answering_submitting";
+  const lobbyOpen = ui.beat === "lobby" || ui.beat === "starting";
+  const lobbyPresent = useExitPresence(lobbyOpen ? true : null, 160);
+  const visibleResult = ui.beat === "reveal_playing" || ui.beat === "reveal_holding"
+    ? engine.lastResult
+    : null;
+  const pillResult = useExitPresence(visibleResult, 140);
 
   const activeHintForPrompt =
     currentPrompt && engine.activeHint?.promptId === currentPrompt.id
@@ -221,135 +231,161 @@ export function MatchScreen({
       : null;
 
   return (
-    <div className="flex flex-col gap-3">
+    <div ref={screenRef}>
       <MatchAnnouncer message={flow.announcement} />
 
-      {/* 1. Lobby */}
-      {ui.beat === "lobby" || ui.beat === "starting" ? (
-        <PlayLobby
-          selectedMode={selectedMode}
-          onSelectMode={onSelectMode}
-          equippedSkin={equippedSkin}
-          krillCoins={krillCoins}
-          dailyDateUtc={dailyDateUtc}
-          dailyNumber={dailyNumber}
-          dailyResetAtIso={dailyResetAtIso}
-          dailyMsUntilReset={dailyMsUntilReset}
-          dailyCompletedEntry={dailyCompletedEntry}
-          dailyStreak={dailyStreak}
-          dailyNotice={dailyNotice}
-          isStarting={ui.beat === "starting"}
-          onKickOff={() => void flow.startMatch()}
-          onPlayCasualFromDaily={onPlayCasualFromDaily}
-          onShareDailyResult={onShareDailyResult}
-          isPracticeBuild={showPracticeBuildNotice}
-          selectedModeCardRef={selectedModeCardRef}
+      {flow.isInMatch ? (
+        <div id="fk-shot-sink" ref={shotSinkRef} tabIndex={-1} className="sr-only">
+          Shot in progress
+        </div>
+      ) : null}
+
+      {lobbyPresent ? (
+        <FloatingPanel placement="lobby" visible={lobbyOpen}>
+          {lobbyStriker}
+          <PlayLobby
+            selectedMode={selectedMode}
+            onSelectMode={onSelectMode}
+            equippedSkin={equippedSkin}
+            krillCoins={krillCoins}
+            dailyDateUtc={dailyDateUtc}
+            dailyNumber={dailyNumber}
+            dailyResetAtIso={dailyResetAtIso}
+            dailyMsUntilReset={dailyMsUntilReset}
+            dailyNow={dailyNow}
+            dailyClockOffsetMs={dailyClockOffsetMs}
+            dailyCompletedEntry={dailyCompletedEntry}
+            dailyStreak={dailyStreak}
+            dailyNotice={dailyNotice}
+            isStarting={ui.beat === "starting"}
+            onKickOff={() => void flow.startMatch()}
+            onPlayCasualFromDaily={onPlayCasualFromDaily}
+            onShareDailyResult={onShareDailyResult}
+            isPracticeBuild={showPracticeBuildNotice}
+            selectedModeCardRef={selectedModeCardRef}
+          />
+        </FloatingPanel>
+      ) : null}
+
+      {flow.isInMatch && currentPrompt ? (
+        <AnswerCombobox
+          promptKey={`${engine.matchId ?? "m"}-${engine.currentPromptIndex}`}
+          substate={dockOpen ? flow.answerSubstate : "locked"}
+          value={flow.inputValue}
+          onChange={flow.setInputValue}
+          suggestions={flow.suggestions}
+          placement={viewportLayout?.placement ?? "above-card"}
+          maxVisibleRows={viewportLayout?.maxVisibleRows ?? 3}
+          onSubmitSuggestion={flow.submitSuggestion}
+          onSubmitRaw={flow.submitRawAnswer}
+          inputRef={inputRef}
+          describedById={promptPhase === "answering" ? timerDescId : undefined}
+          checkingSlow={flow.checkingSlow}
+          submitError={ui.submitError}
+          submitFailedFinal={ui.submitFailedFinal}
+          onRetrySubmit={flow.retrySubmit}
+          renderLayout={(controls, suggestions) => (
+            <MatchDock
+              dockRef={dockRef ?? localDockRef}
+              shellRef={shellRef ?? screenRef}
+              shotSinkRef={shotSinkRef}
+              collapsed={!dockOpen}
+              awaitingImpact={ui.beat === "reveal_awaiting_impact"}
+              menuOpen={ui.menuOpen}
+              compact={compact}
+              firstPrompt={engine.currentPromptIndex === 0}
+              controls={controls}
+              suggestions={suggestions}
+              prompt={(
+                <PromptCard
+                  prompt={currentPrompt}
+                  promptIndex={engine.currentPromptIndex}
+                  totalPrompts={engine.totalPrompts}
+                  phase={promptPhase}
+                  hintText={activeHintForPrompt}
+                  verdict={null}
+                  extraTimeSeconds={flow.extraTimeSeconds}
+                  headingRef={promptHeadingRef}
+                  chrome="embedded"
+                  hintSlot={
+                    ui.verdictOutcome === "timeout" && !visibleResult && promptPhase === "answering" ? (
+                      <span className="text-sm font-semibold text-fg-secondary">
+                        Time&apos;s up
+                      </span>
+                    ) : flow.hintVisible ? (
+                      <HintButton
+                        state={ui.hintLoading ? "loading" : "available"}
+                        onRequest={() => void flow.requestHint()}
+                      />
+                    ) : null
+                  }
+                  timerSlot={
+                    promptPhase === "preview" ? (
+                      <PreviewRing
+                        endsAtPerfMs={flow.previewDeadlinePerfMs}
+                        durationMs={MATCH_CONFIG.previewDurationMs}
+                      />
+                    ) : (
+                      <CountdownNumeral
+                        deadlinePerfMs={flow.answerDeadlinePerfMs}
+                        frozenMsLeft={flow.frozenMsLeft}
+                        reducedMotion={reducedMotion}
+                        describedById={timerDescId}
+                      />
+                    )
+                  }
+                  bar={
+                    <CountdownBar
+                      deadlinePerfMs={
+                        promptPhase === "answering" ? flow.answerDeadlinePerfMs : null
+                      }
+                      totalMs={engine.answerDurationMs}
+                      frozenMsLeft={
+                        promptPhase === "answering" ? flow.frozenMsLeft : 0
+                      }
+                      empty={promptPhase === "preview"}
+                    />
+                  }
+                />
+              )}
+            />
+          )}
         />
       ) : null}
 
-      {/* 2. Active Match Column */}
-      {flow.isInMatch && currentPrompt ? (
-        <div className="relative flex flex-col gap-2">
-          <PromptCard
-            prompt={currentPrompt}
-            promptIndex={engine.currentPromptIndex}
-            totalPrompts={engine.totalPrompts}
-            phase={promptPhase}
-            hintText={activeHintForPrompt}
-            verdict={ui.verdictOutcome}
-            extraTimeSeconds={flow.extraTimeSeconds}
-            headingRef={promptHeadingRef}
-            cardRef={promptCardRef}
-            hintSlot={
-              ui.verdictOutcome === "timeout" && promptPhase === "answering" ? (
-                <span className="text-sm font-semibold text-danger">
-                  Time&apos;s up
-                </span>
-              ) : flow.hintVisible ? (
-                <HintButton
-                  state={ui.hintLoading ? "loading" : "available"}
-                  onRequest={() => void flow.requestHint()}
-                />
-              ) : null
-            }
-            timerSlot={
-              promptPhase === "preview" ? (
-                <PreviewRing
-                  endsAtPerfMs={flow.previewDeadlinePerfMs}
-                  durationMs={MATCH_CONFIG.previewDurationMs}
-                />
-              ) : promptPhase === "answering" ? (
-                <CountdownNumeral
-                  deadlinePerfMs={flow.answerDeadlinePerfMs}
-                  frozenMsLeft={flow.frozenMsLeft}
-                  reducedMotion={reducedMotion}
-                  describedById={timerDescId}
-                />
-              ) : null
-            }
-            bar={
-              <CountdownBar
-                deadlinePerfMs={
-                  promptPhase === "answering" ? flow.answerDeadlinePerfMs : null
-                }
-                totalMs={engine.answerDurationMs}
-                frozenMsLeft={
-                  promptPhase === "answering" ? flow.frozenMsLeft : 0
-                }
-                empty={promptPhase === "preview"}
-              />
-            }
-          />
-
-          {/* In-place swap: AnswerCombobox -> RevealPanel (at impact) */}
-          {showRevealPanel && engine.lastResult ? (
-            <RevealPanel
-              result={engine.lastResult}
-              rawInput={flow.rawInputs[engine.currentPromptIndex] ?? ""}
-              skinBonusActive={engine.skinBonusActive}
-              isLastPrompt={engine.currentPromptIndex >= engine.totalPrompts - 1}
-              reducedMotion={reducedMotion}
-              hold={revealHold}
-              onNext={() => flow.advancePrompt(true)}
-              nextRef={nextBtnRef}
-            />
-          ) : (
-            <AnswerCombobox
-              substate={flow.answerSubstate}
-              value={flow.inputValue}
-              onChange={flow.setInputValue}
-              suggestions={flow.suggestions}
-              placement={viewportRows.placement}
-              maxVisibleRows={viewportRows.maxVisibleRows}
-              onSubmitSuggestion={flow.submitSuggestion}
-              onSubmitRaw={flow.submitRawAnswer}
-              inputRef={inputRef}
-              describedById={promptPhase === "answering" ? timerDescId : undefined}
-              checkingSlow={flow.checkingSlow}
-              submitError={ui.submitError}
-              submitFailedFinal={ui.submitFailedFinal}
-              onRetrySubmit={flow.retrySubmit}
-              promptKey={`${engine.matchId ?? "m"}-${engine.currentPromptIndex}`}
-            />
-          )}
-        </div>
+      {pillResult ? (
+        <RevealPill
+          key={`${engine.matchId}-${pillResult.promptIndex}`}
+          result={pillResult}
+          rawInput={flow.rawInputs[pillResult.promptIndex] ?? ""}
+          skinBonusActive={engine.skinBonusActive}
+          isLastPrompt={pillResult.promptIndex >= engine.totalPrompts - 1}
+          reducedMotion={reducedMotion}
+          hold={visibleResult ? revealHold : null}
+          onNext={() => flow.advancePrompt(true)}
+          nextRef={nextBtnRef}
+          visible={visibleResult !== null}
+          menuOpen={ui.menuOpen}
+        />
       ) : null}
 
       {/* 3. Full Time Summary */}
       {ui.beat === "summary" && engine.summary ? (
-        <FullTimeCard
-          summary={engine.summary}
-          prompts={engine.prompts}
-          rawInputs={flow.rawInputs}
-          reducedMotion={reducedMotion}
-          rareExamples={flow.rareExamples}
-          dailyStreak={dailySummaryStreak}
-          onShare={() => void flow.shareResult()}
-          onPlayAgain={flow.playAgainFromSummary}
-          onSwitchMode={flow.switchModeFromSummary}
-          onReport={flow.openReportSheet}
-          headingRef={fullTimeHeadingRef}
-        />
+        <FloatingPanel placement="summary">
+          <FullTimeCard
+            summary={engine.summary}
+            prompts={engine.prompts}
+            rawInputs={flow.rawInputs}
+            reducedMotion={reducedMotion}
+            rareExamples={flow.rareExamples}
+            dailyStreak={dailySummaryStreak}
+            onShare={() => void flow.shareResult()}
+            onPlayAgain={flow.playAgainFromSummary}
+            onSwitchMode={flow.switchModeFromSummary}
+            onReport={flow.openReportSheet}
+            headingRef={fullTimeHeadingRef}
+          />
+        </FloatingPanel>
       ) : null}
 
       {/* Fallback Share Sheet */}

@@ -105,7 +105,13 @@ export interface DailyDateRolledDetails {
 
 export interface DailyAlreadyPlayedDetails {
   readonly existingMatchId: string;
+  readonly matchId?: string;
   readonly summary?: MatchSummary;
+}
+
+export interface DailyInProgressDetails {
+  readonly matchId: string;
+  readonly existingMatchId?: string;
 }
 
 export interface DailyEntry {
@@ -117,6 +123,7 @@ export interface DailyEntry {
   readonly mode: "daily";
   readonly outcomes: readonly GoalOutcome[];
   readonly forfeitedWithoutAnswers?: boolean;
+  readonly provisional?: boolean;
   readonly completedAtIso: string;
 }
 

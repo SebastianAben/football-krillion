@@ -127,6 +127,7 @@ describe("goal-mouth oblique geometry & keeper clearance (§1.2–1.4)", () => {
 
 describe("resolvePresentTargetConfig (hybrid integer / sharp-bilinear §4.2)", () => {
   it("dispatches direct 640x360 backbuffer in integer mode and 640*k x 360*k RenderTexture in sharp mode", () => {
+    const fullWindow = { x: 0, y: 0, width: 640, height: 360 };
     const desktopInteger = computeStageFit(1280, 720, 1);
     expect(resolvePresentTargetConfig(desktopInteger)).toEqual({
       mode: "integer",
@@ -134,6 +135,7 @@ describe("resolvePresentTargetConfig (hybrid integer / sharp-bilinear §4.2)", (
       backbufferWidth: 640,
       backbufferHeight: 360,
       usesRenderTexture: false,
+      window: fullWindow,
     });
 
     const macbookSharp = computeStageFit(948, 788, 2);
@@ -143,6 +145,7 @@ describe("resolvePresentTargetConfig (hybrid integer / sharp-bilinear §4.2)", (
       backbufferWidth: 1920,
       backbufferHeight: 1080,
       usesRenderTexture: true,
+      window: fullWindow,
     });
 
     const iphoneSharp = computeStageFit(390, 287, 3);
@@ -152,6 +155,7 @@ describe("resolvePresentTargetConfig (hybrid integer / sharp-bilinear §4.2)", (
       backbufferWidth: 1280,
       backbufferHeight: 720,
       usesRenderTexture: true,
+      window: fullWindow,
     });
   });
 });

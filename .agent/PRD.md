@@ -2,9 +2,9 @@
 
 | Atribut | Nilai |
 | --- | --- |
-| Versi | 1.1 |
-| Status | Aktif (Baseline Perencanaan) |
-| Tanggal | 10 Desember 2026 |
+| Versi | 1.2 |
+| Status | Aktif (Baseline Perencanaan — Revisi Full-Screen Stage, Gimik NPC, Koherensi Animasi & Selebrasi) |
+| Tanggal | 12 Desember 2026 |
 | Platform | **Web-Based Game** (Browser Desktop & Mobile, responsif, tanpa instalasi) |
 | Genre | Daily & Competitive Rare-Answer Football Trivia + 64-Bit Pixel Art Arcade + Skin Gacha |
 
@@ -41,21 +41,22 @@ Mengacu pada referensi visual yang ditetapkan:
 - **Detail & Proporsi:** Pixel art beresolusi menengah-tinggi (*hi-bit / modern 64-bit aesthetic*, kanvas karakter sekitar `64×64` hingga `96×128` px per frame). Tetap memiliki tekstur pixel yang tajam (*nearest-neighbor / crisp pixel scaling*), **tidak terlalu kotak/abstrak seperti 8-bit**, sehingga wajah, nomor punggung, detail jersey, ekspresi hewan/maskot, dan gestur tendangan tetap sangat jelas dikenali.
 - **Shading & Pencahayaan:** Menggunakan *multi-tone cel shading*, *subtle dithering*, siluet tegas, bayangan/pantulan di lapangan, serta efek pencahayaan stadion (*floodlight beams*, *rim lighting*).
 - **Resolusi, Sudut Kamera & Aset Panggung (`PB04`+):** Target resolusi logis panggung adalah **hi-bit `640×360`** menggunakan **sudut kamera Back View (belakang punggung striker menghadap lurus ke gawang & kiper, ala *free kick / penalty kick*)** agar nomor punggung jersey & jarak 5 jenis gol (*Tap In* di kotak 6 yard → *Inside the Box* di kotak penalti 18 yard → *Outside the Box* di luar lengkungan D → *Screamer* 30 yard → *Half Field Shot* lingkaran tengah) terbaca jelas dan gawang selalu 100% tepat di garis gawang horizontal. Menggunakan aset sprite & backdrop stadion 64-bit nyata.
+- **Koherensi Bahasa Gerak (*Pixel-Arcade Animation Cohesion*):** Pergerakan striker, bola, dan kiper **wajib selaras dengan identitas visual pixel-arcade/cartoonish**—bukan memaksakan gerak kaku/realistis di atas sprite pixel yang terasa canggung (*awkward*) atau "dipaksakan". Gunakan prinsip animasi ekspresif yang menyatu dengan dunia pixel: *anticipation* yang terbaca jelas, *squash & stretch* dinamis pada bola dan gestur kunci, kurva timing *snappy* (non-linear), *follow-through* yang kenyal, serta *camera punch / hit-stop* yang pas.
 
 ### 3.2 Prinsip UI Orisinal (Terinspirasi `goalillion.com`, BUKAN Copas)
 > **Aturan Desain UI Wajib:** UI Football Krillion **hanya mengambil inspirasi ergonomi dan alur permainan cepat** dari `goalillion.com` (fokus pada satu prompt, timer jelas, input cepat, dan skor instan), **BUKAN meniru mentah-mentah / copy-paste tampilan, palet warna, tata letak, maupun identitas visualnya.**
 
 Identitas UI orisinal Football Krillion:
-- **Arsitektur Web Hybrid (DOM UI + Pixel Canvas Stage):**
-  - Bagian **Pixel Stadium Viewport (Hero Stage)** menjadi pusat identitas Football Krillion — menampilkan karakter/skin 64-bit pemain secara aktif di lapangan stadion lengkap dengan kiper, gawang, pencahayaan dinamis, dan animasi gol.
-  - Bagian **Trivia & Control Panel (DOM/React)** dirancang dengan estetika *tactile modern arcade-sports* milik sendiri (tipografi tegas, *micro-interaction* responsif, kontras tinggi, nyaman di satu tangan di layar HP maupun layar lebar desktop).
+- **Arsitektur Web Hybrid Full-Screen (Full-Viewport Pixel Canvas + Floating DOM UI):**
+  - **Full-Screen Pixel Stadium Canvas (`100vw × 100dvh`):** Panggung stadion 64-bit memenuhi seluruh layar browser desktop maupun mobile sebagai kanvas utama (*full-bleed*), menampilkan striker, kiper, gawang, NPC/gimik lapangan, dan animasi gol secara lega tanpa terpotong panel samping.
+  - **Floating Prompt & Control Box (Tengah Bawah):** Kotak prompt trivia, countdown timer, dan smart autocomplete diposisikan **mengambang di tengah bawah layar** (*bottom-center floating card*) dengan estetika *tactile modern arcade-sports* (kontras tinggi, mudah dijangkau satu tangan di HP maupun keyboard di desktop). Saat jawaban di-*lock-in* dan animasi gol diputar, kotak prompt otomatis *collapse / fade-out* agar seluruh lapangan, gimik NPC, dan selebrasi tampil penuh tanpa halangan.
 - **Komponen Utama Layar Permainan:**
-  - **Top HUD Bar:** Indikator mode (`DAILY` / `CASUAL` / `RANKED`), progress soal (`1/7`–`7/7`), papan skor pertandingan (`Base Score` + badge `Skin Bonus` khusus Casual), saldo *Krill Coins*, dan toggle Tema Natal / Audio.
-  - **Prompt & Countdown Area:**
+  - **Top Floating HUD Bar:** Bar ringkas transparan/semi-solid di atas layar berisi indikator mode (`DAILY` / `CASUAL` / `RANKED`), progress soal (`1/7`–`7/7`), papan skor pertandingan (`Base Score` + badge `Skin Bonus` khusus Casual), saldo *Krill Coins*, dan toggle Tema Natal / Audio.
+  - **Prompt & Countdown Area (Tengah Bawah):**
     - **Preview (3 detik):** Menampilkan kriteria pertanyaan dan batasan era/musim secara jelas sebelum waktu berjalan.
     - **Timer (25 detik):** Progress bar & countdown dengan transisi visual saat waktu menipis (5 detik terakhir).
-  - **Smart Autocomplete Input:** Toleran terhadap huruf besar/kecil, diakritik (`Mbappe` = `Mbappé`), serta alias populer (`MU`, `Man Utd`, `Barca`, `PSG`, `CR7`). Memilih saran akan mengunci jawaban (*lock-in*).
-  - **Goal Celebration Banner:** Overlay jenis gol (`TAP IN!`, `OUTSIDE THE BOX!`, `SCREAMER!`, `HALF FIELD SHOT!`), poin didapat, dan statistik kelangkaan jawaban.
+  - **Smart Autocomplete Input:** Toleran terhadap huruf besar/kecil, diakritik (`Mbappe` = `Mbappé`), serta alias populer (`MU`, `Man Utd`, `Barca`, `PSG`, `CR7`). Memilih saran akan mengunci jawaban (*lock-in*). Di mobile, dropdown dan posisi kotak menyesuaikan *safe area* serta *virtual keyboard* agar area gawang tetap terlihat.
+  - **Goal Celebration Banner & Character Celebration:** Overlay jenis gol (`TAP IN!`, `OUTSIDE THE BOX!`, `SCREAMER!`, `HALF FIELD SHOT!`), poin didapat, statistik kelangkaan jawaban, dipadukan dengan **animasi selebrasi karakter** pasca-gol yang bereskalasi sesuai tier & skin.
 - **Navigasi Web App:** Tab/drawer bersih antara **Play** (`Daily` / `Casual` / `Ranked`), **Locker Room** (equip & preview 4 kategori skin), **Gacha** (banner & pity tracker), dan **Leaderboard** (`Daily`, `Weekly Ranked`, `Global`).
 
 ---
@@ -84,12 +85,38 @@ Skala skor dasar adalah **700 poin maksimal** (maksimal 100 poin per prompt) men
 
 *Distribusi Animasi:* Sistem memilih variasi animasi (1–3) secara acak terdistribusi tanpa pengulangan beruntun dalam satu match.
 
+### 4.3 Gimik NPC & Momen Ikonik Gol Langka (Tier 3–5, Orisinal)
+Untuk memperkuat drama, humor sepak bola, dan rasa "spesial" saat pemain menemukan jawaban langka, gol **Tier 3 (*Outside the Box*)**, **Tier 4 (*Screamer*)**, dan **Tier 5 (*Half Field Shot*)** dilengkapi **NPC dan gimik lapangan orisinal** (bukan meniru gimik "bus" dari game lain):
+
+- **Tier 3 — *Outside the Box* (50 pts):**
+  - **Tembok Hidup (*Free-Kick Wall*) + Bek Tiduran (*Draught Excluder*):** 3–4 bek NPC berbaris rapat ditambah 1 bek tiduran di belakang tembok; bola melengkung melewati sisi luar/atas tembok dan para bek menoleh bersamaan dengan ikon kaget (`!`).
+  - **Kameramen & Papan LED Pinggir Lapangan:** Papan LED stadion langsung berkedip tulisan reaksi (*"TOP BINS!"* / *"WHAT A HIT!"*) dan kameramen belakang gawang mundur kaget saat bola menukik tajam.
+- **Tier 4 — *Screamer* (75 pts):**
+  - **Formasi "Tembok 6-Bek Berangkulan" + Pelatih Pegang Kepala:** Enam bek NPC berjejer rapat di depan kotak penalti, tembakan roket tetap menembus celah kecil, bek terpental kaget, dan pelatih NPC di pinggir lapangan langsung memegang kepala (*hands on head*).
+  - **Kawanan Burung Stadion / Drone Kamera + Flash Fotografer:** Burung merpati/camar pixel di atas gawang kaget beterbangan saat bola roket melintas disertai kedipan *flash* fotografer di belakang gawang.
+- **Tier 5 — *Half Field Shot / One in a Krillion* (100 pts):**
+  - **Kiper "Off His Line" (Sedang Minum Botol Air):** Di awal klip lingkaran tengah, kiper terlihat santai terlalu maju atau sedang mengambil botol minum di dekat tiang, lalu panik *sprint* mundur hingga terjungkal ke dalam jaring saat bola *lob* melambung melewatinya.
+  - **Wasit Kena Hempasan Angin + Kembang Api *Krillion*:** Saat *Meteor Strike* / *Rabona Wonder* melesat, bola melewati wasit NPC di tengah lapangan sampai rambut/peluitnya berkibar, kiper terdorong angin ke belakang jaring, disusul ledakan kembang api/konfeti stadion.
+  - **Easter Egg Langka — Kucing Stadion (*Pitch Invader*):** Peluang acak kecil muncul kucing pixel berlari santai melintas di tepi kotak penalti saat *Half Field Shot* terjadi.
+
+### 4.4 Sistem Selebrasi Pasca-Gol (*Tiered & Per-Skin Signature Celebrations*)
+Setelah bola masuk ke gawang, karakter menampilkan selebrasi singkat (±0.8–1.5 detik, selaras dengan *Reveal Panel* dan dapat dilewati saat pemain menekan lanjut agar tempo 7 soal tetap cepat):
+- **Selebrasi Generik Bereskalasi per Tier (Default / Semua Skin):**
+  - **Tier 1–2 (*Tap In* / *Inside the Box*):** *Fist Pump* / angkat tangan singkat.
+  - **Tier 3 (*Outside the Box*):** ***Knee Slide*** (seluncuran lutut dengan percikan rumput/salju) atau tunjuk ke arah kamera.
+  - **Tier 4 (*Screamer*):** ***Acrobatic Backflip*** atau ***Power Roar*** dengan *camera zoom-in* ke striker.
+  - **Tier 5 (*Half Field Shot*):** ***Cold Shrug / Arms Wide*** dengan hujan konfeti dan kembang api stadion.
+- **Selebrasi Signature Eksklusif per Skin (Phase 2 — `PB06`/`PB07`, Aman Hak Cipta):**
+  - Setiap skin pemain bintang, hewan, dan maskot klub dapat memiliki **Signature Celebration** sendiri yang terpicu saat mencetak gol spektakuler (Tier 4–5) menggunakan **nama samaran / stylized homage** agar aman dari copyright/trademark:
+    - **Khusus skin homage Ronaldo:** Selebrasi lompat putar 180° (*"Air Spin Leap"* — homage bergaya *Siuu*) **eksklusif hanya untuk skin homage Ronaldo**, tidak dipakai secara generik oleh skin lain.
+    - **Skin pemain/maskot lain:** Menggunakan selebrasi ikonik khas masing-masing dengan nama samaran (contoh: *Skyward Point* untuk homage Messi, *Samba Shimmy* untuk homage Ronaldinho, *Shivering Shrug* untuk homage Palmer, *Grizzly Roar* untuk skin Beruang, *Trident Salute* untuk Setan Merah, dll.).
+
 ---
 
 ## 5. Character, Skin System & Gacha Mechanics
 
 ### 5.1 Empat Kategori Skin
-Semua skin dibangun di atas **Modular Layered 64-Bit Sprite Rig** (layer tubuh/animasi dasar + layer kepala/maskot + layer jersey/warna/nomor + layer efek) agar 15 animasi gol dapat digunakan secara skalabel oleh seluruh koleksi skin:
+Semua skin dibangun di atas **Modular Layered 64-Bit Sprite Rig** (layer tubuh/animasi dasar + layer kepala/maskot + layer jersey/warna/nomor + layer efek + **hook Signature Celebration per skin**) agar 15 animasi gol dan sistem selebrasi dapat digunakan secara skalabel oleh seluruh koleksi skin:
 
 1. **Direct Player Characters (Karakter Manusia Langsung):** Pixel art pemain ikonik beserta jersey & nomor punggung (contoh: *Messi #10*, *Ronaldo #7*, *Zidane #5*, *Ronaldinho #10*).
 2. **Animal / Generic Mascot Wearing Player Jersey:** Karakter **hewan asli** (*Beruang asli*, *Rubah*, *Kucing*, *Shiba*, *Penguin*, *Gorila* dengan anatomi hewan sungguhan—bukan manusia bertelinga hewan) yang memakai jersey & nomor punggung pemain bintang (contoh: *Beruang asli memakai jersey Messi #10*).
@@ -104,6 +131,19 @@ Semua skin dibangun di atas **Modular Layered 64-Bit Sprite Rig** (layer tubuh/a
 4. **Team Mascot Wearing Specific Player Jersey (Crossover Signature):** Maskot klub mengenakan jersey pemain bintang spesifik beserta aksesori/flair khasnya — contoh: **Maskot Barça (CAT) memakai jersey Lamine Yamal #19**, **Setan Merah memakai jersey Rooney #10**, **Bango Liverpool memakai jersey Salah #11**.
 
 > **Catatan Legal / IP Safety:** Desain jersey, badge, dan nama klub/pemain menggunakan gaya *stylized pixel art homage* yang langsung dikenali penggemar tanpa menyalin logo/trademark resmi secara mentah.
+
+#### 5.1a Aturan Nomor Punggung di Lapangan (`PB06`/`PB07`)
+- **Sumber nomor:** Nomor punggung striker berasal dari data skin yang sedang dipakai (misalnya `#7`, `#10`, `#19`). Semua pemain lain di panggung adalah NPC, dan nomornya dibuat oleh game.
+- **Unik per tim:**
+  - Rekan setim NPC tidak boleh memakai nomor skin striker atau nomor kiper. Nomor mereka dialokasikan dari rentang `2–99`.
+  - Lawan cukup unik di dalam timnya sendiri dan boleh sama dengan nomor tim striker (seperti di sepak bola nyata, kedua tim bisa sama-sama punya `#10`; warna kit yang berbeda sudah membedakan).
+- **Deterministik:** Alokasi memakai seed tetap per klip + nomor skin, sehingga klip yang sama dengan skin yang sama selalu menampilkan nomor yang sama (stabil untuk replay, screenshot, dan tes).
+- **Keterbacaan per ukuran sprite (LOD):**
+  - Bucket jauh `b14`–`b30`: tanpa nomor.
+  - Bucket sedang `b44`–`b68`: font angka mini pixel `3×5` yang digambar native pada ukuran tersebut, bukan hasil downscale.
+  - Bucket terbesar `b96`: angka penuh.
+  - Nomor pada art tampak belakang tidak boleh dicerminkan (*mirror*), agar angka tidak terbalik.
+- Aturan ini berlaku sama untuk striker dan NPC (satu sistem layer nomor punggung di modular sprite rig).
 
 ### 5.2 Rarity Skin & Bonus Khusus Casual Mode
 
@@ -150,7 +190,7 @@ Aktif sebagai tema musiman default saat periode Desember/Natal dan dapat di-togg
 ## 8. Technical Architecture (Web-Based Stack)
 
 - **Frontend Web App:** **Next.js (App Router, `output: 'standalone'`) + React + TypeScript + Tailwind CSS** dengan package manager **`pnpm`** — responsif penuh untuk browser desktop & mobile, serta siap self-host di home server pribadi.
-- **64-Bit Pixel Art & Animation Stage:** **PixiJS v8** (WebGL2/WebGPU dengan `scaleMode: 'nearest'` / `pixelArt`) sebagai *guest canvas viewport* terintegrasi di dalam shell Next.js, didukung shader GLSL/WebGL2 untuk pencahayaan stadion & salju Natal.
+- **64-Bit Pixel Art & Animation Stage:** **PixiJS v8** (WebGL2/WebGPU dengan `scaleMode: 'nearest'` / `pixelArt`) sebagai **full-viewport canvas (`100vw × 100dvh`)** terintegrasi di dalam shell Next.js (dengan HUD atas & kotak prompt mengambang di tengah bawah), didukung shader GLSL/WebGL2 untuk pencahayaan stadion, gimik NPC lapangan, & salju Natal.
 - **Audio Engine:** **Web Audio API / Tone.js** untuk SFX prosedural (klik, timer, peluit, gemuruh gol, gacha) + opsi musik latar.
 - **Backend, Auth & Database (Contract-First & Self-Host Ready):** Arsitektur *repository contract* dengan adapter lokal terlebih dahulu selama development/testing, lalu migrasi mulus ke **PostgreSQL + Drizzle ORM** di home server pribadi (Docker/standalone), dan siap di-scale ke managed cloud saat trafik membesar. Validasi jawaban, timer (±1.5s toleransi latensi), PRNG gacha + pity, serta cron job reset Ranked mingguan tetap *server-authoritative*.
 - **Bahasa Produk:** **English penuh** untuk seluruh teks antarmuka (UI) dan soal/jawaban trivia sepak bola (tetap mendukung alias internasional & normalisasi diakritik).
@@ -163,9 +203,9 @@ Aktif sebagai tema musiman default saat periode Desember/Natal dan dapat di-togg
 | ID | Area | Kriteria Lulus |
 | --- | --- | --- |
 | `F01` | Web Core Loop | 7 prompt berjalan berurutan (3s preview + 25s timer), autocomplete fuzzy/alias berfungsi, skor 0–700 terhitung akurat di desktop & mobile browser. |
-| `F02` | Goal Animations | Seluruh 5 jenis gol × 3 animasi (15 animasi) + 3 variasi Miss/Save ter-render tajam 64-bit tanpa blur/mixels pada 60 FPS stabil. |
-| `F03` | Original UI | UI responsif, cepat, terinspirasi ergonomi trivia singkat tanpa meniru layout/aset `goalillion.com`. |
-| `F04` | 4-Category Skins & Rig | Minimal 1 skin lengkap per masing-masing dari 4 kategori berjalan mulus di seluruh 15 animasi gol via modular sprite rig. |
+| `F02` | Goal Animations, Gimmicks & Celebrations | Seluruh 5 jenis gol × 3 animasi (15 animasi) + 3 variasi Miss/Save ter-render tajam 64-bit tanpa blur/mixels pada 60 FPS stabil dengan bahasa gerak pixel-arcade yang koheren (tidak kaku/awkward), dilengkapi gimik NPC orisinal untuk gol Tier 3–5 dan selebrasi pasca-gol yang bereskalasi. |
+| `F03` | Original Full-Screen UI | Panggung stadion tampil full-screen (`100vw × 100dvh`) dengan HUD atas ringkas dan kotak prompt mengambang di tengah bawah (otomatis *collapse/fade-out* saat animasi gol), responsif di desktop & mobile tanpa meniru layout/aset `goalillion.com`. |
+| `F04` | 4-Category Skins, Rig & Signature Celebrations | Minimal 1 skin lengkap per masing-masing dari 4 kategori berjalan mulus di seluruh 15 animasi gol via modular sprite rig, termasuk *Signature Celebration* eksklusif per skin (dengan nama samaran aman IP, seperti *Air Spin Leap* khusus skin homage Ronaldo). Untuk setiap skin di roster, tidak ada nomor punggung kembar di dalam satu tim pada panggung, dan nomor terbaca sesuai aturan LOD §5.1a. |
 | `F05` | Gacha & Casual Bonus | Gacha berjalan server-side dengan pity & shard duplikat; bonus rarity skin aktif dan transparan di Casual Mode. |
 | `F06` | Fair Ranked & Weekly Reset | Ranked Mode menampilkan skin secara kosmetik dengan 0 bonus, validasi timer server-side, dan reset mingguan otomatis menghasilkan reward. |
 | `F07` | Leaderboards | Daily, Weekly Ranked, dan Global Player Leaderboard menampilkan peringkat konsisten dan terurut benar. |
@@ -188,10 +228,12 @@ Daftar keputusan/aset yang belum dikunci dan memerlukan konfirmasi pemilik produ
 2. **Daftar awal 100+ prompt trivia terkurasi** beserta tier rarity-nya (harus dikurasi/diverifikasi, dilarang dikarang tanpa cek fakta).
 3. **Roster awal skin MVP** per masing-masing dari 4 kategori & nilai ekonomi *Krill Coins* pasca simulasi balance.
 
-*Keputusan yang sudah dikunci (10 Desember 2026):*
+*Keputusan yang sudah dikunci (10–12 Desember 2026):*
 - **Bahasa UI & Soal Trivia:** English penuh.
 - **Deployment & Database Strategy:** Local-first untuk development/testing → self-host di home server pribadi (skala awal, `output: 'standalone'` + arsitektur repository contract) → migrasi/scale ke cloud ketika bertumbuh.
 - **Package Manager:** `pnpm`.
 - **Timeout tanpa Lock in:** Teks yang belum dikunci saat timer 25 detik habis tidak dihitung (**0 poin / Miss**).
 - **Mythic (UR) `1× Rarity Upgrade` (Casual Mode):** Aktif otomatis pada gol pertama (non-*Half Field Shot*) dalam match.
 - **Contoh Jawaban Langka di Full Time:** Disembunyikan pada **Daily Challenge** (anti-spoiler), dan ditampilkan pada **Casual Mode & Ranked Mode**.
+- **Layout Layar Match (12 Desember 2026):** Panggung lapangan **full-screen (`100vw × 100dvh`)** dengan **kotak prompt mengambang di tengah bawah** yang *collapse/fade-out* saat animasi gol diputar.
+- **Arah Animasi, Gimik NPC & Selebrasi (12 Desember 2026):** Gerak striker/bola/kiper dirombak agar koheren dengan gaya pixel-arcade (tidak *awkward*/dipaksakan); gol Tier 3–5 mendapat gimik NPC lapangan orisinal (bukan copas "bus"); selebrasi pasca-gol bereskalasi per tier, dan **selebrasi gaya *Siuu* (*Air Spin Leap*, nama samaran aman IP) eksklusif hanya untuk skin homage Ronaldo**, sedangkan skin lain memiliki *Signature Celebration* masing-masing.

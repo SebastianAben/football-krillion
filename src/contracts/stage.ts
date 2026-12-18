@@ -32,6 +32,34 @@ export interface StageViewportConfig {
 
 export type StageScaleMode = "integer" | "sharp";
 
+export interface StageViewportWindow {
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+}
+
+export interface StageLayoutInsets {
+  readonly hudBottom: number;
+  readonly hudCompactBottom: number;
+  readonly pillReserve: number;
+  readonly dockReserve: number;
+  readonly bannerHeights: Readonly<Record<2 | 3 | 4, number>>;
+}
+
+export interface StageCoverFitAnchors {
+  readonly y160: number;
+  readonly y176: number;
+  readonly y178: number;
+  readonly y183: number;
+  readonly y222: number;
+  readonly y230: number;
+  readonly y333: number;
+  readonly y356: number;
+  readonly parLeftX: number;
+  readonly parRightX: number;
+}
+
 /** Logical art grid for the PB04 hi-bit stage. */
 export const DEFAULT_STAGE_VIEWPORT_CONFIG: StageViewportConfig = {
   logicalWidth: 640,
@@ -43,6 +71,20 @@ export const DEFAULT_STAGE_VIEWPORT_CONFIG: StageViewportConfig = {
   theme: "matchday",
   reducedMotion: false,
 } as const;
+
+export type StageCueId =
+  | "wall_gasp"
+  | "shutter_flash"
+  | "camera_bump"
+  | "bird_flutter"
+  | "drone_whir"
+  | "bottle_drop"
+  | "panic_slide"
+  | "wind_whoosh"
+  | "firework_pop"
+  | "turf_slide"
+  | "cheer_swell"
+  | "cat_chirp";
 
 export type StageCommand =
   | { readonly type: "SET_THEME"; readonly theme: ThemeId }
@@ -62,6 +104,12 @@ export type StageCommand =
       readonly outcome: GoalOutcome;
       readonly pointsAwarded: number;
       readonly skinBonusPoints: number;
+      /** Optional deterministic cosmetic seed (e.g. Stadium Cat Easter egg roll). */
+      readonly cosmeticSeed?: number;
+      /** Optional debug override to force Stadium Cat cameo on Half Field Shots. */
+      readonly forceCatCameo?: boolean;
+      /** Optional debug override to disable NPC gimmicks for A/B comparison. */
+      readonly disableGimmicks?: boolean;
     }
   | { readonly type: "RESET_STAGE" }
   | { readonly type: "SET_PAUSED"; readonly paused: boolean }

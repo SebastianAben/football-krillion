@@ -23,7 +23,7 @@ import type {
   TriviaRepository,
 } from "@/contracts/repositories";
 import { isSkinBonusActive, type SkinDefinition } from "@/contracts/skins";
-import type { StageCommand } from "@/contracts/stage";
+import type { StageCommand, StageCueId } from "@/contracts/stage";
 import type {
   AnswerEvaluationResult,
   MatchSummary,
@@ -33,9 +33,11 @@ import type {
 import {
   SYNTHETIC_ENTITY_CATALOG,
   createInitialMatchState,
+  getEffectiveAnswerDurationMs,
   hasAvailableMatchHint,
   matchReducer,
   rankAutocompleteSuggestions,
+  selectNextGoalAnimation,
   type AutocompleteEntity,
   type AutocompleteSuggestion,
   type MatchEngineState,
@@ -51,6 +53,7 @@ import {
   ApiRequestError,
   DailyAlreadyPlayedError,
   DailyDateRolledError,
+  DailyInProgressError,
   type ServerMatchTiming,
 } from "@/repositories/api/apiClient";
 import {
@@ -58,7 +61,10 @@ import {
   createLocalTriviaRepository,
 } from "@/repositories/local";
 import { resolveBannerTitle } from "./bannerFit";
-import { formatMatchShareTextWithDailyNumber } from "./dailyHelpers";
+import {
+  buildForfeitedDailySummary,
+  formatMatchShareTextWithDailyNumber,
+} from "./dailyHelpers";
 import {
   createInitialMatchUiState,
   isMatchUiInActiveMatch,
@@ -91,6 +97,7 @@ export type MatchSoundEvent =
   | { readonly type: "tick"; readonly secondsLeft: 1 | 2 | 3 | 4 | 5 }
   | { readonly type: "kick_contact"; readonly outcome: GoalOutcome }
   | { readonly type: "ball_touch" }
+  | { readonly type: "stage_cue"; readonly cueId: StageCueId }
   | { readonly type: "goal"; readonly tier: GoalTier }
   | { readonly type: "miss"; readonly animationId: GoalAnimationId | null };
 
@@ -184,12 +191,18 @@ function buildResultAnnouncement(
 }
 
 interface ServerTimedMatchRepository extends MatchRepository {
-  advancePrompt?: (matchId: string) => Promise<
-    ServerMatchTiming & { readonly matchId: string }
-  >;
+  advancePrompt?: (
+    matchId: string,
+    fromPromptIndex?: number
+  ) => Promise<ServerMatchTiming & { readonly matchId: string }>;
   getMatchTiming?: (matchId: string) => ServerMatchTiming | null;
 }
 
+/**
+ * Always anchors preview and answering deadlines monotonically to response arrival
+ * (`performance.now()`) + authoritative durations so client wall-clock skew never
+ * skips preview (409 PREVIEW_ACTIVE) or leaves input open past server cutoff.
+ */
 function resolvePerfDeadlines(
   timing: ServerMatchTiming | null,
   fallbackAnswerDurationMs: number
@@ -198,52 +211,17 @@ function resolvePerfDeadlines(
   readonly answerDeadlinePerfMs: number;
   readonly answerDurationMs: number;
 } {
-  const nowEpoch = Date.now();
   const nowPerf = getPerfNow();
-
-  if (!timing) {
-    const previewDeadlinePerfMs = nowPerf + MATCH_CONFIG.previewDurationMs;
-    return {
-      previewDeadlinePerfMs,
-      answerDeadlinePerfMs: previewDeadlinePerfMs + fallbackAnswerDurationMs,
-      answerDurationMs: fallbackAnswerDurationMs,
-    };
-  }
-
   const durationMs =
-    Number.isFinite(timing.answerDurationMs) && timing.answerDurationMs > 0
+    timing &&
+    Number.isFinite(timing.answerDurationMs) &&
+    timing.answerDurationMs > 0
       ? timing.answerDurationMs
       : fallbackAnswerDurationMs;
-  const previewEndsEpoch = Date.parse(timing.previewEndsAtIso);
-  const answerDeadlineEpoch = Date.parse(timing.answerDeadlineIso);
-
-  const rawPreviewMs = Number.isFinite(previewEndsEpoch)
-    ? previewEndsEpoch - nowEpoch
-    : MATCH_CONFIG.previewDurationMs;
-  const rawAnswerMs = Number.isFinite(answerDeadlineEpoch)
-    ? answerDeadlineEpoch - nowEpoch
-    : rawPreviewMs + durationMs;
-
-  const expectedTotalMs = MATCH_CONFIG.previewDurationMs + durationMs;
-  const hasLargeClockSkew =
-    !Number.isFinite(previewEndsEpoch) ||
-    !Number.isFinite(answerDeadlineEpoch) ||
-    rawPreviewMs < -5_000 ||
-    rawPreviewMs > MATCH_CONFIG.previewDurationMs + 5_000 ||
-    rawAnswerMs > expectedTotalMs + 5_000;
-
-  if (hasLargeClockSkew) {
-    const previewDeadlinePerfMs = nowPerf + MATCH_CONFIG.previewDurationMs;
-    return {
-      previewDeadlinePerfMs,
-      answerDeadlinePerfMs: previewDeadlinePerfMs + durationMs,
-      answerDurationMs: durationMs,
-    };
-  }
-
+  const previewDeadlinePerfMs = nowPerf + MATCH_CONFIG.previewDurationMs;
   return {
-    previewDeadlinePerfMs: nowPerf + Math.max(0, rawPreviewMs),
-    answerDeadlinePerfMs: nowPerf + Math.max(0, rawAnswerMs),
+    previewDeadlinePerfMs,
+    answerDeadlinePerfMs: previewDeadlinePerfMs + durationMs,
     answerDurationMs: durationMs,
   };
 }
@@ -266,6 +244,7 @@ export interface UseMatchFlowOptions {
   readonly onDailyAlreadyPlayed?: (details: {
     readonly existingMatchId: string;
     readonly summary?: MatchSummary;
+    readonly completedHere: boolean;
   }) => void;
   readonly onDailyDateRolled?: (serverDailyDateUtc: string) => void;
   readonly triviaRepo?: TriviaRepository;
@@ -280,6 +259,9 @@ export interface MatchFlowController {
   readonly isInMatch: boolean;
   readonly currentPrompt: TriviaPromptPublic | null;
   readonly shots: readonly ShotEntry[];
+  readonly hudShots: readonly ShotEntry[];
+  readonly hudBaseScore: number;
+  readonly hudSkinBonusScore: number;
   readonly inputValue: string;
   readonly setInputValue: (value: string) => void;
   readonly rawInputs: readonly string[];
@@ -320,49 +302,6 @@ export interface MatchFlowController {
   }) => Promise<void>;
   readonly handleStageAnimationEvent: (event: StageAnimationEvent) => void;
   readonly handleStageContact: (event: StageContactEvent) => void;
-}
-
-function buildForfeitedDailySummary(engine: MatchEngineState): MatchSummary {
-  const completedAtIso = new Date().toISOString();
-  const totalPrompts = engine.prompts.length || MATCH_CONFIG.promptsPerMatch;
-  const results: AnswerEvaluationResult[] = [...engine.results];
-  for (let idx = results.length; idx < totalPrompts; idx += 1) {
-    const prompt = engine.prompts[idx];
-    results.push({
-      promptId: prompt?.id ?? `forfeit-${idx}`,
-      promptIndex: idx,
-      isCorrect: false,
-      normalizedInput: "",
-      matchedCanonicalName: null,
-      outcome: "miss",
-      basePoints: 0,
-      skinBonusPoints: 0,
-      totalPoints: 0,
-      communityPickPercentage: null,
-      animationId: "miss_fingertip_save",
-      timedOut: true,
-      evaluatedAtIso: completedAtIso,
-    });
-  }
-
-  return {
-    matchId: engine.matchId ?? `daily-forfeit-${Date.now()}`,
-    mode: "daily",
-    totalPrompts,
-    correctCount: results.filter((r) => r.isCorrect).length,
-    baseScore: engine.baseScore,
-    skinBonusScore: 0,
-    totalScore: engine.baseScore,
-    maxBaseScore: totalPrompts * MATCH_CONFIG.maxBasePointsPerPrompt,
-    skinBonusActive: false,
-    equippedSkinId: engine.equippedSkin?.id ?? null,
-    krillCoinsEarned: 0,
-    forfeitedWithoutAnswers: engine.results.length === 0,
-    gachaTicketsEarned: 0,
-    results,
-    dailyDateUtc: engine.dailyDateUtc ?? getUtcDateKey(Date.now()),
-    completedAtIso,
-  };
 }
 
 export function useMatchFlow({
@@ -435,7 +374,12 @@ export function useMatchFlow({
   const submittingRef = useRef(false);
   const advancingRef = useRef(false);
   const pendingServerAnswerDeadlineRef = useRef<number | null>(null);
-  const pendingTimeoutSyncRef = useRef<Promise<unknown> | null>(null);
+  const pendingTimeoutRef = useRef<{
+    readonly matchId: string;
+    readonly session: number;
+    readonly record: AnswerEvaluationResult;
+  } | null>(null);
+  const pendingTimeoutSyncRef = useRef<Promise<boolean> | null>(null);
   const lastDispatchedSeqRef = useRef(0);
   const firedTicksRef = useRef<Set<string>>(new Set());
   const contactFiredRunKeyRef = useRef<string | null>(null);
@@ -446,6 +390,7 @@ export function useMatchFlow({
   const answerDeadlineRef = useRef(answerDeadlinePerfMs);
   const stageDispatchRef = useRef(stageDispatch);
   const getStagePlaybackRef = useRef(getStagePlayback);
+  const onSelectModeRef = useRef(onSelectMode);
   const onToastRef = useRef(onToast);
   const onSoundEventRef = useRef(onSoundEvent);
   const onMatchCompletedRef = useRef(onMatchCompleted);
@@ -461,6 +406,7 @@ export function useMatchFlow({
     answerDeadlineRef.current = answerDeadlinePerfMs;
     stageDispatchRef.current = stageDispatch;
     getStagePlaybackRef.current = getStagePlayback;
+    onSelectModeRef.current = onSelectMode;
     onToastRef.current = onToast;
     onSoundEventRef.current = onSoundEvent;
     onMatchCompletedRef.current = onMatchCompleted;
@@ -533,6 +479,21 @@ export function useMatchFlow({
     return entries;
   }, [engine.totalPrompts, engine.results, engine.currentPromptIndex, isInMatch]);
 
+  // The engine commits results on lock-in. Publish the current shot to the HUD
+  // only once the stage hits impact, including the completion/timing fallbacks.
+  const withheldResult = ui.beat === "reveal_awaiting_impact"
+    ? engine.results[engine.currentPromptIndex]
+    : undefined;
+  const hudShots = useMemo<readonly ShotEntry[]>(() =>
+    withheldResult
+      ? shots.map((shot, index) =>
+          index === engine.currentPromptIndex ? { status: "current" } : shot
+        )
+      : shots,
+  [withheldResult, shots, engine.currentPromptIndex]);
+  const hudBaseScore = engine.baseScore - (withheldResult?.basePoints ?? 0);
+  const hudSkinBonusScore = engine.skinBonusScore - (withheldResult?.skinBonusPoints ?? 0);
+
   const answerSubstate = useMemo<AnswerSubstate>(() => {
     switch (ui.beat) {
       case "preview":
@@ -541,7 +502,6 @@ export function useMatchFlow({
         return "ready";
       case "answering_submitting":
         return "submitting";
-      case "reveal_awaiting_impact":
       case "reveal_playing":
       case "reveal_holding":
         return ui.verdictOutcome ?? "locked";
@@ -624,6 +584,63 @@ export function useMatchFlow({
     return () => window.clearTimeout(timer);
   }, [ui.kickoffPlateVisible, ui.promptIndex]);
 
+  const syncPendingTimeout = useCallback(
+    async (session: number): Promise<boolean> => {
+      if (pendingTimeoutSyncRef.current) {
+        const prevResult = await pendingTimeoutSyncRef.current;
+        if (prevResult || !pendingTimeoutRef.current || pendingTimeoutRef.current.session !== session) {
+          return prevResult;
+        }
+      }
+
+      const pending = pendingTimeoutRef.current;
+      if (!pending || pending.session !== session) {
+        return true;
+      }
+
+      const retryDelays = [250, 750];
+      const runSync = (async (): Promise<boolean> => {
+        let attempt = 0;
+        while (
+          sessionRef.current === session &&
+          pendingTimeoutRef.current === pending
+        ) {
+          try {
+            await matchRepo.recordAnswerResult(pending.matchId, pending.record);
+            if (pendingTimeoutRef.current === pending) {
+              pendingTimeoutRef.current = null;
+            }
+            return true;
+          } catch {
+            if (
+              sessionRef.current !== session ||
+              pendingTimeoutRef.current !== pending
+            ) {
+              return false;
+            }
+            const delayMs = retryDelays[attempt];
+            if (delayMs === undefined) {
+              // Keep pendingTimeoutRef populated so advancePrompt/completeMatch retries before advancing.
+              return false;
+            }
+            attempt += 1;
+            await new Promise((resolve) => window.setTimeout(resolve, delayMs));
+          }
+        }
+        return pendingTimeoutRef.current === null;
+      })();
+
+      const tracked = runSync.finally(() => {
+        if (pendingTimeoutSyncRef.current === tracked) {
+          pendingTimeoutSyncRef.current = null;
+        }
+      });
+      pendingTimeoutSyncRef.current = tracked;
+      return tracked;
+    },
+    [matchRepo]
+  );
+
   // Timeout handler shared by timer + visibility resync
   const triggerTimeout = useCallback((promptIndex: number) => {
     if (
@@ -635,6 +652,14 @@ export function useMatchFlow({
     }
     const currentEngine = engineRef.current;
     const typed = inputValueRef.current;
+    const nowEpoch = Date.now();
+    const session = sessionRef.current;
+
+    // Pick the miss clip once so stage playback and server Full Time summary always match.
+    const { animation: chosenMiss } = selectNextGoalAnimation(
+      currentEngine.animationSelector,
+      "miss"
+    );
 
     setFrozenMsLeft(0);
     setRawInputs((prev) => {
@@ -646,8 +671,9 @@ export function useMatchFlow({
     dispatchUi({ type: "TIMED_OUT", promptIndex });
     dispatchEngine({
       type: "TIMEOUT_PROMPT",
-      nowMs: Date.now(),
+      nowMs: nowEpoch,
       rawInput: typed,
+      animationId: chosenMiss.id,
     });
     onSoundEventRef.current?.({ type: "time_up" });
     setAnnouncement("Time's up");
@@ -665,21 +691,18 @@ export function useMatchFlow({
         skinBonusPoints: 0,
         totalPoints: 0,
         communityPickPercentage: null,
-        animationId: "miss_fingertip_save",
+        animationId: chosenMiss.id,
         timedOut: true,
-        evaluatedAtIso: new Date().toISOString(),
+        evaluatedAtIso: new Date(nowEpoch).toISOString(),
       };
-      const syncPromise = matchRepo
-        .recordAnswerResult(currentEngine.matchId, timeoutRecord)
-        .catch(() => {})
-        .finally(() => {
-          if (pendingTimeoutSyncRef.current === syncPromise) {
-            pendingTimeoutSyncRef.current = null;
-          }
-        });
-      pendingTimeoutSyncRef.current = syncPromise;
+      pendingTimeoutRef.current = {
+        matchId: currentEngine.matchId,
+        session,
+        record: timeoutRecord,
+      };
+      void syncPendingTimeout(session);
     }
-  }, [matchRepo]);
+  }, [syncPendingTimeout]);
 
   // 2. Answering deadline timer + 10s / 5s announcements + critical ticks
   useEffect(() => {
@@ -869,6 +892,15 @@ export function useMatchFlow({
         if (beat === "reveal_awaiting_impact" || beat === "reveal_playing") {
           onSoundEventRef.current?.({ type: "ball_touch" });
         }
+      } else if (event.type === "cue" && event.cueId) {
+        const beat = uiRef.current.beat;
+        if (
+          beat === "reveal_awaiting_impact" ||
+          beat === "reveal_playing" ||
+          beat === "reveal_holding"
+        ) {
+          onSoundEventRef.current?.({ type: "stage_cue", cueId: event.cueId });
+        }
       } else if (event.type === "contact") {
         triggerKickContact(event.animationId);
       } else if (event.type === "impact") {
@@ -988,7 +1020,10 @@ export function useMatchFlow({
       const session = sessionRef.current;
       const promptIndex = currentUi.promptIndex;
 
-      if (currentUi.beat === "reveal_playing") {
+      if (
+        currentUi.beat === "reveal_playing" ||
+        currentUi.beat === "reveal_holding"
+      ) {
         stageDispatchRef.current({ type: "RESET_STAGE" });
       }
 
@@ -1000,13 +1035,13 @@ export function useMatchFlow({
           const advanceServerPrompt = timedMatchRepo.advancePrompt;
           void (async () => {
             try {
-              if (pendingTimeoutSyncRef.current) {
-                await pendingTimeoutSyncRef.current;
+              if (pendingTimeoutRef.current || pendingTimeoutSyncRef.current) {
+                await syncPendingTimeout(session);
               }
               if (sessionRef.current !== session) {
                 return;
               }
-              const advanced = await advanceServerPrompt(matchId);
+              const advanced = await advanceServerPrompt(matchId, promptIndex);
               if (sessionRef.current !== session) {
                 return;
               }
@@ -1084,8 +1119,8 @@ export function useMatchFlow({
 
       void (async () => {
         try {
-          if (pendingTimeoutSyncRef.current) {
-            await pendingTimeoutSyncRef.current;
+          if (pendingTimeoutRef.current || pendingTimeoutSyncRef.current) {
+            await syncPendingTimeout(session);
           }
           if (sessionRef.current !== session) {
             return;
@@ -1110,7 +1145,12 @@ export function useMatchFlow({
           setRareExamples(examples);
           dispatchUi({ type: "MATCH_COMPLETED" });
           onSoundEventRef.current?.({ type: "full_time_whistle" });
-          const finalSummary = persistedSummary ?? engineRef.current.summary;
+          const fallbackSummary = engineRef.current.summary;
+          const finalSummary = persistedSummary
+            ? persistedSummary
+            : fallbackSummary && hasServerTiming && matchId && matchMode === "daily"
+              ? { ...fallbackSummary, provisional: true }
+              : fallbackSummary;
           const total = finalSummary?.totalScore ?? engineRef.current.totalScore;
           setAnnouncement(`Full time. Total ${total}.`);
           if (finalSummary) {
@@ -1123,7 +1163,7 @@ export function useMatchFlow({
         }
       })();
     },
-    [hasServerTiming, matchRepo, timedMatchRepo, triviaRepo]
+    [hasServerTiming, matchRepo, syncPendingTimeout, timedMatchRepo, triviaRepo]
   );
 
   // 5. Reveal reading hold auto-advance timer + visibility pause/resume
@@ -1203,7 +1243,7 @@ export function useMatchFlow({
             : null;
         const deadlines = resolvePerfDeadlines(
           serverTiming,
-          MATCH_CONFIG.answerDurationMs
+          getEffectiveAnswerDurationMs(targetMode, equippedSkin)
         );
 
         firedTicksRef.current.clear();
@@ -1216,6 +1256,7 @@ export function useMatchFlow({
         pendingServerAnswerDeadlineRef.current = serverTiming
           ? deadlines.answerDeadlinePerfMs
           : null;
+        pendingTimeoutRef.current = null;
         pendingTimeoutSyncRef.current = null;
         setPreviewDeadlinePerfMs(deadlines.previewDeadlinePerfMs);
         submittingRef.current = false;
@@ -1271,6 +1312,7 @@ export function useMatchFlow({
 
         if (
           error instanceof DailyAlreadyPlayedError ||
+          error instanceof DailyInProgressError ||
           (error instanceof ApiRequestError &&
             error.status === 409 &&
             (error.code === "DAILY_ALREADY_PLAYED" ||
@@ -1286,12 +1328,14 @@ export function useMatchFlow({
           const existingMatchId =
             details?.existingMatchId ?? details?.matchId ?? "";
           let resolvedSummary = details?.summary;
+          let completedHere = false;
 
           if (!resolvedSummary && existingMatchId) {
             try {
               resolvedSummary = await matchRepo.completeMatch(existingMatchId, {
                 forfeit: true,
               });
+              completedHere = true;
             } catch {
               // Best effort forfeit; lobby still refreshes server status.
             }
@@ -1307,6 +1351,7 @@ export function useMatchFlow({
           onDailyAlreadyPlayedRef.current?.({
             existingMatchId,
             summary: resolvedSummary,
+            completedHere,
           });
           onToastRef.current("You've already played today's Daily.");
           return;
@@ -1350,7 +1395,7 @@ export function useMatchFlow({
       try {
         while (sessionRef.current === session) {
           try {
-            const evaluation = await triviaRepo.evaluateAnswer({
+            const evaluated = await triviaRepo.evaluateAnswer({
               matchId: currentEngine.matchId,
               mode: currentEngine.mode,
               promptId: prompt.id,
@@ -1365,6 +1410,10 @@ export function useMatchFlow({
               return;
             }
             setCheckingSlow(false);
+            // Local submissions can normalize to an empty answer without timing out.
+            const evaluation = !hasServerTiming && evaluated.timedOut
+              ? { ...evaluated, timedOut: false }
+              : evaluated;
 
             dispatchEngine({
               type: "SUBMIT_ANSWER",
@@ -1558,6 +1607,7 @@ export function useMatchFlow({
     advancingRef.current = false;
     kickoffRef.current = false;
     pendingServerAnswerDeadlineRef.current = null;
+    pendingTimeoutRef.current = null;
     pendingTimeoutSyncRef.current = null;
     firedTicksRef.current.clear();
     contactFiredRunKeyRef.current = null;
@@ -1593,12 +1643,12 @@ export function useMatchFlow({
   const playAgainFromSummary = useCallback(() => {
     const currentMode = engineRef.current.mode;
     if (currentMode === "daily") {
-      onSelectMode("casual");
+      onSelectModeRef.current("casual");
       void startMatch("casual");
       return;
     }
     void startMatch(currentMode);
-  }, [onSelectMode, startMatch]);
+  }, [startMatch]);
 
   // 10. Share & Report
   const summaryShareText = useMemo(() => {
@@ -1690,47 +1740,97 @@ export function useMatchFlow({
     [engine]
   );
 
-  return {
-    engine: safeEngine,
-    ui,
-    isInMatch,
-    currentPrompt,
-    shots,
-    inputValue,
-    setInputValue,
-    rawInputs,
-    suggestions,
-    answerSubstate,
-    previewDeadlinePerfMs,
-    answerDeadlinePerfMs,
-    frozenMsLeft,
-    checkingSlow,
-    hintVisible,
-    extraTimeSeconds,
-    announcement,
-    rareExamples,
-    shareFallbackOpen,
-    shareText,
-    reportSheetOpen,
-    reportPromptIndex,
-    startMatch,
-    submitRawAnswer,
-    submitSuggestion,
-    retrySubmit,
-    requestHint,
-    advancePrompt,
-    openMenu,
-    closeMenu,
-    quitToLobby,
-    switchModeFromSummary,
-    playAgainFromSummary,
-    shareResult,
-    shareCustomText,
-    closeShareFallback,
-    openReportSheet,
-    closeReportSheet,
-    submitMissingAnswerReport,
-    handleStageAnimationEvent,
-    handleStageContact,
-  };
+  return useMemo<MatchFlowController>(
+    () => ({
+      engine: safeEngine,
+      ui,
+      isInMatch,
+      currentPrompt,
+      shots,
+      hudShots,
+      hudBaseScore,
+      hudSkinBonusScore,
+      inputValue,
+      setInputValue,
+      rawInputs,
+      suggestions,
+      answerSubstate,
+      previewDeadlinePerfMs,
+      answerDeadlinePerfMs,
+      frozenMsLeft,
+      checkingSlow,
+      hintVisible,
+      extraTimeSeconds,
+      announcement,
+      rareExamples,
+      shareFallbackOpen,
+      shareText,
+      reportSheetOpen,
+      reportPromptIndex,
+      startMatch,
+      submitRawAnswer,
+      submitSuggestion,
+      retrySubmit,
+      requestHint,
+      advancePrompt,
+      openMenu,
+      closeMenu,
+      quitToLobby,
+      switchModeFromSummary,
+      playAgainFromSummary,
+      shareResult,
+      shareCustomText,
+      closeShareFallback,
+      openReportSheet,
+      closeReportSheet,
+      submitMissingAnswerReport,
+      handleStageAnimationEvent,
+      handleStageContact,
+    }),
+    [
+      safeEngine,
+      ui,
+      isInMatch,
+      currentPrompt,
+      shots,
+      hudShots,
+      hudBaseScore,
+      hudSkinBonusScore,
+      inputValue,
+      rawInputs,
+      suggestions,
+      answerSubstate,
+      previewDeadlinePerfMs,
+      answerDeadlinePerfMs,
+      frozenMsLeft,
+      checkingSlow,
+      hintVisible,
+      extraTimeSeconds,
+      announcement,
+      rareExamples,
+      shareFallbackOpen,
+      shareText,
+      reportSheetOpen,
+      reportPromptIndex,
+      startMatch,
+      submitRawAnswer,
+      submitSuggestion,
+      retrySubmit,
+      requestHint,
+      advancePrompt,
+      openMenu,
+      closeMenu,
+      quitToLobby,
+      switchModeFromSummary,
+      playAgainFromSummary,
+      shareResult,
+      shareCustomText,
+      closeShareFallback,
+      openReportSheet,
+      closeReportSheet,
+      submitMissingAnswerReport,
+      handleStageAnimationEvent,
+      handleStageContact,
+    ]
+  );
 }

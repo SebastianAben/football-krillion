@@ -3,6 +3,7 @@ import {
   type GoalAnimationId,
   type GoalOutcome,
 } from "@/contracts/game";
+import { STAGE_BANNER_HEIGHTS } from "@/engine/stage/fitStage";
 import { GOAL_OUTCOME_TOKENS, GOAL_TIER_TOKENS } from "@/ui/tokens";
 
 /**
@@ -42,24 +43,16 @@ export function resolveBannerTitle(
 }
 
 /**
- * Computes a single Jersey 10 integer scale k in {2, 3, 4} for ALL banners at a
- * given stage CSS width so heat is never inverted by per-label font sizing.
+ * Picks a uniform Jersey 10 scale using the visible stage width in CSS pixels.
+ * An optional height budget can step the scale down to the minimum of 2.
  */
-export function bannerKForStage(stageCssWidth: number): BannerDisplayScale {
-  if (!Number.isFinite(stageCssWidth) || stageCssWidth <= 0) {
-    return 2;
-  }
-  const inset = stageCssWidth < 640 ? 8 : 16;
-  const padding = 16;
-  const budget = stageCssWidth - 2 * inset - 2 * padding;
-  const rawK = Math.floor((budget - 4) / WIDEST_BANNER_FONT_PX);
-  if (rawK >= 4) {
-    return 4;
-  }
-  if (rawK <= 2) {
-    return 2;
-  }
-  return 3;
+export function bannerKForStage(visibleWidth: number, maxHeight = Infinity): BannerDisplayScale {
+  if (!Number.isFinite(visibleWidth) || visibleWidth <= 0) return 2;
+  const inset = visibleWidth < 640 ? 8 : 16;
+  const budget = visibleWidth - 2 * inset - 2 * 16 - 4;
+  if (budget >= 4 * WIDEST_BANNER_FONT_PX && maxHeight >= STAGE_BANNER_HEIGHTS[4]) return 4;
+  if (budget >= 3 * WIDEST_BANNER_FONT_PX && maxHeight >= STAGE_BANNER_HEIGHTS[3]) return 3;
+  return 2;
 }
 
 export function bannerScaleClass(k: BannerDisplayScale): string {

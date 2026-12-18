@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { RefObject } from "react";
+import { ArcadeABView } from "./arcadeAB/ArcadeABView";
 import {
   LAB_DURATION_MS,
   LAB_LOGICAL_HEIGHT,
@@ -238,6 +239,7 @@ function diagnosticText(diagnostics?: LabPanelDiagnostics) {
 }
 
 export function AnimationLabView() {
+  const [viewMode, setViewMode] = useState<"arcade" | "side_by_side" | "ab_blink">("arcade");
   const [settings, setSettings] = useState(INITIAL_STATE);
   const [diagnostics, setDiagnostics] = useState<StageDiagnostics>({});
   const playback = useRef(INITIAL_STATE);
@@ -288,7 +290,7 @@ export function AnimationLabView() {
   }, [renderPlayback]);
 
   useEffect(() => {
-    if (!settings.playing) return;
+    if (!settings.playing || viewMode === "arcade") return;
 
     let frame = 0;
     let previousTime: number | undefined;
@@ -312,7 +314,7 @@ export function AnimationLabView() {
 
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [changePlayback, renderPlayback, settings.playing]);
+  }, [changePlayback, renderPlayback, settings.playing, viewMode]);
 
   const seek = useCallback((timeMs: number) => {
     changePlayback({ timeMs: Math.max(0, Math.min(LAB_DURATION_MS, timeMs)), playing: false });
@@ -329,6 +331,7 @@ export function AnimationLabView() {
   }, [changePlayback]);
 
   useEffect(() => {
+    if (viewMode === "arcade") return;
     function onKeyDown(event: KeyboardEvent) {
       if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
       const target = event.target instanceof Element ? event.target : null;
@@ -346,12 +349,17 @@ export function AnimationLabView() {
 
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [step, togglePlayback]);
+  }, [step, togglePlayback, viewMode]);
 
-  function setBlink(blinkOverlay: boolean) {
-    if (playback.current.blinkOverlay === blinkOverlay) return;
-    setDiagnostics({});
-    changePlayback({ blinkOverlay });
+  function selectViewMode(nextMode: "arcade" | "side_by_side" | "ab_blink") {
+    setViewMode(nextMode);
+    if (nextMode !== "arcade") {
+      const blinkOverlay = nextMode === "ab_blink";
+      if (playback.current.blinkOverlay !== blinkOverlay) {
+        setDiagnostics({});
+        changePlayback({ blinkOverlay });
+      }
+    }
   }
 
   const markers = settings.action === "curler"
@@ -375,22 +383,32 @@ export function AnimationLabView() {
           </Link>
           <h1 className="font-display text-display-2 text-gold md:text-display-3">ANIMATION LAB</h1>
           <p className="mt-1 text-sm text-fg-secondary">
-            Option A: 2D Multi-Pose Keyframes + Smear vs Option B: 3D Cel-Shaded → 64-Bit Pixel Grid
+            {viewMode === "arcade"
+              ? "Hybrid Back-View playback"
+              : "Option A: 2D Multi-Pose Keyframes + Smear vs Option B: 3D Cel-Shaded → 64-Bit Pixel Grid"}
           </p>
         </div>
-        <div role="group" aria-label="View mode" className="flex rounded-control border border-line bg-surface p-0.5">
+        <div role="group" aria-label="View mode" className="flex flex-wrap rounded-control border border-line bg-surface p-0.5">
           <button
             type="button"
-            aria-pressed={!settings.blinkOverlay}
-            onClick={() => setBlink(false)}
+            aria-pressed={viewMode === "arcade"}
+            onClick={() => selectViewMode("arcade")}
+            className="min-h-10 rounded-chip px-3 text-sm font-semibold text-fg-secondary hover:bg-overlay aria-pressed:bg-gold aria-pressed:text-gold-ink"
+          >
+            Arcade Preview
+          </button>
+          <button
+            type="button"
+            aria-pressed={viewMode === "side_by_side"}
+            onClick={() => selectViewMode("side_by_side")}
             className="min-h-10 rounded-chip px-3 text-sm font-semibold text-fg-secondary hover:bg-overlay aria-pressed:bg-gold aria-pressed:text-gold-ink"
           >
             Side-by-Side
           </button>
           <button
             type="button"
-            aria-pressed={settings.blinkOverlay}
-            onClick={() => setBlink(true)}
+            aria-pressed={viewMode === "ab_blink"}
+            onClick={() => selectViewMode("ab_blink")}
             className="min-h-10 rounded-chip px-3 text-sm font-semibold text-fg-secondary hover:bg-overlay aria-pressed:bg-gold aria-pressed:text-gold-ink"
           >
             A/B Blink
@@ -398,7 +416,12 @@ export function AnimationLabView() {
         </div>
       </header>
 
-      <section
+      <div className={viewMode === "arcade" ? "block" : "hidden"}>
+        <ArcadeABView active={viewMode === "arcade"} />
+      </div>
+      {viewMode !== "arcade" && (
+        <>
+          <section
         aria-label="Animation comparison"
         className={settings.blinkOverlay
           ? "mx-auto w-full max-w-[640px]"
@@ -485,6 +508,8 @@ export function AnimationLabView() {
         <span><strong className="text-gold">A:</strong> {diagnosticText(diagnosticA)}</span>
         <span><strong className="text-focus">B:</strong> {diagnosticText(diagnosticB)}</span>
       </footer>
+        </>
+      )}
     </main>
   );
 }

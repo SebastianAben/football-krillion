@@ -278,7 +278,7 @@ describe("serverTriviaService", () => {
   });
 
   it("applies Casual extra_time_seconds, match_hint, score_percent, and automatic UR rarity_upgrade_once", () => {
-    const dataset = buildMultiPromptDataset(10);
+    const dataset = buildMultiPromptDataset(16);
     let clockMs = Date.parse("2026-12-10T12:00:00.000Z");
     const allSkins = [...SYNTHETIC_FIXTURE_SKINS, EXTRA_TIME_RARE_SKIN];
     const service = createServerTriviaService({
@@ -297,11 +297,15 @@ describe("serverTriviaService", () => {
     expect(extraMatch.answerDurationMs).toBe(27_000);
     expect(Date.parse(extraMatch.answerDeadlineIso)).toBe(clockMs + 3000 + 27_000);
 
-    // 2. SSR match_hint (once per match) + 15% score bonus
+    // 2. SSR match_hint (rejected during preview without consuming, allowed once during answering) + 15% score bonus
     const ssrMatch = service.createMatch({
       mode: "casual",
       equippedSkinId: "fixture-skin-team-entity",
     });
+    expect(() =>
+      service.requestHint(ssrMatch.matchId, ssrMatch.prompts[0]!.id)
+    ).toThrow(expect.objectContaining({ statusCode: 409, code: "PREVIEW_ACTIVE" }));
+    clockMs = Date.parse(ssrMatch.previewEndsAtIso);
     const firstHint = service.requestHint(
       ssrMatch.matchId,
       ssrMatch.prompts[0]!.id
@@ -356,7 +360,7 @@ describe("serverTriviaService", () => {
   });
 
   it("enforces anti-spoiler rareExamples ({} in Daily, populated in Casual & Ranked) and records reports + pick counts", () => {
-    const dataset = buildMultiPromptDataset(10);
+    const dataset = buildMultiPromptDataset(16);
     const store = createLocalServerStore({ persistFilePath: null });
     let clockMs = Date.parse("2026-12-10T12:00:00.000Z");
     const service = createServerTriviaService({
@@ -408,13 +412,25 @@ describe("serverTriviaService", () => {
       });
     }
 
-    // Missing answer report
-    const savedReport = service.reportMissingAnswer({
-      matchId: dailyMatch.matchId,
-      promptId: dailyMatch.prompts[0]!.id,
-      answer: "Zinedine Zidane",
-      note: "Scored in 2002 final",
-    });
+    // Missing answer report requires match ownership credential
+    expect(() =>
+      service.reportMissingAnswer({
+        matchId: dailyMatch.matchId,
+        promptId: dailyMatch.prompts[0]!.id,
+        answer: "Zinedine Zidane",
+        note: "Scored in 2002 final",
+      })
+    ).toThrow(expect.objectContaining({ statusCode: 403, code: "FORBIDDEN" }));
+
+    const savedReport = service.reportMissingAnswer(
+      {
+        matchId: dailyMatch.matchId,
+        promptId: dailyMatch.prompts[0]!.id,
+        answer: "Zinedine Zidane",
+        note: "Scored in 2002 final",
+      },
+      DAILY_DEVICE
+    );
     expect(savedReport.ok).toBe(true);
     expect(store.listMissingAnswerReports()).toHaveLength(1);
 

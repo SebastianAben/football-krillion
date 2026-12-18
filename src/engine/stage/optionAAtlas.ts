@@ -4,6 +4,7 @@ import type { ModularSpriteRigSpec } from "@/contracts/skins";
 import { STRIKER_PX_PER_M, getBackViewTimeline } from "./backViewTimeline";
 import {
   OPTION_A_STRIKER_FRAME_IDS,
+  getMirroredOptionAFrameIds,
   type OptionAKeeperFrameClass,
   type OptionAKeeperFrameId,
   type OptionAStrikerFrameClass,
@@ -131,7 +132,18 @@ export interface OptionAStrikerTextureSet {
   readonly ay: number;
   readonly sheetSource: TextureSource;
   readonly sheetBuffer: PixelBuffer;
+  /**
+   * Packed frames. In a compact (mirrored) set, frames outside the packed subset are
+   * `Texture.EMPTY` placeholders: renderers must bind through `getFrame`, never index this.
+   */
   readonly frames: Readonly<Record<OptionAStrikerFrameId, Texture>>;
+  /** True when `frameId` is packed in this set's sheet (no on-demand build needed). */
+  readonly hasFrame: (frameId: OptionAStrikerFrameId) => boolean;
+  /**
+   * Always returns a drawable texture: the packed frame, or (safety net) a cell recolored on
+   * demand and cached until `destroy()`. Never returns `Texture.EMPTY`.
+   */
+  readonly getFrame: (frameId: OptionAStrikerFrameId) => Texture;
   readonly getImpactFlashTexture: (frameId: OptionAStrikerFrameId) => Texture;
   readonly destroy: () => void;
 }
@@ -356,15 +368,35 @@ export function buildOptionAStrikerCacheKey(
   ].join("|");
 }
 
+const reportedMissingOptionAFrames = new Set<string>();
+
+/**
+ * Dev-only, once per (cache key, frame): a renderer asked for a frame the compact sheet did not
+ * pack. The frame is built on demand so the striker never vanishes, but the packed subset
+ * (`getMirroredOptionAFrameIds`) is missing an entry and should be fixed.
+ */
+function reportMissingOptionAFrame(cacheKey: string, frameId: OptionAStrikerFrameId): void {
+  if (process.env.NODE_ENV === "production") return;
+  const key = `${cacheKey}#${frameId}`;
+  if (reportedMissingOptionAFrames.has(key)) return;
+  reportedMissingOptionAFrames.add(key);
+  console.error(
+    `[optionAAtlas] Frame "${frameId}" is not packed in texture set "${cacheKey}"; built on demand. ` +
+      "Add it to getMirroredOptionAFrameIds()."
+  );
+}
+
 /**
  * Builds a PixiJS v8 Texture set for a single `(body, kit, jerseyNumber, mirrored)` key
  * backed by a single nearest-neighbor sheet TextureSource + frame sub-Textures.
+ * When `frameIds` is provided, only those cells are recolored and packed into a compact sheet.
  */
 export function buildOptionAStrikerTextureSet(
   sources: LoadedOptionAAtlasSources,
   body: OptionABodyKind,
   rig: ModularSpriteRigSpec | null,
-  mirrored: boolean
+  mirrored: boolean,
+  options: { readonly frameIds?: readonly OptionAStrikerFrameId[] } = {}
 ): OptionAStrikerTextureSet {
   TextureSource.defaultOptions.scaleMode = "nearest";
 
@@ -373,10 +405,37 @@ export function buildOptionAStrikerTextureSet(
   const cell = sources.manifest.cell;
   const cacheKey = buildOptionAStrikerCacheKey(body, rig, mirrored);
 
-  const sheetBuffer = recolorOptionASheetBuffer(rawSheet, sources.manifest, body, rig, {
-    mirrored,
-    includeBackNumber: true,
-  });
+  const subset = options.frameIds;
+  const frameRects = new Map<
+    OptionAStrikerFrameId,
+    readonly [number, number, number, number]
+  >();
+  let sheetBuffer: PixelBuffer;
+
+  if (subset && subset.length > 0 && subset.length < OPTION_A_STRIKER_FRAME_IDS.length) {
+    const compactWidth = cell * subset.length;
+    sheetBuffer = new PixelBuffer(compactWidth, cell);
+    for (let i = 0; i < subset.length; i += 1) {
+      const frameId = subset[i]!;
+      const meta = bodyMeta.frames[frameId];
+      const recoloredCell = recolorOptionAFrameBuffer(rawSheet, meta, cell, rig, {
+        mirrored,
+        includeBackNumber: true,
+      });
+      const dx = i * cell;
+      sheetBuffer.blitFrom(recoloredCell, 0, 0, cell, cell, dx, 0);
+      frameRects.set(frameId, [dx, 0, cell, cell]);
+    }
+    enforceBinaryAlpha(sheetBuffer);
+  } else {
+    sheetBuffer = recolorOptionASheetBuffer(rawSheet, sources.manifest, body, rig, {
+      mirrored,
+      includeBackNumber: true,
+    });
+    for (const frameId of OPTION_A_STRIKER_FRAME_IDS) {
+      frameRects.set(frameId, bodyMeta.frames[frameId].rect);
+    }
+  }
 
   const sheetSource = new CanvasSource({
     resource: sheetBuffer.toCanvas(),
@@ -385,22 +444,61 @@ export function buildOptionAStrikerTextureSet(
   });
 
   const frames = {} as Record<OptionAStrikerFrameId, Texture>;
+  const ownedSubTextures: Texture[] = [];
   for (const frameId of OPTION_A_STRIKER_FRAME_IDS) {
-    const meta = bodyMeta.frames[frameId];
-    frames[frameId] = new Texture({
-      source: sheetSource,
-      frame: new Rectangle(meta.rect[0], meta.rect[1], meta.rect[2], meta.rect[3]),
-    });
+    const rect = frameRects.get(frameId);
+    if (rect) {
+      const tex = new Texture({
+        source: sheetSource,
+        frame: new Rectangle(rect[0], rect[1], rect[2], rect[3]),
+      });
+      frames[frameId] = tex;
+      ownedSubTextures.push(tex);
+    } else {
+      frames[frameId] = Texture.EMPTY;
+    }
   }
+
+  const onDemandCache = new Map<OptionAStrikerFrameId, Texture>();
+  const hasFrame = (frameId: OptionAStrikerFrameId): boolean => frameRects.has(frameId);
+  const getFrame = (frameId: OptionAStrikerFrameId): Texture => {
+    if (frameRects.has(frameId)) {
+      return frames[frameId];
+    }
+    const existing = onDemandCache.get(frameId);
+    if (existing) return existing;
+    reportMissingOptionAFrame(cacheKey, frameId);
+    const recoloredCell = recolorOptionAFrameBuffer(
+      rawSheet,
+      bodyMeta.frames[frameId],
+      cell,
+      rig,
+      { mirrored, includeBackNumber: true }
+    );
+    const tex = recoloredCell.toTexture();
+    onDemandCache.set(frameId, tex);
+    return tex;
+  };
 
   const flashCache = new Map<OptionAStrikerFrameId, Texture>();
   const getImpactFlashTexture = (frameId: OptionAStrikerFrameId): Texture => {
     const existing = flashCache.get(frameId);
     if (existing) return existing;
 
-    const meta = bodyMeta.frames[frameId];
+    const rect = frameRects.get(frameId);
     const cellBuf = new PixelBuffer(cell, cell);
-    cellBuf.blitFrom(sheetBuffer, meta.rect[0], meta.rect[1], cell, cell, 0, 0);
+    if (rect) {
+      cellBuf.blitFrom(sheetBuffer, rect[0], rect[1], cell, cell, 0, 0);
+    } else {
+      const recoloredCell = recolorOptionAFrameBuffer(
+        rawSheet,
+        bodyMeta.frames[frameId],
+        cell,
+        rig,
+        { mirrored, includeBackNumber: true }
+      );
+      cellBuf.blitFrom(recoloredCell, 0, 0, cell, cell, 0, 0);
+    }
     const flashBuf = buildImpactFlashBuffer(cellBuf);
     const tex = flashBuf.toTexture();
     flashCache.set(frameId, tex);
@@ -417,13 +515,19 @@ export function buildOptionAStrikerTextureSet(
     sheetSource,
     sheetBuffer,
     frames,
+    hasFrame,
+    getFrame,
     getImpactFlashTexture,
     destroy: () => {
       for (const tex of flashCache.values()) {
         tex.destroy(true);
       }
       flashCache.clear();
-      for (const tex of Object.values(frames)) {
+      for (const tex of onDemandCache.values()) {
+        tex.destroy(true);
+      }
+      onDemandCache.clear();
+      for (const tex of ownedSubTextures) {
         tex.destroy(false);
       }
       sheetSource.destroy();
@@ -442,6 +546,12 @@ export class OptionAStrikerTextureCache {
     this.sources = sources;
   }
 
+  has(rig: ModularSpriteRigSpec | null, mirrored: boolean): boolean {
+    const body: OptionABodyKind = isBearRig(rig) ? "bear" : "striker";
+    const key = buildOptionAStrikerCacheKey(body, rig, mirrored);
+    return this.entries.has(key);
+  }
+
   getOrBuild(
     rig: ModularSpriteRigSpec | null,
     mirrored: boolean
@@ -452,7 +562,13 @@ export class OptionAStrikerTextureCache {
     if (cached) {
       return cached;
     }
-    const built = buildOptionAStrikerTextureSet(this.sources, body, rig, mirrored);
+    const built = buildOptionAStrikerTextureSet(
+      this.sources,
+      body,
+      rig,
+      mirrored,
+      mirrored ? { frameIds: getMirroredOptionAFrameIds() } : undefined
+    );
     this.entries.set(key, built);
     return built;
   }
@@ -546,15 +662,32 @@ export function buildOptionAWrapTailTextures(): OptionAWrapTailTextureSet {
   };
 }
 
+const AIRBORNE_LIFTS_CACHE = new WeakMap<
+  OptionAAtlasManifest,
+  Partial<
+    Record<
+      OptionABodyKind,
+      { readonly headerContactLiftM: number; readonly bicycleContactLiftM: number }
+    >
+  >
+>();
+
 /**
  * Solves exact contact-frame vertical lift in metres for airborne contact animations
  * (`inside_box_acrobatic_header_chip` and `screamer_bicycle_scorpion_kick`, §4.2)
  * so the contact point (forehead / overhead boot) + lift hits the ball start within ±1px!
+ * Memoized per `(manifest, body)`.
  */
 export function solveOptionAAirborneContactLifts(
   manifest: OptionAAtlasManifest,
   body: OptionABodyKind
 ): { readonly headerContactLiftM: number; readonly bicycleContactLiftM: number } {
+  let byBody = AIRBORNE_LIFTS_CACHE.get(manifest);
+  const cached = byBody?.[body];
+  if (cached) {
+    return cached;
+  }
+
   const bodyMeta = body === "bear" ? manifest.bear : manifest.striker;
 
   const solveFor = (
@@ -572,7 +705,7 @@ export function solveOptionAAirborneContactLifts(
     return Math.max(0, solvedLiftPx / STRIKER_PX_PER_M);
   };
 
-  return {
+  const result = {
     headerContactLiftM: solveFor(
       "inside_box_acrobatic_header_chip",
       "header_strike_smear_clean",
@@ -584,6 +717,13 @@ export function solveOptionAAirborneContactLifts(
       0.46
     ),
   };
+
+  if (!byBody) {
+    byBody = {};
+    AIRBORNE_LIFTS_CACHE.set(manifest, byBody);
+  }
+  byBody[body] = result;
+  return result;
 }
 
 async function loadImageToPixelBufferRaw(src: string): Promise<PixelBuffer | null> {

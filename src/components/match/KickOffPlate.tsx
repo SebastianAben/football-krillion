@@ -2,17 +2,14 @@
 
 export interface KickOffPlateProps {
   readonly visible: boolean;
-  readonly stageCssWidth: number;
 }
 
-export function KickOffPlate({ visible, stageCssWidth }: KickOffPlateProps) {
-  const topClass = stageCssWidth >= 640 ? "top-4" : "top-2";
-
+export function KickOffPlate({ visible }: KickOffPlateProps) {
   return (
     <div
       aria-hidden="true"
       data-testid="kickoff-plate"
-      className={`motion-move pointer-events-none absolute inset-x-0 flex justify-center transition-[opacity,transform] duration-[160ms] ease-[var(--ease-out)] ${topClass} ${
+      className={`motion-move kickoff-plate pointer-events-none fixed inset-x-0 flex justify-center transition-[opacity,transform] duration-[160ms] ease-[var(--ease-out)] ${
         visible ? "scale-100 opacity-100" : "scale-[0.96] opacity-0"
       }`}
     >

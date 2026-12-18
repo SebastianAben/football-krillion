@@ -161,6 +161,8 @@ export interface ModeCardProps {
   readonly dailyNumber?: number;
   readonly dailyResetAtIso?: string;
   readonly dailyMsUntilReset?: number | null;
+  readonly dailyNow?: () => number;
+  readonly dailyClockOffsetMs?: number;
   readonly dailyCompletedEntry?: DailyEntry | null;
   readonly dailyStreak?: DailyStreakDisplay;
   readonly titleId: string;
@@ -179,13 +181,15 @@ export function ModeCard({
   dailyNumber,
   dailyResetAtIso,
   dailyMsUntilReset,
+  dailyNow = Date.now,
+  dailyClockOffsetMs = 0,
   dailyCompletedEntry,
   dailyStreak,
   titleId,
   buttonRef,
 }: ModeCardProps) {
   const meta = MODE_DISPLAY_META[mode];
-  const [fallbackNowMs, setFallbackNowMs] = useState<number | null>(null);
+  const [countdownNowMs, setCountdownNowMs] = useState<number | null>(null);
 
   const usesExternalClock =
     dailyMsUntilReset !== undefined && dailyMsUntilReset !== null;
@@ -194,21 +198,34 @@ export function ModeCard({
     if (mode !== "daily" || usesExternalClock) {
       return;
     }
-    const update = () => setFallbackNowMs(Date.now());
-    const init = window.setTimeout(update, 0);
-    const interval = window.setInterval(update, 1000);
+    let timer = window.setTimeout(update, 0);
+    function update() {
+      const now = dailyNow();
+      setCountdownNowMs(now);
+      if (document.visibilityState !== "hidden") {
+        const delayMs = 1000 - ((now + dailyClockOffsetMs) % 1000);
+        timer = window.setTimeout(update, delayMs);
+      }
+    }
+    function onVisibilityChange() {
+      window.clearTimeout(timer);
+      if (document.visibilityState !== "hidden") {
+        update();
+      }
+    }
+    document.addEventListener("visibilitychange", onVisibilityChange);
     return () => {
-      window.clearTimeout(init);
-      window.clearInterval(interval);
+      window.clearTimeout(timer);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
     };
-  }, [mode, usesExternalClock]);
+  }, [mode, usesExternalClock, dailyNow, dailyClockOffsetMs]);
 
   const effectiveMsUntilReset =
     mode === "daily"
       ? usesExternalClock
         ? dailyMsUntilReset
-        : fallbackNowMs !== null
-          ? resolveMsUntilIso(dailyResetAtIso, fallbackNowMs)
+        : countdownNowMs !== null
+          ? resolveMsUntilIso(dailyResetAtIso, countdownNowMs + dailyClockOffsetMs)
           : null
       : null;
 

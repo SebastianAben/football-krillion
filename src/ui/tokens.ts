@@ -1,5 +1,32 @@
 import type { GoalOutcome, GoalTier, SkinRarity } from "@/contracts";
 
+import { resolveStageLayoutInsets } from "@/engine/stage/fitStage";
+
+export const Z_LAYERS = {
+  stage: 0,
+  stageOverlay: 10,
+  page: 15,
+  hud: 20,
+  dock: 25,
+  nav: 40,
+  debug: 45,
+  sheet: 50,
+  toast: 60,
+} as const;
+
+export const STAGE_LAYOUT_INSETS = resolveStageLayoutInsets;
+export { STAGE_ANSWERING_RECT, STAGE_PROTECTED_RECT } from "@/engine/stage/fitStage";
+
+export function readStageLayoutInsets(element: HTMLElement, width: number, height: number) {
+  const styles = getComputedStyle(element);
+  return resolveStageLayoutInsets(
+    width,
+    height,
+    parseFloat(styles.getPropertyValue("--fk-safe-top")) || 0,
+    parseFloat(styles.getPropertyValue("--fk-safe-bottom")) || 0
+  );
+}
+
 export interface GoalTierTokenSpec {
   readonly tier: GoalTier;
   readonly colorVar: string;

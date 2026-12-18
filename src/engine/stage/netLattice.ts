@@ -1,6 +1,7 @@
 import type { NetPreset } from "./animationTimeline";
 import { STAGE_WORLD_ANCHORS } from "./cameraController";
-import type { StageFitResult } from "./fitStage";
+import type { StageViewportWindow } from "@/contracts/stage";
+import type { StageCoverFitResult, StageFitResult } from "./fitStage";
 import {
   GOAL_DEPTH_M,
   GOAL_HALF_WIDTH_M,
@@ -373,30 +374,37 @@ export interface PresentTargetConfig {
   readonly backbufferWidth: number;
   readonly backbufferHeight: number;
   readonly usesRenderTexture: boolean;
+  readonly window: StageViewportWindow;
 }
 
 /**
  * Pure helper computing the PixiJS v8 present pipeline configuration from a
- * `StageFitResult` (spec §4.2).
+ * `StageFitResult` or full-screen `StageCoverFitResult` (PB04 §4.2, PB05a §2.8).
  */
 export function resolvePresentTargetConfig(
-  fit: StageFitResult
+  fit: StageFitResult | StageCoverFitResult
 ): PresentTargetConfig {
+  const win: StageViewportWindow =
+    "window" in fit && fit.window
+      ? fit.window
+      : { x: 0, y: 0, width: fit.logicalWidth, height: fit.logicalHeight };
   if (fit.mode === "sharp") {
     return {
       mode: "sharp",
       scaleFactor: fit.scaleFactor,
-      backbufferWidth: fit.backbufferWidth,
-      backbufferHeight: fit.backbufferHeight,
+      backbufferWidth: win.width * fit.scaleFactor,
+      backbufferHeight: win.height * fit.scaleFactor,
       usesRenderTexture: true,
+      window: win,
     };
   }
   return {
     mode: "integer",
     scaleFactor: 1,
-    backbufferWidth: fit.logicalWidth,
-    backbufferHeight: fit.logicalHeight,
+    backbufferWidth: win.width,
+    backbufferHeight: win.height,
     usesRenderTexture: false,
+    window: win,
   };
 }
 

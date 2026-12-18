@@ -11,9 +11,8 @@ import {
 export interface UtcDayClockState {
   readonly todayKey: string;
   readonly dailyNumber: number;
-  readonly msUntilReset: number;
   readonly nextResetAtUtcIso: string;
-  readonly hydrated: boolean;
+  readonly offsetMs: number;
 }
 
 export interface UtcDayClockReference {
@@ -36,21 +35,20 @@ export function getUtcDayClockReference(
   return { localReceivedAtMs, offsetMs };
 }
 
-function readUtcClock(nowMs: number, hydrated: boolean): UtcDayClockState {
+function readUtcClock(nowMs: number, offsetMs: number): UtcDayClockState {
   const todayKey = getUtcDateKey(nowMs);
   const nextMidnightMs = getNextUtcMidnightMs(nowMs);
   return {
     todayKey,
     dailyNumber: getDailyNumber(todayKey),
-    msUntilReset: Math.max(0, nextMidnightMs - nowMs),
     nextResetAtUtcIso: new Date(nextMidnightMs).toISOString(),
-    hydrated,
+    offsetMs,
   };
 }
 
 /**
- * Live 1-second UTC day clock aligned to wall-clock second boundaries.
- * Pauses while the tab is hidden and resyncs immediately on visibilitychange.
+ * Schedules UTC date rollover and resyncs when the tab becomes visible.
+ * The Daily card uses the same offset for its own countdown.
  */
 export function useUtcDayClock(
   nowFn: () => number = Date.now,
@@ -89,7 +87,8 @@ export function useUtcDayClock(
         return;
       }
 
-      const delayMs = Math.max(50, 1000 - ((now + offsetMs) % 1000));
+      const alignedNow = now + offsetMs;
+      const delayMs = getNextUtcMidnightMs(alignedNow) - alignedNow;
       timeoutId = window.setTimeout(tickAndSchedule, delayMs);
     };
 
@@ -117,9 +116,9 @@ export function useUtcDayClock(
   if (!clock.hydrated) {
     return readUtcClock(
       reference ? reference.localReceivedAtMs + offsetMs : clock.now,
-      false
+      offsetMs
     );
   }
   const localNowMs = Math.max(clock.now, reference?.localReceivedAtMs ?? -Infinity);
-  return readUtcClock(localNowMs + offsetMs, true);
+  return readUtcClock(localNowMs + offsetMs, offsetMs);
 }

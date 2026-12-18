@@ -2,9 +2,6 @@
 
 import {
   Gamepad2,
-  Pause,
-  Play,
-  RotateCcw,
   Shirt,
   Snowflake,
   Sparkles,
@@ -20,12 +17,9 @@ import {
   useRef,
   useState,
   useSyncExternalStore,
-  type ReactNode,
 } from "react";
 import {
   GOAL_ANIMATIONS,
-  GOAL_OUTCOMES,
-  getAnimationsForOutcome,
   type GameMode,
   type GoalAnimationId,
   type GoalOutcome,
@@ -41,7 +35,6 @@ import type {
 } from "@/contracts/repositories";
 import { isSkinBonusActive, type SkinDefinition } from "@/contracts/skins";
 import {
-  DEFAULT_STAGE_VIEWPORT_CONFIG,
   INITIAL_STAGE_STATE,
   type StageCommand,
   type StageState,
@@ -55,6 +48,8 @@ import {
   MatchMenuSheet,
   MatchScreen,
   StageBanner,
+  TopBar,
+  useKeyboardSafeLayout,
   formatDailyEntryShareText,
   summaryToDailyEntry,
   useMatchFlow,
@@ -84,9 +79,10 @@ import {
   type AutocompleteEntity,
 } from "@/engine/match";
 import {
-  computeStageFit,
-  type StageFitResult,
+  STAGE_ANSWERING_RECT,
+  type StageCoverFitResult,
 } from "@/engine/stage/fitStage";
+import { useExitPresence } from "@/components/match/FloatingPanel";
 import type { StageAnimationEvent } from "@/engine/stage/stadiumStageController";
 import {
   createApiRepositories,
@@ -106,7 +102,8 @@ import {
   setClientTheme,
   type MotionPreference,
 } from "@/ui/theme";
-import { GOAL_OUTCOME_TOKENS, GOAL_TIER_TOKENS, tintedChipBackground } from "@/ui/tokens";
+import { GOAL_OUTCOME_TOKENS, readStageLayoutInsets } from "@/ui/tokens";
+import { StageDebugDrawer } from "./StageDebugDrawer";
 import { KrillIcon } from "./KrillIcon";
 
 type NavTabId = "play" | "locker_room" | "gacha" | "leaderboard";
@@ -187,6 +184,7 @@ export function FootballKrillionShell({
   nowFn = Date.now,
 }: FootballKrillionShellProps) {
   const shellRootRef = useRef<HTMLDivElement | null>(null);
+  const dockRef = useRef<HTMLDivElement | null>(null);
   const stageRef = useRef<PixelStadiumStageHandle | null>(null);
   const defaultPrefsRepo = useMemo(
     () => createLocalUserPreferencesRepository(),
@@ -261,6 +259,7 @@ export function FootballKrillionShell({
 
   // Dev debug sandbox gated strictly behind ?debug=1
   const [debugEnabled, setDebugEnabled] = useState(false);
+  const [safeZones, setSafeZones] = useState(false);
   const [debugBanner, setDebugBanner] = useState<{
     readonly outcome: GoalOutcome;
     readonly animationId: GoalAnimationId;
@@ -276,13 +275,19 @@ export function FootballKrillionShell({
     theme: initialTheme,
     equippedSkinId: SYNTHETIC_FIXTURE_SKINS[0]!.id,
   });
-  const [fitResult, setFitResult] = useState<StageFitResult>(() =>
-    computeStageFit(
-      DEFAULT_STAGE_VIEWPORT_CONFIG.logicalWidth,
-      DEFAULT_STAGE_VIEWPORT_CONFIG.logicalHeight,
-      1
-    )
-  );
+  const [fitResult, setFitResult] = useState<StageCoverFitResult | null>(null);
+  const handleFitChange = useCallback((fit: StageCoverFitResult) => {
+    const root = shellRootRef.current;
+    if (root) {
+      const { parLeftX, parRightX, ...verticalAnchors } = fit.anchors;
+      for (const [row, value] of Object.entries(verticalAnchors)) {
+        root.style.setProperty(`--fk-stage-${row}`, `${value}px`);
+      }
+      root.style.setProperty("--fk-stage-par-left", `${parLeftX}px`);
+      root.style.setProperty("--fk-stage-par-right", `${parRightX}px`);
+    }
+    setFitResult(fit);
+  }, []);
 
   const effectiveReducedMotion = resolveEffectiveReducedMotion(
     motionPref,
@@ -300,7 +305,7 @@ export function FootballKrillionShell({
 
   const todayDailyEntry = useMemo(() => {
     const localEntry = dailyProgress.completedByDateUtc[activeDailyDateUtc];
-    if (localEntry) {
+    if (localEntry && !localEntry.provisional) {
       return localEntry;
     }
     if (
@@ -312,7 +317,7 @@ export function FootballKrillionShell({
         activeDailyDateUtc
       );
     }
-    return null;
+    return localEntry ?? null;
   }, [dailyProgress.completedByDateUtc, activeDailyDateUtc, serverDailyStatus]);
 
   const dailyStreak = useMemo(
@@ -335,6 +340,17 @@ export function FootballKrillionShell({
 
   const getStagePlayback = useCallback(() => stageRef.current?.getPlayback(), []);
 
+  const creditMatchReward = useCallback(async (summary: MatchSummary) => {
+    if (summary.provisional || summary.forfeitedWithoutAnswers || summary.krillCoinsEarned <= 0) {
+      return;
+    }
+    const inventory = await skinInventoryRepo.creditKrillCoins(
+      summary.matchId,
+      summary.krillCoinsEarned
+    );
+    setKrillCoins(inventory.krillCoins);
+  }, [skinInventoryRepo]);
+
   const refreshDailyStatus = useCallback(async (requestedDate?: string) => {
     if (typeof triviaRepo.getDailyStatus !== "function") {
       return;
@@ -355,20 +371,38 @@ export function FootballKrillionShell({
         status.serverDailyDateUtc,
         status.serverNowMs
       ));
-      if (status.attempt?.summary) {
-        const entry = summaryToDailyEntry(
-          status.attempt.summary,
-          status.serverDailyDateUtc
-        );
-        const updated = await dailyProgressRepo.recordCompletion(entry);
-        if (dailyStatusRequestRef.current === request) {
-          setDailyProgress(updated);
-        }
+      const attempt = status.attempt;
+      if (!attempt) {
+        return;
+      }
+      const progress = await dailyProgressRepo.getProgress();
+      if (dailyStatusRequestRef.current !== request) {
+        return;
+      }
+      const localEntry = progress.completedByDateUtc[
+        attempt.summary?.dailyDateUtc ?? status.serverDailyDateUtc
+      ];
+      const playedLocally = localEntry?.provisional && localEntry.matchId === attempt.matchId;
+      let summary = attempt.summary;
+      if (!summary && playedLocally) {
+        summary = await matchRepo.completeMatch(attempt.matchId, { forfeit: true });
+      }
+      if (!summary) {
+        return;
+      }
+      if (playedLocally && localEntry.matchId === summary.matchId) {
+        // Retain the provisional entry if crediting fails so a later refresh can retry.
+        await creditMatchReward(summary);
+      }
+      const entry = summaryToDailyEntry(summary, status.serverDailyDateUtc);
+      const updated = await dailyProgressRepo.recordCompletion(entry);
+      if (dailyStatusRequestRef.current === request) {
+        setDailyProgress(updated);
       }
     } catch {
       // Keep using the last clock reference and local progress while offline.
     }
-  }, [triviaRepo, dailyProgressRepo, nowFn]);
+  }, [triviaRepo, matchRepo, dailyProgressRepo, nowFn, creditMatchReward]);
 
   const handleSelectMode = useCallback(
     (nextMode: GameMode) => {
@@ -406,14 +440,7 @@ export function FootballKrillionShell({
     (summary: MatchSummary, promptIds: readonly string[]) => {
       setLeaderboardRefreshKey((k) => k + 1);
 
-      if (!summary.forfeitedWithoutAnswers && summary.krillCoinsEarned > 0) {
-        void skinInventoryRepo
-          .creditKrillCoins(summary.matchId, summary.krillCoinsEarned)
-          .then((inventory) => {
-            setKrillCoins(inventory.krillCoins);
-          })
-          .catch(() => {});
-      }
+      void creditMatchReward(summary).catch(() => {});
 
       if (summary.mode === "daily") {
         void recordDailySummary(summary, activeDailyDateUtc).then(() =>
@@ -429,7 +456,7 @@ export function FootballKrillionShell({
       }
     },
     [
-      skinInventoryRepo,
+      creditMatchReward,
       recordDailySummary,
       activeDailyDateUtc,
       refreshDailyStatus,
@@ -441,13 +468,26 @@ export function FootballKrillionShell({
     (details: {
       readonly existingMatchId: string;
       readonly summary?: MatchSummary;
+      readonly completedHere: boolean;
     }) => {
-      if (details.summary) {
-        void recordDailySummary(details.summary, activeDailyDateUtc);
+      const { summary, completedHere } = details;
+      if (summary && completedHere) {
+        handleMatchCompleted(summary, []);
+        return;
+      }
+      if (summary) {
+        void dailyProgressRepo.getProgress().then((progress) => {
+          const entry = progress.completedByDateUtc[summary.dailyDateUtc ?? activeDailyDateUtc];
+          // Leave this device's pending reward eligible for reconciliation through Daily status.
+          if (entry?.provisional && entry.matchId === summary.matchId) {
+            return;
+          }
+          return recordDailySummary(summary, activeDailyDateUtc);
+        }).catch(() => {});
       }
       void refreshDailyStatus();
     },
-    [recordDailySummary, activeDailyDateUtc, refreshDailyStatus]
+    [handleMatchCompleted, dailyProgressRepo, recordDailySummary, activeDailyDateUtc, refreshDailyStatus]
   );
 
   const handleDailyDateRolled = useCallback(
@@ -481,6 +521,29 @@ export function FootballKrillionShell({
     entityCatalog,
   });
 
+  const shellMode = flow.isInMatch ? "match"
+    : activeTab !== "play" ? "page"
+    : flow.ui.beat === "summary" ? "summary"
+    : "lobby";
+  const isInMatch = shellMode === "match";
+  const dockOpen = flow.ui.beat === "preview" ||
+    flow.ui.beat === "answering_typing" || flow.ui.beat === "answering_submitting";
+  const keyboardLayout = useKeyboardSafeLayout({
+    dockRef,
+    shellRef: shellRootRef,
+    anchors: fitResult?.anchors ?? null,
+    dockOpen,
+    reportLift: debugEnabled,
+  });
+
+  const openMenu = flow.openMenu;
+  const openMatchMenu = useCallback(() => {
+    if (document.activeElement instanceof HTMLElement && dockRef.current?.contains(document.activeElement)) {
+      document.activeElement.blur();
+    }
+    openMenu();
+  }, [openMenu]);
+
   const handlePlayCasualFromDaily = useCallback(() => {
     setMode("casual");
     setDailyNotice(null);
@@ -495,9 +558,17 @@ export function FootballKrillionShell({
     void flow.shareCustomText(formatDailyEntryShareText(todayDailyEntry));
   }, [todayDailyEntry, flow]);
 
+  const syncEngineMute = useCallback((muted: boolean) => {
+    try {
+      soundEngine.setMuted(muted);
+    } catch {
+      // The sound preference remains usable if Web Audio is interrupted.
+    }
+  }, [soundEngine]);
+
   useEffect(() => {
-    soundEngine.setMuted(prefsHydrated ? isMuted : true);
-  }, [soundEngine, prefsHydrated, isMuted]);
+    syncEngineMute(prefsHydrated ? isMuted : true);
+  }, [syncEngineMute, prefsHydrated, isMuted]);
 
   useEffect(() => soundEngine.attachAudioUnlockListeners(), [soundEngine]);
 
@@ -620,7 +691,10 @@ export function FootballKrillionShell({
     }
     const params = new URLSearchParams(window.location.search);
     if (params.get("debug") === "1") {
-      const enable = window.setTimeout(() => setDebugEnabled(true), 0);
+      const enable = window.setTimeout(() => {
+        setDebugEnabled(true);
+        setSafeZones(params.get("zones") === "1");
+      }, 0);
       return () => window.clearTimeout(enable);
     }
   }, []);
@@ -683,11 +757,11 @@ export function FootballKrillionShell({
   const handleToggleSound = useCallback(() => {
     const next = !isMuted;
     soundPreferenceChangedRef.current = true;
-    soundEngine.setMuted(next);
+    syncEngineMute(next);
     setIsMuted(next);
     setPrefsHydrated(true);
     void prefsRepo.savePreferences({ isMuted: next });
-  }, [isMuted, prefsRepo, soundEngine]);
+  }, [isMuted, prefsRepo, syncEngineMute]);
 
   const handleSelectSkin = useCallback(
     (skin: SkinDefinition) => {
@@ -728,9 +802,10 @@ export function FootballKrillionShell({
     [equippedSkin, mode, stageDispatch]
   );
 
+  const receiveMatchStageEvent = flow.handleStageAnimationEvent;
   const handleStageAnimationEvent = useCallback(
     (event: StageAnimationEvent) => {
-      flow.handleStageAnimationEvent(event);
+      receiveMatchStageEvent(event);
       const pending = pendingDebugAnimRef.current;
       if (!pending || pending.animationId !== event.animationId) {
         return;
@@ -770,77 +845,92 @@ export function FootballKrillionShell({
         setDebugBanner(null);
       }
     },
-    [flow, getStagePlayback, handleSoundEvent]
+    [receiveMatchStageEvent, getStagePlayback, handleSoundEvent]
   );
 
-  // Compose stage DOM overlay cleanly for current beat
-  const showMatchBanner =
-    (flow.ui.beat === "reveal_playing" || flow.ui.beat === "reveal_holding") &&
-    flow.engine.lastResult !== null;
+  const matchBanner = flow.ui.beat === "reveal_playing" || flow.ui.beat === "reveal_holding"
+    ? flow.engine.lastResult : null;
+  const visibleBanner = shellMode === "match" ? matchBanner : shellMode === "lobby" ? debugBanner : null;
+  const banner = useExitPresence(visibleBanner, 160);
+  const strikerMaxWidth = (fitResult?.anchors.parLeftX ?? 0) - 32;
+  const stageStrikerFits = strikerMaxWidth >= 200;
+  const openLockerRoom = () => setActiveTab("locker_room");
+  const clockRunning = dockOpen;
+  const showDebugControls = shellMode === "lobby" && flow.ui.beat === "lobby";
 
-  let stageOverlay: ReactNode = null;
-  if (flow.isInMatch) {
-    if (showMatchBanner && flow.engine.lastResult) {
-      stageOverlay = (
-        <StageBanner
-          outcome={flow.engine.lastResult.outcome}
-          animationId={flow.engine.lastResult.animationId}
-          stageCssWidth={fitResult.cssWidth}
-          visible
-        />
-      );
-    } else if (flow.ui.kickoffPlateVisible) {
-      stageOverlay = (
-        <KickOffPlate visible stageCssWidth={fitResult.cssWidth} />
-      );
-    }
-  } else if (debugBanner) {
-    stageOverlay = (
-      <StageBanner
-        outcome={debugBanner.outcome}
-        animationId={debugBanner.animationId}
-        stageCssWidth={fitResult.cssWidth}
-        visible
-      />
-    );
-  } else if (activeTab === "play" && flow.ui.beat === "lobby") {
-    stageOverlay = (
-      <EquippedStrikerPlate
-        skin={equippedSkin}
-        mode={mode}
-        onPress={() => setActiveTab("locker_room")}
-      />
-    );
-  }
+  useEffect(() => {
+    if (!debugEnabled || !isInMatch) return;
+    pendingDebugAnimRef.current = null;
+    stageDispatch({ type: "SET_PAUSED", paused: false });
+  }, [debugEnabled, isInMatch, stageDispatch]);
 
-  const clockRunning =
-    flow.ui.beat === "preview" ||
-    flow.ui.beat === "answering_typing" ||
-    flow.ui.beat === "answering_submitting";
+  const resetDebugStage = () => {
+    pendingDebugAnimRef.current = null;
+    setDebugBanner(null);
+    stageDispatch({ type: "RESET_STAGE" });
+  };
 
   return (
     <div
       ref={shellRootRef}
-      className="flex min-h-dvh flex-col bg-canvas text-fg"
-      style={{
-        paddingTop: "env(safe-area-inset-top)",
-        paddingRight: "env(safe-area-inset-right)",
-        paddingLeft: "env(safe-area-inset-left)",
-      }}
+      className="fixed inset-0 bg-canvas text-fg"
+      data-shell-mode={shellMode}
     >
-      {/* ---------- Top Header / Match HUD ---------- */}
-      <header className="sticky top-0 z-20 border-b border-line bg-surface">
-        {flow.isInMatch ? (
+      <PixelStadiumStage
+        ref={stageRef}
+        theme={theme}
+        reducedMotion={effectiveReducedMotion}
+        equippedSkinId={equippedSkin.id}
+        equippedRig={equippedSkin.rig}
+        skinDisplayName={equippedSkin.name}
+        layoutInsets={readStageLayoutInsets}
+        paused={shellMode === "page"}
+        reportFps={debugEnabled}
+        onStateChange={debugEnabled ? setStageState : undefined}
+        onFitChange={handleFitChange}
+        onAnimationEvent={handleStageAnimationEvent}
+        onContact={flow.handleStageContact}
+      />
+
+      <div className="stage-overlay" aria-hidden={shellMode === "page" || undefined}>
+        {banner && fitResult?.constraints.p2 ? (
+          <StageBanner
+            outcome={banner.outcome}
+            animationId={banner.animationId}
+            bannerK={fitResult.bannerK}
+            visible={visibleBanner !== null}
+          />
+        ) : null}
+        {shellMode === "match" && flow.ui.kickoffPlateVisible ? <KickOffPlate visible /> : null}
+        {shellMode === "lobby" && stageStrikerFits ? (
+          <EquippedStrikerPlate
+            skin={equippedSkin}
+            mode={mode}
+            variant="stage-left"
+            maxWidthPx={strikerMaxWidth}
+            onPress={openLockerRoom}
+          />
+        ) : null}
+        {debugEnabled && safeZones && fitResult && shellMode !== "page" ? (
+          <StageSafeZones fit={fitResult} />
+        ) : null}
+      </div>
+
+      <TopBar
+        variant={isInMatch ? "match" : "nav"}
+        compact={keyboardLayout.isKeyboardOpen}
+        match={(
           <MatchHud
             mode={flow.engine.mode}
             promptIndex={flow.engine.currentPromptIndex}
             totalPrompts={flow.engine.totalPrompts}
-            shots={flow.shots}
-            baseScore={flow.engine.baseScore}
-            skinBonusScore={flow.engine.skinBonusScore}
+            shots={flow.hudShots}
+            baseScore={flow.hudBaseScore}
+            skinBonusScore={flow.hudSkinBonusScore}
             skinBonusActive={flow.engine.skinBonusActive}
-            compact={false}
-            onOpenMenu={flow.openMenu}
+            compact={keyboardLayout.isKeyboardOpen}
+            krillCoins={krillCoins}
+            onOpenMenu={openMatchMenu}
             theme={theme}
             isMuted={isMuted}
             motionPref={motionPref}
@@ -849,8 +939,9 @@ export function FootballKrillionShell({
             onToggleSound={handleToggleSound}
             onCycleMotion={handleCycleMotion}
           />
-        ) : (
-          <div className="mx-auto flex h-12 max-w-[1920px] items-center justify-between gap-2 px-3 sm:px-4 lg:h-16 lg:px-6">
+        )}
+        nav={(
+          <div className="flex h-full min-w-0 items-center justify-between gap-2">
             {/* Wordmark (letter-spacing: 0 — never tracking-wide on Jersey 10) */}
             <div className="flex min-w-0 items-center gap-2.5">
               <span className="font-display wordmark-shadow truncate text-display-1 text-gold uppercase lg:text-display-2">
@@ -861,7 +952,7 @@ export function FootballKrillionShell({
             {/* Desktop Primary Navigation (lg+) */}
             <nav
               aria-label="Primary navigation"
-              className="hidden items-center gap-1 lg:flex"
+              className="hidden items-center gap-1 md:flex"
             >
               {NAV_TABS.map((tab) => {
                 const Icon = tab.icon;
@@ -873,13 +964,13 @@ export function FootballKrillionShell({
                     onClick={() => setActiveTab(tab.id)}
                     aria-current={isActive ? "page" : undefined}
                     data-sfx="tap"
-                    className={`tactile-press inline-flex h-11 items-center gap-2 rounded-control border px-3.5 text-sm font-semibold ${
+                    className={`tactile-press inline-flex h-11 items-center gap-2 whitespace-nowrap rounded-control border px-2.5 text-sm lg:px-3.5 font-semibold ${
                       isActive
                         ? "border-gold bg-raised text-gold"
                         : "border-transparent text-fg-secondary hover:bg-overlay hover:text-fg"
                     }`}
                   >
-                    <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    <Icon className="hidden h-4 w-4 shrink-0 lg:block" aria-hidden="true" />
                     <span>{tab.label}</span>
                   </button>
                 );
@@ -889,7 +980,7 @@ export function FootballKrillionShell({
             {/* Right HUD Controls: Krill Coins + Theme + Sound + Reduce Motion */}
             <div className="flex items-center gap-1.5 sm:gap-2">
               <div
-                className="notch-chip hidden items-center gap-1.5 border border-line-strong bg-raised px-2.5 py-1 sm:inline-flex"
+                className="notch-chip inline-flex items-center gap-1 border border-line-strong bg-raised px-1.5 py-0.5"
                 title="Krill Coins"
                 data-testid="header-krill-coins"
               >
@@ -955,251 +1046,93 @@ export function FootballKrillionShell({
             </div>
           </div>
         )}
-      </header>
+      />
 
-      {/* ---------- Main Hybrid Shell: Stacked Mobile / Split Desktop (lg+) ---------- */}
-      <main
-        className={`mx-auto grid w-full max-w-[1920px] flex-1 grid-cols-1 gap-3 px-0 pt-0 md:max-w-[720px] md:px-6 md:pt-4 lg:max-w-[1920px] lg:grid-cols-[1fr_360px] lg:items-start lg:gap-6 lg:px-6 lg:py-6 xl:grid-cols-[1fr_420px] ${
-          flow.isInMatch ? "pb-6" : "pb-24 lg:pb-6"
-        }`}
-      >
-        {/* Hero Stadium Stage Column */}
-        <section
-          aria-label="64-bit pixel stadium stage"
-          className="flex flex-col gap-2"
-        >
-          <PixelStadiumStage
-            ref={stageRef}
-            theme={theme}
+      <main>
+        {shellMode !== "page" ? (
+          <MatchScreen
+            flow={flow}
+            selectedMode={mode}
+            onSelectMode={handleSelectMode}
+            equippedSkin={equippedSkin}
+            krillCoins={krillCoins}
+            dailyDateUtc={activeDailyDateUtc}
+            dailyNumber={utcClock.dailyNumber}
+            dailyResetAtIso={utcClock.nextResetAtUtcIso}
+            dailyNow={nowFn}
+            dailyClockOffsetMs={utcClock.offsetMs}
+            dailyCompletedEntry={todayDailyEntry}
+            dailyStreak={dailyStreak}
+            dailySummaryStreak={
+              flow.engine.summary?.mode === "daily"
+                ? {
+                    current: dailyStreak.current,
+                    best: dailyStreak.best,
+                    isNewBest: lastDailyNewBest,
+                  }
+                : null
+            }
+            dailyNotice={dailyNotice}
+            onPlayCasualFromDaily={handlePlayCasualFromDaily}
+            onShareDailyResult={handleShareDailyResult}
             reducedMotion={effectiveReducedMotion}
-            equippedSkinId={equippedSkin.id}
-            equippedRig={equippedSkin.rig}
-            skinDisplayName={equippedSkin.name}
-            overlay={stageOverlay}
-            onStateChange={setStageState}
-            onFitChange={setFitResult}
-            onAnimationEvent={handleStageAnimationEvent}
-            onContact={flow.handleStageContact}
-          />
-
-          {/* Dev-Only Stage Telemetry & 18-Animation Inspector Sandbox (?debug=1) */}
-          {debugEnabled ? (
-            <div
-              data-testid="debug-sandbox"
-              className="mx-3 space-y-2.5 rounded-control border border-line bg-surface p-3 text-xs md:mx-0"
-            >
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex flex-wrap items-center gap-2 font-medium text-fg-secondary">
-                  <span className="notch-chip border border-gold bg-raised px-1.5 py-0.5 text-[10px] font-bold text-gold uppercase">
-                    Debug · 18 Anims
-                  </span>
-                  <span className="tabular font-semibold text-fg">
-                    {DEFAULT_STAGE_VIEWPORT_CONFIG.logicalWidth}×
-                    {DEFAULT_STAGE_VIEWPORT_CONFIG.logicalHeight}
-                  </span>
-                  <span>·</span>
-                  <span className="tabular text-gold">
-                    {fitResult.mode} ×{fitResult.scaleFactor}
-                  </span>
-                  <span>·</span>
-                  <span className="uppercase">{stageState.rendererBackend}</span>
-                  <span>·</span>
-                  <span className="tabular text-emerald">
-                    {stageState.fps} FPS
-                  </span>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <button
-                    type="button"
-                    onClick={handleToggleTheme}
-                    className={`tactile-press inline-flex h-8 items-center gap-1 rounded-control border px-2 text-xs font-semibold ${
-                      theme === "christmas"
-                        ? "border-frost bg-raised text-frost"
-                        : "border-line-strong bg-raised text-fg-secondary"
-                    }`}
-                  >
-                    <Snowflake className="h-3.5 w-3.5" />
-                    <span>{theme === "christmas" ? "Christmas" : "Matchday"}</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      handleSelectMotion(effectiveReducedMotion ? "full" : "reduce")
-                    }
-                    className={`tactile-press inline-flex h-8 items-center gap-1 rounded-control border px-2 text-xs font-semibold ${
-                      effectiveReducedMotion
-                        ? "border-gold bg-raised text-gold"
-                        : "border-line-strong bg-raised text-fg-secondary"
-                    }`}
-                  >
-                    <Wind className="h-3.5 w-3.5" />
-                    <span>
-                      {effectiveReducedMotion ? "Reduced: On" : "Reduced: Off"}
-                    </span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      stageDispatch({
-                        type: "SET_PAUSED",
-                        paused: !stageState.isPaused,
-                      })
-                    }
-                    className="tactile-press inline-flex h-8 items-center gap-1 rounded-control border border-line-strong bg-raised px-2 text-xs font-semibold text-fg"
-                  >
-                    {stageState.isPaused ? (
-                      <>
-                        <Play className="h-3.5 w-3.5 text-emerald" />
-                        <span>Resume</span>
-                      </>
-                    ) : (
-                      <>
-                        <Pause className="h-3.5 w-3.5 text-gold" />
-                        <span>Pause</span>
-                      </>
-                    )}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      pendingDebugAnimRef.current = null;
-                      setDebugBanner(null);
-                      stageDispatch({ type: "RESET_STAGE" });
-                    }}
-                    className="tactile-press inline-flex h-8 items-center gap-1 rounded-control border border-line-strong bg-raised px-2 text-xs font-semibold text-fg-secondary"
-                  >
-                    <RotateCcw className="h-3.5 w-3.5" />
-                    <span>Reset</span>
-                  </button>
-                </div>
+            dockRef={dockRef}
+            shellRef={shellRootRef}
+            viewportLayout={keyboardLayout}
+            lobbyStriker={(
+              <div className={stageStrikerFits ? "lobby-striker--hide-on-landscape" : undefined}>
+                <EquippedStrikerPlate skin={equippedSkin} mode={mode} variant="panel" onPress={openLockerRoom} />
               </div>
-
-              <div className="space-y-1.5">
-                {GOAL_OUTCOMES.map((outcome) => {
-                  const variants = getAnimationsForOutcome(outcome);
-                  const isMiss = outcome === "miss";
-                  const tok = isMiss ? null : GOAL_TIER_TOKENS[outcome];
-                  return (
-                    <div
-                      key={outcome}
-                      className="grid grid-cols-1 gap-1 sm:grid-cols-[88px_1fr] sm:items-center"
-                    >
-                      <span
-                        className="font-display text-[11px] font-semibold tracking-normal uppercase"
-                        style={{ color: tok ? tok.colorVar : "var(--fk-text-muted)" }}
-                      >
-                        {tok ? tok.shortLabel : "Miss"}
-                      </span>
-                      <div className="grid grid-cols-3 gap-1">
-                        {variants.map((anim) => {
-                          const isActive =
-                            stageState.activeAnimationId === anim.id;
-                          return (
-                            <button
-                              key={anim.id}
-                              type="button"
-                              onClick={() =>
-                                handleDebugPreviewAnimation(anim.id)
-                              }
-                              title={`${anim.label} (${anim.durationMs}ms, impact @${anim.impactAtMs}ms)`}
-                              className="tactile-press truncate rounded-control border px-2 py-1 text-left text-[11px] font-semibold transition-colors"
-                              style={
-                                tok
-                                  ? {
-                                      color: isActive ? "#070B14" : tok.colorVar,
-                                      borderColor: tok.colorVar,
-                                      backgroundColor: isActive
-                                        ? tok.colorVar
-                                        : tintedChipBackground(tok.colorVar),
-                                    }
-                                  : {
-                                      color: isActive
-                                        ? "#070B14"
-                                        : "var(--fk-text-secondary)",
-                                      borderColor: isActive
-                                        ? "var(--fk-text-primary)"
-                                        : "var(--fk-border-strong)",
-                                      backgroundColor: isActive
-                                        ? "var(--fk-text-primary)"
-                                        : "var(--fk-bg-raised)",
-                                    }
-                              }
-                            >
-                              {anim.variant}. {anim.label}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          ) : null}
-        </section>
-
-        {/* Right / Lower Trivia & Tab Panel */}
-        <aside aria-label="Match and game controls" className="px-3 md:px-0">
-          <div className="notch-panel-frame border border-transparent p-3 lg:p-4">
-            {activeTab === "play" || flow.isInMatch ? (
-              <MatchScreen
-                flow={flow}
-                selectedMode={mode}
-                onSelectMode={handleSelectMode}
-                equippedSkin={equippedSkin}
-                krillCoins={krillCoins}
-                dailyDateUtc={activeDailyDateUtc}
-                dailyNumber={utcClock.dailyNumber}
-                dailyResetAtIso={utcClock.nextResetAtUtcIso}
-                dailyMsUntilReset={
-                  utcClock.hydrated ? utcClock.msUntilReset : null
-                }
-                dailyCompletedEntry={todayDailyEntry}
-                dailyStreak={dailyStreak}
-                dailySummaryStreak={
-                  flow.engine.summary?.mode === "daily"
-                    ? {
-                        current: dailyStreak.current,
-                        best: dailyStreak.best,
-                        isNewBest: lastDailyNewBest,
-                      }
-                    : null
-                }
-                dailyNotice={dailyNotice}
-                onPlayCasualFromDaily={handlePlayCasualFromDaily}
-                onShareDailyResult={handleShareDailyResult}
-                reducedMotion={effectiveReducedMotion}
-                hudHeightPx={48}
-                isPracticeBuild={
-                  isSyntheticCatalogFallback ||
-                  flow.engine.prompts.some((p) => Boolean(p.isSyntheticFixture))
-                }
-                onToast={showToast}
-              />
-            ) : activeTab === "locker_room" ? (
-              <LockerRoomPreview
-                skins={SYNTHETIC_FIXTURE_SKINS}
-                equippedSkin={equippedSkin}
-                onSelectSkin={handleSelectSkin}
-              />
-            ) : activeTab === "gacha" ? (
-              <GachaPreview />
-            ) : (
-              <LeaderboardPreview
-                matchRepo={matchRepo}
-                refreshKey={leaderboardRefreshKey}
-              />
             )}
+            isPracticeBuild={
+              isSyntheticCatalogFallback ||
+              flow.engine.prompts.some((p) => Boolean(p.isSyntheticFixture))
+            }
+            onToast={showToast}
+          />
+        ) : (
+          <div className="shell-page">
+            <div className="mx-auto w-full max-w-[720px] lg:max-w-[1200px]">
+              {activeTab === "locker_room" ? (
+                <LockerRoomPreview
+                  skins={SYNTHETIC_FIXTURE_SKINS}
+                  equippedSkin={equippedSkin}
+                  onSelectSkin={handleSelectSkin}
+                />
+              ) : activeTab === "gacha" ? (
+                <GachaPreview />
+              ) : (
+                <LeaderboardPreview matchRepo={matchRepo} refreshKey={leaderboardRefreshKey} />
+              )}
+            </div>
           </div>
-        </aside>
+        )}
       </main>
+
+      {debugEnabled ? (
+        <StageDebugDrawer
+          fit={fitResult}
+          liftPx={keyboardLayout.liftPx}
+          stageState={stageState}
+          canPreview={showDebugControls}
+          theme={theme}
+          reducedMotion={effectiveReducedMotion}
+          safeZones={safeZones}
+          onToggleSafeZones={() => setSafeZones((shown) => !shown)}
+          onToggleTheme={handleToggleTheme}
+          onToggleMotion={() => handleSelectMotion(effectiveReducedMotion ? "full" : "reduce")}
+          onTogglePause={() => stageDispatch({ type: "SET_PAUSED", paused: !stageState.isPaused })}
+          onReset={resetDebugStage}
+          onPreview={handleDebugPreviewAnimation}
+        />
+      ) : null}
 
       {/* ---------- Match Menu Sheet ---------- */}
       <MatchMenuSheet
         open={flow.ui.menuOpen}
         mode={flow.engine.mode}
         clockRunning={clockRunning}
+        krillCoins={krillCoins}
         theme={theme}
         isMuted={isMuted}
         motionPref={motionPref}
@@ -1215,7 +1148,7 @@ export function FootballKrillionShell({
         <nav
           aria-label="Mobile primary navigation"
           data-testid="mobile-bottom-nav"
-          className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface lg:hidden"
+          className="fixed inset-x-0 bottom-0 z-[var(--z-nav)] border-t border-line bg-surface lg:landscape:hidden"
           style={{
             paddingBottom: "env(safe-area-inset-bottom)",
           }}
@@ -1250,6 +1183,35 @@ export function FootballKrillionShell({
         isInMatch={flow.isInMatch}
         onDismiss={dismissToast}
       />
+    </div>
+  );
+}
+
+function StageSafeZones({ fit }: { readonly fit: StageCoverFitResult }) {
+  const { anchors, cssScale } = fit;
+  return (
+    <div aria-hidden="true" className="pointer-events-none absolute inset-0" data-testid="stage-safe-zones">
+      <div className="absolute border border-gold" style={{
+        top: anchors.y160,
+        left: anchors.parLeftX,
+        width: anchors.parRightX - anchors.parLeftX,
+        height: anchors.y356 - anchors.y160,
+      }} />
+      <div className="absolute left-1/2 -translate-x-1/2 border border-emerald" style={{
+        top: anchors.y178,
+        width: STAGE_ANSWERING_RECT.width * cssScale,
+        height: anchors.y230 - anchors.y178,
+      }} />
+      <div className="absolute inset-x-0 border border-frost" style={{
+        top: "calc(var(--fk-hud-bottom) + 8px)",
+        bottom: `calc(100% - ${anchors.y160 - 4}px)`,
+      }} />
+      <div className="absolute inset-x-0 bottom-0 border-t border-danger" style={{
+        height: "calc(var(--fk-safe-bottom) + var(--fk-dock-gap) + var(--fk-dock-card-budget))",
+      }} />
+      <div className="absolute inset-x-0 bottom-0 border-t border-dashed border-danger" style={{
+        height: "calc(var(--fk-safe-bottom) + var(--fk-dock-gap) + var(--fk-pill-h) + 8px)",
+      }} />
     </div>
   );
 }

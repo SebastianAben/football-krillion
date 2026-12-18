@@ -1,5 +1,7 @@
 import type { MatchSoundEvent } from "@/components/match/useMatchFlow";
 import type { GoalAnimationId, GoalOutcome, GoalTier, ThemeId } from "@/contracts/game";
+import type { StageCueId } from "@/contracts/stage";
+import { createSeededRng } from "@/engine/stage/stageState";
 
 const BUS_LEVELS = { ui: 0.55, sfx: 0.85, crowd: 0.6, music: 0.7 };
 const MASTER_LEVEL = 0.7;
@@ -27,6 +29,7 @@ const SOUND_SETTINGS = {
   whistle_kickoff: { bus: "sfx",   priority: 4, cooldownMs: 800,  maxInstances: 1 },
   countdown_tick:  { bus: "sfx",   priority: 3, cooldownMs: 700,  maxInstances: 1 },
   countdown_urgent:{ bus: "sfx",   priority: 3, cooldownMs: 700,  maxInstances: 1 },
+  countdown_final: { bus: "sfx",   priority: 4, cooldownMs: 300,  maxInstances: 1 },
   ball_touch:      { bus: "sfx",   priority: 1, cooldownMs: 150,  maxInstances: 1 },
   kick_tap:        { bus: "sfx",   priority: 4, cooldownMs: 120,  maxInstances: 1 },
   kick_power:      { bus: "sfx",   priority: 4, cooldownMs: 120,  maxInstances: 1 },
@@ -38,16 +41,42 @@ const SOUND_SETTINGS = {
   goal_fanfare:     { bus: "music", priority: 5, cooldownMs: 400,  maxInstances: 1 },
   christmas_chime: { bus: "music", priority: 3, cooldownMs: 400,  maxInstances: 1 },
   whistle_fulltime:{ bus: "sfx",   priority: 5, cooldownMs: 3000, maxInstances: 1 },
+  wall_gasp:       { bus: "crowd", priority: 2, cooldownMs: 600,  maxInstances: 1 },
+  shutter_flash:   { bus: "sfx",   priority: 1, cooldownMs: 90,   maxInstances: 2 },
+  camera_bump:     { bus: "sfx",   priority: 1, cooldownMs: 90,   maxInstances: 2 },
+  bird_flutter:    { bus: "sfx",   priority: 1, cooldownMs: 800,  maxInstances: 1 },
+  drone_whir:      { bus: "sfx",   priority: 1, cooldownMs: 800,  maxInstances: 1 },
+  bottle_drop:     { bus: "sfx",   priority: 2, cooldownMs: 500,  maxInstances: 1 },
+  panic_slide:     { bus: "sfx",   priority: 2, cooldownMs: 800,  maxInstances: 1 },
+  wind_whoosh:     { bus: "sfx",   priority: 3, cooldownMs: 600,  maxInstances: 1 },
+  firework_pop:    { bus: "sfx",   priority: 2, cooldownMs: 150,  maxInstances: 3 },
+  turf_slide:      { bus: "sfx",   priority: 2, cooldownMs: 600,  maxInstances: 1 },
+  cheer_swell:     { bus: "crowd", priority: 3, cooldownMs: 1200, maxInstances: 1 },
+  cat_chirp:       { bus: "sfx",   priority: 1, cooldownMs: 2000, maxInstances: 1 },
 } as const satisfies Record<string, SoundSettings>;
 
 export type SoundId = keyof typeof SOUND_SETTINGS;
+
+export const STAGE_CUE_SOUND: Readonly<Record<StageCueId, SoundId>> = {
+  wall_gasp: "wall_gasp",
+  shutter_flash: "shutter_flash",
+  camera_bump: "camera_bump",
+  bird_flutter: "bird_flutter",
+  drone_whir: "drone_whir",
+  bottle_drop: "bottle_drop",
+  panic_slide: "panic_slide",
+  wind_whoosh: "wind_whoosh",
+  firework_pop: "firework_pop",
+  turf_slide: "turf_slide",
+  cheer_swell: "cheer_swell",
+  cat_chirp: "cat_chirp",
+};
 type CountdownSecond = 1 | 2 | 3 | 4 | 5;
 
 export interface SoundPlayOptions {
   readonly tier?: GoalTier;
   readonly theme?: ThemeId;
   readonly secondsLeft?: 1 | 2 | 3;
-  readonly variant?: "final";
   readonly delayMs?: number;
 }
 
@@ -291,11 +320,19 @@ class Voice {
 
   stop(now: number, at: number) {
     for (const { gain } of this.outputs.values()) {
-      gain.setValueAtTime(1, Math.max(now, at - VOICE_RELEASE));
-      gain.exponentialRampToValueAtTime(ENVELOPE_FLOOR, at);
+      try {
+        gain.setValueAtTime(1, Math.max(now, at - VOICE_RELEASE));
+        gain.exponentialRampToValueAtTime(ENVELOPE_FLOOR, at);
+      } catch (error) {
+        debugAudioFailure(error);
+      }
     }
     for (const { node, start, end } of this.sources) {
-      if (end > now) node.stop(start > now ? now : Math.min(end, at));
+      try {
+        if (end > now) node.stop(start > now ? now : Math.min(end, at));
+      } catch (error) {
+        debugAudioFailure(error);
+      }
     }
   }
 
@@ -358,20 +395,18 @@ function countdownTick(voice: Voice, at: number) {
 }
 
 function countdownUrgent(voice: Voice, at: number, options: SoundPlayOptions) {
-  const dest = voice.output();
-  if (options.variant === "final") {
-    const lowpass = voice.filter(dest, "lowpass", 1800);
-    const tone = voice.tone(lowpass, at, 0.18, "sawtooth", 600, 0.16, 0.001);
-    sweep(tone.frequency, at, 600, 300, 0.18);
-    return;
-  }
-
   const pitches = { 3: 1200, 2: 1320, 1: 1480 };
   const pitch = pitches[options.secondsLeft ?? 3];
-  const gain = voice.gain(dest, ENVELOPE_FLOOR);
+  const gain = voice.gain(voice.output(), ENVELOPE_FLOOR);
   envelope(gain.gain, at, 0.06, 0.16, 0.001);
   voice.oscillator(voice.gain(gain, 2 / 3), at, 0.06, "square", pitch);
   voice.oscillator(voice.gain(gain, 1 / 3), at, 0.06, "sine", pitch / 2);
+}
+
+function countdownFinal(voice: Voice, at: number) {
+  const lowpass = voice.filter(voice.output(), "lowpass", 1800);
+  const tone = voice.tone(lowpass, at, 0.18, "sawtooth", 600, 0.16, 0.001);
+  sweep(tone.frequency, at, 600, 300, 0.18);
 }
 
 function ballTouch(voice: Voice, at: number) {
@@ -552,6 +587,139 @@ function christmasChime(voice: Voice, at: number, rng: () => number) {
   }
 }
 
+function wallGasp(voice: Voice, at: number) {
+  const duration = 0.39;
+  const gain = voice.gain(voice.output(), ENVELOPE_FLOOR);
+  envelope(gain.gain, at, duration, 0.24, 0.04);
+  const band = voice.filter(gain, "bandpass", 600, 0.9);
+  sweep(band.frequency, at, 600, 900, duration);
+  voice.noise(band, "pink", at, duration);
+  const low = voice.oscillator(voice.gain(gain, 0.22), at, duration, "triangle", 220);
+  const high = voice.oscillator(voice.gain(gain, 0.17), at, duration, "triangle", 277);
+  voice.oscillator(voice.modulation(18, low.detune, high.detune), at, duration, "sine", 5);
+}
+
+function shutterFlash(voice: Voice, at: number) {
+  const dest = voice.output();
+  const high = voice.filter(dest, "highpass", 3000);
+  voice.noiseBurst(high, at, 0.004, 0.19);
+  voice.noiseBurst(high, at + 0.025, 0.004, 0.15);
+  voice.tone(dest, at, 0.015, "sine", 6000, 0.035, 0.001);
+}
+
+function cameraBump(voice: Voice, at: number) {
+  const dest = voice.output();
+  voice.tone(dest, at, 0.06, "sine", 90, 0.14);
+  voice.noiseBurst(voice.filter(dest, "bandpass", 1800, 2), at, 0.02, 0.15);
+}
+
+function birdFlutter(voice: Voice, at: number, _options: SoundPlayOptions, rng: () => number) {
+  const band = voice.filter(voice.output(), "bandpass", 2200, 1.2);
+  const flutter = voice.gain(band, 0.55);
+  voice.oscillator(voice.modulation(0.45, flutter.gain), at, 0.45, "square", 18 + 6 * rng());
+  for (const offset of [0, 0.15, 0.33]) {
+    const burst = voice.gain(flutter, ENVELOPE_FLOOR);
+    envelope(burst.gain, at + offset, 0.12, 0.23, 0.012);
+    voice.noise(burst, "pink", at + offset, 0.12);
+  }
+}
+
+function droneWhir(voice: Voice, at: number) {
+  const lowpass = voice.filter(voice.output(), "lowpass", 1200);
+  for (const harmonic of [1, 2]) {
+    const rotor = voice.tone(lowpass, at, 0.5, "sawtooth", 180 * harmonic, 0.08 / harmonic, 0.035);
+    rotor.frequency.exponentialRampToValueAtTime(260 * harmonic, at + 0.5);
+  }
+}
+
+function bottleDrop(voice: Voice, at: number, { theme }: SoundPlayOptions) {
+  const dest = voice.output();
+  const bounceGain = 10 ** (-8 / 20);
+  for (const [offset, level] of [[0, 1], [0.45, bounceGain]] as const) {
+    const hitAt = at + offset;
+    if (theme === "christmas") {
+      voice.tone(dest, hitAt, 0.12, "sine", 1900, 0.075 * level, 0.002);
+      voice.tone(dest, hitAt, 0.12, "sine", 2700, 0.04 * level, 0.002);
+    } else {
+      const tok = voice.tone(dest, hitAt, 0.07, "triangle", 520, 0.18 * level);
+      tok.frequency.exponentialRampToValueAtTime(380, hitAt + 0.07);
+    }
+  }
+}
+
+function panicSlide(voice: Voice, at: number) {
+  const duration = 0.28;
+  const slide = voice.tone(voice.output(), at, duration, "sine", 1400, 0.12, 0.015);
+  slide.frequency.exponentialRampToValueAtTime(500, at + duration);
+  voice.oscillator(voice.modulation(35, slide.detune), at, duration, "sine", 7);
+}
+
+function windWhoosh(voice: Voice, at: number, { theme }: SoundPlayOptions) {
+  const dest = voice.output();
+  const gain = voice.gain(dest, ENVELOPE_FLOOR);
+  envelope(gain.gain, at, 0.5, 0.28, 0.16);
+  const band = voice.filter(gain, "bandpass", 400, 1);
+  sweep(band.frequency, at, 400, 2400, 0.18);
+  band.frequency.exponentialRampToValueAtTime(600, at + 0.5);
+  voice.noise(band, "white", at, 0.5);
+  if (theme === "christmas") {
+    const shimmer = voice.filter(gain, "bandpass", 6000, 2);
+    voice.noise(voice.gain(shimmer, 10 ** (-12 / 20)), "white", at, 0.5);
+  }
+}
+
+function fireworkPop(voice: Voice, at: number, _options: SoundPlayOptions, rng: () => number) {
+  const dest = voice.output();
+  voice.noiseBurst(voice.filter(dest, "lowpass", 2000), at, 0.025, 0.32);
+  const crackle = voice.filter(dest, "highpass", 5000);
+  for (let index = 0; index < 8; index += 1) {
+    const offset = 0.025 + (index + rng()) * (0.272 / 8);
+    voice.noiseBurst(crackle, at + offset, 0.003, 0.13 - index * 0.01);
+  }
+}
+
+function turfSlide(voice: Voice, at: number, { theme }: SoundPlayOptions) {
+  const gain = voice.gain(voice.output(), ENVELOPE_FLOOR);
+  const duration = 0.42;
+  if (theme === "christmas") {
+    const crunch = voice.filter(gain, "highpass", 1500);
+    for (let offset = 0; offset < duration; offset += 0.045) {
+      voice.noiseBurst(crunch, at + offset, Math.min(0.02, duration - offset), 0.26);
+    }
+  } else {
+    voice.noise(voice.filter(gain, "lowpass", 900), "pink", at, duration);
+  }
+  const attack = 0.006;
+  gain.gain.setValueAtTime(ENVELOPE_FLOOR, at);
+  gain.gain.linearRampToValueAtTime(0.23, at + attack);
+  for (let step = 1; step <= 8; step += 1) {
+    const t = step / 8;
+    const level = ENVELOPE_FLOOR + (0.23 - ENVELOPE_FLOOR) * (1 - t) ** 3;
+    gain.gain.exponentialRampToValueAtTime(level, at + attack + (duration - attack) * t);
+  }
+}
+
+const CHEER_LEVEL = { tap_in: 0.35, inside_box: 0.35, outside_box: 0.55, screamer: 0.75, half_field: 0.9 };
+
+function cheerSwell(voice: Voice, at: number, { tier = "tap_in" }: SoundPlayOptions) {
+  const gain = voice.gain(voice.output(), ENVELOPE_FLOOR);
+  envelope(gain.gain, at, 1.2, CHEER_LEVEL[tier], 0.3);
+  voice.noise(voice.filter(gain, "bandpass", 1000, 1), "pink", at, 1.2);
+  if (tier === "screamer" || tier === "half_field") {
+    const upper = voice.filter(voice.gain(gain, 0.45), "bandpass", 2400, 2);
+    voice.noise(upper, "pink", at, 1.2);
+  }
+}
+
+function catChirp(voice: Voice, at: number) {
+  const dest = voice.output();
+  const first = voice.tone(dest, at, 0.09, "sine", 700, 0.08, 0.012);
+  first.frequency.exponentialRampToValueAtTime(1100, at + 0.09);
+  const secondAt = at + 0.09;
+  const second = voice.tone(dest, secondAt, 0.07, "sine", 900, 0.065, 0.008);
+  second.frequency.exponentialRampToValueAtTime(1300, secondAt + 0.07);
+}
+
 type Recipe = (voice: Voice, at: number, options: SoundPlayOptions, rng: () => number) => void;
 
 const RECIPES: Record<SoundId, Recipe> = {
@@ -562,6 +730,7 @@ const RECIPES: Record<SoundId, Recipe> = {
   whistle_kickoff: (voice, at) => whistle(voice, at, 0.455),
   countdown_tick: countdownTick,
   countdown_urgent: countdownUrgent,
+  countdown_final: countdownFinal,
   ball_touch: ballTouch,
   kick_tap: kickTap,
   kick_power: kickPower,
@@ -577,14 +746,26 @@ const RECIPES: Record<SoundId, Recipe> = {
     whistle(voice, at + 0.75, 0.25);
     whistle(voice, at + 1.15, 0.9);
   },
+  wall_gasp: wallGasp,
+  shutter_flash: shutterFlash,
+  camera_bump: cameraBump,
+  bird_flutter: birdFlutter,
+  drone_whir: droneWhir,
+  bottle_drop: bottleDrop,
+  panic_slide: panicSlide,
+  wind_whoosh: windWhoosh,
+  firework_pop: fireworkPop,
+  turf_slide: turfSlide,
+  cheer_swell: cheerSwell,
+  cat_chirp: catChirp,
 };
 
-const UNLOCK_GESTURES = ["pointerdown", "touchstart", "touchend", "keydown"] as const;
+const UNLOCK_GESTURES = ["pointerdown", "touchstart", "touchend", "keydown", "click"] as const;
 
 export function createSoundEngine({
   audioContextFactory = createBrowserAudioContext,
   nowMs = () => performance.now(),
-  rng = Math.random,
+  rng,
 }: SoundEngineOptions = {}): SoundEngine {
   let ctx: AudioContext | null = null;
   let mix: Mix | null = null;
@@ -593,6 +774,8 @@ export function createSoundEngine({
 
   const voices = new Set<Voice>();
   const lastPlayed = new Map<SoundId, number>();
+  const stageRng = rng ?? createSeededRng(0x62dc3d15);
+  const chimeRng = rng ?? Math.random;
   const unlockListeners = new Set<() => void>();
   const refreshUnlockListeners = () => {
     for (const refresh of unlockListeners) refresh();
@@ -613,10 +796,14 @@ export function createSoundEngine({
       if (!context || context.state === "closed") return false;
       ctx = context;
 
-      // Call resume and start the silent frame within the gesture's call stack.
-      const resumed = context.state === "running" ? undefined : context.resume().catch(debugAudioFailure);
       if (isNewContext) {
         context.addEventListener("statechange", refreshUnlockListeners);
+      }
+
+      // Call resume and start the silent frame within the gesture's call stack.
+      let resumed: Promise<void> | undefined;
+      if (context.state !== "running") {
+        resumed = context.resume().catch(debugAudioFailure);
         playSilentFrame(context);
       }
       mix ??= createMix(context, muted);
@@ -672,16 +859,27 @@ export function createSoundEngine({
   function setMuted(value: boolean) {
     if (muted === value) return;
     muted = value;
-    if (!ctx || ctx.state === "closed" || !mix) return;
-    const at = ctx.currentTime;
-    const gain = mix.master.gain;
-    holdAutomation(gain, at);
-    if (muted) {
-      gain.setTargetAtTime(MUTED_LEVEL, at, 0.01);
-      for (const voice of voices) voice.stop(at, at + 0.03);
-      voices.clear();
-    } else {
-      gain.linearRampToValueAtTime(MASTER_LEVEL, at + 0.04);
+    try {
+      if (!ctx || ctx.state === "closed" || !mix) return;
+      const at = ctx.currentTime;
+      const gain = mix.master.gain;
+      try {
+        holdAutomation(gain, at);
+        if (value) {
+          gain.setTargetAtTime(MUTED_LEVEL, at, 0.01);
+        } else {
+          gain.linearRampToValueAtTime(MASTER_LEVEL, at + 0.04);
+        }
+      } catch (error) {
+        debugAudioFailure(error);
+      }
+      if (value) {
+        for (const voice of voices) voice.stop(at, at + 0.03);
+      }
+    } catch (error) {
+      debugAudioFailure(error);
+    } finally {
+      if (value) voices.clear();
     }
   }
 
@@ -692,6 +890,7 @@ export function createSoundEngine({
       const graph = mix;
       const currentTheme = options.theme ?? theme;
       if (id === "christmas_chime" && currentTheme !== "christmas") return false;
+      const resolvedOptions = { ...options, theme: currentTheme };
 
       const now = context.currentTime;
       const wallTime = nowMs();
@@ -722,7 +921,7 @@ export function createSoundEngine({
 
         const voice = new Voice(context, graph, cue, startsAt, () => voices.delete(voice));
         try {
-          RECIPES[cue](voice, startsAt, options, rng);
+          RECIPES[cue](voice, startsAt, resolvedOptions, cue === "christmas_chime" ? chimeRng : stageRng);
           if (voices.size >= VOICE_CAP && victim) {
             victim.stop(now, now + VOICE_RELEASE);
             voices.delete(victim);
@@ -787,12 +986,14 @@ export type SoundMatchEvent =
   | { readonly type: "tick"; readonly secondsLeft: CountdownSecond }
   | { readonly type: "kick_contact"; readonly outcome: GoalOutcome }
   | { readonly type: "ball_touch" }
+  | { readonly type: "stage_cue"; readonly cueId: StageCueId }
   | { readonly type: "goal"; readonly tier: GoalTier }
   | { readonly type: "miss"; readonly animationId: GoalAnimationId | null };
 
 export interface MatchSoundContext {
   readonly engine?: SoundEngine;
   readonly theme?: ThemeId;
+  readonly tier?: GoalTier;
   readonly secondsLeft?: CountdownSecond;
   readonly animationId?: GoalAnimationId | null;
 }
@@ -806,9 +1007,17 @@ const KICK_CUE: Record<GoalOutcome, SoundId> = {
   miss: "kick_power",
 };
 
+export function playStageCueSound(
+  engine: SoundEngine,
+  cueId: StageCueId,
+  context?: Pick<SoundPlayOptions, "theme" | "tier">,
+): boolean {
+  return engine.play(STAGE_CUE_SOUND[cueId], context);
+}
+
 export function playMatchSoundEvent(
   event: SoundMatchEvent,
-  { engine = getGameSoundEngine(), theme, secondsLeft, animationId }: MatchSoundContext = {},
+  { engine = getGameSoundEngine(), theme, tier, secondsLeft, animationId }: MatchSoundContext = {},
 ): void {
   if (typeof event === "string") {
     // The current hook emits bare strings. Use details from the caller when available.
@@ -849,13 +1058,16 @@ export function playMatchSoundEvent(
       }
       break;
     case "time_up":
-      engine.play("countdown_urgent", { variant: "final" });
+      engine.play("countdown_final");
       break;
     case "kick_contact":
       engine.play(KICK_CUE[event.outcome]);
       break;
     case "ball_touch":
       engine.play("ball_touch");
+      break;
+    case "stage_cue":
+      playStageCueSound(engine, event.cueId, { theme, tier });
       break;
     case "goal":
       engine.play("net_swish");

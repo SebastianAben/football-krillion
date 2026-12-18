@@ -11,6 +11,7 @@ import {
   type KeyboardEvent,
   type PointerEvent as ReactPointerEvent,
   type Ref,
+  type ReactNode,
 } from "react";
 import { KrillIcon } from "@/components/shell/KrillIcon";
 import type {
@@ -20,7 +21,7 @@ import type {
 import { LockInButton } from "./LockInButton";
 import { MATCH_UI_TIMING } from "./timing";
 import type { AnswerSubstate } from "./useMatchFlow";
-import type { SuggestionPlacement } from "./useVisualViewportRows";
+import type { SuggestionPlacement } from "./useKeyboardSafeLayout";
 
 export interface AnswerComboboxProps {
   readonly substate: AnswerSubstate;
@@ -38,6 +39,7 @@ export interface AnswerComboboxProps {
   readonly submitFailedFinal?: boolean;
   readonly onRetrySubmit?: () => void;
   readonly promptKey?: string | number;
+  readonly renderLayout?: (controls: ReactNode, suggestions: ReactNode) => ReactNode;
 }
 
 const LISTBOX_ID = "fk-suggestions";
@@ -107,6 +109,7 @@ export function AnswerCombobox({
   submitFailedFinal = false,
   onRetrySubmit,
   promptKey,
+  renderLayout,
 }: AnswerComboboxProps) {
   const [dismissedForValue, setDismissedForValue] = useState<string | null>(
     null
@@ -129,7 +132,6 @@ export function AnswerCombobox({
   const isSubmitting = substate === "submitting";
   const isInteractive = isReady;
   const trimmed = value.trim();
-  const isUpward = placement !== "below";
 
   const showEmptyNotice =
     isReady && trimmed.length >= 3 && suggestions.length === 0;
@@ -148,6 +150,17 @@ export function AnswerCombobox({
     effectiveActiveIndex !== null
       ? `fk-suggestion-opt-${effectiveActiveIndex}`
       : undefined;
+
+  useEffect(() => {
+    if (!activeOptionId || !listRef.current) return;
+    const list = listRef.current;
+    const option = list.querySelector(`#${activeOptionId}`);
+    if (!option) return;
+    const { top, bottom } = option.getBoundingClientRect();
+    const listBounds = list.getBoundingClientRect();
+    if (top < listBounds.top) list.scrollTop += top - listBounds.top;
+    else if (bottom > listBounds.bottom) list.scrollTop += bottom - listBounds.bottom;
+  }, [activeOptionId]);
 
   const suggestionsSignature = useMemo(
     () => suggestions.map((s) => s.entity.id).join("|"),
@@ -170,7 +183,7 @@ export function AnswerCombobox({
 
   useEffect(() => {
     if (isOpen && !hasOpenedForPrompt) {
-      const mark = window.setTimeout(() => setHasOpenedForPrompt(true), 0);
+      const mark = window.setTimeout(() => setHasOpenedForPrompt(true), 160);
       return () => window.clearTimeout(mark);
     }
   }, [isOpen, hasOpenedForPrompt]);
@@ -251,22 +264,7 @@ export function AnswerCombobox({
         setActiveIndex(0);
         return;
       }
-      if (isUpward) {
-        // Visually down moves toward rank 1 (index 0) and then back to text (null)
-        setActiveIndex((prev) => {
-          if (prev === null || prev <= 0) {
-            return null;
-          }
-          return prev - 1;
-        });
-      } else {
-        setActiveIndex((prev) => {
-          if (prev === null) {
-            return 0;
-          }
-          return Math.min(suggestions.length - 1, prev + 1);
-        });
-      }
+      setActiveIndex((previous) => previous === null || previous <= 0 ? null : previous - 1);
       return;
     }
 
@@ -276,28 +274,13 @@ export function AnswerCombobox({
       }
       event.preventDefault();
       if (!isOpen) {
-        if (isUpward) {
-          setDismissedForValue(null);
-          setActiveIndex(0);
-        }
+        setDismissedForValue(null);
+        setActiveIndex(0);
         return;
       }
-      if (isUpward) {
-        // Visually up moves to next rank (0 -> 1 -> ...)
-        setActiveIndex((prev) => {
-          if (prev === null) {
-            return 0;
-          }
-          return Math.min(suggestions.length - 1, prev + 1);
-        });
-      } else {
-        setActiveIndex((prev) => {
-          if (prev === null || prev <= 0) {
-            return null;
-          }
-          return prev - 1;
-        });
-      }
+      setActiveIndex((previous) =>
+        previous === null ? 0 : Math.min(suggestions.length - 1, previous + 1)
+      );
       return;
     }
 
@@ -374,7 +357,7 @@ export function AnswerCombobox({
   );
 
   const lockButtonState: "disabled" | "ready" | "locked" =
-    isSubmitting || substate === "correct" || substate === "wrong"
+    isSubmitting || (isLocked && trimmed.length > 0) || substate === "correct" || substate === "wrong"
       ? "locked"
       : isReady && trimmed.length > 0
         ? "ready"
@@ -398,21 +381,17 @@ export function AnswerCombobox({
       aria-label="Suggestions"
       data-testid="suggestion-list"
       data-placement={placement}
-      className={`notch-panel border border-line-strong p-1 ${
-        isUpward
-          ? "absolute inset-x-0 bottom-[calc(100%+6px)] z-30 origin-bottom overflow-y-auto overscroll-contain bg-scrim"
-          : "mt-1 bg-raised"
-      } ${!hasOpenedForPrompt ? "motion-move" : ""}`}
-      style={
-        isUpward ? { maxHeight: `${Math.max(1, maxVisibleRows) * 44 + 8}px` } : undefined
-      }
+      className={`suggestion-list notch-panel absolute inset-x-0 bottom-[calc(100%+6px)] flex flex-col-reverse origin-bottom overflow-y-auto overscroll-contain border border-line-strong bg-scrim p-1 ${
+        !hasOpenedForPrompt ? "suggestion-list--enter" : ""
+      }`}
+      style={{ maxHeight: `${Math.max(1, maxVisibleRows) * 44 + 8}px` }}
     >
       {suggestions.length === 0 ? (
         <div className="px-3 py-2.5 text-sm text-fg-secondary">
           No match in the list. You can still lock in what you typed.
         </div>
       ) : (
-        <div className={isUpward ? "flex flex-col-reverse" : "flex flex-col"}>
+        <div className="flex shrink-0 flex-col-reverse">
           {suggestions.map((suggestion, index) => {
             const isActive = effectiveActiveIndex === index;
             const isAliasMatch = suggestion.matchKind.endsWith("_alias");
@@ -472,8 +451,8 @@ export function AnswerCombobox({
     </div>
   ) : null;
 
-  return (
-    <div className={placement === "above-input" ? "relative" : "static"}>
+  const controls = (
+    <div>
       {/* Screen-reader debounced suggestion count */}
       <span className="sr-only" aria-live="polite" aria-atomic="true">
         {listAnnouncement}
@@ -493,6 +472,7 @@ export function AnswerCombobox({
             ref={inputRef}
             type="text"
             role="combobox"
+            aria-label="Answer"
             aria-autocomplete="list"
             aria-expanded={isOpen}
             aria-controls={LISTBOX_ID}
@@ -505,8 +485,9 @@ export function AnswerCombobox({
             autoCorrect="off"
             autoCapitalize="words"
             spellCheck={false}
-            value={isLocked ? "" : value}
+            value={value}
             placeholder={isLocked ? "Get ready…" : "Type a name…"}
+            readOnly={!isInteractive}
             onBeforeInput={handleBeforeInput}
             onChange={(e) => handleInputChange(e.target.value)}
             onCompositionEnd={handleCompositionEnd}
@@ -554,8 +535,6 @@ export function AnswerCombobox({
         />
       </div>
 
-      {suggestionList}
-
       {/* Slow verdict / Retry helper lines */}
       {isSubmitting && !submitError && checkingSlow ? (
         <p className="mt-1.5 text-xs font-medium text-fg-secondary">
@@ -583,6 +562,12 @@ export function AnswerCombobox({
           </button>
         </div>
       ) : null}
+    </div>
+  );
+  return renderLayout ? renderLayout(controls, suggestionList) : (
+    <div className={placement === "above-input" ? "relative" : "static"}>
+      {controls}
+      {suggestionList}
     </div>
   );
 }

@@ -31,13 +31,14 @@ export function PreviewRing({ endsAtPerfMs, durationMs }: PreviewRingProps) {
     const elapsedFraction = Math.min(1, Math.max(0, 1 - remaining / durationMs));
     const initialOffset = RING_CIRCUMFERENCE * (1 - elapsedFraction);
 
+    let frame2: number | undefined;
     const frame1 = window.requestAnimationFrame(() => {
       setAnimState({
         startOffset: initialOffset,
         remainingMs: remaining,
         running: false,
       });
-      window.requestAnimationFrame(() => {
+      frame2 = window.requestAnimationFrame(() => {
         setAnimState({
           startOffset: initialOffset,
           remainingMs: remaining,
@@ -48,6 +49,7 @@ export function PreviewRing({ endsAtPerfMs, durationMs }: PreviewRingProps) {
 
     return () => {
       window.cancelAnimationFrame(frame1);
+      if (frame2 !== undefined) window.cancelAnimationFrame(frame2);
     };
   }, [endsAtPerfMs, durationMs]);
 

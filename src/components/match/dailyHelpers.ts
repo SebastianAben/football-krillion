@@ -1,4 +1,4 @@
-import { getDailyNumber } from "@/contracts/daily";
+import { getDailyNumber, getUtcDateKey } from "@/contracts/daily";
 import {
   GOAL_OUTCOME_BASE_POINTS,
   MATCH_CONFIG,
@@ -7,7 +7,7 @@ import {
 } from "@/contracts/game";
 import type { DailyEntry } from "@/contracts/repositories";
 import type { AnswerEvaluationResult, MatchSummary } from "@/contracts/trivia";
-import { formatMatchShareText } from "@/engine/match";
+import { formatMatchShareText, type MatchEngineState } from "@/engine/match";
 
 const UTC_MONTHS_SHORT = [
   "Jan",
@@ -73,6 +73,58 @@ export function formatCountdownSpoken(ms: number): string {
   return `${minutes} ${minutes === 1 ? "minute" : "minutes"}`;
 }
 
+/**
+ * Builds an offline provisional forfeit summary when the server forfeit call fails.
+ * Rule: if the player never submitted an answer (0 results or only timeouts),
+ * `forfeitedWithoutAnswers` is true (0 Krill Coins, no streak).
+ */
+export function buildForfeitedDailySummary(engine: MatchEngineState): MatchSummary {
+  const completedAtIso = new Date().toISOString();
+  const totalPrompts = engine.prompts.length || MATCH_CONFIG.promptsPerMatch;
+  const results: AnswerEvaluationResult[] = [...engine.results];
+  for (let idx = results.length; idx < totalPrompts; idx += 1) {
+    const prompt = engine.prompts[idx];
+    results.push({
+      promptId: prompt?.id ?? `forfeit-${idx}`,
+      promptIndex: idx,
+      isCorrect: false,
+      normalizedInput: "",
+      matchedCanonicalName: null,
+      outcome: "miss",
+      basePoints: 0,
+      skinBonusPoints: 0,
+      totalPoints: 0,
+      communityPickPercentage: null,
+      animationId: "miss_fingertip_save",
+      timedOut: true,
+      evaluatedAtIso: completedAtIso,
+    });
+  }
+
+  const hasSubmittedAnswer =
+    engine.playerSubmittedAnswer || engine.results.some((r) => !r.timedOut);
+
+  return {
+    matchId: engine.matchId ?? `daily-forfeit-${Date.now()}`,
+    mode: "daily",
+    totalPrompts,
+    correctCount: results.filter((r) => r.isCorrect).length,
+    baseScore: engine.baseScore,
+    skinBonusScore: 0,
+    totalScore: engine.baseScore,
+    maxBaseScore: totalPrompts * MATCH_CONFIG.maxBasePointsPerPrompt,
+    skinBonusActive: false,
+    equippedSkinId: engine.equippedSkin?.id ?? null,
+    krillCoinsEarned: 0,
+    forfeitedWithoutAnswers: !hasSubmittedAnswer,
+    provisional: true,
+    gachaTicketsEarned: 0,
+    results,
+    dailyDateUtc: engine.dailyDateUtc ?? getUtcDateKey(Date.now()),
+    completedAtIso,
+  };
+}
+
 /** Converts a completed (or forfeited) Daily MatchSummary into a 7-outcome DailyEntry. */
 export function summaryToDailyEntry(
   summary: MatchSummary,
@@ -95,7 +147,10 @@ export function summaryToDailyEntry(
     mode: "daily",
     outcomes,
     completedAtIso: summary.completedAtIso,
-    forfeitedWithoutAnswers: summary.forfeitedWithoutAnswers,
+    ...(summary.forfeitedWithoutAnswers !== undefined
+      ? { forfeitedWithoutAnswers: summary.forfeitedWithoutAnswers }
+      : {}),
+    ...(summary.provisional ? { provisional: true } : {}),
   };
 }
 

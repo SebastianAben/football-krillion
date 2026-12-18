@@ -644,6 +644,8 @@ export interface DynamicPixelSurface {
   readonly canvas: HTMLCanvasElement;
   readonly buf: PixelBuffer;
   readonly texture: Texture;
+  readonly ctx: CanvasRenderingContext2D | null;
+  readonly imageData: ImageData | null;
 }
 
 export interface DynamicBackViewGoalTextures {
@@ -666,8 +668,18 @@ export interface BackViewBallTextureAtlas {
   readonly bySize: Readonly<Record<BallSizePx, BallLodTextureSet>>;
 }
 
-export interface KeeperBucketTextureSet {
+export interface KeeperShadowBucketSet {
   readonly spec: KeeperBucketCellSpec;
+  readonly shadow: Texture;
+  readonly shadowMid: Texture;
+  readonly shadowSmall: Texture;
+}
+
+export interface BackViewKeeperShadowAtlas {
+  readonly byBucket: Readonly<Record<KeeperSizeBucket, KeeperShadowBucketSet>>;
+}
+
+export interface KeeperBucketTextureSet extends KeeperShadowBucketSet {
   readonly ready: readonly Texture[];
   readonly set: Texture;
   readonly rush: readonly Texture[];
@@ -689,9 +701,6 @@ export interface KeeperBucketTextureSet {
   readonly beatenLeft: readonly Texture[];
   readonly beatenRight: readonly Texture[];
   readonly recover: Texture;
-  readonly shadow: Texture;
-  readonly shadowMid: Texture;
-  readonly shadowSmall: Texture;
 }
 
 export interface BackViewKeeperAtlas {
@@ -738,7 +747,7 @@ export interface StrikerRigTextures {
 export interface StadiumThemeTextures {
   readonly backdrop: Texture;
   readonly skyTopHex: string;
-  readonly pitch: DynamicPixelSurface;
+  pitch: DynamicPixelSurface;
   readonly goal: DynamicBackViewGoalTextures;
   readonly auroraFlash: Texture | null;
   readonly ledPulseScreamer: Texture;
@@ -748,7 +757,8 @@ export interface StadiumThemeTextures {
   readonly strikerShadowBear: Texture;
   readonly strikerShadowsHuman: readonly [Texture, Texture, Texture];
   readonly strikerShadowsBear: readonly [Texture, Texture, Texture];
-  readonly keeper: BackViewKeeperAtlas;
+  readonly keeperShadows: BackViewKeeperShadowAtlas;
+  readonly keeper: BackViewKeeperAtlas | null;
   readonly snowFar: Texture;
   readonly snowMid: Texture;
   readonly snowNear: Texture;
@@ -796,13 +806,24 @@ async function loadImageToPixelBuffer(
   });
 }
 
+export interface LoadStageArtSourcesOptions {
+  /**
+   * When false (e.g. Option A sprite sheets already loaded), only the two stadium
+   * backdrops are fetched and the 3 unused legacy actor PNGs are skipped.
+   */
+  readonly includeLegacyActors?: boolean;
+}
+
 /**
- * Loads all 5 quantized 64-bit Back-View PNG assets from `public/art/`
+ * Loads quantized 64-bit Back-View PNG assets from `public/art/`
  * with `TextureSource.defaultOptions.scaleMode = "nearest"` strictly set first.
  */
-export async function loadRealStageArtSources(): Promise<LoadedStageArtSources> {
+export async function loadRealStageArtSources(
+  options: LoadStageArtSourcesOptions = {}
+): Promise<LoadedStageArtSources> {
   TextureSource.defaultOptions.scaleMode = "nearest";
 
+  const includeLegacyActors = options.includeLegacyActors !== false;
   const { backdrops, striker, bear, keeper } = BACKVIEW_STAGE_ASSETS;
   const [
     matchdayBackdrop,
@@ -821,17 +842,23 @@ export async function loadRealStageArtSources(): Promise<LoadedStageArtSources> 
       backdrops.christmas.width,
       backdrops.christmas.height
     ),
-    loadImageToPixelBuffer(
-      striker.path,
-      striker.frameWidth,
-      striker.frameHeight
-    ),
-    loadImageToPixelBuffer(bear.path, bear.frameWidth, bear.frameHeight),
-    loadImageToPixelBuffer(
-      keeper.path,
-      keeper.frameWidth,
-      keeper.frameHeight
-    ),
+    includeLegacyActors
+      ? loadImageToPixelBuffer(
+          striker.path,
+          striker.frameWidth,
+          striker.frameHeight
+        )
+      : Promise.resolve(null),
+    includeLegacyActors
+      ? loadImageToPixelBuffer(bear.path, bear.frameWidth, bear.frameHeight)
+      : Promise.resolve(null),
+    includeLegacyActors
+      ? loadImageToPixelBuffer(
+          keeper.path,
+          keeper.frameWidth,
+          keeper.frameHeight
+        )
+      : Promise.resolve(null),
   ]);
 
   return {
@@ -1350,11 +1377,41 @@ function buildFullResArticulatedKeeperPoses(
   };
 }
 
-function buildKeeperBucketTextureSet(
-  fullPoses: FullResKeeperPoseBuffers,
+function buildKeeperShadowBucketSet(
   spec: KeeperBucketCellSpec,
   shadowHex: string
+): KeeperShadowBucketSet {
+  const midW = Math.max(4, Math.round(spec.shadowW * 0.75));
+  const smallW = Math.max(4, Math.round(spec.shadowW * 0.5));
+  const midH = Math.max(2, Math.round(spec.shadowH * 0.8));
+  const smallH = Math.max(2, Math.round(spec.shadowH * 0.65));
+
+  return {
+    spec,
+    shadow: buildContactShadowTexture(spec.shadowW, spec.shadowH, shadowHex),
+    shadowMid: buildContactShadowTexture(midW, midH, shadowHex),
+    shadowSmall: buildContactShadowTexture(smallW, smallH, shadowHex),
+  };
+}
+
+function buildBackViewKeeperShadowAtlas(
+  shadowHex: string
+): BackViewKeeperShadowAtlas {
+  const byBucket = {} as Record<KeeperSizeBucket, KeeperShadowBucketSet>;
+  for (const bucket of KEEPER_SIZE_BUCKETS) {
+    byBucket[bucket] = buildKeeperShadowBucketSet(
+      BACKVIEW_KEEPER_BUCKET_SPECS[bucket],
+      shadowHex
+    );
+  }
+  return { byBucket };
+}
+
+function buildKeeperBucketTextureSet(
+  fullPoses: FullResKeeperPoseBuffers,
+  shadows: KeeperShadowBucketSet
 ): KeeperBucketTextureSet {
+  const spec = shadows.spec;
   const bake = (buf: RgbaPixelBuffer): Texture =>
     resampleKeeperPoseToBucket(
       buf,
@@ -1366,11 +1423,6 @@ function buildKeeperBucketTextureSet(
 
   const bakeCycle = (bufs: readonly RgbaPixelBuffer[]): readonly Texture[] =>
     bufs.map(bake);
-
-  const midW = Math.max(4, Math.round(spec.shadowW * 0.75));
-  const smallW = Math.max(4, Math.round(spec.shadowW * 0.5));
-  const midH = Math.max(2, Math.round(spec.shadowH * 0.8));
-  const smallH = Math.max(2, Math.round(spec.shadowH * 0.65));
 
   return {
     spec,
@@ -1395,15 +1447,15 @@ function buildKeeperBucketTextureSet(
     beatenLeft: bakeCycle(fullPoses.beatenLeft),
     beatenRight: bakeCycle(fullPoses.beatenRight),
     recover: bake(fullPoses.recover),
-    shadow: buildContactShadowTexture(spec.shadowW, spec.shadowH, shadowHex),
-    shadowMid: buildContactShadowTexture(midW, midH, shadowHex),
-    shadowSmall: buildContactShadowTexture(smallW, smallH, shadowHex),
+    shadow: shadows.shadow,
+    shadowMid: shadows.shadowMid,
+    shadowSmall: shadows.shadowSmall,
   };
 }
 
 function buildBackViewKeeperAtlas(
   keeperPng: PixelBuffer | null,
-  shadowHex: string
+  keeperShadows: BackViewKeeperShadowAtlas
 ): BackViewKeeperAtlas {
   const src = (keeperPng ?? buildFallbackKeeperFrontview()).clone();
   enforceBinaryAlpha(src);
@@ -1413,8 +1465,7 @@ function buildBackViewKeeperAtlas(
   for (const bucket of KEEPER_SIZE_BUCKETS) {
     byBucket[bucket] = buildKeeperBucketTextureSet(
       fullPoses,
-      BACKVIEW_KEEPER_BUCKET_SPECS[bucket],
-      shadowHex
+      keeperShadows.byBucket[bucket]
     );
   }
   return { byBucket };
@@ -1452,12 +1503,22 @@ function buildBackViewBackdropTexture(
   return { texture: buf.toTexture(), skyTopHex: sky[1] };
 }
 
-function createDynamicPixelSurface(
+export function createDynamicPixelSurface(
   width: number,
   height: number
 ): DynamicPixelSurface {
   const buf = new PixelBuffer(width, height);
-  const canvas = buf.toCanvas();
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext("2d");
+  let imageData: ImageData | null = null;
+  if (ctx) {
+    ctx.imageSmoothingEnabled = false;
+    imageData = ctx.createImageData(width, height);
+    imageData.data.set(buf.data);
+    ctx.putImageData(imageData, 0, 0);
+  }
   const texture = new Texture({
     source: new CanvasSource({
       resource: canvas,
@@ -1465,16 +1526,14 @@ function createDynamicPixelSurface(
       resolution: 1,
     }),
   });
-  return { canvas, buf, texture };
+  return { canvas, buf, texture, ctx, imageData };
 }
 
 function flushPixelSurface(surface: DynamicPixelSurface): void {
-  const ctx = surface.canvas.getContext("2d");
-  if (!ctx) {
+  const { ctx, imageData } = surface;
+  if (!ctx || !imageData) {
     return;
   }
-  ctx.imageSmoothingEnabled = false;
-  const imageData = ctx.createImageData(surface.buf.width, surface.buf.height);
   imageData.data.set(surface.buf.data);
   ctx.putImageData(imageData, 0, 0);
   surface.texture.source.update();
@@ -2549,10 +2608,22 @@ function buildSleighSilhouetteTexture(): Texture {
   return buf.toTexture();
 }
 
+export interface BuildStadiumThemeTexturesOptions {
+  /**
+   * When false (Option A keeper atlas is active), only the 18 keeper contact-shadow
+   * textures are built and the legacy articulated keeper pose atlas is skipped.
+   */
+  readonly includeLegacyKeeperAtlas?: boolean;
+  /** Optional extended pitch height (>= BACKVIEW_PITCH_HEIGHT) for PB05a bottom overscan. */
+  readonly pitchHeight?: number;
+}
+
 export function buildStadiumThemeTextures(
   theme: ThemeId,
-  artSources: LoadedStageArtSources
+  artSources: LoadedStageArtSources,
+  options: BuildStadiumThemeTexturesOptions = {}
 ): StadiumThemeTextures {
+  const includeLegacyKeeperAtlas = options.includeLegacyKeeperAtlas !== false;
   const bgPng =
     theme === "christmas"
       ? artSources.christmasBackdrop
@@ -2576,11 +2647,15 @@ export function buildStadiumThemeTextures(
     buildContactShadowTexture(36, 5, shadowHex),
     buildContactShadowTexture(26, 4, shadowHex),
   ];
+  const keeperShadows = buildBackViewKeeperShadowAtlas(shadowHex);
 
   return {
     backdrop,
     skyTopHex,
-    pitch: createDynamicPixelSurface(STAGE_LOGICAL_WIDTH, BACKVIEW_PITCH_HEIGHT),
+    pitch: createDynamicPixelSurface(
+      STAGE_LOGICAL_WIDTH,
+      Math.max(BACKVIEW_PITCH_HEIGHT, options.pitchHeight ?? BACKVIEW_PITCH_HEIGHT)
+    ),
     goal: {
       back: createDynamicPixelSurface(
         STAGE_LOGICAL_WIDTH,
@@ -2599,7 +2674,10 @@ export function buildStadiumThemeTextures(
     strikerShadowBear: strikerShadowsBear[0],
     strikerShadowsHuman,
     strikerShadowsBear,
-    keeper: buildBackViewKeeperAtlas(artSources.keeperFrontview, shadowHex),
+    keeperShadows,
+    keeper: includeLegacyKeeperAtlas
+      ? buildBackViewKeeperAtlas(artSources.keeperFrontview, keeperShadows)
+      : null,
     snowFar: buildSnowflakeTexture(1, CHRISTMAS_RAMPS.xmas_snowflake[0]),
     snowMid: buildSnowflakeTexture(1, CHRISTMAS_RAMPS.xmas_snowflake[1]),
     snowNear: buildSnowflakeTexture(2, CHRISTMAS_RAMPS.xmas_snowflake[2]),
@@ -2653,31 +2731,40 @@ export function destroyStadiumThemeTextures(
   }
 
   for (const bucket of KEEPER_SIZE_BUCKETS) {
-    const k = textures.keeper.byBucket[bucket];
-    for (const t of k.ready) push(t);
-    push(k.set);
-    for (const t of k.rush) push(t);
-    for (const t of k.diveLowLeft) push(t);
-    for (const t of k.diveLowRight) push(t);
-    for (const t of k.diveHighLeft) push(t);
-    for (const t of k.diveHighRight) push(t);
-    push(k.diveFallLowLeft);
-    push(k.diveFallLowRight);
-    push(k.diveFallHighLeft);
-    push(k.diveFallHighRight);
-    push(k.diveLandLowLeft);
-    push(k.diveLandLowRight);
-    push(k.diveLandHighLeft);
-    push(k.diveLandHighRight);
-    push(k.saveLeft);
-    push(k.saveRight);
-    push(k.parry);
-    for (const t of k.beatenLeft) push(t);
-    for (const t of k.beatenRight) push(t);
-    push(k.recover);
-    push(k.shadow);
-    push(k.shadowMid);
-    push(k.shadowSmall);
+    const ks = textures.keeperShadows.byBucket[bucket];
+    push(ks.shadow);
+    push(ks.shadowMid);
+    push(ks.shadowSmall);
+  }
+
+  if (textures.keeper) {
+    for (const bucket of KEEPER_SIZE_BUCKETS) {
+      const k = textures.keeper.byBucket[bucket];
+      for (const t of k.ready) push(t);
+      push(k.set);
+      for (const t of k.rush) push(t);
+      for (const t of k.diveLowLeft) push(t);
+      for (const t of k.diveLowRight) push(t);
+      for (const t of k.diveHighLeft) push(t);
+      for (const t of k.diveHighRight) push(t);
+      push(k.diveFallLowLeft);
+      push(k.diveFallLowRight);
+      push(k.diveFallHighLeft);
+      push(k.diveFallHighRight);
+      push(k.diveLandLowLeft);
+      push(k.diveLandLowRight);
+      push(k.diveLandHighLeft);
+      push(k.diveLandHighRight);
+      push(k.saveLeft);
+      push(k.saveRight);
+      push(k.parry);
+      for (const t of k.beatenLeft) push(t);
+      for (const t of k.beatenRight) push(t);
+      push(k.recover);
+      push(k.shadow);
+      push(k.shadowMid);
+      push(k.shadowSmall);
+    }
   }
 
   for (const tex of unique) {

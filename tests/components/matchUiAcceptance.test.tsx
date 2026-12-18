@@ -132,6 +132,7 @@ describe("PB02 Check 2 — Daily & Ranked DOM integrity (no skin bonus pill, Hin
             skinBonusScore={15}
             skinBonusActive={skinBonusActive}
             compact={false}
+            krillCoins={300}
             onOpenMenu={vi.fn()}
             theme="matchday"
             isMuted={false}
@@ -184,7 +185,6 @@ describe("PB02 Check 2 — Daily & Ranked DOM integrity (no skin bonus pill, Hin
       );
 
       expect(screen.queryByTestId("hud-skin-bonus-pill")).toBeNull();
-      expect(screen.queryByTestId("hud-skin-bonus-pill-desktop")).toBeNull();
       expect(screen.queryByTestId("reveal-skin-bonus-pill")).toBeNull();
       expect(screen.queryByTestId("hint-button")).toBeNull();
       expect(screen.queryByTestId("active-hint-badge")).toBeNull();
@@ -254,7 +254,7 @@ describe("PromptCard eligibility notes", () => {
 });
 
 describe("PB02 Check 4 — AnswerCombobox ARIA & keyboard map", () => {
-  it("keeps all six desktop suggestions in the clipped card's layout and lets the last option be selected", () => {
+  it("opens all six desktop suggestions above the card and lets the last option be selected", () => {
     const onSubmitSuggestion = vi.fn();
     const suggestions = rankAutocompleteSuggestions(
       "fixture",
@@ -275,7 +275,7 @@ describe("PB02 Check 4 — AnswerCombobox ARIA & keyboard map", () => {
           value="fixture"
           onChange={vi.fn()}
           suggestions={suggestions}
-          placement="below"
+          placement="above-card"
           maxVisibleRows={6}
           onSubmitSuggestion={onSubmitSuggestion}
           onSubmitRaw={vi.fn()}
@@ -288,10 +288,9 @@ describe("PB02 Check 4 — AnswerCombobox ARIA & keyboard map", () => {
     const input = screen.getByRole("combobox");
     const options = screen.getAllByRole("option");
 
-    // jsdom cannot measure clipping. Check that the card's height includes the
-    // list below the input and no internal height cap cuts into the sixth row.
-    expect(list.classList.contains("absolute")).toBe(false);
-    expect(list.style.maxHeight).toBe("");
+    expect(list.classList.contains("absolute")).toBe(true);
+    expect(list.classList.contains("flex-col-reverse")).toBe(true);
+    expect(list.style.maxHeight).toBe("272px");
     expect(input.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(options).toHaveLength(6);
 
@@ -342,7 +341,7 @@ describe("PB02 Check 4 — AnswerCombobox ARIA & keyboard map", () => {
         value="man"
         onChange={onChange}
         suggestions={suggestions}
-        placement="below"
+        placement="above-card"
         maxVisibleRows={6}
         onSubmitSuggestion={onSubmitSuggestion}
         onSubmitRaw={onSubmitRaw}
@@ -355,19 +354,19 @@ describe("PB02 Check 4 — AnswerCombobox ARIA & keyboard map", () => {
     expect(input.getAttribute("aria-controls")).toBe("fk-suggestions");
     expect(input.getAttribute("aria-activedescendant")).toBeNull();
 
-    // ArrowDown highlights first option (index 0), second ArrowDown highlights index 1
-    fireEvent.keyDown(input, { key: "ArrowDown" });
+    // ArrowUp moves away from the input, toward lower-ranked suggestions.
+    fireEvent.keyDown(input, { key: "ArrowUp" });
     expect(input.getAttribute("aria-activedescendant")).toBe(
       "fk-suggestion-opt-0"
     );
 
-    fireEvent.keyDown(input, { key: "ArrowDown" });
+    fireEvent.keyDown(input, { key: "ArrowUp" });
     expect(input.getAttribute("aria-activedescendant")).toBe(
       "fk-suggestion-opt-1"
     );
 
-    // ArrowUp returns to index 0
-    fireEvent.keyDown(input, { key: "ArrowUp" });
+    // ArrowDown moves back toward the best suggestion.
+    fireEvent.keyDown(input, { key: "ArrowDown" });
     expect(input.getAttribute("aria-activedescendant")).toBe(
       "fk-suggestion-opt-0"
     );
@@ -469,7 +468,7 @@ describe("PB02 Check 7 — Distinct miss banner titles & Post-match rare example
       <StageBanner
         outcome="miss"
         animationId="miss_fingertip_save"
-        stageCssWidth={320}
+        bannerK={2}
         visible
       />
     );
@@ -479,7 +478,7 @@ describe("PB02 Check 7 — Distinct miss banner titles & Post-match rare example
       <StageBanner
         outcome="miss"
         animationId="miss_hit_the_woodwork"
-        stageCssWidth={320}
+        bannerK={2}
         visible
       />
     );
@@ -491,7 +490,7 @@ describe("PB02 Check 7 — Distinct miss banner titles & Post-match rare example
       <StageBanner
         outcome="miss"
         animationId="miss_skied_over_the_bar"
-        stageCssWidth={320}
+        bannerK={2}
         visible
       />
     );
@@ -602,5 +601,49 @@ describe("PB02 Check 7 — Distinct miss banner titles & Post-match rare example
 
     expect(screen.queryByText(/Practice build/i)).toBeNull();
     expect(screen.queryByText(/^Sample$/)).toBeNull();
+  });
+});
+
+describe("V-FS5 floating HUD slots", () => {
+  it("exposes the core controls and assigns each optional slot to its width class", () => {
+    render(
+      <MatchHud
+        mode="casual"
+        promptIndex={0}
+        totalPrompts={7}
+        shots={[{ status: "current" }, ...Array.from({ length: 6 }, () => ({ status: "upcoming" as const }))]}
+        baseScore={75}
+        skinBonusScore={18}
+        skinBonusActive
+        compact
+        krillCoins={1240}
+        onOpenMenu={vi.fn()}
+        theme="matchday"
+        isMuted={false}
+        motionPref="system"
+        effectiveReducedMotion={false}
+        onToggleTheme={vi.fn()}
+        onToggleSound={vi.fn()}
+        onCycleMotion={vi.fn()}
+      />
+    );
+
+    expect(screen.getByRole("button", { name: "Match menu" }).classList.contains("h-9")).toBe(true);
+    expect(screen.getByTestId("hud-mode").textContent).toBe("CASUAL");
+    expect(screen.getAllByRole("listitem")).toHaveLength(7);
+    expect(screen.getByTestId("hud-base-score").textContent).toBe("75");
+    expect(screen.getByTestId("hud-skin-bonus-pill").getAttribute("aria-label")).toBe("Skin bonus 18");
+
+    const slots = [
+      ["progress", "min-[375px]:inline"],
+      ["krill-coins", "min-[420px]:inline-flex"],
+      ["base-label", "lg:inline"],
+      ["toggles", "lg:flex"],
+      ["wordmark", "min-[1280px]:inline"],
+    ];
+    for (const [slot, widthClass] of slots) {
+      const element = screen.getByTestId(`hud-${slot}`);
+      expect(Array.from(element.classList)).toEqual(expect.arrayContaining(["hidden", widthClass]));
+    }
   });
 });

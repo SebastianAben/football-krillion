@@ -153,7 +153,7 @@ describe("PB04 Option A Production Keyframe Sprite System (OA-1..OA-7)", () => {
           ).toBe(true);
         }
       }
-    });
+    }, 20_000); // CPU-bound full-sheet palette scan; shares cores with other sheet checks in a full run.
 
     it("after runtime kit recolor + number stamping, every opaque pixel stays strictly in allowed ramps", () => {
       const rig = makeKitRig({

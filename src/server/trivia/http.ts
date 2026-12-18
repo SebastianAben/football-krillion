@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { TriviaServiceError } from "./serverTriviaService";
+import { TriviaServiceError, isTriviaServiceError } from "./serverTriviaService";
 
 const MAX_JSON_BODY_BYTES = 64 * 1024;
 
@@ -47,7 +47,7 @@ export async function parseJsonObject(
   try {
     raw = await readJsonBody(request);
   } catch (error) {
-    if (error instanceof TriviaServiceError) throw error;
+    if (isTriviaServiceError(error)) throw error;
     throw new TriviaServiceError(
       400,
       "INVALID_JSON",
@@ -65,7 +65,7 @@ export async function parseJsonObject(
 }
 
 export function handleRouteError(error: unknown): NextResponse {
-  if (error instanceof TriviaServiceError) {
+  if (isTriviaServiceError(error)) {
     return jsonNoStore(
       {
         error: {

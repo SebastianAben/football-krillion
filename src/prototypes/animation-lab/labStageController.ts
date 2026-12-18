@@ -1,4 +1,4 @@
-import type { Texture } from "pixi.js";
+import { Texture } from "pixi.js";
 import type { KeeperPose } from "@/engine/stage/animationTimeline";
 import {
   applyBackViewNetImpact,
@@ -100,7 +100,10 @@ function resolveKeeperTexture(
   diveLeft: boolean,
   reducedMotion: boolean
 ): Texture {
-  const k = textures.keeper.byBucket[bucket];
+  const k = textures.keeper?.byBucket[bucket];
+  if (!k) {
+    return Texture.EMPTY;
+  }
   switch (pose) {
     case "ready": {
       if (reducedMotion) {
@@ -413,15 +416,16 @@ export async function mountLabStage(
     const keeperBucket: KeeperSizeBucket = keeperProj.visible
       ? selectKeeperSizeBucket(keeperProj.scale)
       : 30;
-    const keeperSet = textures.keeper.byBucket[keeperBucket];
+    const keeperShadowSet = textures.keeperShadows.byBucket[keeperBucket];
+    const keeperSet = textures.keeper?.byBucket[keeperBucket];
 
     if (keeperProj.visible && keeperGround.visible) {
       const kShadowTex =
         sample.keeper.position.yM < 0.15
-          ? keeperSet.shadow
+          ? keeperShadowSet.shadow
           : sample.keeper.position.yM < 0.5
-            ? keeperSet.shadowMid
-            : keeperSet.shadowSmall;
+            ? keeperShadowSet.shadowMid
+            : keeperShadowSet.shadowSmall;
       const kShadowImg = textureToDrawable(kShadowTex);
       if (kShadowImg) {
         const sw = kShadowTex.width;
@@ -516,7 +520,7 @@ export async function mountLabStage(
     ctx.drawImage(goalFrontSurface.canvas, 0, BACKVIEW_GOAL_CANVAS_Y);
 
     // 8. Front-facing Goalkeeper (exact discrete LOD bucket, scale 1:1)
-    if (keeperProj.visible) {
+    if (keeperProj.visible && keeperSet) {
       const keeperTex = resolveKeeperTexture(
         textures,
         keeperBucket,

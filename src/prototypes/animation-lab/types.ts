@@ -1,8 +1,13 @@
 export type LabActionId = "curler" | "bicycle";
 export type LabSkinId = "human_10" | "bear_9";
 export type LabOptionId = "option_a" | "option_b" | "ab_blink";
-export type LabCadenceMode = "stepped_12" | "smooth_60";
-export type LabSpeedMultiplier = 0.25 | 0.5 | 1;
+export type LabCadenceMode = "stepped_12" | "smooth_60" | "arcade_ticks";
+export type LabSpeedMultiplier = 0.25 | 0.35 | 0.5 | 1;
+
+export const AB_CLIP_DURATION_MS = {
+  ab_curler_wall: 2400,
+  ab_thunder_linked: 2700,
+} as const;
 
 export interface LabPlaybackState {
   readonly action: LabActionId;

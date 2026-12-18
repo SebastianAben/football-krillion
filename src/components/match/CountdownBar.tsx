@@ -122,7 +122,7 @@ export function CountdownBar({
     <div
       data-testid="countdown-bar"
       data-countdown-state={empty ? "empty" : snapshot.state}
-      className="relative h-1.5 w-full overflow-hidden bg-overlay lg:h-2"
+      className="relative h-1.5 w-full shrink-0 overflow-hidden bg-overlay lg:h-2"
       aria-hidden="true"
     >
       {/* Fill animated via clip-path (never scaleX, never pulsing) */}

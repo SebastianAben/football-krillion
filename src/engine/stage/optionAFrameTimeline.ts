@@ -1,4 +1,4 @@
-import type { GoalAnimationId } from "@/contracts/game";
+import { GOAL_ANIMATIONS, type GoalAnimationId } from "@/contracts/game";
 import { OPTION_A_CLIP_BEATS } from "./optionABeats";
 import type { OptionAKeeperFrameId, OptionAStrikerFrameId } from "./optionAFrameIds";
 import {
@@ -57,6 +57,26 @@ export const FRONT_FACING_OPTION_A_FRAMES: ReadonlySet<OptionAStrikerFrameId> = 
   "dejected_slump",
   "dejected_hands_head",
 ]);
+
+/**
+ * Back-view frames a generic post-goal celebration may draw mirrored (the knee slide toward
+ * screen-left, `celebrationPlan.ts`). Front-facing frames are symmetric by design and are never
+ * mirrored, so none of them may appear here (asserted in tests).
+ */
+export const CELEBRATION_MIRRORABLE_OPTION_A_FRAMES: readonly OptionAStrikerFrameId[] = [
+  "run_0",
+  "run_1",
+  "charge_crouch",
+  "celebrate_jump",
+];
+
+const CELEBRATION_MIRRORABLE_SET: ReadonlySet<OptionAStrikerFrameId> = new Set(
+  CELEBRATION_MIRRORABLE_OPTION_A_FRAMES
+);
+
+export function isCelebrationMirrorableFrame(frameId: OptionAStrikerFrameId): boolean {
+  return CELEBRATION_MIRRORABLE_SET.has(frameId) && !FRONT_FACING_OPTION_A_FRAMES.has(frameId);
+}
 
 const RUN_CYCLE_FRAMES: readonly OptionAStrikerFrameId[] = [
   "run_0",
@@ -243,9 +263,56 @@ function buildReactionWindows(
   return out;
 }
 
+const OPTION_A_SCHEDULE_CACHE = new Map<string, OptionAAnimationSchedule>();
+const MAX_OPTION_A_SCHEDULE_CACHE_ENTRIES = 256;
+
+let cachedMirroredOptionAFrameIds: readonly OptionAStrikerFrameId[] | null = null;
+
+/**
+ * Collects the exact subset of Option A striker frames that can ever render mirrored:
+ * goal-clip schedules where `mirrorBase` is true plus the mirrorable generic-celebration
+ * frames, always excluding front-facing frames.
+ */
+export function getMirroredOptionAFrameIds(): readonly OptionAStrikerFrameId[] {
+  if (cachedMirroredOptionAFrameIds) {
+    return cachedMirroredOptionAFrameIds;
+  }
+  const needed = new Set<OptionAStrikerFrameId>();
+  const addFrame = (frameId: OptionAStrikerFrameId) => {
+    if (!FRONT_FACING_OPTION_A_FRAMES.has(frameId)) {
+      needed.add(frameId);
+    }
+    const clean = SMEAR_TO_CLEAN_FRAME[frameId];
+    if (clean && !FRONT_FACING_OPTION_A_FRAMES.has(clean)) {
+      needed.add(clean);
+    }
+  };
+  for (const id of Object.keys(GOAL_ANIMATIONS) as GoalAnimationId[]) {
+    const schedule = buildOptionAAnimationSchedule(id, { rigKind: "striker" });
+    if (!schedule.mirrorBase) {
+      continue;
+    }
+    for (const win of schedule.windows) {
+      if (win.content.kind === "frame") {
+        addFrame(win.content.frameId);
+      } else {
+        for (const frameId of win.content.frames) {
+          addFrame(frameId);
+        }
+      }
+    }
+  }
+  for (const frameId of CELEBRATION_MIRRORABLE_OPTION_A_FRAMES) {
+    addFrame(frameId);
+  }
+  cachedMirroredOptionAFrameIds = Array.from(needed);
+  return cachedMirroredOptionAFrameIds;
+}
+
 /**
  * Builds the complete contiguous Option A frame schedule for any of the 18
  * `GoalAnimationId`s, dynamically derived from `getBackViewTimeline(id, rigKind)`.
+ * Memoized by `(id, rigKind, reducedMotion, headerContactLiftM, bicycleContactLiftM)`.
  */
 export function buildOptionAAnimationSchedule(
   id: GoalAnimationId,
@@ -258,6 +325,13 @@ export function buildOptionAAnimationSchedule(
 ): OptionAAnimationSchedule {
   const rigKind = options.rigKind ?? "striker";
   const reducedMotion = options.reducedMotion === true;
+  const headerLiftKey = options.headerContactLiftM ?? "";
+  const bicycleLiftKey = options.bicycleContactLiftM ?? "";
+  const cacheKey = `${id}|${rigKind}|${reducedMotion ? 1 : 0}|${headerLiftKey}|${bicycleLiftKey}`;
+  const cached = OPTION_A_SCHEDULE_CACHE.get(cacheKey);
+  if (cached) {
+    return cached;
+  }
   const timeline = getBackViewTimeline(id, rigKind);
 
   const c = timeline.contactTimeMs;
@@ -374,7 +448,7 @@ export function buildOptionAAnimationSchedule(
   const reactionWindows = clip.coversReaction ? [] : buildReactionWindows(timeline, r);
   const windows = [...preReaction, ...reactionWindows].filter((w) => w.endMs > w.startMs);
 
-  return {
+  const schedule: OptionAAnimationSchedule = {
     id,
     contactTimeMs: c,
     flightStartMs: f,
@@ -387,6 +461,11 @@ export function buildOptionAAnimationSchedule(
     liftKeys,
     overlays: { flash, tail, aura },
   };
+  if (OPTION_A_SCHEDULE_CACHE.size >= MAX_OPTION_A_SCHEDULE_CACHE_ENTRIES) {
+    OPTION_A_SCHEDULE_CACHE.clear();
+  }
+  OPTION_A_SCHEDULE_CACHE.set(cacheKey, schedule);
+  return schedule;
 }
 
 function evaluateLiftMeters(

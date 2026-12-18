@@ -1,12 +1,15 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { GOAL_TIERS } from "@/contracts/game";
+import type { StageCueId } from "@/contracts/stage";
 import {
   attachAudioUnlockListeners,
   attachUiTapListener,
   createSoundEngine,
   getGameSoundEngine,
   playMatchSoundEvent,
+  playStageCueSound,
+  STAGE_CUE_SOUND,
   type SoundEngine,
   type SoundId,
 } from "@/engine/audio";
@@ -221,6 +224,36 @@ describe("Web Audio lifecycle", () => {
     expect(MockAudioContext.latest.options).toEqual({ latencyHint: "interactive" });
   });
 
+  it("re-primes a suspended context synchronously on click without resubscribing", async () => {
+    const { engine, ctx } = harness();
+    const subscribe = vi.spyOn(ctx, "addEventListener");
+    const detach = attachAudioUnlockListeners(engine);
+    try {
+      await engine.unlock();
+      ctx.changeState("suspended");
+      ctx.resume.mockImplementationOnce(async () => {});
+      const sourcesBeforeClick = ctx.noiseSources.length;
+      window.dispatchEvent(new Event("click"));
+      expect(ctx.noiseSources).toHaveLength(sourcesBeforeClick + 1);
+      expect(ctx.noiseSources.at(-1)?.start).toHaveBeenCalledOnce();
+      expect(subscribe).toHaveBeenCalledExactlyOnceWith("statechange", expect.any(Function));
+    } finally {
+      detach();
+    }
+  });
+
+  it("mutes despite failed master automation and continues stopping other sources", async () => {
+    const { engine, ctx } = await runningEngine();
+    expect(engine.play("ui_tap")).toBe(true);
+    const master = ctx.gains[0]!;
+    master.gain.setTargetAtTime.mockImplementationOnce(() => { throw new Error("Interrupted"); });
+    ctx.oscillators[0]!.stop.mockImplementationOnce(() => { throw new Error("Already stopped"); });
+
+    expect(() => engine.setMuted(true)).not.toThrow();
+    expect(ctx.noiseSources.at(-1)?.stop).toHaveBeenCalledTimes(2);
+    expect(engine.play("ui_tap")).toBe(false);
+  });
+
   it("drops sounds during interruptions and retries resume on visibility and gestures", async () => {
     const { engine, ctx } = await runningEngine();
     const cleanup = attachAudioUnlockListeners(engine);
@@ -365,11 +398,107 @@ describe("voice limits", () => {
 const cooldowns = {
   ui_tap: 40, ui_lockin: 150, ui_select: 60, preview_whoosh: 500,
   whistle_kickoff: 800, countdown_tick: 700, countdown_urgent: 700,
+  countdown_final: 300,
   ball_touch: 150, kick_tap: 120, kick_power: 120, kick_cannon: 120, net_swish: 200,
   miss_woodwork: 300, miss_save: 300, miss_groan: 1000, goal_fanfare: 400,
   christmas_chime: 400, whistle_fulltime: 3000,
+  wall_gasp: 600, shutter_flash: 90, camera_bump: 90, bird_flutter: 800,
+  drone_whir: 800, bottle_drop: 500, panic_slide: 800, wind_whoosh: 600,
+  firework_pop: 150, turf_slide: 600, cheer_swell: 1200, cat_chirp: 2000,
 } satisfies Record<SoundId, number>;
 const directCues = Object.keys(cooldowns) as SoundId[];
+
+const stageCues = {
+  wall_gasp: "wall_gasp",
+  shutter_flash: "shutter_flash",
+  camera_bump: "camera_bump",
+  bird_flutter: "bird_flutter",
+  drone_whir: "drone_whir",
+  bottle_drop: "bottle_drop",
+  panic_slide: "panic_slide",
+  wind_whoosh: "wind_whoosh",
+  firework_pop: "firework_pop",
+  turf_slide: "turf_slide",
+  cheer_swell: "cheer_swell",
+  cat_chirp: "cat_chirp",
+} as const satisfies Record<StageCueId, SoundId>;
+
+describe("stage cues", () => {
+  it("maps all stage cues to their individual recipes", () => {
+    expect(STAGE_CUE_SOUND).toEqual(stageCues);
+  });
+
+  it.each(Object.entries(stageCues) as [StageCueId, SoundId][])(
+    "routes %s through match events and schedules its sources in both themes",
+    async (cueId, soundId) => {
+      for (const theme of ["matchday", "christmas"] as const) {
+        const { ctx, engine } = await runningEngine();
+        const play = vi.spyOn(engine, "play");
+        playMatchSoundEvent({ type: "stage_cue", cueId }, { engine, theme, tier: "half_field" });
+        expect(play).toHaveBeenCalledExactlyOnceWith(soundId, { theme, tier: "half_field" });
+        expect(play.mock.results[0]?.value).toBe(true);
+        expect(ctx.sources.length).toBeGreaterThan(1);
+      }
+    },
+  );
+
+  it.each(Object.keys(stageCues) as StageCueId[])(
+    "drops %s when all 14 voices have priority 3 or higher",
+    async (cueId) => {
+      const { ctx, engine } = await runningEngine();
+      const occupied: SoundId[] = [
+        "kick_tap", "kick_power", "kick_cannon", "net_swish", "goal_fanfare",
+        "whistle_kickoff", "countdown_final", "miss_woodwork", "miss_save", "whistle_fulltime",
+        "ui_lockin", "countdown_tick", "countdown_urgent", "christmas_chime",
+      ];
+      for (const id of occupied) {
+        expect(engine.play(id, { theme: id === "christmas_chime" ? "christmas" : "matchday" })).toBe(true);
+      }
+      const sources = ctx.sources;
+      const stopCounts = sources.map((source) => source.stop.mock.calls.length);
+      expect(playStageCueSound(engine, cueId)).toBe(false);
+      expect(ctx.sources).toEqual(sources);
+      expect(sources.map((source) => source.stop.mock.calls.length)).toEqual(stopCounts);
+    },
+  );
+
+  it("plays the camera bump with a 90 Hz thump and a 1.8 kHz clack", async () => {
+    const { ctx, engine } = await runningEngine();
+    expect(playStageCueSound(engine, "camera_bump")).toBe(true);
+    expect(ctx.oscillators[0]?.frequency.setValueAtTime).toHaveBeenCalledWith(90, 0.005);
+    expect(ctx.oscillators[0]?.stop).toHaveBeenCalledWith(expect.closeTo(0.065));
+    expect(ctx.filters).toEqual([expect.objectContaining({
+      type: "bandpass",
+      frequency: expect.objectContaining({ value: 1800 }),
+    })]);
+    expect(ctx.noiseSources.at(-1)?.stop).toHaveBeenCalledWith(expect.closeTo(0.025));
+  });
+
+  it("uses the active theme for a mug drop and an explicit override for a bottle drop", async () => {
+    const { ctx, engine, setWallTime } = await runningEngine();
+    engine.setTheme("christmas");
+    expect(playStageCueSound(engine, "bottle_drop")).toBe(true);
+    expect(ctx.oscillators.slice(0, 2).map(({ frequency }) => frequency.setValueAtTime.mock.calls[0]?.[0]))
+      .toEqual([1900, 2700]);
+    ctx.currentTime = 1;
+    setWallTime(1000);
+    expect(playStageCueSound(engine, "bottle_drop", { theme: "matchday" })).toBe(true);
+    expect(ctx.oscillators.at(-1)?.type).toBe("triangle");
+    expect(ctx.oscillators.at(-1)?.start).toHaveBeenCalledWith(expect.closeTo(1.455));
+  });
+
+  it("caps pending fireworks at three voices", async () => {
+    const { ctx, engine, setWallTime } = await runningEngine();
+    for (const ms of [0, 150, 300]) {
+      setWallTime(ms);
+      expect(engine.play("firework_pop")).toBe(true);
+    }
+    setWallTime(450);
+    expect(engine.play("firework_pop")).toBe(false);
+    ctx.currentTime = 0.31;
+    expect(engine.play("firework_pop")).toBe(true);
+  });
+});
 
 describe("synthesis", () => {
   it.each(directCues)("schedules %s with a 5 ms lead and positive ramp targets", async (id) => {
@@ -424,6 +553,14 @@ describe("synthesis", () => {
     expect(ctx.oscillators[0]?.frequency.exponentialRampToValueAtTime).toHaveBeenCalledWith(300, 0.185);
   });
 
+  it("plays the deadline sound even within the one-second cue's cooldown", async () => {
+    const { engine, ctx, setWallTime } = await runningEngine();
+    playMatchSoundEvent({ type: "tick", secondsLeft: 1 }, { engine });
+    setWallTime(100);
+    playMatchSoundEvent("time_up", { engine });
+    expect(ctx.oscillators.map((oscillator) => oscillator.type)).toContain("sawtooth");
+  });
+
   it.each(GOAL_TIERS.map((tier, index) => [tier, [1.2, 1.6, 2, 2.6, 3.5][index]!] as const))(
     "builds the %s fanfare with its crowd duration", async (tier, duration) => {
       const { engine, ctx } = await runningEngine();
@@ -473,7 +610,7 @@ describe("match cue routing", () => {
     [{ type: "tick", secondsLeft: 3 }, [["countdown_urgent", { secondsLeft: 3 }]]],
     [{ type: "tick", secondsLeft: 2 }, [["countdown_urgent", { secondsLeft: 2 }]]],
     [{ type: "tick", secondsLeft: 1 }, [["countdown_urgent", { secondsLeft: 1 }]]],
-    ["time_up", [["countdown_urgent", { variant: "final" }]]],
+    ["time_up", [["countdown_final"]]],
     [{ type: "kick_contact", outcome: "tap_in" }, [["kick_tap"]]],
     [{ type: "kick_contact", outcome: "inside_box" }, [["kick_tap"]]],
     [{ type: "kick_contact", outcome: "outside_box" }, [["kick_power"]]],

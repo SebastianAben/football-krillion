@@ -51,7 +51,10 @@ export interface AdvanceMatchPromptResponse extends ServerMatchTiming {
 }
 
 export interface ApiMatchRepository extends MatchRepository {
-  advancePrompt(matchId: string): Promise<AdvanceMatchPromptResponse>;
+  advancePrompt(
+    matchId: string,
+    fromPromptIndex?: number
+  ): Promise<AdvanceMatchPromptResponse>;
   getMatchTiming(matchId: string): ServerMatchTiming | null;
 }
 
@@ -82,8 +85,8 @@ export function createApiMatchRepository(
         options
       );
 
-      if (input.clientId) {
-        bridge.clientIdsByMatchId.set(created.matchId, input.clientId);
+      if (clientId) {
+        bridge.clientIdsByMatchId.set(created.matchId, clientId);
       }
       for (const prompt of created.prompts) {
         bridge.promptsById.set(prompt.id, prompt);
@@ -141,10 +144,20 @@ export function createApiMatchRepository(
       }
     },
 
-    async advancePrompt(matchId: string): Promise<AdvanceMatchPromptResponse> {
+    async advancePrompt(
+      matchId: string,
+      fromPromptIndex?: number
+    ): Promise<AdvanceMatchPromptResponse> {
       const advanced = await apiRequest<AdvanceMatchPromptResponse>(
         `/api/matches/${encodeURIComponent(matchId)}/advance`,
-        { method: "POST", headers: getMatchClientHeaders(bridge, matchId) },
+        {
+          method: "POST",
+          headers: getMatchClientHeaders(bridge, matchId),
+          body:
+            fromPromptIndex !== undefined
+              ? JSON.stringify({ fromPromptIndex })
+              : undefined,
+        },
         options
       );
 
@@ -189,13 +202,21 @@ export function createApiMatchRepository(
                 promptId: result.promptId,
                 rawInput: result.normalizedInput,
                 timedOut: true,
+                animationId: result.animationId,
               }),
             },
             options
           );
           bridge.evaluatedPromptKeys.add(evalKey);
         } catch (error) {
-          if (!(error instanceof ApiRequestError && error.status === 409)) {
+          if (
+            error instanceof ApiRequestError &&
+            error.status === 409 &&
+            (error.code === "PROMPT_ALREADY_ANSWERED" ||
+              error.code === "MATCH_COMPLETED")
+          ) {
+            bridge.evaluatedPromptKeys.add(evalKey);
+          } else {
             throw error;
           }
         }

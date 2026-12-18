@@ -7,7 +7,6 @@ import {
   useImperativeHandle,
   useRef,
   useState,
-  type ReactNode,
 } from "react";
 import type { ThemeId } from "@/contracts/game";
 import type { ModularSpriteRigSpec } from "@/contracts/skins";
@@ -15,14 +14,17 @@ import {
   DEFAULT_STAGE_VIEWPORT_CONFIG,
   INITIAL_STAGE_STATE,
   type StageCommand,
+  type StageLayoutInsets,
   type StageState,
 } from "@/contracts/stage";
 import {
   StadiumStageController,
-  fitStageCanvas,
+  fitStageCoverCanvas,
+  prefersSoftKeyboard,
+  resolveStageLayoutInsets,
   type StageAnimationEvent,
   type StageContactEvent,
-  type StageFitResult,
+  type StageCoverFitResult,
   type StagePlayback,
 } from "@/engine/stage";
 
@@ -37,9 +39,13 @@ export interface PixelStadiumStageProps {
   readonly equippedSkinId: string | null;
   readonly equippedRig: ModularSpriteRigSpec | null;
   readonly skinDisplayName?: string;
-  readonly overlay?: ReactNode;
+  readonly layoutInsets?: StageLayoutInsets | ((stage: HTMLElement, width: number, height: number) => StageLayoutInsets);
+  readonly liftPx?: number;
+  readonly paused?: boolean;
+  /** Emit periodic FPS telemetry via onStateChange (default false; enable only in debug HUD). */
+  readonly reportFps?: boolean;
   readonly onStateChange?: (state: StageState) => void;
-  readonly onFitChange?: (fit: StageFitResult) => void;
+  readonly onFitChange?: (fit: StageCoverFitResult) => void;
   readonly onAnimationEvent?: (event: StageAnimationEvent) => void;
   readonly onContact?: (event: StageContactEvent) => void;
 }
@@ -54,7 +60,10 @@ export const PixelStadiumStage = forwardRef<
     equippedSkinId,
     equippedRig,
     skinDisplayName,
-    overlay,
+    layoutInsets,
+    liftPx,
+    paused = false,
+    reportFps = false,
     onStateChange,
     onFitChange,
     onAnimationEvent,
@@ -65,6 +74,8 @@ export const PixelStadiumStage = forwardRef<
   const bezelRef = useRef<HTMLDivElement | null>(null);
   const canvasHostRef = useRef<HTMLDivElement | null>(null);
   const controllerRef = useRef<StadiumStageController | null>(null);
+  const lastFitRef = useRef<{ controller: StadiumStageController; key: string } | null>(null);
+  const isBootingRef = useRef(false);
 
   const [stageState, setStageState] = useState<StageState>({
     ...INITIAL_STAGE_STATE,
@@ -89,7 +100,15 @@ export const PixelStadiumStage = forwardRef<
     reducedMotion,
     equippedSkinId,
     equippedRig,
+    reportFps,
+    paused,
   });
+
+  const layoutInsetsRef = useRef(layoutInsets);
+  const prevLayoutInsetsRef = useRef(layoutInsets);
+  useEffect(() => {
+    layoutInsetsRef.current = layoutInsets;
+  }, [layoutInsets]);
 
   const applyStageFit = useCallback(() => {
     const bezel = bezelRef.current;
@@ -99,16 +118,50 @@ export const PixelStadiumStage = forwardRef<
       return;
     }
     const rect = bezel.getBoundingClientRect();
-    const fit = fitStageCanvas(canvas, rect, {
-      dpr: window.devicePixelRatio || 1,
+    const hasFitted = lastFitRef.current?.controller === controller;
+    const configuredInsets = layoutInsetsRef.current;
+    const insets = typeof configuredInsets === "function"
+      ? configuredInsets(bezel, rect.width, rect.height)
+      : configuredInsets ?? resolveStageLayoutInsets(rect.width, rect.height);
+    const dpr = window.devicePixelRatio || 1;
+    const key = JSON.stringify([rect.width, rect.height, dpr, insets]);
+    if (hasFitted && lastFitRef.current?.key === key) return;
+
+    const fit = fitStageCoverCanvas(canvas, rect, {
+      dpr,
+      insets,
       logicalWidth: DEFAULT_STAGE_VIEWPORT_CONFIG.logicalWidth,
       logicalHeight: DEFAULT_STAGE_VIEWPORT_CONFIG.logicalHeight,
-      freezeIfInputFocused: true,
+      freezeIfInputFocused: hasFitted && prefersSoftKeyboard(),
     });
     if (fit) {
+      lastFitRef.current = { controller, key };
       controller.setFitMode(fit);
       onFitChangeRef.current?.(fit);
     }
+  }, []);
+
+  useEffect(() => {
+    if (prevLayoutInsetsRef.current === layoutInsets) {
+      return;
+    }
+    prevLayoutInsetsRef.current = layoutInsets;
+    applyStageFit();
+  }, [layoutInsets, applyStageFit]);
+
+  const handleRetryBoot = useCallback(() => {
+    if (isBootingRef.current) {
+      return;
+    }
+    isBootingRef.current = true;
+    const bootingState: StageState = {
+      ...INITIAL_STAGE_STATE,
+      theme: initialPropsRef.current.theme,
+      equippedSkinId: initialPropsRef.current.equippedSkinId,
+    };
+    setStageState(bootingState);
+    onStateChangeRef.current?.(bootingState);
+    setBootNonce((n) => n + 1);
   }, []);
 
   useImperativeHandle(
@@ -132,6 +185,7 @@ export const PixelStadiumStage = forwardRef<
     }
 
     let cancelled = false;
+    isBootingRef.current = true;
     const initSnapshot = initialPropsRef.current;
     const controller = new StadiumStageController({
       theme: initSnapshot.theme,
@@ -139,11 +193,21 @@ export const PixelStadiumStage = forwardRef<
       equippedSkinId: initSnapshot.equippedSkinId,
       equippedRig: initSnapshot.equippedRig,
       pauseOnHidden: DEFAULT_STAGE_VIEWPORT_CONFIG.pauseOnHidden,
+      reportFps: initSnapshot.reportFps,
       onStateChange: (next) => {
         if (cancelled) {
           return;
         }
-        setStageState(next);
+        if (next.isReady || next.errorMessage !== null) {
+          isBootingRef.current = false;
+        }
+        setStageState((prev) =>
+          prev.phase === next.phase &&
+          prev.isReady === next.isReady &&
+          prev.errorMessage === next.errorMessage
+            ? prev
+            : next
+        );
         onStateChangeRef.current?.(next);
       },
       onAnimationEvent: (event) => {
@@ -160,9 +224,14 @@ export const PixelStadiumStage = forwardRef<
       },
     });
     controllerRef.current = controller;
+    if (initSnapshot.paused) controller.dispatch({ type: "SET_PAUSED", paused: true });
 
     void controller.init(host).then((canvas) => {
-      if (cancelled || !canvas) {
+      if (cancelled) {
+        return;
+      }
+      isBootingRef.current = false;
+      if (!canvas) {
         return;
       }
       applyStageFit();
@@ -170,12 +239,27 @@ export const PixelStadiumStage = forwardRef<
 
     return () => {
       cancelled = true;
+      isBootingRef.current = false;
+      if (lastFitRef.current?.controller === controller) lastFitRef.current = null;
       controller.destroy();
       if (controllerRef.current === controller) {
         controllerRef.current = null;
       }
     };
   }, [applyStageFit, bootNonce]);
+
+  // Sync debug FPS reporting without remounting the WebGL stage
+  useEffect(() => {
+    initialPropsRef.current.reportFps = reportFps;
+    controllerRef.current?.setReportFps(reportFps);
+  }, [reportFps]);
+
+  useEffect(() => {
+    if (initialPropsRef.current.paused !== paused) {
+      initialPropsRef.current.paused = paused;
+      controllerRef.current?.dispatch({ type: "SET_PAUSED", paused });
+    }
+  }, [paused]);
 
   // Sync theme changes without reloading or remounting
   useEffect(() => {
@@ -229,6 +313,7 @@ export const PixelStadiumStage = forwardRef<
       });
     };
     document.addEventListener("focusout", scheduleRefit);
+    window.addEventListener("orientationchange", scheduleRefit);
     viewport?.addEventListener("resize", scheduleRefit);
 
     // Track DPR changes via matchMedia (resolution: Xdppx)
@@ -252,6 +337,7 @@ export const PixelStadiumStage = forwardRef<
     return () => {
       observer.disconnect();
       document.removeEventListener("focusout", scheduleRefit);
+      window.removeEventListener("orientationchange", scheduleRefit);
       viewport?.removeEventListener("resize", scheduleRefit);
       if (refitFrame !== null) {
         window.cancelAnimationFrame(refitFrame);
@@ -264,14 +350,21 @@ export const PixelStadiumStage = forwardRef<
     theme === "christmas" ? "Winter Krillion theme" : "Matchday Night theme"
   }), equipped striker ${skinDisplayName ?? "Default Striker"}, status ${stageState.phase}`;
 
+  const stageTransform =
+    typeof liftPx === "number"
+      ? `translate3d(0, calc(var(--fk-vv-top, 0px) - ${liftPx}px), 0)`
+      : "translate3d(0, calc(var(--fk-vv-top, 0px) - var(--fk-stage-lift, 0px)), 0)";
+
   return (
     <div
       ref={bezelRef}
       role="img"
       aria-label={ariaDescription}
-      className="relative aspect-video w-full overflow-hidden border border-line bg-canvas min-h-[180px] max-h-[36svh] sm:max-h-[45svh] lg:max-h-[calc(100dvh-180px)]"
+      data-testid="pixel-stadium-stage"
+      className="stage-layer pointer-events-none fixed inset-0 z-[var(--z-stage,0)] overflow-hidden bg-canvas"
+      style={{ transform: stageTransform }}
     >
-      {/* PixiJS canvas host — marginLeft & marginTop snapped to physical device pixels */}
+      {/* PixiJS canvas host — left/top snapped to physical device pixels */}
       <div
         ref={canvasHostRef}
         className="relative z-0 h-full w-full"
@@ -306,20 +399,14 @@ export const PixelStadiumStage = forwardRef<
           </p>
           <button
             type="button"
-            onClick={() => setBootNonce((n) => n + 1)}
-            className="btn btn-secondary h-11 px-4 text-sm"
+            onClick={handleRetryBoot}
+            className="btn btn-secondary pointer-events-auto h-11 px-4 text-sm"
           >
             <span className="btn-face px-4">Retry WebGL Stage</span>
           </button>
         </div>
       )}
 
-      {/* Stage DOM overlay slot (z-10): StageBanner, KickOffPlate, EquippedStrikerPlate */}
-      {overlay ? (
-        <div className="pointer-events-none absolute inset-0 z-10">
-          {overlay}
-        </div>
-      ) : null}
     </div>
   );
 });

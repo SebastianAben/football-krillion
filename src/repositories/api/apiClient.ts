@@ -1,6 +1,7 @@
 import type {
   DailyAlreadyPlayedDetails,
   DailyDateRolledDetails,
+  DailyInProgressDetails,
   PostMatchRareExample,
 } from "@/contracts/repositories";
 import type {
@@ -44,6 +45,16 @@ export class DailyAlreadyPlayedError extends ApiRequestError<DailyAlreadyPlayedD
   constructor(message: string, details: DailyAlreadyPlayedDetails) {
     super(409, "DAILY_ALREADY_PLAYED", message, details);
     this.name = "DailyAlreadyPlayedError";
+  }
+}
+
+export class DailyInProgressError extends ApiRequestError<DailyInProgressDetails> {
+  declare readonly code: "DAILY_IN_PROGRESS";
+  declare readonly details: DailyInProgressDetails;
+
+  constructor(message: string, details: DailyInProgressDetails) {
+    super(409, "DAILY_IN_PROGRESS", message, details);
+    this.name = "DailyInProgressError";
   }
 }
 
@@ -170,11 +181,34 @@ export async function apiRequest<T>(
       if (code === "DAILY_DATE_ROLLED" && typeof details?.serverDailyDateUtc === "string") {
         throw new DailyDateRolledError(message, { serverDailyDateUtc: details.serverDailyDateUtc });
       }
-      if (code === "DAILY_ALREADY_PLAYED" && typeof details?.existingMatchId === "string") {
-        throw new DailyAlreadyPlayedError(message, {
-          existingMatchId: details.existingMatchId,
-          ...(details.summary ? { summary: details.summary as MatchSummary } : {}),
-        });
+      if (code === "DAILY_IN_PROGRESS") {
+        const matchId =
+          typeof details?.matchId === "string"
+            ? details.matchId
+            : typeof details?.existingMatchId === "string"
+              ? details.existingMatchId
+              : null;
+        if (matchId) {
+          throw new DailyInProgressError(message, {
+            matchId,
+            existingMatchId: matchId,
+          });
+        }
+      }
+      if (code === "DAILY_ALREADY_PLAYED") {
+        const existingMatchId =
+          typeof details?.existingMatchId === "string"
+            ? details.existingMatchId
+            : typeof details?.matchId === "string"
+              ? details.matchId
+              : null;
+        if (existingMatchId) {
+          throw new DailyAlreadyPlayedError(message, {
+            existingMatchId,
+            matchId: existingMatchId,
+            ...(details?.summary ? { summary: details.summary as MatchSummary } : {}),
+          });
+        }
       }
     }
     throw new ApiRequestError(response.status, code, message, details);

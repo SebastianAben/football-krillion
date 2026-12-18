@@ -108,3 +108,14 @@ describe("fitStageCanvas", () => {
     expect(fitStageCanvas(canvas, { width: 948, height: 788 }, { dpr: 2 })?.mode).toBe("sharp");
   });
 });
+
+describe("prefersSoftKeyboard", () => {
+  it("is false for fine-pointer desktops and without matchMedia", async () => {
+    const { prefersSoftKeyboard } = await import("@/engine/stage/fitStage");
+    expect(prefersSoftKeyboard(undefined)).toBe(false);
+    const fine = { matchMedia: () => ({ matches: false }) } as unknown as Window;
+    expect(prefersSoftKeyboard(fine)).toBe(false);
+    const coarse = { matchMedia: (q: string) => ({ matches: q === "(pointer: coarse)" }) } as unknown as Window;
+    expect(prefersSoftKeyboard(coarse)).toBe(true);
+  });
+});

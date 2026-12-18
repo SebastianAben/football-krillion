@@ -289,7 +289,25 @@ describe("Next.js App Router API routes & Client API repositories", () => {
     );
     expect(prematureAdvance.status).toBe(409);
 
-    // 200 hint in Casual with SSR skin
+    // 409 hint during preview (does not consume hint charge), then 200 hint during answering window
+    const earlyHintRes = await hintMatchRoute(
+      new NextRequest(
+        `http://localhost:3000/api/matches/${created.matchId}/hint`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ promptId: created.prompts[0]!.id }),
+        }
+      ),
+      { params: Promise.resolve({ matchId: created.matchId }) }
+    );
+    expect(earlyHintRes.status).toBe(409);
+
+    const firstServerPrompt = dataset.prompts.find(
+      (p) => p.id === created.prompts[0]!.id
+    )!;
+    clockMs += MATCH_CONFIG.previewDurationMs;
+
     const hintRes = await hintMatchRoute(
       new NextRequest(
         `http://localhost:3000/api/matches/${created.matchId}/hint`,
@@ -307,11 +325,7 @@ describe("Next.js App Router API routes & Client API repositories", () => {
     };
     expect(hintBody.hint).not.toBeNull();
 
-    // 200 answer + 409 duplicate answer
-    const firstServerPrompt = dataset.prompts.find(
-      (p) => p.id === created.prompts[0]!.id
-    )!;
-    clockMs += MATCH_CONFIG.previewDurationMs;
+    // 200 answer + 200 idempotent retry + 409 conflicting duplicate answer
     const answerRes = await answerMatchRoute(
       new NextRequest(
         `http://localhost:3000/api/matches/${created.matchId}/answer`,
@@ -327,8 +341,9 @@ describe("Next.js App Router API routes & Client API repositories", () => {
       { params: Promise.resolve({ matchId: created.matchId }) }
     );
     expect(answerRes.status).toBe(200);
+    const answerBody = await answerRes.json();
 
-    const dupAnswerRes = await answerMatchRoute(
+    const retryAnswerRes = await answerMatchRoute(
       new NextRequest(
         `http://localhost:3000/api/matches/${created.matchId}/answer`,
         {
@@ -342,7 +357,24 @@ describe("Next.js App Router API routes & Client API repositories", () => {
       ),
       { params: Promise.resolve({ matchId: created.matchId }) }
     );
-    expect(dupAnswerRes.status).toBe(409);
+    expect(retryAnswerRes.status).toBe(200);
+    expect(await retryAnswerRes.json()).toEqual(answerBody);
+
+    const conflictingAnswerRes = await answerMatchRoute(
+      new NextRequest(
+        `http://localhost:3000/api/matches/${created.matchId}/answer`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            promptId: firstServerPrompt.id,
+            rawInput: "Different Player Guess",
+          }),
+        }
+      ),
+      { params: Promise.resolve({ matchId: created.matchId }) }
+    );
+    expect(conflictingAnswerRes.status).toBe(409);
 
     // 201 report missing answer & 400 empty answer
     const reportRes = await createReportRoute(

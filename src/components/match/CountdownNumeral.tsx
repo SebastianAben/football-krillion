@@ -65,7 +65,7 @@ export function CountdownNumeral({
         data-testid="countdown-numeral"
         data-countdown-state={snapshot.state}
         aria-hidden="true"
-        className={`tabular font-display inline-flex h-8 w-12 shrink-0 items-center justify-end overflow-visible leading-none lg:h-12 lg:w-16 ${sizeClass}`}
+        className={`countdown-numeral tabular font-display inline-flex h-8 w-12 shrink-0 items-center justify-end overflow-visible leading-none lg:h-12 lg:w-16 ${sizeClass}`}
         style={{ color }}
       >
         {snapshot.seconds}
