@@ -35,6 +35,8 @@ import { buildHueShiftedKitRamp, hexToRgb } from "./stagePalette";
 export const OPTION_A_ASSET_PATHS = {
   kneeSlide: "/art/sprites/option-a/knee-slide.png",
   backflip: "/art/sprites/option-a/backflip.png",
+  /** Outfield-NPC chip poses (owner 2026-12-20, #9 pass-in), keeper palette; layout in npcPass.ts. */
+  npcPass: "/art/sprites/option-a/npc-pass.png",
   manifest: "/art/sprites/option-a/atlas-manifest.json",
   striker: "/art/sprites/option-a/striker-option-a-sheet.png",
   bear: "/art/sprites/option-a/bear-option-a-sheet.png",
@@ -125,6 +127,8 @@ export interface LoadedOptionAAtlasSources {
   readonly manifest: OptionAAtlasManifest;
   readonly kneeSlideSheet?: PixelBuffer;
   readonly backflipSheet?: PixelBuffer;
+  /** npc-pass.png (optional: NPC pass poses fall back to procedural art without it). */
+  readonly npcPassSheet?: PixelBuffer;
   readonly strikerSheet: PixelBuffer;
   readonly bearSheet: PixelBuffer;
   readonly keeperSheet: PixelBuffer;
@@ -843,13 +847,14 @@ export async function loadOptionAAtlasSources(): Promise<LoadedOptionAAtlasSourc
   TextureSource.defaultOptions.scaleMode = "nearest";
 
   try {
-    const [manifestRes, strikerSheet, bearSheet, keeperSheet, backflipSheet, kneeSlideSheet] = await Promise.all([
+    const [manifestRes, strikerSheet, bearSheet, keeperSheet, backflipSheet, kneeSlideSheet, npcPassSheet] = await Promise.all([
       fetch(OPTION_A_ASSET_PATHS.manifest),
       loadImageToPixelBufferRaw(OPTION_A_ASSET_PATHS.striker),
       loadImageToPixelBufferRaw(OPTION_A_ASSET_PATHS.bear),
       loadImageToPixelBufferRaw(OPTION_A_ASSET_PATHS.keeper),
       loadImageToPixelBufferRaw(OPTION_A_ASSET_PATHS.backflip),
       loadImageToPixelBufferRaw(OPTION_A_ASSET_PATHS.kneeSlide),
+      loadImageToPixelBufferRaw(OPTION_A_ASSET_PATHS.npcPass),
     ]);
 
     if (!manifestRes.ok || !strikerSheet || !bearSheet || !keeperSheet) {
@@ -872,6 +877,7 @@ export async function loadOptionAAtlasSources(): Promise<LoadedOptionAAtlasSourc
       manifest,
       backflipSheet: backflipSheet ?? undefined,
       kneeSlideSheet: kneeSlideSheet ?? undefined,
+      npcPassSheet: npcPassSheet ?? undefined,
       strikerSheet,
       bearSheet,
       keeperSheet,

@@ -14,6 +14,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { GOAL_ANIMATION_LIST, GOAL_ANIMATIONS, type GoalAnimationId, type ThemeId } from "@/contracts/game";
 import { getBackViewTimeline } from "@/engine/stage/backViewTimeline";
 import { HYBRID_CLIP_SQUADS } from "@/engine/stage/hybrid/clips";
+import { HYBRID_CLIPS } from "@/engine/stage/hybrid/hybridRollout";
 import type { ReducedMotionCameraPolicy } from "@/engine/stage/hybrid/types";
 import type { HybridStageDebugInfo, StadiumStageController } from "@/engine/stage/stadiumStageController";
 import { SYNTHETIC_FIXTURE_SKINS } from "@/repositories/local/syntheticFixtures";
@@ -27,6 +28,16 @@ const SKINS = { human: HUMAN_SKIN, bear: BEAR_SKIN } as const;
 type SkinKey = keyof typeof SKINS;
 
 const AUTHORED = new Set(Object.keys(HYBRID_CLIP_SQUADS) as GoalAnimationId[]);
+
+/** Pinned deviations + framing exceptions the spec declares (owner-visible, measured). */
+function pinLabel(clip: GoalAnimationId): string {
+  const spec = HYBRID_CLIP_SQUADS[clip];
+  const pins = [
+    ...(spec?.pinnedDeviations ?? []).map((p) => `${p.constraint} ${p.target}${p.rig ? ` (${p.rig})` : ""}`),
+    ...(spec?.framingExceptions ?? []).map((e) => `${e.constraint} ${e.target}`),
+  ];
+  return pins.length === 0 ? "" : ` · pinned: ${pins.join(", ")}`;
+}
 
 interface TabSettings {
   readonly clip: GoalAnimationId;
@@ -258,7 +269,7 @@ export function HybridProductionTab() {
           HYBRID PRODUCTION
         </h2>
         <p className="text-xs text-fg-muted">
-          Real production stage · hybrid director forced on all 18 clips · owner review before a wave enters HYBRID_CLIPS
+          Real production stage · all 18 clips use hybrid here · {HYBRID_CLIPS.size} live in game
         </p>
       </div>
 
@@ -277,7 +288,7 @@ export function HybridProductionTab() {
             data-testid="hybrid-squad-status"
             className={`w-fit rounded-chip border px-2 py-1 text-xs font-semibold ${authored ? "border-emerald text-emerald" : "border-coral text-coral"}`}
           >
-            {authored ? "Squad authored (S3 spec)" : "Squad not authored yet: camera, ball, keeper and gimmick humans only"}
+            {authored ? `Squad authored${pinLabel(settings.clip)}` : "Squad not authored yet: camera, ball, keeper and gimmick humans only"}
           </p>
         </div>
 

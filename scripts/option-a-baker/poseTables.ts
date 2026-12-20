@@ -13,6 +13,7 @@ import type {
   OptionAKeeperFrameId,
   OptionAStrikerFrameId,
 } from "../../src/engine/stage/optionAFrameIds";
+import type { NpcPassFrame } from "../../src/engine/stage/npcPass";
 
 export {
   OPTION_A_KEEPER_FRAME_IDS,
@@ -750,6 +751,27 @@ const KEEPER_DIVE_LOW_L = parsePoseRow(
  * Front-facing Goalkeeper inventory: 15 frames from docs/pb04-option-a-keyframes-spec.md §5
  * plus 17 new and 2 re-authored frames from docs/pb04-animation-revision-spec.md §E.2 (32 total).
  */
+
+/**
+ * Owner request 2026-12-20 (#9 teammate pass-in): an outfield NPC chips the ball with the RIGHT
+ * foot, rendered on the keeper rig from the front (pelvis yaw 180 + PASS_YAW_DEG turns him toward
+ * screen left, the pass direction). Plant -> swing -> contact -> follow-through, authored from the
+ * striker's backswing_power / laces_smear / chip_contact / chip_follow shapes. Baked into
+ * npc-pass.png (src/engine/stage/npcPass.ts); the keeper sheet is untouched.
+ */
+const PASS_YAW_DEG = 180 - 35;
+const passRow = (row: string) => parsePoseRow(row.replace(/YAW/g, String(PASS_YAW_DEG)));
+export const NPC_PASS_BAKE_SPECS: readonly { readonly id: NpcPassFrame; readonly pose: AuthoredPoseDef }[] = [
+  // Plant: left foot beside the ball, right leg drawn back, arms out for balance, eyes on the ball.
+  { id: "pass_plant", pose: passRow("-0.08 | -6,YAW,-4 -12,-4,-4 -6,-4,0 16,4,0 | 10,0,-60 30 -30,0,50 30 | 18,0,-6 -28 10 | -36,0,8 -100 -26") },
+  // Swing: right knee driving through, foot still low behind the knee.
+  { id: "pass_swing", pose: passRow("-0.07 | -6,YAW,-4 -12,-4,-4 -6,-4,0 14,4,0 | 14,0,-70 24 -20,0,50 30 | 14,0,-6 -24 8 | 18,0,4 -70 -20") },
+  // Contact: under the ball, leaning back a touch for the chip, leg extending forward.
+  { id: "pass_contact", pose: passRow("-0.05 | 8,YAW,-2 6 4 6 | 10,0,-56 30 0,0,48 30 | 12,0,-6 -20 8 | 40,0,4 -26 10") },
+  // Follow-through: kicking leg up and across, body back, arms balancing.
+  { id: "pass_follow", pose: passRow("-0.02 | 10,YAW,4 8 4 -6 | 0,0,-40 20 0,0,36 20 | 6,0,-6 -8 4 | 62,0,4 -18 6") },
+];
+
 export const KEEPER_BAKE_SPECS: readonly KeeperFrameBakeSpec[] = [
   {
     id: "ready_0",

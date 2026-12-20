@@ -1,16 +1,23 @@
 /**
  * PB05c §1.5 rollout switch (pure). `HYBRID_CLIPS` lists the clips whose `PLAY_ANIMATION` runs on
- * the hybrid director in the live game. It stays EMPTY until a wave is approved by the owner in the
- * lab (S6-S9 add ids); while it is empty every clip plays on the legacy director, unchanged.
+ * the hybrid director in the live game. Only owner-approved clips enter the set.
+ * Wave A (#7-#12) is active in the live game (owner approved 2026-12-20).
  *
  * Debug override: `/?debug=1&hybrid=all` sends every clip through the hybrid director (QA only).
  * The override is ignored without `debug=1`, so a shared link can never switch a player's stage.
  */
 import { GOAL_ANIMATIONS, type GoalAnimationId } from "@/contracts/game";
 
-export const HYBRID_CLIPS: ReadonlySet<GoalAnimationId> = new Set<GoalAnimationId>();
+export const HYBRID_CLIPS: ReadonlySet<GoalAnimationId> = new Set<GoalAnimationId>([
+  "outside_box_top_bins_curler",
+  "outside_box_dipping_knuckleball",
+  "outside_box_edge_half_volley",
+  "screamer_30_yard_thunderbastard",
+  "screamer_bicycle_scorpion_kick",
+  "screamer_banana_trivela_rocket",
+]);
 
-/** `"all"` = every clip; a set = exactly those clips (lab / tests); null = rollout set only. */
+/** `"all"` = every clip; a set = additional clips (lab / tests); null = rollout set only. */
 export type HybridClipOverride = "all" | ReadonlySet<GoalAnimationId> | null;
 
 export interface HybridDebugFlags {

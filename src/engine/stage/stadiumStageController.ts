@@ -306,6 +306,8 @@ export interface StadiumStageControllerOptions
    * `/?debug=1&hybrid=all`, the lab "Hybrid Production" tab, tests). Default: rollout set only.
    */
   readonly hybridClips?: HybridClipOverride;
+  /** Override the base rollout for parity tests. An empty set keeps all clips legacy. */
+  readonly hybridRollout?: ReadonlySet<GoalAnimationId>;
   /** Draw the hybrid debug overlay (PAR guides + actor boxes). */
   readonly hybridDebugOverlay?: boolean;
 }
@@ -504,6 +506,7 @@ export class StadiumStageController {
   // PB05c §1.5 ClipDirector seam: legacy unless the clip is in the hybrid rollout/override.
   private readonly legacyDirector = new LegacyBackViewDirector();
   private clipDirector: ClipDirector = this.legacyDirector;
+  private readonly hybridRollout?: ReadonlySet<GoalAnimationId>;
   private hybridOverride: HybridClipOverride;
   private hybridDebugOverlay: boolean;
   private hybridPhoneCrop = false;
@@ -531,6 +534,7 @@ export class StadiumStageController {
     this.pauseOnHidden =
       options.pauseOnHidden ?? DEFAULT_STAGE_VIEWPORT_CONFIG.pauseOnHidden;
     this.reportFps = options.reportFps ?? false;
+    this.hybridRollout = options.hybridRollout;
     this.hybridOverride = options.hybridClips ?? null;
     this.hybridDebugOverlay = options.hybridDebugOverlay ?? false;
 
@@ -1924,7 +1928,7 @@ export class StadiumStageController {
 
   /** PB05c: the hybrid director for hybrid clips (when the scene exists), else legacy. */
   private selectClipDirector(animationId: GoalAnimationId): ClipDirector {
-    if (!isHybridClip(animationId, this.hybridOverride)) return this.legacyDirector;
+    if (!isHybridClip(animationId, this.hybridOverride, this.hybridRollout)) return this.legacyDirector;
     const director = this.ensureHybridDirector();
     return director ?? this.legacyDirector;
   }
@@ -3328,12 +3332,16 @@ export class StadiumStageController {
           this.optionAAtlas.manifest,
           rigKind
         );
-        const optSel = selectOptionAFrame(anim.animationId, anim.elapsedMs, {
+        const legacySel = selectOptionAFrame(anim.animationId, anim.elapsedMs, {
           rigKind,
           reducedMotion: reduced,
           headerContactLiftM: solvedLifts.headerContactLiftM,
           bicycleContactLiftM: solvedLifts.bicycleContactLiftM,
         });
+        // PB05c: hybrid-only striker lead-in (#9: no chest trap before the chipped half volley).
+        const optSel = this.clipDirector.kind === "hybrid" && this.hybridDirector
+          ? this.hybridDirector.strikerFrame(anim.animationId, anim.elapsedMs, legacySel)
+          : legacySel;
         optAirLiftPx = optSel.liftPx;
         optImpactFlashActive = optSel.impactFlash;
 

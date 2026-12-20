@@ -36,6 +36,11 @@ export type NpcPoseId =
   | "def_close_run_1"
   | "def_block"
   | "def_slide"
+  // Owner 2026-12-20 (#9 pass-in): outfield passer chip, baked in npc-pass.png (npcPass.ts).
+  | "def_pass_plant"
+  | "def_pass_swing"
+  | "def_pass_contact"
+  | "def_pass_follow"
   | "exc_lie"
   | "exc_look"
   | "exc_facepalm"

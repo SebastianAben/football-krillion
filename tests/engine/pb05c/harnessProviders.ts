@@ -14,6 +14,7 @@ import type { HybridHarnessProviders } from "@/engine/stage/hybrid/constraintHar
 import type { ScreenBox } from "@/engine/stage/hybrid/framingCheck";
 import type { HybridCameraState, HybridRigKind } from "@/engine/stage/hybrid/types";
 import { resolveHybridKeeperLod } from "@/engine/stage/hybrid/perspectiveLod";
+import { applyHybridStrikerLeadIn } from "@/engine/stage/hybrid/strikerLeadIn";
 
 type FrameMeta = { readonly bbox: readonly number[] };
 
@@ -24,7 +25,8 @@ export function strikerBoxProvider(clip: GoalAnimationId, rig: HybridRigKind, re
     if (!sample.striker.visible) return null;
     const p = projectPitch(sample.striker.position, camera);
     if (!p.visible) return null;
-    const sel = selectOptionAFrame(clip, wallMs, { rigKind: rig, reducedMotion });
+    // Hybrid striker lead-in (#9, owner 2026-12-20): the harness checks what the hybrid stage draws.
+    const sel = applyHybridStrikerLeadIn(clip, wallMs, selectOptionAFrame(clip, wallMs, { rigKind: rig, reducedMotion }));
     const [left, top, right, bottom] = (frames[sel.frameId] ?? frames.idle_0!).bbox as [number, number, number, number];
     const feet = p.screenY - sel.liftPx;
     return {

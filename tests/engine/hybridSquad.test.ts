@@ -53,7 +53,11 @@ function realKeeperSource() {
   const decoded = decodeShippedRgbaPng("public/art/sprites/option-a/keeper-option-a-sheet.png");
   const keeperSheet = new PixelBuffer(decoded.width, decoded.height);
   keeperSheet.data.set(decoded.data);
-  return { manifest: atlas as never, keeperSheet };
+  // npc-pass.png (owner 2026-12-20, #9 pass-in): the passer's chip poses.
+  const pass = decodeShippedRgbaPng("public/art/sprites/option-a/npc-pass.png");
+  const npcPassSheet = new PixelBuffer(pass.width, pass.height);
+  npcPassSheet.data.set(pass.data);
+  return { manifest: atlas as never, keeperSheet, npcPassSheet };
 }
 
 const hexAt = (buf: PixelBuffer, i: number) =>

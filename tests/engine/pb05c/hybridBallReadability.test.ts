@@ -12,7 +12,7 @@
  * - the trail never touches the ball's box + 1 px, is never wider than the ball core, never
  *   brighter than it, desaturates with depth and only traces strong curls at the far bucket.
  *
- * Legacy guard: with no hybrid override the controller's ball, shadow, trail and world-FX output
+ * Legacy guard: with an empty rollout the controller's ball, shadow, trail and world-FX output
  * for 5 trail styles is pinned below, including the Tier 3 knee-contact spray.
  */
 import { createHash } from "node:crypto";
@@ -41,6 +41,7 @@ import {
   rectsOverlap,
   saturationOfHex,
 } from "@/engine/stage/hybridBallLook";
+import { HYBRID_CLIPS } from "@/engine/stage/hybrid/hybridRollout";
 import type { BallSizePx } from "@/engine/stage/pitchProjection";
 import { StadiumStageController } from "@/engine/stage/stadiumStageController";
 import { SYNTHETIC_FIXTURE_SKINS } from "@/repositories/local/syntheticFixtures";
@@ -194,7 +195,7 @@ interface TickProbe {
 
 async function runClip(
   animationId: GoalAnimationId,
-  options: { readonly hybrid: boolean; readonly reducedMotion?: boolean },
+  options: { readonly hybrid: boolean | "live"; readonly reducedMotion?: boolean },
   onTick: (probe: TickProbe) => void,
 ): Promise<void> {
   bootMocks();
@@ -202,7 +203,8 @@ async function runClip(
     pauseOnHidden: false,
     reducedMotion: options.reducedMotion ?? false,
     equippedRig: HUMAN_RIG,
-    hybridClips: options.hybrid ? new Set([animationId]) : null,
+    hybridClips: options.hybrid === true ? new Set([animationId]) : null,
+    hybridRollout: options.hybrid === false ? new Set() : undefined,
   });
   try {
     await controller.init(document.createElement("div"));
@@ -234,10 +236,11 @@ const LEGACY_CLIPS: readonly GoalAnimationId[] = [
   "miss_fingertip_save",
 ];
 
-async function legacyFingerprint(): Promise<string> {
+async function legacyFingerprint(clips = LEGACY_CLIPS, hybrid: false | "live" = false): Promise<string> {
   const hash = createHash("sha256");
-  for (const clip of LEGACY_CLIPS) {
-    await runClip(clip, { hybrid: false }, ({ tickIndex, host }) => {
+  for (const clip of clips) {
+    await runClip(clip, { hybrid }, ({ tickIndex, host }) => {
+      expect(host.getHybridDebugInfo().active).toBe(false);
       const ball = host.ballSprite!;
       const shadow = host.ballShadowSprite!;
       hash.update(JSON.stringify([
@@ -254,7 +257,13 @@ async function legacyFingerprint(): Promise<string> {
 }
 
 describe("PB05c ball readability: legacy director output is unchanged", () => {
-  it("ball sprite, shadow, trail and world-FX graphics hash to the pre-change recording (no hybrid override)", async () => {
+  it("keeps the other 12 clips byte-identical to an empty rollout", async () => {
+    const legacy = GOAL_ANIMATION_LIST.map(({ id }) => id).filter((id) => !HYBRID_CLIPS.has(id));
+    expect(legacy).toHaveLength(12);
+    expect(await legacyFingerprint(legacy, "live")).toBe(await legacyFingerprint(legacy));
+  }, 120_000);
+
+  it("ball sprite, shadow, trail and world-FX graphics hash to the pre-change recording (empty rollout)", async () => {
     const first = await legacyFingerprint();
     // legacyFingerprint only (formerly ad018935c8abade81b948e3fef661a9ebeb14a2b770abc550b4878a80eccdbe9).
     // Knee-contact spray changes worldFxGraphics at #7 ticks 94–132 and #8 ticks 97–135.

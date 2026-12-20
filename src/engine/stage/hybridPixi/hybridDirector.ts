@@ -23,6 +23,8 @@ import { hybridClipTickTimesMs, resolveHybridClipAnchors, type HybridClipAnchors
 import type { ClipApplyContext, ClipDirector } from "../hybrid/clipDirector";
 import { HYBRID_CLIP_SQUADS } from "../hybrid/clips";
 import { hybridKeeperFaceAt } from "../hybrid/faceSchedule";
+import { applyHybridStrikerLeadIn } from "../hybrid/strikerLeadIn";
+import type { OptionAFrameSelection } from "../optionAFrameTimeline";
 import { createHybridGimmickContext, sampleHybridGimmickHumans, type HybridGimmickContext } from "../hybrid/gimmickActors";
 import { createHybridSquadContext, sampleHybridSquadActors, type HybridSquadContext } from "../hybrid/squadSampler";
 import type { ClipGimmickAttachment, ClipSquadSpec } from "../hybrid/squadTypes";
@@ -143,6 +145,14 @@ export class HybridDirector implements ClipDirector {
   curlTrailAt(sample: BackViewAnimationSample, elapsedMs: number, zone: ScreenRect): ScreenRect[] | null {
     const s = this.state;
     return s ? sampleCurlTrail(s.timeline, sampleHybridBallFlight, sample, elapsedMs, zone, s.reducedMotion) : null;
+  }
+
+  /**
+   * Striker Option A frame on the hybrid path: the production selection with the hybrid lead-in
+   * swapped in (#9, owner 2026-12-20: no chest trap before the chipped half volley).
+   */
+  strikerFrame(clip: GoalAnimationId, elapsedMs: number, selection: OptionAFrameSelection): OptionAFrameSelection {
+    return applyHybridStrikerLeadIn(clip, elapsedMs, selection);
   }
 
   /** Squad + gimmick humans at this tick (also used by prewarm and tests). */

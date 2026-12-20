@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { KNEE_SLIDE_FRAMES, type KneeSlideFrame, type KneeSlideLayout } from "../../src/engine/stage/kneeSlide";
 import { BACKFLIP_COLS, BACKFLIP_POSES, BACKFLIP_ROWS } from "../../src/engine/stage/backflip";
+import { NPC_PASS_BUCKETS, NPC_PASS_FRAMES, NPC_PASS_SHEET_HEIGHT, NPC_PASS_SHEET_WIDTH, npcPassCell } from "../../src/engine/stage/npcPass";
 import { STRIKER_CAM_GAP_M } from "../../src/engine/stage/backViewCamera";
 import {
   OPTION_A_OUTLINE_HEX,
@@ -39,6 +40,7 @@ import {
 import type { LabSkinId } from "../../src/prototypes/animation-lab/types";
 import {
   KEEPER_BAKE_SPECS,
+  NPC_PASS_BAKE_SPECS,
   OPTION_A_KEEPER_FRAME_IDS,
   OPTION_A_KEEPER_SMALL_BUCKET_FRAME_IDS,
   OPTION_A_STRIKER_FRAME_IDS,
@@ -241,6 +243,10 @@ export interface BakePayload {
   readonly keeperRgbaBase64: string;
   readonly keeperWidth: number;
   readonly keeperHeight: number;
+  /** npc-pass.png (src/engine/stage/npcPass.ts layout); bboxes per bucket and frame. */
+  readonly npcPassRgbaBase64: string;
+  readonly npcPassWidth: number;
+  readonly npcPassBboxes: Readonly<Record<string, Readonly<Record<string, readonly [number, number, number, number]>>>>;
   readonly diagnostics: {
     readonly humanIdleHeightPx: number;
     readonly bearIdleHeightPx: number;
@@ -1723,6 +1729,66 @@ class OptionABakerSession {
     }
   }
 
+  /**
+   * npc-pass.png (owner request 2026-12-20): the outfield-NPC passing poses on the keeper rig, keeper
+   * palette and keeper bucket cells, grounded on ready_0's feet row like every new standing keeper
+   * frame. Runs after every other bake, so the shipped sheets and manifest stay byte-identical.
+   */
+  private bakeNpcPassSheet(allowedKeeperHexes: ReadonlySet<string>): {
+    readonly sheet: PixelBuffer;
+    readonly bboxes: Record<string, Record<string, readonly [number, number, number, number]>>;
+  } {
+    const master = NPC_PASS_BUCKETS[0]!;
+    const masterPxPerM = this.calibrateKeeperMasterPxPerM(master.cellW, master.cellH, master.ax, master.ay);
+    this.configureOrthoCamera(master.cellW, master.cellH, master.ax, master.ay, masterPxPerM);
+    const probeBounds = () => {
+      const g = this.renderRigToSupersampledGbuf(this.keeperRig, master.cellW, master.cellH);
+      return measureOpaqueBounds(resolveIdGridToPixelBuffer(downsampleGbufByMode(g, master.cellW, master.cellH), KEEPER_PALETTE_RAMPS));
+    };
+    const readySpec = KEEPER_BAKE_SPECS.find((s) => s.id === "ready_0")!;
+    if (readySpec.source.kind !== "authored") throw new Error("Expected ready_0 to be authored");
+    this.applyPoseClampedToGround(this.keeperRig, authoredToRigPose(readySpec.source.pose));
+    const feetRow = probeBounds().maxY;
+
+    const masters = new Map<string, SupersampledGbuf>();
+    for (const spec of NPC_PASS_BAKE_SPECS) {
+      this.applyPoseClampedToGround(this.keeperRig, authoredToRigPose(spec.pose));
+      const pb = probeBounds();
+      if (pb.hasPixels) {
+        this.keeperRig.root.position.y = (pb.maxY - feetRow) / masterPxPerM / Math.cos(PITCH_RAD);
+        this.keeperRig.root.updateMatrixWorld(true);
+      }
+      masters.set(spec.id, this.renderRigToSupersampledGbuf(this.keeperRig, master.cellW, master.cellH));
+    }
+
+    const sheet = new PixelBuffer(NPC_PASS_SHEET_WIDTH, NPC_PASS_SHEET_HEIGHT);
+    const bboxes: Record<string, Record<string, readonly [number, number, number, number]>> = {};
+    const before = this.clipViolations.length;
+    for (const cfg of NPC_PASS_BUCKETS) {
+      const ratio = cfg.bucket / 96;
+      const ssScale = SS / ratio;
+      bboxes[String(cfg.bucket)] = {};
+      for (const frame of NPC_PASS_FRAMES) {
+        const gbuf = masters.get(frame)!;
+        const grid = cfg.bucket === 96
+          ? downsampleGbufByMode(gbuf, cfg.cellW, cfg.cellH)
+          : downsampleGbufByMode(gbuf, cfg.cellW, cfg.cellH, ssScale, ssScale, master.ax * SS, master.ay * SS, cfg.ax, cfg.ay);
+        const buf = resolveIdGridToPixelBuffer(grid, KEEPER_PALETTE_RAMPS);
+        cleanAndReapplyOutline(buf);
+        this.assertClipGuard(buf, `npc_pass:${cfg.bucket}:${frame}`, 2);
+        this.assertStrictPalette(buf, allowedKeeperHexes, `npc_pass:${cfg.bucket}:${frame}`);
+        const cell = npcPassCell(frame, cfg.bucket)!;
+        sheet.blitFrom(buf, 0, 0, cfg.cellW, cfg.cellH, cell.rect[0], cell.rect[1]);
+        const b = measureOpaqueBounds(buf);
+        bboxes[String(cfg.bucket)]![frame] = [b.minX, b.minY, b.maxX, b.maxY];
+      }
+    }
+    if (this.clipViolations.length > before) {
+      throw new Error(`NPC pass clip guard failed:\n  ${this.clipViolations.slice(before).join("\n  ")}`);
+    }
+    return { sheet, bboxes };
+  }
+
   runBake(keeperSampledHexes: readonly string[]): BakePayload {
     const cell = DEFAULT_CELL;
     const ax = cell / 2; // 88
@@ -1828,12 +1894,18 @@ class OptionABakerSession {
       .filter(([, f]) => f.showNumber)
       .map(([id]) => id);
 
+    const backflipRgbaBase64 = uint8ArrayToBase64(this.bakeBackflip(cell, ax, ay, bakePxPerM).data);
+    // Last: the NPC pass sheet re-poses the keeper rig after every shipped sheet is baked.
+    const npcPass = this.bakeNpcPassSheet(allowedKeeperHexes);
     return {
       manifest,
       kneeSlideWidth: slide.sheet.width,
       kneeSlideRgbaBase64: uint8ArrayToBase64(slide.sheet.data),
       backflipWidth: BACKFLIP_COLS * cell,
-      backflipRgbaBase64: uint8ArrayToBase64(this.bakeBackflip(cell, ax, ay, bakePxPerM).data),
+      backflipRgbaBase64,
+      npcPassRgbaBase64: uint8ArrayToBase64(npcPass.sheet.data),
+      npcPassWidth: npcPass.sheet.width,
+      npcPassBboxes: npcPass.bboxes,
       strikerRgbaBase64: uint8ArrayToBase64(human.sheet.data),
       strikerWidth: human.sheet.width,
       strikerHeight: human.sheet.height,

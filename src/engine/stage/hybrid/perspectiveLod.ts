@@ -66,6 +66,11 @@ export const NPC_POSE_HEIGHT_PX: Readonly<Record<string, Readonly<Record<NpcArtB
   exc_look: { 30: 15, 44: 19, 68: 29, 96: 40 },
   exc_facepalm: { 30: 12, 44: 16, 68: 25, 96: 33 },
   ref_duck: { 30: 24, 44: 35, 68: 53, 96: 74 },
+  // Owner 2026-12-20 (#9 pass-in): npc-pass.png chip poses.
+  def_pass_plant: { 30: 28, 44: 40, 68: 61, 96: 86 },
+  def_pass_swing: { 30: 28, 44: 40, 68: 62, 96: 86 },
+  def_pass_contact: { 30: 30, 44: 43, 68: 66, 96: 93 },
+  def_pass_follow: { 30: 30, 44: 43, 68: 66, 96: 92 },
 };
 /** Torso half-width (px) through the waist band, measured on def_ready / def_linked. */
 const NPC_TORSO_HALF_WIDTH_PX: Readonly<Record<NpcArtBucket, number>> = { 30: 4, 44: 5, 68: 8, 96: 10 };

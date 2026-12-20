@@ -13,7 +13,7 @@ import {
 } from "@/engine/stage/backViewTimeline";
 import * as rearPure from "@/engine/stage/gimmicks/npcRearViewPoses";
 import * as spriteFactory from "@/engine/stage/gimmicks/npcSpriteFactory";
-import { findHybridBallCrossingMs, HYBRID_CURL_OVERRIDES, sampleHybridBallTrack } from "@/engine/stage/hybrid/ballTrack";
+import { findHybridBallCrossingMs, HYBRID_APPROACH_OVERRIDES, HYBRID_CURL_OVERRIDES, sampleHybridBallTrack } from "@/engine/stage/hybrid/ballTrack";
 import {
   evaluateHybridClipCamera,
   hybridDollyEndCamera,
@@ -22,7 +22,12 @@ import {
   solveHybridWideLens,
 } from "@/engine/stage/hybrid/cameraPresets";
 import { hybridClipTickTimesMs, resolveHybridClipAnchors, HYBRID_TICK_MS } from "@/engine/stage/hybrid/clipAnchors";
-import { HYBRID_CLIP_SQUADS, OUTSIDE_BOX_TOP_BINS_CURLER_SQUAD, SCREAMER_THUNDERBASTARD_SQUAD } from "@/engine/stage/hybrid/clips";
+import {
+  HYBRID_CLIP_SQUADS,
+  OUTSIDE_BOX_TOP_BINS_CURLER_SQUAD,
+  SCREAMER_BANANA_TRIVELA_ROCKET_SQUAD,
+  SCREAMER_THUNDERBASTARD_SQUAD,
+} from "@/engine/stage/hybrid/clips";
 import { createHybridGimmickContext, sampleHybridGimmickHumans } from "@/engine/stage/hybrid/gimmickActors";
 import { GOAL_HALF_WIDTH_M, projectPitch } from "@/engine/stage/pitchProjection";
 import {
@@ -52,6 +57,10 @@ describe("ballTrack (§4.3): the production ball path as one sampler", () => {
             // pins the override itself.
             if (HYBRID_CURL_OVERRIDES[id] && t > timeline.flightStartMs && t < timeline.impactAtMs) {
               expect({ yM: hybrid.yM, zM: hybrid.zM }, label).toEqual({ yM: legacy.yM, zM: legacy.zM });
+            } else if (HYBRID_APPROACH_OVERRIDES[id] && t < timeline.contactTimeMs) {
+              // Teammate pass-in (owner 2026-12-20, #9): only the pre-contact approach differs.
+              // tests/engine/pb05c/hybridPassIn.test.ts pins it.
+              continue;
             } else {
               expect(hybrid, label).toEqual(legacy);
             }
@@ -174,8 +183,11 @@ describe("camera presets (§2.1 lens solve, S3 subset)", () => {
 });
 
 describe("squad specs and sampler", () => {
-  it("S3 ships exactly #7 and #10, each tied to its production gimmick id", () => {
-    expect(Object.keys(HYBRID_CLIP_SQUADS).sort()).toEqual(["outside_box_top_bins_curler", "screamer_30_yard_thunderbastard"]);
+  it("S3 + Wave A ship exactly the six T3/T4 squads, each tied to its production gimmick id", () => {
+    expect(Object.keys(HYBRID_CLIP_SQUADS).sort()).toEqual([
+      "outside_box_dipping_knuckleball", "outside_box_edge_half_volley", "outside_box_top_bins_curler",
+      "screamer_30_yard_thunderbastard", "screamer_banana_trivela_rocket", "screamer_bicycle_scorpion_kick",
+    ]);
     for (const spec of Object.values(HYBRID_CLIP_SQUADS) as ClipSquadSpec[]) {
       expect(spec.gimmick?.id ?? null).toBe(GIMMICK_BY_ANIMATION[spec.clip] ?? null);
       expect(new Set(spec.actors.map((actor) => actor.id)).size).toBe(spec.actors.length);
@@ -241,7 +253,9 @@ describe("squad specs and sampler", () => {
               expect(actor.back).toBe(true);
               expect(rearPure.NPC_REAR_VIEW_POSES as readonly string[]).toContain(actor.pose);
             }
-            if (actor.team === "mate" && t < ctx.anchors.wall.post) expect(actor.back).toBe(true);
+            // The pass-in passer (#9) faces the striker until the striker's contact.
+            const passer = HYBRID_APPROACH_OVERRIDES[spec.clip]?.passerId === actor.id && t < ctx.anchors.wall.contact;
+            if (actor.team === "mate" && t < ctx.anchors.wall.post && !passer) expect(actor.back).toBe(true);
           }
         }
       }
@@ -249,25 +263,29 @@ describe("squad specs and sampler", () => {
     expect(rear).toBeGreaterThan(500);
   });
 
-  it("#10 near-miss centre-back: hunch 2 ticks early, duck + shock on the pass, then scramble and turn", () => {
-    const spec = SCREAMER_THUNDERBASTARD_SQUAD;
+  it.each([
+    ["#10 right centre-back", SCREAMER_THUNDERBASTARD_SQUAD],
+    ["#12 closer (owner Q12)", SCREAMER_BANANA_TRIVELA_ROCKET_SQUAD],
+  ] as const)("%s near miss: hunch 2 ticks early, duck + shock on the pass, then scramble and turn", (_label, spec) => {
+    const id = spec.nearMiss!.actorId;
     for (const rm of [false, true]) {
       const timeline = getBackViewTimeline(spec.clip, "striker");
       const ctx = createHybridSquadContext(spec, timeline, rm);
       const preset = resolveHybridCameraPreset(timeline);
-      const crossAnim = ctx.crossAnimMs.get("t4_cb_right")!;
+      const crossAnim = ctx.crossAnimMs.get(id)!;
       // Before contact... anim == wall; after the strike stop, wall = anim + 50.
       const wallOf = (anim: number) => anim + ctx.anchors.strikeStopMs;
       const at = (wall: number) => {
         const camera = evaluateHybridClipCamera(preset, timeline, ctx.anchors, "striker", wall, "hold_wide");
-        return sampleHybridSquadActors(ctx, wall, camera).find((a) => a.id === "t4_cb_right")!;
+        return sampleHybridSquadActors(ctx, wall, camera).find((a) => a.id === id)!;
       };
       expect(at(wallOf(crossAnim - HYBRID_FLINCH_LEAD_MS - HYBRID_TICK_MS)).pose).toBe("def_ready");
       const hunch = at(wallOf(crossAnim - HYBRID_TICK_MS));
       expect(hunch.pose).toBe("ref_duck");
       expect(hunch.squash).toEqual(rm ? [0, 0] : [1, -1]);
       expect(at(wallOf(crossAnim + 1))).toMatchObject({ pose: "ref_duck", face: "shock", icon: "bang", squash: [0, 0] });
-      expect(at(wallOf(crossAnim + 1)).xM).toBe(spec.actors.find((a) => a.id === "t4_cb_right")!.start[0]);
+      // Static through the pass: still on the spot he held at the strike.
+      expect(at(wallOf(crossAnim + 1)).xM).toBe(hybridSquadPositionAt(spec.actors.find((a) => a.id === id)!, ctx.anchors.anim.flight, ctx.anchors).xM);
       expect(at(1500)).toMatchObject({ pose: "def_look_back", back: true, rearView: true });
     }
   });

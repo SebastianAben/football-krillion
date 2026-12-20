@@ -109,7 +109,10 @@ export interface HybridHarnessReport {
     readonly hidden: readonly string[];
   };
   readonly c2: {
-    /** Gate metric: squad + striker + gimmick humans (the wall only when no C2 "wall" pin exists). */
+    /**
+     * Gate metric: squad + striker + gimmick humans (the wall only when no C2 "wall" pin exists; the
+     * striker only when no C2 "striker" pin exists for this rig).
+     */
     readonly t0: number;
     readonly meanPostKick: number;
     /** Lab-calibrated squad-only metric. */
@@ -118,8 +121,21 @@ export interface HybridHarnessReport {
     /** Squad + striker + all gimmick humans incl. the wall (gated by the C2 "wall" pin when present). */
     readonly withWallT0: number;
     readonly withWallMeanPostKick: number;
+    /** The striker box alone (proves a C2 "striker" pin is not caused by the squad). */
+    readonly strikerOnlyT0: number;
+    readonly strikerOnlyMeanPostKick: number;
+    /** The gate with the striker always included (gated by a C2 "striker" pin when present for this rig). */
+    readonly withStrikerT0: number;
+    readonly withStrikerMeanPostKick: number;
   };
-  readonly c3: { readonly overlapTicks: number; readonly worstOverlapPx: number };
+  readonly c3: {
+    /** Unpinned actors (must be 0). */
+    readonly overlapTicks: number;
+    readonly worstOverlapPx: number;
+    /** Actors covered by a C3 pin (production closing pair), gated by the pin's `overlapPx`. */
+    readonly pinnedOverlapTicks: number;
+    readonly pinnedWorstOverlapPx: number;
+  };
   readonly c4: {
     readonly perActorGapM: Readonly<Record<string, number>>;
     readonly nearMissGapM: number | null;
@@ -188,11 +204,17 @@ export function runHybridClipHarness(input: HybridHarnessInput): HybridHarnessRe
   let c2t0 = 0;
   let c2Squad0 = 0;
   let c2Wall0 = 0;
+  let c2Striker0 = 0;
+  let c2WithStriker0 = 0;
   const c2Post: number[] = [];
   const c2SquadPost: number[] = [];
   const c2WallPost: number[] = [];
+  const c2StrikerPost: number[] = [];
+  const c2WithStrikerPost: number[] = [];
   let c3Ticks = 0;
   let c3Worst = 0;
+  let c3PinnedTicks = 0;
+  let c3PinnedWorst = 0;
   let minScale = Infinity;
   let maxScale = -Infinity;
   let maxHeightErr = 0;
@@ -215,10 +237,16 @@ export function runHybridClipHarness(input: HybridHarnessInput): HybridHarnessRe
   const inHitStop = (ms: number) =>
     (ms >= anchors.wall.contact && ms < anchors.wall.contact + anchors.strikeStopMs) ||
     (ms >= anchors.wall.impact && ms < anchors.wall.impactEnd);
-  const wallPin = spec.pinnedDeviations?.find((entry) => entry.constraint === "C2" && entry.target === "wall");
+  // The free-kick wall and the closing pair share one mechanism: production gimmick defenders that
+  // stand in the shot lane by design, measured separately from the squad gate when pinned.
+  const laneGimmick = spec.gimmick?.id === "t3_free_kick_wall" ? "wall" : spec.gimmick?.id === "t3_closing_pair" ? "closing_pair" : null;
+  const wallPin = spec.pinnedDeviations?.find((entry) => entry.constraint === "C2" && entry.target === laneGimmick);
+  const c3Pin = spec.pinnedDeviations?.find((entry) => entry.constraint === "C3" && entry.target === laneGimmick);
   const iconPin = spec.pinnedDeviations?.find((entry) => entry.constraint === "C7" && entry.target === "gimmick_icons");
+  const strikerPin = spec.pinnedDeviations?.find((entry) =>
+    entry.constraint === "C2" && entry.target === "striker" && (entry.rig === undefined || entry.rig === rig));
   const wallPinned = wallPin !== undefined;
-  const isWall = (actor: HybridFieldActorSample) => actor.id.startsWith("gimmick_defender_") && spec.gimmick?.id === "t3_free_kick_wall";
+  const isWall = (actor: HybridFieldActorSample) => actor.id.startsWith("gimmick_defender_") && laneGimmick !== null;
 
   for (const t of tickTimes(timeline, anchors.wall)) {
     ticksChecked += 1;
@@ -306,31 +334,49 @@ export function runHybridClipHarness(input: HybridHarnessInput): HybridHarnessRe
     const squadBoxes = drawn.filter((d) => d.kind === "squad").map((d) => d.box);
     const otherGimmickBoxes = drawn.filter((d) => d.kind === "gimmick").map((d) => d.box);
     const wallBoxes = drawn.filter((d) => d.kind === "wall").map((d) => d.box);
-    const gateBoxes = [...squadBoxes, ...otherGimmickBoxes, ...(strikerBox ? [strikerBox] : [])];
-    const gate = hybridGoalMouthCoverage(mouth, wallPinned ? gateBoxes : [...gateBoxes, ...wallBoxes]);
+    const strikerBoxes = strikerBox ? [strikerBox] : [];
+    const withStrikerBoxes = [...squadBoxes, ...otherGimmickBoxes, ...strikerBoxes, ...(wallPinned ? [] : wallBoxes)];
+    const withStriker = hybridGoalMouthCoverage(mouth, withStrikerBoxes);
+    const gate = strikerPin
+      ? hybridGoalMouthCoverage(mouth, [...squadBoxes, ...otherGimmickBoxes, ...(wallPinned ? [] : wallBoxes)])
+      : withStriker;
     const squadOnly = hybridGoalMouthCoverage(mouth, squadBoxes);
-    const withWall = hybridGoalMouthCoverage(mouth, [...gateBoxes, ...wallBoxes]);
+    const withWall = hybridGoalMouthCoverage(mouth, [...squadBoxes, ...otherGimmickBoxes, ...strikerBoxes, ...wallBoxes]);
+    const strikerOnly = hybridGoalMouthCoverage(mouth, strikerBoxes);
     if (t === 0) {
       c2t0 = gate;
       c2Squad0 = squadOnly;
       c2Wall0 = withWall;
+      c2Striker0 = strikerOnly;
+      c2WithStriker0 = withStriker;
     }
     if (t >= anchors.wall.contact) {
       c2Post.push(gate);
       c2SquadPost.push(squadOnly);
       c2WallPost.push(withWall);
+      c2StrikerPost.push(strikerOnly);
+      c2WithStrikerPost.push(withStriker);
     }
 
     // C3 target-corner sightline from impact - 150 ms to the end.
     if (t >= anchors.wall.impact - 150) {
       let worst = 0;
+      let pinnedWorst = 0;
       for (const point of impactSightPoints) {
         const sight = hybridImpactSightlineBox(point, camera);
-        for (const { box } of drawn) worst = Math.max(worst, -hybridBoxGap(sight, box));
+        for (const { box, kind } of drawn) {
+          const overlap = -hybridBoxGap(sight, box);
+          if (c3Pin && kind === "wall") pinnedWorst = Math.max(pinnedWorst, overlap);
+          else worst = Math.max(worst, overlap);
+        }
       }
       if (worst > 0) {
         c3Ticks += 1;
         c3Worst = Math.max(c3Worst, worst);
+      }
+      if (pinnedWorst > 0) {
+        c3PinnedTicks += 1;
+        c3PinnedWorst = Math.max(c3PinnedWorst, pinnedWorst);
       }
     }
 
@@ -444,6 +490,9 @@ export function runHybridClipHarness(input: HybridHarnessInput): HybridHarnessRe
     violations.push(`C2 mean post-kick coverage ${(100 * meanPost).toFixed(1)} % > ${100 * HYBRID_C2_CEILING.meanPostKick} %`);
   }
   if (c3Ticks > 0) violations.push(`C3 target sightline overlapped on ${c3Ticks} ticks (worst ${c3Worst.toFixed(1)} px)`);
+  if (c3Pin && c3PinnedWorst > (c3Pin.max.overlapPx ?? 0)) {
+    violations.push(`C3 pinned ${c3Pin.target} overlaps the target sightline by ${c3PinnedWorst.toFixed(1)} px > pinned ${c3Pin.max.overlapPx ?? 0} px`);
+  }
   if (minScale < HYBRID_NPC_DRAW_SCALE_WINDOW.min || maxScale > HYBRID_NPC_DRAW_SCALE_WINDOW.max) {
     violations.push(`C5 NPC draw scale ${minScale.toFixed(3)}..${maxScale.toFixed(3)} outside [0.80, 1.25]`);
   }
@@ -460,6 +509,15 @@ export function runHybridClipHarness(input: HybridHarnessInput): HybridHarnessRe
     if (c2Wall0 > (wallPin.max.t0 ?? 0)) violations.push(`C2 coverage with the wall at t0 ${(100 * c2Wall0).toFixed(1)} % > pinned ${(100 * (wallPin.max.t0 ?? 0)).toFixed(1)} %`);
     if (wallMean > (wallPin.max.meanPostKick ?? 0)) {
       violations.push(`C2 mean coverage with the wall ${(100 * wallMean).toFixed(1)} % > pinned ${(100 * (wallPin.max.meanPostKick ?? 0)).toFixed(1)} %`);
+    }
+  }
+  if (strikerPin) {
+    const strikerMean = mean(c2WithStrikerPost);
+    if (c2WithStriker0 > (strikerPin.max.t0 ?? HYBRID_C2_CEILING.t0)) {
+      violations.push(`C2 coverage with the striker at t0 ${(100 * c2WithStriker0).toFixed(1)} % > pinned ${(100 * (strikerPin.max.t0 ?? HYBRID_C2_CEILING.t0)).toFixed(1)} %`);
+    }
+    if (strikerMean > (strikerPin.max.meanPostKick ?? HYBRID_C2_CEILING.meanPostKick)) {
+      violations.push(`C2 mean coverage with the striker ${(100 * strikerMean).toFixed(1)} % > pinned ${(100 * (strikerPin.max.meanPostKick ?? HYBRID_C2_CEILING.meanPostKick)).toFixed(1)} %`);
     }
   }
   if (spec.actors.filter((actor) => actor.icon).length > HYBRID_MAX_SQUAD_ICONS) violations.push("C7 more than 3 squad actors carry an icon");
@@ -482,8 +540,12 @@ export function runHybridClipHarness(input: HybridHarnessInput): HybridHarnessRe
       squadOnlyMeanPostKick: mean(c2SquadPost),
       withWallT0: c2Wall0,
       withWallMeanPostKick: mean(c2WallPost),
+      strikerOnlyT0: c2Striker0,
+      strikerOnlyMeanPostKick: mean(c2StrikerPost),
+      withStrikerT0: c2WithStriker0,
+      withStrikerMeanPostKick: mean(c2WithStrikerPost),
     },
-    c3: { overlapTicks: c3Ticks, worstOverlapPx: c3Worst },
+    c3: { overlapTicks: c3Ticks, worstOverlapPx: c3Worst, pinnedOverlapTicks: c3PinnedTicks, pinnedWorstOverlapPx: c3PinnedWorst },
     c4: {
       perActorGapM,
       nearMissGapM: verdict.nearMissGapM,

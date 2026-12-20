@@ -12,7 +12,7 @@ import { GOAL_HALF_WIDTH_M, projectPitch } from "../pitchProjection";
 import { hybridBallBox, hybridGoalFrameBox, hybridRectOverflowPx, HYBRID_PAR } from "./framingCheck";
 import { HYBRID_ACTOR_HEIGHT_M, resolveHybridKeeperLod, selectHybridBallSizePx } from "./perspectiveLod";
 import { findBallCrossingMs } from "../gimmicks/gimmickSolver";
-import { HYBRID_CURL_OVERRIDES, sampleHybridBallFlight } from "./ballTrack";
+import { HYBRID_APPROACH_OVERRIDES, HYBRID_CURL_OVERRIDES, sampleHybridBallApproach, sampleHybridBallFlight } from "./ballTrack";
 import type { HybridClipAnchors } from "./clipAnchors";
 import { hybridClipTickTimesMs, HYBRID_TICK_MS } from "./clipAnchors";
 import { clamp01, easeInOutCubic } from "./easing";
@@ -79,8 +79,12 @@ export const HYBRID_LENS_INTENTS: Readonly<Record<GoalAnimationId, HybridLensInt
   outside_box_top_bins_curler: {
     ...edge, goalScale: 21.9, goalLineRowBase: 169.44, feetRow: 333, plantScale: 55, staticRunUp: true,
   },
-  outside_box_dipping_knuckleball: { ...edge, goalLineRowBase: 242 },
-  outside_box_edge_half_volley: { ...edge, goalLineRowBase: 168, entryMs: 408 },
+  // The 4.2 m dip needs a longer lens to clear the phone crop at a free-kick eye height.
+  outside_box_dipping_knuckleball: {
+    ...edge, goalLineRowBase: 209, feetRow: 334, plantScale: 43.5, staticRunUp: true,
+  },
+  // No entryMs: the teammate pass-in (owner 2026-12-20) keeps the ball in the shot from t = 0.
+  outside_box_edge_half_volley: { ...edge, goalLineRowBase: 168 },
   screamer_30_yard_thunderbastard: { ...long, feetRow: 336 },
   screamer_bicycle_scorpion_kick: { ...long, endHorizonY: 166, entryMs: 31 * HYBRID_TICK_MS },
   screamer_banana_trivela_rocket: { ...long, endHorizonY: 166 },
@@ -140,6 +144,8 @@ function solveLens(timeline: BackViewAnimationTimeline): CameraPreset {
  * The envelope includes arms and follow-through. Use projected opaque height, never cell size. */
 function solveCamX(timeline: BackViewAnimationTimeline, preset: CameraPreset, rig: HybridRigKind): number {
   const { wide } = preset;
+  // Keep the shooter on the right shoulder of the goal with the longer #8 lens.
+  if (timeline.id === "outside_box_dipping_knuckleball") return -0.52;
   const scale = wide.focalLength / wide.gapM;
   const x = timeline.strikerContact.xM;
   const radius = (HALF_PAR - (rig === "bear" ? 52 : 46)) / scale;
@@ -202,8 +208,17 @@ export function getHybridBackViewTimeline(id: GoalAnimationId, rig: HybridRigKin
   if (cached) return cached;
   const preset = resolveHybridCameraPreset(source);
   const camX = preset.perRig![rig]!.camX;
-  const framed = frameBackViewTimeline(source, rig, camX, 0, preset);
   const { wide } = preset;
+  let framed = frameBackViewTimeline(source, rig, camX, 0, preset);
+  if (id === "outside_box_dipping_knuckleball") {
+    // D2: retain the S4 contact point exactly. Invert contactBallStart for the new lens:
+    // move the plant by the projected ball delta, keeping the native boot offset on both rigs.
+    const originalLens = solveHybridWideLens(source.strikerContact.zM, edge.goalScale);
+    const { ballStart } = frameBackViewTimeline(source, rig, 0, 0, { wide: originalLens });
+    const ballGap = wide.gapM + source.strikerContact.zM - ballStart.zM;
+    const nudge = (ballStart.xM - framed.ballStart.xM) * wide.gapM / ballGap;
+    framed = { ...frameBackViewTimeline(source, rig, camX, nudge, preset), ballStart };
+  }
   const dx = framed.strikerStart.xM - framed.strikerContact.xM;
   const offset = framed.strikerContact.xM - camX;
   const startGap = wide.gapM - (preset.follow === "static" ? framed.strikerStart.zM - framed.strikerContact.zM : 0);
@@ -378,9 +393,14 @@ export function sampleHybridClipFrame(
   // Re-projected through the sample camera, which carries the shake offsets, like the legacy ball.
   const curlFlight = HYBRID_CURL_OVERRIDES[timeline.id] !== undefined &&
     wallMs > timeline.flightStartMs && wallMs < timeline.impactAtMs;
-  const ballPosition = curlFlight ? sampleHybridBallFlight(timeline, wallMs) : sample.ball.position;
-  const ballProjected = curlFlight ? projectPitch(ballPosition, sample.camera) : sample.ball.projected;
-  const timelineVisible = curlFlight ? ballProjected.visible : sample.ball.visible;
+  // Teammate pass-in (owner 2026-12-20, #9): the approach comes from the passer's boot instead.
+  const passIn = HYBRID_APPROACH_OVERRIDES[timeline.id] !== undefined && wallMs < timeline.contactTimeMs;
+  const override = curlFlight || passIn;
+  const ballPosition = curlFlight
+    ? sampleHybridBallFlight(timeline, wallMs)
+    : passIn ? sampleHybridBallApproach(timeline, wallMs) : sample.ball.position;
+  const ballProjected = override ? projectPitch(ballPosition, sample.camera) : sample.ball.projected;
+  const timelineVisible = override ? ballProjected.visible : sample.ball.visible;
   const sizePx = selectHybridBallSizePx(ballProjected.scale);
   return {
     ...sample,

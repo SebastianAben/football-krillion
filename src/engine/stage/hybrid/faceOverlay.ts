@@ -482,6 +482,8 @@ export const NPC_REAR_FACING_POSES: ReadonlySet<string> = new Set(["def_look_bac
  */
 const NPC_BAND_FACE_FRAMES: ReadonlySet<string> = new Set([
   "ready_1", "set", "shuffle_l", "def_hop_load", "def_hop_air",
+  // Owner 2026-12-20 (#9 pass-in): the passer keeps his face through the chip.
+  "def_pass_plant", "def_pass_swing", "def_pass_contact", "def_pass_follow",
 ]);
 
 /** All NPC/keeper skin ramps (tone 0 = keeper ramp; tones 1/2 hue-shifted). Hair-rim #9A5E3A excluded. */

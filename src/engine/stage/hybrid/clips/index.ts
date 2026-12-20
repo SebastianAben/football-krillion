@@ -5,12 +5,27 @@
  */
 import type { GoalAnimationId } from "@/contracts/game";
 import type { ClipSquadSpec } from "../squadTypes";
+import { OUTSIDE_BOX_DIPPING_KNUCKLEBALL_SQUAD } from "./outsideBoxDippingKnuckleball";
+import { OUTSIDE_BOX_EDGE_HALF_VOLLEY_SQUAD } from "./outsideBoxEdgeHalfVolley";
 import { OUTSIDE_BOX_TOP_BINS_CURLER_SQUAD } from "./outsideBoxTopBinsCurler";
+import { SCREAMER_BANANA_TRIVELA_ROCKET_SQUAD } from "./screamerBananaTrivelaRocket";
+import { SCREAMER_BICYCLE_SCORPION_KICK_SQUAD } from "./screamerBicycleScorpionKick";
 import { SCREAMER_THUNDERBASTARD_SQUAD } from "./screamerThunderbastard";
 
 export const HYBRID_CLIP_SQUADS: Readonly<Partial<Record<GoalAnimationId, ClipSquadSpec>>> = {
   outside_box_top_bins_curler: OUTSIDE_BOX_TOP_BINS_CURLER_SQUAD,
+  outside_box_dipping_knuckleball: OUTSIDE_BOX_DIPPING_KNUCKLEBALL_SQUAD,
+  outside_box_edge_half_volley: OUTSIDE_BOX_EDGE_HALF_VOLLEY_SQUAD,
   screamer_30_yard_thunderbastard: SCREAMER_THUNDERBASTARD_SQUAD,
+  screamer_bicycle_scorpion_kick: SCREAMER_BICYCLE_SCORPION_KICK_SQUAD,
+  screamer_banana_trivela_rocket: SCREAMER_BANANA_TRIVELA_ROCKET_SQUAD,
 };
 
-export { OUTSIDE_BOX_TOP_BINS_CURLER_SQUAD, SCREAMER_THUNDERBASTARD_SQUAD };
+export {
+  OUTSIDE_BOX_DIPPING_KNUCKLEBALL_SQUAD,
+  OUTSIDE_BOX_EDGE_HALF_VOLLEY_SQUAD,
+  OUTSIDE_BOX_TOP_BINS_CURLER_SQUAD,
+  SCREAMER_BANANA_TRIVELA_ROCKET_SQUAD,
+  SCREAMER_BICYCLE_SCORPION_KICK_SQUAD,
+  SCREAMER_THUNDERBASTARD_SQUAD,
+};

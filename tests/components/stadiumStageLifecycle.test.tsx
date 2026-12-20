@@ -334,9 +334,9 @@ it("emits walk-in touch, contact (1100 ms), impact and complete once each from t
   }
 });
 
-it("uses projected pre-contact ball size from backViewTimeline (not hardcoded 16px) with hysteresis", async () => {
+it("uses the legacy backViewTimeline pre-contact ball size with hysteresis", async () => {
   mockStageBoot();
-  const controller = new StadiumStageController({ pauseOnHidden: false });
+  const controller = new StadiumStageController({ pauseOnHidden: false, hybridRollout: new Set() });
   try {
     await controller.init(document.createElement("div"));
     const animationId = "screamer_30_yard_thunderbastard";

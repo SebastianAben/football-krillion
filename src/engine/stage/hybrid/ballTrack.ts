@@ -3,7 +3,9 @@
  * existing `backViewTimeline` samplers (D2: production ball paths are the source of truth).
  *
  * Segments, in wall-clock order:
- * 1. approach      [0, contact)            `sampleBallApproach` (`via`, `approachFromBallStart`)
+ * 1. approach      [0, contact)            `sampleHybridBallApproach`: `sampleBallApproach` (`via`,
+ *                                          `approachFromBallStart`), or a teammate pass-in for the
+ *                                          clips in `HYBRID_APPROACH_OVERRIDES` (today #9)
  * 2. strike_hold   [contact, flightStart)  flight sampler at progress 0 (ball on the boot)
  * 3. flight        [flightStart, impact)   `sampleHybridBallFlight` (warped; D2a curl override)
  * 4. impact_hold   [impact, impact + stop) after-impact sampler, frozen at the target
@@ -11,7 +13,8 @@
  *
  * The composition mirrors `sampleResolvedTimeline` branch for branch; a parity test pins it to
  * `sampleBackViewAnimation(...).ball.position` on every tick of every clip, except the flight x of
- * the clips in `HYBRID_CURL_OVERRIDES` (D2a below).
+ * the clips in `HYBRID_CURL_OVERRIDES` (D2a below) and the approach of the clips in
+ * `HYBRID_APPROACH_OVERRIDES` (teammate pass-in, below).
  *
  * D2a hybrid curl override (owner, 20 Dec 2026; the first, trivela-shaped version was rejected
  * the same day). The production curl term `2(1-c)c * curveXM` (c = t^1.06, `backViewTimeline`
@@ -168,6 +171,59 @@ export function sampleHybridBallFlight(timeline: BackViewAnimationTimeline, time
   return { ...legacy, xM: hybridCurlLateralXM(override, entry, timeline.ballTarget.xM, legacy.xM, t) };
 }
 
+/**
+ * Hybrid-only pre-contact approach override (owner request 2026-12-20 on #9: "the ball should not
+ * drop out of the sky"). A visible squad teammate (`passerId`, authored in the clip's squad spec)
+ * stands with the ball at his boot and chips it to the striker:
+ *
+ *   ms <= releaseMs:            ball at rest at `from` (y = ballStart.y, on the turf at his boot)
+ *   releaseMs < ms < contact:   u = (ms - releaseMs) / (contact - releaseMs)
+ *                               x, z = linear from `from` to ballStart
+ *                               y    = lerp(y0, ballStart.y, u) + 4 (apexYM - y0) u (1 - u)
+ *
+ * The arc ends ON ballStart AT contactTimeMs, still descending (a parabola is falling at u = 1), so
+ * the striker meets a dropping ball at the moment it lands: the half volley. Contact time, contact
+ * point, the strike hold and the whole flight / rebound are untouched (C12 golden events unchanged);
+ * the legacy `sampleBallApproach` is not changed either.
+ */
+export interface HybridApproachOverride {
+  /** Squad actor id of the passer; `squadSampler` gives him the pass poses timed on `releaseMs`. */
+  readonly passerId: string;
+  /** Wall ms the passer's boot meets the ball (before contact: wall = anim clock there). */
+  readonly releaseMs: number;
+  /** Ball rest point at the passer's boot (m, on the turf). */
+  readonly from: { readonly xM: number; readonly zM: number };
+  /** Apex height of the chip (m). */
+  readonly apexYM: number;
+}
+
+/**
+ * SEED values (2026-12-20), checked by the constraint harness (C1b ball inside the phone crop, C4
+ * clearance) and tests/engine/pb05c/hybridPassIn.test.ts. The passer (`t3v_layoff`, the teammate
+ * right of the striker) steps onto the ball and strikes it from (2.1, 17.4) facing the striker; the
+ * ball is 0.4 m in front of him toward the camera and 0.15 m to his right (screen left).
+ */
+export const HYBRID_APPROACH_OVERRIDES: Readonly<Partial<Record<GoalAnimationId, HybridApproachOverride>>> = {
+  outside_box_edge_half_volley: { passerId: "t3v_layoff", releaseMs: 270, from: { xM: 1.95, zM: 17.8 }, apexYM: 1.6 },
+};
+
+/** Approach sampler for the hybrid path: the override where one exists, else the production approach. */
+export function sampleHybridBallApproach(timeline: BackViewAnimationTimeline, timeMs: number): PitchPoint {
+  const override = HYBRID_APPROACH_OVERRIDES[timeline.id];
+  if (!override) return sampleBallApproach(timeline, timeMs);
+  const { ballStart, contactTimeMs } = timeline;
+  if (timeMs >= contactTimeMs) return ballStart;
+  const y0 = ballStart.yM;
+  const { from, releaseMs, apexYM } = override;
+  if (timeMs <= releaseMs) return { xM: from.xM, yM: y0, zM: from.zM };
+  const u = (timeMs - releaseMs) / (contactTimeMs - releaseMs);
+  return {
+    xM: from.xM + (ballStart.xM - from.xM) * u,
+    yM: y0 + (ballStart.yM - y0) * u + 4 * (apexYM - y0) * u * (1 - u),
+    zM: from.zM + (ballStart.zM - from.zM) * u,
+  };
+}
+
 export type BallTrackSegment = "approach" | "strike_hold" | "flight" | "impact_hold" | "after_impact";
 
 export interface BallTrackSample {
@@ -201,7 +257,7 @@ export function sampleHybridBallTrack(
       segment: timeMs < timeline.flightStartMs ? "strike_hold" : "flight",
     };
   }
-  return { position: sampleBallApproach(timeline, timeMs), visible: true, segment: "approach" };
+  return { position: sampleHybridBallApproach(timeline, timeMs), visible: true, segment: "approach" };
 }
 
 /**

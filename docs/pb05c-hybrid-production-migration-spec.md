@@ -30,11 +30,11 @@ The lab drifted from the production contract in several places. The default belo
 | **D3** | T4 Thunderbastard gimmick | Open play, 7 rivals + 5 teammates, no wall, manager hidden (`manager.visible: false`) | `t4_linked_wall`: 6-man linked wall + manager (PRD §4.3 locks this) | **Open play** (owner decision recorded in handoff §0j). Needs a PRD §4.3 text update. Manager cameo is TBD (Q2). |
 | **D4** | Celebrations | T3 front-facing airplane composite. T4 strut + fist pump | PRD §4.4 / `celebrationPlan.ts`: T3 `knee_slide`, T4 `acrobatic_backflip` / `power_roar` + Tier 4 smash zoom | **Production tier mapping.** Port only the lab's face overlay and squad celebrations onto it. |
 | **D5** | NPC resampling | Perspective-true nearest-neighbour draw at 0.80–1.25× of the bucket art | PRD §3.1 / F02: "no blur/mixels". PRD §5.1a: native 3×5 digits at b44–b68 | **Allow resampling as a declared exception** for NPC bodies only. Shirt numbers and faces are drawn at native scale on top (§4.6). |
-| **D6** | Reduced motion (open since handoff §0i) | Holds the wide shot, no dolly, no cut | PB05b §A.4.1: warped dolly *cut* at the safe ball gap (goals); misses stay locked | **TBD (Q5).** Both are implemented behind one switch, `reducedMotionCameraPolicy: "hold_wide" \| "cut"`. Tests cover both. |
+| **D6** | Reduced motion | Holds the wide shot | PB05b §A.4.1 uses a safe-gap cut on goals. Misses stay locked. | **Owner Q5** selected `hold_wide`. The lab and tests also exercise `cut`. |
 
 ---
 
-## 0a. Owner decisions (recorded 2026-12-18)
+## 0a. Owner decisions (2026-12-18 through 2026-12-20)
 
 | ID / Q | Decision |
 | --- | --- |
@@ -54,6 +54,11 @@ The lab drifted from the production contract in several places. The default belo
 | Q13a | (2026-12-19) **Free-kick wall exception approved:** the regulated wall may cover the lower goal mouth (#7 pinned at 31.0 % t0 / 35.2 % mean, measured 30.97 / 35.12 %). Owner: "it is a perspective game". The 12.8 / 21.5 % ceiling still applies to squad + striker + Excluder; pins may not grow. Apply the same pinned-deviation mechanism to other wall clips (e.g. Tier 3 free kicks) with measured values. |
 | D2a | (2026-12-20, revised same day) **Hybrid curl override (owner 20 Dec 2026): right-footed INSIDE-FOOT curler.** The production curl (`path("curl", 3.4, 1.8)`, `backViewTimeline.ts:522`) already bends #7 the right way (out to the right of the straight line, back left into the top-right corner) but far too weakly: from the hybrid back camera it reads as a straight diagonal (screen offset right of the straight line max 29 px, 3 px past the corner on screen) and its world x never comes back (+0.33 m in the last 150 ms). Approved: the hybrid path gets its own lateral profile for curl clips in `src/engine/stage/hybrid/ballTrack.ts` (`HYBRID_CURL_OVERRIDES`, `sampleHybridBallFlight`), used by the drawn ball, the C4 sweep and the camera helpers. It AMPLIFIES the production direction. Only **x** changes, on warped flight progress t with entry-plane progress tIn = (z0 − 1.0)/(z0 − zT) (entry plane 1.0 m in front of the goal line; z is linear in t): `x = xLegacy(t) + 2.0 m·K(s) + (xIn − xLegacy(tIn))·s³` for t < tIn (s = t/tIn), then `x = xT + 0.02 m·(1 − t)/(1 − tIn)` to impact. K(s) = s^a(1 − s)/(p^a(1 − p)), a = p/(1 − p), p = 0.72, is a late-skewed 0–1 bump that ends on the entry plane; xIn = xT + 0.02 m (`{ bulgeM: 2.0, peakS: 0.72, entryZM: 1.0, entryM: 0.02 }`). **Shape (MEASURED, striker = bear):** the ball sets off right of the straight line (never left of it; screen offset up to 80 px right, production 29 px), passes the wall plane at x 3.04 m, i.e. **over the wall's uncovered RIGHT side** (0.60 m clear of slot 3's hop reach; wall x 0.19–1.75), and is outside the far post for 839–1071 ms (world max x 4.89 m at 960 ms, 65 % of the flight). It then hooks back LEFT: world x falls monotonically 1.46 m into the target. It crosses the goal line at x 3.439, y 2.14, under the bar. Ball surface to post surface (post on its drawn axis x 3.66, 0.12 m thick) is at least 0.051 m (production 0.090 m). On screen the peak is at 903 ms, 55 px right of the corner, and the ball moves right-to-left from there to impact (−44 px over the last 150 ms). The hook ends 1 m in front of the line on purpose. Ending it at impact left the ball ~0.5 m outside the post at z = 0 (side netting). Ending it on the goal line swept the ball through the post in the last 0.3 m (−0.026 m clearance). Perspective squeezes the far half of the flight into ~10 px of screen height, so on screen the return leg runs only a few px below the outgoing leg: the hook reads as a sideways hairpin near the crossbar, not a tall loop. The bulge is PAR-bound (C1b ball margin 4.5 px; bulge 2.4 m overflows). **Height:** the owner said the current height ("~1 m at the wall, passing the uncovered right side") "still feels natural". The height profile is unchanged (y 2.29 m at the wall plane, as in production). y and z are bit-identical, as are start, target and the contact / flightStart / impact times, so the C12 golden events and every depth crossing are unchanged. `backViewTimeline` and the legacy director are untouched. **Keeper:** the hook comes in from the far-post side, away from the dive (x 2.6, "fingertips short at the apex"). The ball meets the keeper box no earlier and no deeper than the production ball (first overlap 1102 ms vs production 1085 ms; both −6.1 px deepest at ~1145 ms, fingertips at the corner). **Wall:** the plan and hop cap stay on the production flight (capped slots 2–3). Pinned wall coverage is unchanged and does not depend on the ball path: worst 30.69 % t0 / 34.66 % mean post-kick vs the 31 % / 35.1 % pin. **Rejected (owner, 20 Dec 2026): "the curl looks like a trivela."** The first version (`x0 + (xLegacy − x0)·smootherstep((t − 0.30)/0.55) − 0.60 m·A(t/0.85)`) drifted 0.60 m LEFT first, round the wall's left end, then broke right into the corner. For a right-footer (contact x −1.4, ball −1.04, run-up from the ball's left) that is an outside-of-the-boot shape. `hybridCurlOverride.test.ts` keeps it as a negative control that must fail the inside-foot predicates (initial left drift; final segment left-to-right). **#12** stays on the production path: its banana already reads (sagitta 70 px, 78 % of lateral travel in the last 40 % of flight time). Tests: `tests/engine/pb05c/hybridCurlOverride.test.ts`. |
 | #10 framing | (2026-12-20) The #10 `screamer_30_yard_thunderbastard` late celebration framing (goal cropped at ~2620 ms) **stays as is** (owner). |
+| Q13b | (2026-12-20) **#8 approved**. The owner approved the rig-scoped C2 striker mechanism and the bear-only 22.2 % post-kick ceiling (S4 measured 22.14 % vs Q13 21.5 %). The raised S6 lens measures 20.50 % and needs no pin. Both rigs use Q13. |
+| Q13c | (2026-12-20) **#9 approved**. The production `t3_closing_pair` keeps its positioning. C1 permits the late slider 9.0 px outside the phone crop until his slide. C2 inclusive limits are 25.0 % at start and 30.7 % mean post-kick. The new C3 pin permits up to 8.32 px of target overlap for the closing-pair gimmick alone. Squad players retain 0 px. |
+| D2b | (2026-12-20; poses, the 2.34 m drift, the post step and the 30.66 % figure superseded by D2c) **#9 teammate pass-in (owner request: "#9 sebaiknya ada animasi passing dari teman, jadi bola tidak jatuh dari langit tiba-tiba").** Hybrid path only, pre-contact approach only, same mechanism as D2a: `HYBRID_APPROACH_OVERRIDES` / `sampleHybridBallApproach` in `hybrid/ballTrack.ts`, used by the drawn ball (`sampleHybridClipFrame`), the C4 sweep and the C1b check. The squad teammate `t3v_layoff` starts at (2.52, 16.8), clear of the goal-mouth screen columns, steps onto the ball resting at (1.95, 17.8) by 150 ms, loads (`def_hop_load`, 153-237 ms), chips it at **270 ms** (`def_block` mirrored, kicking knee up, 237-470 ms) and drifts back to (2.34, 17.2) by 700 ms; he faces the striker (front art) until contact. Ball: rest at his boot (0.40 m toward the camera, 0.15 m to his right), then x/z linear to `ballStart`, y a parabola with apex 1.6 m, landing still falling (> 4 m/s down) on `ballStart` at contact 800 ms. Contact time/point, strike hold, the D2 drive to (1.6, 1.3, -2.2), the C12 golden events and the legacy director are unchanged; the #9 lens drops its `entryMs` 408 (the ball is in shot from t = 0). Harness (MEASURED): all C1-C12 green; passer C1 margin 0.1 px, C4 passer gap 0.14 m, C2 gate t0 0 % / mean 1.8-2.5 %, closing-pair pin 24.91 % / 30.66 % (was 24.99 / 30.68), C3 pin unchanged 8.32 px. #9 stays out of `HYBRID_CLIPS` until the owner reviews it in the lab. Tests: `tests/engine/pb05c/hybridPassIn.test.ts`. |
+| D2c | (2026-12-20, owner follow-up on D2b) **#9 pass-in polish, hybrid only.** (1) **Dedicated chip poses** `def_pass_plant` / `def_pass_swing` / `def_pass_contact` / `def_pass_follow`: baked by the Option A baker on the keeper rig in the keeper palette and keeper bucket cells (14-96) into the new `public/art/sprites/option-a/npc-pass.png` (layout `src/engine/stage/npcPass.ts`, poses `NPC_PASS_BAKE_SPECS` in `poseTables.ts`, right foot toward screen left, never mirrored). The baker runs it after every other sheet; a re-bake leaves the five shipped sheets and `atlas-manifest.json` byte-identical (verified). Recoloured per skin tone / hair tone / kit like every NPC pose, face stamped. Timing around the 270 ms release: plant -117, swing -67, contact -17, follow +67..+217 ms. (2) **Celebration restored**: after the goal the passer runs up toward the striker facing the camera (post + 60 -> post + 820 to (1.5, 20.2)) and jumps beside him from post + 820, the same timing the pre-pass-in lay-off had. MEASURED: an earlier or more central jump lifts him into the goal mouth and breaks the closing-pair C2 pin (bear 30.8-32.6 % vs 30.7 %, central jumps also break C3), so the jump stays late. (3) **Striker lead-in** (`hybrid/strikerLeadIn.ts`, applied through `HybridDirector.strikerFrame`): `chest_control` 500-650 + `idle_1` 650-720 become `look_up` 500-617 (eye on the chip at its apex) + `windup_34` 617-720 (set and plant); `volley_smear` 720-800 and contact 800 unchanged. Frame id only: lift, mirror, overlays and events are production, the legacy director still plays the chest trap, and no stage event reads the striker frame (C12 unchanged). Harness (MEASURED): all green; closing-pair pin 24.91 % / 30.68 % (bear, normal motion; pin 25.0 / 30.7), passer C1 margin 0.1 px, C4 0.14 m. |
+| S6 rollout | (2026-12-20) **All 6 Wave A clips (#7–#12) live** after owner approval of the raised #8 camera and #9 pass-in polish (D2c). Remaining 12 clips stay legacy until Waves B–D (S7–S9). All 18 use hybrid by S12. |
 
 Model routing override (owner, 2026-12-18): antigravity is unavailable for now. Read "gemini-neon" in §7 as `codex/gpt-6.3-astra` (engine) or `claudeAgent/claude-opus-5-5` (renderer/frontend/visual). Light slices may go to `codex/gpt-6.2-sol` after planning by gpt-6.3-astra (medium).
 
@@ -109,7 +114,7 @@ Model routing override (owner, 2026-12-18): antigravity is unavailable for now. 
 | `pixelArtFactory.ts:58` (`BACKVIEW_PITCH_HEIGHT = 360 − 176`), `:1483`, `:1609` | Pitch buffer origin and backdrop height fixed at 176 | Pitch buffer origin = `min horizonY` over presets. Backdrop anchoring changes (next row). |
 | Backdrop PNGs (`matchday-backview-backdrop.png`, `christmas-backview-backdrop.png`, 640×176) + `computeBackdropOffsetY` (0/1/2 px by camZ) | Skyline pinned to rows 0–175 | Anchor the PNG's bottom edge to the **projected ad-board top row** (board at z −4.5 m, 0.9 m tall, as the lab does) and fill the sky above. Keep the PNGs (needed for PB14 Christmas). The lab's procedural stands are not ported (Q9). |
 | `backViewTimeline.ts` `contactBallStart` | Boot px → metres via `STRIKER_PX_PER_M = 400/7.7` and `FOCAL_LENGTH_PX` | Pass the clip's `CameraPreset`. Boot offset in metres = `bootDxPx / (f/gap)` at the striker's depth. |
-| `backViewTimeline.ts` `sampleCameraDepth` (`lockZM = strikerZ + 7.7`, camera tracks the striker during run-up) | f 400, gap 7.7, tracking | Preset decides: `track` (T1 only, §2.3) or `static` (lab look). |
+| `backViewTimeline.ts` `sampleCameraDepth` (`lockZM = strikerZ + 7.7`, camera tracks the striker during run-up) | f 400, gap 7.7, tracking | The preset selects `track_striker_z`, `track_plant_scale` or `static` (§2.3). |
 | `backViewTimeline.ts` framing solver (`KEEPER_CELL_DIMS`, `estimateKeeperScreenBBox`, `STRIKER_PAR_MIN_X/MAX_X`) | Nominal bucket cells, f 400 | Re-run against `CameraPreset` and the measured heights from `perspectiveLod`. |
 | `stadiumStageController.ts:3434` | NPC cull `depthM < 6.5 \|\| > 66.9` | Lab cull rule: head top ≥ 356, depth < 0.5 m, or true height > 144 px. |
 | `MAX_GIMMICK_ACTORS = 8` (on-pitch pool 8, behind-goal pool 8, icons 8) | Too small for 13–14 squad NPCs + gimmick humans | Pools sized from the budget in §6.1. |
@@ -117,24 +122,23 @@ Model routing override (owner, 2026-12-18): antigravity is unavailable for now. 
 ### 1.4 Target module layout and boundary rules
 
 ```
-src/engine/stage/hybrid/            production code, pure unless noted
-  types.ts                          CameraPreset, ClipSquadSpec, SquadActorSpec, FieldActorSample, ...
-  cameraPresets.ts                  18 presets (data) + evaluateCamera(preset, anchors, t, rm, policy)
-  framingCheck.ts                   PAR / sightline / icon-overlap validators (used by tests and the lab HUD)
-  perspectiveLod.ts                 measured heights, selectArtBucket, drawScale, spriteRect, cull rule
-  depthOrder.ts                     depth key (z in cm, ball +10, icon +15)
-  pitchMarkings.ts                  from lab hybridPitchMarkings.ts (unchanged)
-  ballTrack.ts                      approach + flight + rebound sampler on top of backViewTimeline
-  ballClearance.ts                  1 ms sweep, near-miss window, lane edges
-  squadTypes.ts, npcBodyVolumes.ts  spec types, measured body volumes
-  squadSampler.ts                   generic sampler (legs, reactions, post beats, rear-view rule)
-  clips/t1.ts … clips/miss.ts       18 ClipSquadSpec data files
-  faceSchedule.ts, faceOverlay.ts   face states + stamps (from lab)
-  fxSprites.ts, screenMath.ts, easing.ts
-  shirtNumberLayer.ts               hook interface + placeholder source (allocator is PB06)
-  hybridDirector.ts                 ClipDirector implementation (impure: owns caches)
-  hybridRenderer.ts                 PixiJS presentation (impure)
-  debugOverlay.ts                   Pixi debug boxes / phone crop (used by lab + ?debug=1)
+src/engine/stage/hybrid/            pure production modules
+  types.ts                          CameraPreset, HybridCameraState, HybridFieldActorSample
+  cameraPresets.ts                  HYBRID_LENS_INTENTS, resolveHybridCameraPreset, evaluateHybridClipCamera
+  clipAnchors.ts, constraintHarness.ts, framingCheck.ts
+  perspectiveLod.ts, depthOrder.ts, pitchMarkings.ts
+  ballTrack.ts, ballClearance.ts, npcBodyVolumes.ts
+  squadTypes.ts, squadSampler.ts, gimmickActors.ts
+  clips/index.ts                    HYBRID_CLIP_SQUADS registry
+  clips/outsideBoxTopBinsCurler.ts, clips/outsideBoxDippingKnuckleball.ts
+  clips/outsideBoxEdgeHalfVolley.ts, clips/screamerThunderbastard.ts
+  clips/screamerBicycleScorpionKick.ts, clips/screamerBananaTrivelaRocket.ts
+  faceSchedule.ts, faceOverlay.ts, screenMath.ts, easing.ts
+  clipDirector.ts, hybridRollout.ts
+src/engine/stage/hybridPixi/        PixiJS presentation
+  hybridDirector.ts, hybridRenderer.ts, hybridPitch.ts
+  fxSprites.ts, debugOverlay.ts, shirtNumberLayer.ts
+src/engine/stage/hybridBallLook.ts  far-ball and trail helpers
 ```
 
 Rules:
@@ -152,15 +156,17 @@ Rules:
 - **`ClipDirector` seam inside `StadiumStageController`:**
   ```ts
   interface ClipDirector {
+    readonly kind: "legacy" | "hybrid";
     begin(clip: GoalAnimationId, rig: StrikerRigKind, seed: number, rm: boolean): void;
-    apply(elapsedMs: number, animClockMs: number): void; // writes sprites, emits the same events
+    sample(elapsedMs: number): BackViewAnimationSample;
+    apply(sample: BackViewAnimationSample, elapsedMs: number, context: ClipApplyContext): void;
     skipToEpilogueEnd(): void;                            // RESET_STAGE / advance from reveal_holding
     end(): void;
   }
   ```
-  `LegacyBackViewDirector` wraps today's code unchanged. `HybridDirector` is new. A rollout set `HYBRID_CLIPS: ReadonlySet<GoalAnimationId>` (default empty, plus a `?hybrid=all` debug override) picks the director per `PLAY_ANIMATION`. Waves flip clips in (§7). S12 deletes the legacy director.
+  `StadiumStageController` emits events and picks `LegacyBackViewDirector` or `HybridDirector` per `PLAY_ANIMATION`. The live set `HYBRID_CLIPS` contains #7, #10, #11 and #12. The QA override `/?debug=1&hybrid=all` adds all remaining clips. Tests can inject an empty `hybridRollout` to exercise the legacy director. S12 removes the legacy director.
 - **Event and timing contract (unchanged):** `STAGE_IMPACT` at `GOAL_ANIMATIONS[id].impactAtMs`, kick contact at `contactTimeMs`, completion at `durationMs`, `touch` events, `stage_cue` keys, celebration epilogue ≤ 1000 ms and instant skip. `useMatchFlow` keeps calling `getBackViewTimeline` for its fallback timers. Test: for every clip and rig, the hybrid director emits the same event sequence and timestamps as the legacy director (golden list).
-- **Lab as staging:** the lab gets an "Hybrid Production" tab that mounts the real `HybridDirector` + `hybridRenderer` (PixiJS, like `ProductionClipInspector`), with the lab controls (scrubber, 0.35×, human/bear, reduced motion, phone crop, silhouette, debug overlay) for all 18 clips. The owner approves each wave there before its clips enter `HYBRID_CLIPS`.
+- **Lab as staging:** the lab gets an "Hybrid Production" tab that mounts the real `HybridDirector` + `hybridRenderer` (PixiJS, like `ProductionClipInspector`), with the lab controls (scrubber, 0.35×, human/bear, reduced motion, phone crop, silhouette, debug overlay) for all 18 clips. The owner can approve individual clips for `HYBRID_CLIPS` during a wave.
 
 ---
 
@@ -205,7 +211,8 @@ All other clips have ample room (T2 max HFOV 33°, T3 18.5°, T4 13°, T5 7.6°,
 interface CameraPreset {
   readonly family: "t1_prod_track" | "t2_box" | "t3_edge" | "t4_long" | "t5_halfway" | "miss_edge";
   readonly wide: { camX: number; camY: number; gapM: number; focalLength: number; horizonY: number };
-  readonly follow: "static" | "track_striker_z";       // T1 tracks like production today
+  readonly follow: "static" | "track_striker_z" | "track_plant_scale";
+  readonly strikerScale: 1 | 1.2;
   readonly dolly?: {                                   // starts at flightStartMs (+ delay), ends at impactAtMs
     readonly endGoalScaleRatio: number;                // goal px at end ÷ goal px at wide
     readonly pushFraction: number;                     // ΔcamZ ÷ wide camZ
@@ -218,15 +225,15 @@ interface CameraPreset {
 }
 ```
 
-`camZ` is always derived (`z_c + gapM`) so a distance change in `backViewTimeline` cannot silently desync the camera. Reduced motion follows `reducedMotionCameraPolicy` (D6):
-- `hold_wide`: the whole clip stays on the wide preset.
-- `cut`: one hard cut to the dolly end at the PB05b safe-ball-gap time. Misses stay locked, as today.
+`camZ` is always derived (`z_c + gapM`) so a distance change in `backViewTimeline` cannot silently desync the camera. The director reads `reducedMotionPolicy` only under reduced motion (D6).
+- Production uses `hold_wide` throughout, including any run-up tracking in the wide preset.
+- The alternate `cut` policy switches dolly goals to the end lens once both the PB05b ball gap and remaining flight crop are safe. It returns to wide at the reaction cut. Misses and static shots stay wide.
 
 ### 2.3 Per-clip camera table (18 clips)
 
-Distances and production cues are MEASURED. Hybrid wide values are SEED, from §2.1 with the `s_g` shown. "Goal px" is the goal-mouth width at the wide shot. Keeper sizes are true heights at z 0.8 m (z 4.5 m for the lob keeper).
+Distances and production cues are MEASURED. T3 rows are measured at contact. Other hybrid wide values are SEED from §2.1 with the `s_g` shown. "Goal px" is the goal-mouth width at the wide shot. Keeper sizes are true heights at z 0.8 m (z 4.5 m for the lob keeper).
 
-| # | Clip | z_c (m) | Production cue today | Hybrid wide preset (SEED) | Goal px | Keeper true px → art | Motion | RM |
+| # | Clip | z_c (m) | Production cue today | Hybrid wide preset | Goal px | Keeper true px → art | Motion | RM |
 | ---: | --- | ---: | --- | --- | ---: | --- | --- | --- |
 | 1 | `tap_in_back_post` | 3.5 | lock, f 400, camZ = strikerZ + 7.7 (tracks) | **Production lens kept**: f 400, camY 2.9, horizon 176, track striker z. Hero cheat ×1.2 (true 96 px, art 116 px) | 212 (MEASURED) | 57 → b68 ×0.95 | static height, tracks run-up | same |
 | 2 | `tap_in_rebound_poach` | 3.2 | same | same as #1 | 230 (MEASURED) | 62 → b68 ×1.03 | same | same |
@@ -234,9 +241,9 @@ Distances and production cues are MEASURED. Hybrid wide values are SEED, from §
 | 4 | `inside_box_near_post_drive` | 11.6 | lock | `t2_box`, s_g 27.3: f 586 (HFOV 57°), gap 9.86, camY 3.37, horizon 140 | 200 | 52.5 → b68 ×0.88 | static | same |
 | 5 | `inside_box_penalty_finesse` | 11.5 | lock | `t2_box`: f 581, gap 9.78, camY 3.37, horizon 140 | 200 | 52.5 → b68 ×0.88 | static | same |
 | 6 | `inside_box_acrobatic_header_chip` | 11.7 | lock | `t2_box`: f 591, gap 9.95, camY 3.37, horizon 140 | 200 | 52.5 → b68 ×0.87 | static | same |
-| 7 | `outside_box_top_bins_curler` | 21 | lock | `t3_edge`, **s_g 21.76 LAB-TUNED**: f 721 (HFOV 48°), gap 12.12, camY 3.23, horizon 148 | 159 | 41 → b44 ×1.06 | static (lab: no dolly) | same |
-| 8 | `outside_box_dipping_knuckleball` | 21 | lock | `t3_edge`, same | 159 | 41 → b44 ×1.06 | static | same |
-| 9 | `outside_box_edge_half_volley` | 21 | lock | `t3_edge`, same | 159 | 41 → b44 ×1.06 | static | same |
+| 7 | `outside_box_top_bins_curler` | 21 | lock | `t3_edge`, s_g 21.9, f 764.18, gap 13.89, camY 3.327, horizon 150, plant 55 px/m | 160 | 41 → b44 ×1.06 | static | same |
+| 8 | `outside_box_dipping_knuckleball` | 21 | lock | `t3_edge`, s_g 21.76, f 914.34, gap 21.02, camX −0.52, camY 3.308, horizon 190, plant 43.5 px/m | 159 | 41 → b44 ×1.05 | static | same |
+| 9 | `outside_box_edge_half_volley` | 21 | lock | `t3_edge`, s_g 21.76, f 720.71, gap 12.12, camX 0, camY 2.915, horizon 158, plant 59.46 px/m | 160 | 41 → b44 ×1.06 | `track_plant_scale` until contact, incoming ball enters at 408 ms | same |
 | 10 | `screamer_30_yard_thunderbastard` | 29.5 | dolly → camZ 18, cut 1650 | `t4_long`, **s_g 11.5 LAB-TUNED**: f 421 (HFOV 74.5°), gap 7.07, camY 3.06, horizon 158. Dolly SEED: goal ×1.46, push 13.6 %, end camY 2.7, horizon 160 (LAB-TUNED ratios). End camX drifts toward the **production** impact point (0.6, 2.38, 0) under D2, not the lab's top-right corner | 84 → ~123 | 21.8 → b30 ×0.81 | dolly over flight, cut back at 1650 | D6 |
 | 11 | `screamer_bicycle_scorpion_kick` | 29.6 | dolly → 18, delay 100, cut 1650 | `t4_long`: f 422, gap 7.10, same dolly, `startDelayMs 100` | 84 → ~123 | 21.7 → b30 ×0.81 | dolly | D6 |
 | 12 | `screamer_banana_trivela_rocket` | 29.8 | dolly → 18, cut 1800; production `framingCamX −0.9` | `t4_long`: f 425, gap 7.15, same dolly. camX re-solved (curl −6 m) | 84 → ~123 | 21.7 → b30 ×0.81 | dolly | D6 |
@@ -248,6 +255,7 @@ Distances and production cues are MEASURED. Hybrid wide values are SEED, from §
 | 18 | `miss_skied_over_the_bar` | 17.5 | lock | `miss_edge`, static. The ball must leave over the bar: the solver checks the ball stays inside the canvas until it exits the top edge (TBD whether it may cross the PAR top) | 175 | 45.5 → b68 ×0.76 | static | same |
 
 Notes:
+- **#8 raised lens (S6, 2026-12-20).** S4 used f 720.71, gap 12.12, camX 0, camY 0.952 and horizon 274. The longer lens fits the 4.2 m apex with 2.5 px to spare. Ball centre to goal-line separation at contact grows from 27 to 64 px. The plant shifts laterally by less than 4 cm to preserve the native boot offsets and both S4 world-space ball starts. The striker art stays 1:1. The seven players are staggered around the box and add zero mouth coverage.
 - **T2, T5 and miss `s_g` are design choices, not stats.** They keep goal size decreasing with distance: 266/230/212 → 200 → 175 → 159 → 84 → 56 px. Each needs owner approval in the lab.
 - **Keeper LOD rule (lab):** never upscale keeper art by more than 10 %. Below b30, use the production 24-frame small buckets through `resolveKeeperFrameForBucket` (exists and is tested) instead of downscaling b30 by about 0.55×, which drops outline rows.
 - **NPC LOD at T5 wide:** NPCs at the referee's depth (z ≈ 30 m) project ≈ 18–20 px. The lab NPC set starts at b30. PB05c extends the NPC set to b14/b20. Acceptance: every pose used at T5 builds at b14/b20 (test). If a pose cannot, the spec for that actor must keep it ≥ 24 px (TBD per pose).
@@ -257,7 +265,7 @@ Notes:
 ### 2.4 Idle / answering camera and the clip transition
 
 - **Idle camera unchanged:** `createBackViewCamera(rm, 25.2)`, f 400, camY 2.9, horizon 176, striker at z 17.5. PB05a's APR (256–384 × 178–230), the `y183`/`y222` anchors and the `fitStageCover` tests (19/19) stay valid with zero change.
-  - The idle frame does pick up the hybrid pitch markings and backdrop anchoring. Same camera, so the APR is unaffected.
+  - The idle frame keeps the legacy pitch and backdrop. The APR is unaffected.
   - Test: idle crossbar row 183 and goal-line row 222 (MEASURED today) are unchanged.
 - **Idle → clip:** today the camera already cuts from idle camZ 25.2 to `strikerStart + 7.7` on `PLAY_ANIMATION`, while the MatchDock collapses (`reveal_awaiting_impact`). The hybrid keeps a hard cut to the clip's wide preset at t = 0. A 200 ms lens blend is possible but adds motion before the strike. TBD (Q10). Under reduced motion it is always a cut.
 - **Clip → idle:** unchanged (`RESET_STAGE` / epilogue end → idle camera).
@@ -269,7 +277,7 @@ Notes:
 - Handoff §0m (1): the T4 centre-back high line. At ≤ 0.3 m from the ball, a head touches the keeper's boot box by 1–4 px mid-dolly.
 - Handoff §0n (3): numbers drawn only at b96 in the lab.
 
-They are **known, owner-visible deviations**. The PB05c tests encode them as explicit allow-list entries (`ALLOWED_FRAMING_EXCEPTIONS`) with the measured magnitude, so they cannot grow silently.
+They are **known, owner-visible deviations**. Any approved C1 overflow belongs in the clip’s `framingExceptions` with a measured limit per rig (§4.5).
 
 ---
 
@@ -282,15 +290,15 @@ Counts and layout types are **SEED design proposals** within the §6.1 budget. D
 | 1 | `tap_in_back_post` | `scramble_six_yard` | 3 R + 2 M | Crosser at (−12, 3.2): off-frame, not drawn (ball enters from off-frame, as today) | No | — | `fist_pump` → mates `arms_up`/`jump`, rivals `hands_hips` | SEED |
 | 2 | `tap_in_rebound_poach` | `scramble_six_yard` | 3 R + 2 M | First shooter (teammate) at (−3.5, 8.5): drawn only if the solver keeps him inside the PAR, otherwise off-frame | No | — | `fist_pump` | SEED |
 | 3 | `tap_in_goal_line_walk_in` | `breakaway` (keeper rounded) | 1 R chasing from behind + 1 M trailing | — | No | — | none (authored `celebrate_point`) → mates `arms_up` | SEED |
-| 4 | `inside_box_near_post_drive` | `box_open_play` | 4 R + 3 M | — | TBD (low drive past a CB's legs is plausible, Q12) | — | `fist_pump` | SEED |
+| 4 | `inside_box_near_post_drive` | `box_open_play` | 4 R + 3 M | — | **Yes** (Q12), low drive | — | `fist_pump` | SEED |
 | 5 | `inside_box_penalty_finesse` | `penalty_setup` (if Q8 = penalty) or `box_open_play` | 4 R + 4 M outside the box/arc ≥ 9.15 m from the spot (penalty) | — | No | — | `fist_pump` | SEED, Q8 |
 | 6 | `inside_box_acrobatic_header_chip` | `cross_into_box` | 4 R + 3 M | Crosser at the left of (−9, 2.2, 13): off-frame | No | — | `fist_pump` | SEED |
-| 7 | `outside_box_top_bins_curler` | `free_kick_wall` | Wall 4 + Excluder (gimmick) + 4 R + 4 M (**LAB-TUNED composition**, re-authored at production depth: wall z 11.35 = ball − 9.15 m IFAB) | — | Over-the-wall clearance ≥ 0.10 m (existing `wallHopApexM` solver) | `t3_free_kick_wall` | `knee_slide` | Lab approved (look); re-author + lab re-check |
-| 8 | `outside_box_dipping_knuckleball` | `edge_open_play` | 4 R + 3 M | — | No | `t3_led_cameraman` (behind goal, GSR rules) | `knee_slide` | SEED |
-| 9 | `outside_box_edge_half_volley` | `second_ball` (closing pair) | Closing pair + 1 (gimmick) + 2 R + 3 M | Lofted ball from (−0.6, 9, 27) comes from behind the camera: no actor | No | `t3_closing_pair` | `knee_slide` | SEED |
-| 10 | `screamer_30_yard_thunderbastard` | `open_play_long` | 7 R + 5 M (**LAB-TUNED**), re-authored for z_c 29.5 | — | **Yes**: right centre-back, window [0.15, 0.30] m (lab 0.206 m) | `t4_linked_wall` **retired** if D3 holds. Manager cameo TBD (Q2) | `acrobatic_backflip` + smash zoom | Lab approved (look); re-author + lab re-check |
-| 11 | `screamer_bicycle_scorpion_kick` | `cross_at_edge` | 4 R + 3 M | Crosser on the right of (8, 3, 28): off-frame | No | `t4_pigeons_flash` (5 pigeons + 3 photographers) | `power_roar` + smash zoom | SEED |
-| 12 | `screamer_banana_trivela_rocket` | `open_play_long` (left channel) | 5 R + 4 M | — | TBD (bend past a defender, Q12) | `t4_drone_flash` (drone + 3 photographers) | `power_roar` + smash zoom | SEED |
+| 7 | `outside_box_top_bins_curler` | `free_kick_wall` | Wall 4 + Excluder (gimmick) + 4 R + 4 M (**LAB-TUNED composition**, re-authored at production depth: wall z 11.35 = ball − 9.15 m IFAB) | — | Over-the-wall clearance ≥ 0.10 m (existing `wallHopApexM` solver) | `t3_free_kick_wall` | `knee_slide` | Live |
+| 8 | `outside_box_dipping_knuckleball` | `edge_open_play` | 4 R + 3 M | — | No | `t3_led_cameraman` (behind goal, GSR rules) | `knee_slide` | Live |
+| 9 | `outside_box_edge_half_volley` | `second_ball` (closing pair) | Closing pair + 1 (gimmick) + 2 R + 3 M | Teammate `t3v_layoff` chips ball from (1.95, 17.8) at 270 ms (D2b/D2c) | No | `t3_closing_pair` | `knee_slide` | Live |
+| 10 | `screamer_30_yard_thunderbastard` | `open_play_long` | 7 R + 5 M (**LAB-TUNED**), re-authored for z_c 29.5 | — | **Yes**: right centre-back, window [0.15, 0.30] m (lab 0.206 m) | Open play, no manager (D3) | `acrobatic_backflip` + smash zoom | Live |
+| 11 | `screamer_bicycle_scorpion_kick` | `cross_at_edge` | 4 R + 3 M | Crosser on the right of (8, 3, 28): off-frame | No | `t4_pigeons_flash` (5 pigeons + 3 photographers) | `power_roar` + smash zoom | Live |
+| 12 | `screamer_banana_trivela_rocket` | `open_play_long` (left channel) | 5 R + 4 M | — | **Yes** (Q12), outside the shoulder of `t4t_closer`, 0.15–0.30 m | `t4_drone_flash` (drone + 3 photographers) | `power_roar` + smash zoom | Live |
 | 13 | `half_field_center_circle_lob` | `halfway` | 3 R + 3 M around the centre circle | — | No | `t5_off_his_line` (keeper override, bottle prop) + 12.5 % cat | `cold_shrug_arms_wide` | SEED |
 | 14 | `half_field_halfway_meteor_strike` | `halfway` | 3 R + 3 M | — | Referee wind blast (existing gimmick; the ball passes the referee plane z 30) | `t5_wind_blast` + cat | `cold_shrug_arms_wide` | SEED |
 | 15 | `half_field_no_look_rabona_wonder` | `halfway` (mirrored clip) | 3 R + 3 M | — | Referee wind blast | `t5_wind_blast` + cat | `cold_shrug_arms_wide` | SEED |
@@ -348,7 +356,8 @@ interface ClipSquadSpec {
   readonly layout: SquadLayoutType;
   readonly actors: readonly SquadActorSpec[];
   readonly nearMiss?: { readonly actorId: string; readonly minM: 0.15; readonly maxM: 0.30 };
-  readonly framingExceptions?: readonly FramingException[]; // §2.5 allow-list, measured magnitude
+  readonly framingExceptions?: readonly FramingException[]; // §4.5 C1 per actor and rig
+  readonly pinnedDeviations?: readonly PinnedDeviation[]; // §4.5 C2, C3, C7
 }
 ```
 
@@ -375,7 +384,7 @@ Hit-stop freezing uses the production `animClockMs` (the squad samples `animCloc
 2. Flight (`sampleBallFlight`, warped).
 3. After-impact (`sampleBallAfterImpact`, including `rebound.via` and `hideAtEnd`).
 
-Flight sampling on the hybrid path goes through `sampleHybridBallFlight` (D2a: lateral-only curl override for the clips in `HYBRID_CURL_OVERRIDES`, today #7; y/z, endpoints and times are production values, so crossing times are unchanged).
+Flight sampling on the hybrid path goes through `sampleHybridBallFlight` (D2a: lateral-only curl override for the clips in `HYBRID_CURL_OVERRIDES`, today #7; y/z, endpoints and times are production values, so crossing times are unchanged). The pre-contact approach goes through `sampleHybridBallApproach` (D2b: teammate pass-in for the clips in `HYBRID_APPROACH_OVERRIDES`, today #9; the flight and every crossing time are untouched).
 
 Crossing times reuse `findBallCrossingMs` per monotonic segment. Reactions trigger on the first crossing of the actor's depth by the flight segment. Clearance sweeps cover **all** segments, including:
 - `miss_hit_the_woodwork` rebound to (−18, 9)
@@ -390,16 +399,23 @@ The lab T3/T4 layouts sit at lab depths (ball 27.65 / 35.4). They are re-authore
 - **Regulated distances are authored explicitly:** the wall stays 9.15 m from the ball (production `t3_free_kick_wall` at z 11.35). Penalty-setup players stay ≥ 9.15 m from the spot and outside the box. Do not remap these.
   - Consequence (MEASURED, T3): the wall draws at ~61 px instead of the lab's ~70 px, and its feet move up ~15 px. The lab re-check (S6) covers it.
 
-### 4.5 Constraints enforced by tests (per clip × rig {human, bear} × RM {off, on} × RM camera policy {hold_wide, cut})
+### 4.5 Constraints enforced by tests
 
-Every check runs at every 60 Hz tick **plus** the exact cut, contact, impact and last-frame times (as `checkHybridFraming` does today).
+Each clip runs on both rigs with normal motion, reduced motion holding wide, and reduced motion using the alternate cut. The policy has no effect with normal motion. Framing is sampled at 60 Hz plus exact beat boundaries. C4 uses a separate 1 ms sweep.
+
+**Approved exceptions** are per clip. `framingExceptions` stores C1 `maxPx` by rig. `pinnedDeviations` stores the constraint, target, optional rig, maximum and reason. The harness also checks the ordinary limits on the remaining actors.
+
+- C1 for #9 allows only `gimmick_defender_2` up to 9.0 px before the slide (both rigs).
+- C2 targets `wall` (#7) and `closing_pair` (#9) cap inclusive coverage with `max.t0` and `max.meanPostKick` as fractions. The rest of the cast stays under Q13. A `striker` pin can name a single `rig` and defaults omitted limits to Q13. #8 retired its bear pin after reframing (Q13b).
+- C3 for #9 measures `closing_pair` separately, including its slider. `max.overlapPx` is 8.32. All other actors retain the zero-overlap limit.
+- C7 for #7 caps total icons with `gimmick_icons` and `max.count` of 6. The squad limit stays 3.
 
 | ID | Constraint | Threshold | Source |
 | --- | --- | --- | --- |
 | **C1** | PAR / phone-safe containment: every drawn actor box (renderer-exact size, including squash, lift, icons, camera punch + shake shift) inside `STAGE_PROTECTED_RECT` on **wide-shot and post-cut ticks**. During a dolly, actors may leave only through a canvas edge as a fly-past: no mid-frame pop, culled only by the C5 cull rule. **Exception, T4 thunderbastard only (#10):** full squad containment through its dolly too, because that is what the owner approved. | 0 px overflow, except `framingExceptions` (measured magnitude, ≤ value) | Lab §0m: 12/12 players, worst margin 2 px. Note: the lab's `checkHybridFraming` skips actors in the dolly window and checks only goal/ball/keeper there, so squad containment during a dolly was shown only for the 6 m T4 push. The long T5 (≈ 59 → 16 m) and miss dollies fly through the squad by design. |
 | **C1b** | Goal frame (3 px stroke + outline), ball, keeper inside the PAR, including during the dolly | 0 px | Lab `dollyOverflowPx` |
 | **C1c** | `offFrame` actors never drawn. No actor partially exits the canvas edge unless declared | 0 | New |
-| **C2** | Keeper sightline: goal-mouth occlusion by squad/wall/striker boxes | t0 ≤ 12.8 % and mean post-kick ≤ 21.5 % (lab's *old* layout values, as a ceiling); target lab's new 9.1 % / 18.2 %. **Final thresholds TBD (owner)** | Lab §0m measured |
+| **C2** | Keeper sightline: goal-mouth occlusion by squad/wall/striker boxes | t0 ≤ 12.8 % and mean post-kick ≤ 21.5 % (lab's *old* layout values, as a ceiling); target lab's new 9.1 % / 18.2 %. **Q13 approved** | Lab §0m measured |
 | **C3** | Target-corner sightline: no actor box overlaps the impact point ± ball radius ± net-ring box from `impact − 150 ms` to clip end | 0 px | Lab §0m: 0 px (old 7 px × 28 ticks) |
 | **C4** | No ball–body collision: 1 ms sweep of the ball sphere (r 0.11 m) vs pose body volumes (`npcBodyVolumes`, measured on b68 art) over approach + flight + rebound | gap ≥ 0.10 m for all actors; the `nearMiss` actor ∈ [0.15, 0.30] m | Lab: 0.206 m near miss, others ≥ 0.475 m |
 | **C5** | LOD buckets: bucket = nearest-log vs **measured opaque height** (b14 14, b20 19, b30 27, b44 39, b68 60, b96 84 px); NPC draw scale ∈ [0.80, 1.25]; keeper never > 1.10 (uses small buckets below b30); hysteresis ≥ 0.08 log-error or 300 ms; no swap during hit-stop; drawn height = true height ± 1 px (+ squash) | as stated | Lab rule; atlas MEASURED |
@@ -531,8 +547,8 @@ PM model assignment follows `.agent/rules.md` §9:
 | **S2** Production NPC LOD fix (**gated on Q6/D5**) | §5.1, starting with its failing test, in the variant D5 selects. Applies to the **legacy** director (ships independently). | engine (PixiJS) | gemini-neon | §5.1 test green. 9 gimmick clips browser-checked at 1280×800 and 390×844: no nominal-bias pops (D5 rejected) or no size pops (D5 accepted) during dollies, 0 console errors. |
 | **S3** Clip spec model + ball track + constraint harness | `types`, `squadTypes`, `ballTrack`, `ballClearance`, `squadSampler` on production anchors; C1–C12 harness runnable per clip. T3 curler + T4 thunder specs re-authored at production depth (§4.4). | engine/logic | gemini-neon | Harness green for #7 and #10 (both rigs, RM, both RM policies). Near miss #10 ∈ [0.15, 0.30] m. Sweep covers the rebound for #10. |
 | **S4** Camera presets ×18 + framing solver | `cameraPresets.ts` from §2.3 seeds; `contactBallStart` and framing solver take presets; per-rig `camX`; RM policy switch; idle unchanged test (183/222). | engine (camera) | gemini-neon | C1b green for all 18 clips (goal/ball/keeper, wide + dolly). Measured goal px within ±2 px of the table, or the table is updated with the reason. |
-| **S5** Pixi hybrid renderer + director + lab tab | `hybridRenderer`, `hybridDirector`, `fxSprites`, `faceOverlay`, `debugOverlay`, number hook (placeholder); variable-horizon pitch buffer + clipped markings; backdrop anchoring; `ClipDirector` seam with an empty `HYBRID_CLIPS`; "Hybrid Production" lab tab for all 18 clips. | **frontend-heavy** (PixiJS + lab UI) | gemini-neon (renderer), codex high (lab tab UI) | C6 on Pixi sprites. Event parity C12 for #7/#10 under `?hybrid=all`. Lab tab: 18 clips × human/bear, 0 console errors, 0 WebGL leaks after 20 tab switches. |
-| **S6** Wave A: T3 ×3 + T4 ×3 | Specs #8, #9, #11, #12; gimmick attach; celebration attach; owner review in the lab → add 6 ids to `HYBRID_CLIPS` | engine + visual | gemini-neon; Opus for visual review notes | C1–C12 green for 6 clips. **Owner approval recorded.** Browser QA §7.3. |
+| **S5** Pixi hybrid renderer + director + lab tab | `hybridRenderer`, `hybridDirector`, `fxSprites`, `faceOverlay`, `debugOverlay`, number hook (placeholder); variable-horizon pitch buffer + clipped markings; backdrop anchoring; `ClipDirector` seam with an empty `HYBRID_CLIPS`; "Hybrid Production" lab tab for all 18 clips. | **frontend-heavy** (PixiJS + lab UI) | gemini-neon (renderer), codex high (lab tab UI) | C6 on Pixi sprites. Event parity C12 for #7/#10 under `?debug=1&hybrid=all`. Lab tab: 18 clips × human/bear, 0 console errors, 0 WebGL leaks after 20 tab switches. |
+| **S6** Wave A: T3 ×3 + T4 ×3 | Specs #8, #9, #11, #12 with gimmicks and celebrations. #7 and #10–12 are live. #8 and #9 await owner review of the raised #8 camera. | engine + visual | gemini-neon; Opus for visual review notes | C1–C12 green for 6 clips. Record approval per clip and complete browser QA §7.3. |
 | **S7** Wave B: T2 ×3 + misses ×3 | Specs #4–#6, #16–#18 (penalty per Q8); outcome-aware post beats | engine + visual | gemini-neon (codex for specs/tests) | Same as S6 for 6 clips. |
 | **S8** Wave C: T1 ×3 | Production lens with tracking + hero cheat; scramble/breakaway specs; derived shooter for #2 | engine + visual | gemini-neon | Same; walk-in goal ≤ PAR with 0 px overflow, or a declared exception. |
 | **S9** Wave D: T5 ×3 | Long dollies; keeper small-bucket path; NPC b14/b20 set; `t5_off_his_line` / `t5_wind_blast` / cat on the hybrid path | engine + visual | gemini-neon | Same; every T5 pose builds at b14/b20 (test). |
@@ -591,14 +607,14 @@ PB05c is a Phase 1 extension. After S12 the PM runs the rules §9.7 3-agent bug 
 2. **T4 gimmick (D3):** confirm open play replaces the 6-man linked wall in PRD §4.3. Should the rival manager's hands-on-head cameo return (hidden in the lab) if it fits the PAR?
 3. **Timing and ball path (D2):** keep production beats (T3 impact 1150 ms, T4 1000 ms, T4 bar-down + rebound), or move to the lab's (990/827 ms, T4 top-right corner)? Recommended: production.
 4. **Celebrations (D4):** keep PRD §4.4 (T3 knee slide, T4 backflip/roar + smash zoom), or adopt the lab's T3 airplane / T4 strut? Recommended: PRD.
-5. **Reduced motion (D6, open since §0i):** hold the wide shot, or cut to the dolly end?
+5. **Reduced motion (D6)** was resolved as `hold_wide` in §0a.
 6. **Resampling (D5):** accept 0.80–1.25× nearest resampling of NPC bodies (as seen in the lab) as a declared exception to "no mixels", with numbers and faces always native?
 7. **T1 hero cheat:** OK to keep the production lens (striker 1.2× true size) with camera tracking during the run-up? A perspective-true tap-in is geometrically impossible with the goal inside the phone crop (§2.1).
 8. **Penalty-Spot Finesse:** stage it as a penalty kick (players outside the box/arc), or as open play from the spot?
 9. **Backdrop:** keep the production 640×176 PNG stands (anchored to the projected ad boards, needed for Christmas), or port the lab's procedural stands?
 10. **Idle → clip transition:** hard cut (current behaviour), or a ~200 ms lens blend?
 11. **Reference phone for 60 FPS:** which device is "mid-range" for sign-off? (PB05 physical-device test is still open.)
-12. **Near misses beyond T4:** add opt-in near misses on #4 (low drive) and #12 (trivela bend), or keep T4 as the only one?
+12. **Near misses** for #4 and #12 were approved in §0a.
 13. **Keeper sightline thresholds (C2):** accept the lab's measured values (t0 ≤ 9.1 %, mean post-kick ≤ 18.2 %) as the bar, or the looser old-layout ceiling (12.8 % / 21.5 %)?
 
 ---

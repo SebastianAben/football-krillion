@@ -43,11 +43,16 @@ const PURE_MODULES = [
   "screenMath",
   "squadSampler",
   "squadTypes",
+  // Owner 2026-12-20: hybrid-only striker lead-in for #9 (no chest trap before the half volley).
+  "strikerLeadIn",
   "types",
 ] as const;
 
-/** S3 per-clip squad specs (`hybrid/clips/`). */
-const CLIP_MODULES = ["index", "outsideBoxTopBinsCurler", "screamerThunderbastard"] as const;
+/** Wave A per-clip squad specs (`hybrid/clips/`). */
+const CLIP_MODULES = [
+  "index", "outsideBoxDippingKnuckleball", "outsideBoxEdgeHalfVolley", "outsideBoxTopBinsCurler",
+  "screamerBananaTrivelaRocket", "screamerBicycleScorpionKick", "screamerThunderbastard",
+] as const;
 
 /** Static loaders (Vite cannot analyse a templated dynamic import). */
 const LOADERS: Readonly<Record<(typeof PURE_MODULES)[number], () => Promise<unknown>>> = {
@@ -63,6 +68,7 @@ const LOADERS: Readonly<Record<(typeof PURE_MODULES)[number], () => Promise<unkn
   gimmickActors: () => import("@/engine/stage/hybrid/gimmickActors"),
   squadSampler: () => import("@/engine/stage/hybrid/squadSampler"),
   squadTypes: () => import("@/engine/stage/hybrid/squadTypes"),
+  strikerLeadIn: () => import("@/engine/stage/hybrid/strikerLeadIn"),
   depthOrder: () => import("@/engine/stage/hybrid/depthOrder"),
   easing: () => import("@/engine/stage/hybrid/easing"),
   framingCheck: () => import("@/engine/stage/hybrid/framingCheck"),
@@ -102,7 +108,7 @@ describe("PB05c S1: pure hybrid modules", () => {
 
   it("the clip specs and the rear-view module import in node with pixi.js mocked to throw", async () => {
     const clips = await import("@/engine/stage/hybrid/clips");
-    expect(Object.keys(clips.HYBRID_CLIP_SQUADS)).toHaveLength(2);
+    expect(Object.keys(clips.HYBRID_CLIP_SQUADS)).toHaveLength(CLIP_MODULES.length - 1);
     const rear = await import("@/engine/stage/gimmicks/npcRearViewPoses");
     expect(rear.hasNpcRearView("def_look_back")).toBe(true);
   });

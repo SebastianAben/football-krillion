@@ -1,6 +1,7 @@
 import { Texture } from "pixi.js";
 import type { ThemeId } from "@/contracts/game";
 import type { LoadedOptionAAtlasSources } from "../optionAAtlas";
+import { isNpcPassFrame, npcPassCell, type NpcPassFrame } from "../npcPass";
 import {
   getOptionAKeeperFrameClass,
   resolveKeeperFrameForBucket,
@@ -62,7 +63,10 @@ import type {
 // ---------------------------------------------------------------------------------------------
 
 /** Keeper sheet + manifest subset needed to cut Option A keeper frames (works on PixelBuffer). */
-export type NpcKeeperSheetSource = Pick<LoadedOptionAAtlasSources, "manifest" | "keeperSheet">;
+export type NpcKeeperSheetSource = Pick<LoadedOptionAAtlasSources, "manifest" | "keeperSheet"> &
+  Partial<Pick<LoadedOptionAAtlasSources, "npcPassSheet">>;
+/** Base art of an NPC pose: a keeper-sheet frame or a dedicated npc-pass.png frame. */
+type NpcBaseFrameId = OptionAKeeperFrameId | NpcPassFrame;
 
 export type NpcSkinToneIdx = 0 | 1 | 2;
 
@@ -162,6 +166,10 @@ export const NPC_HUMAN_POSES = [
   "def_close_run_1",
   "def_block",
   "def_slide",
+  "def_pass_plant",
+  "def_pass_swing",
+  "def_pass_contact",
+  "def_pass_follow",
   "exc_lie",
   "exc_look",
   "exc_facepalm",
@@ -245,7 +253,7 @@ type ArmGesture = "hips" | "head" | "scratch" | "drink" | "camera_shoulder" | "c
 type PropRecipeKind = "tv_camera" | "tv_camera_raised" | "tv_camera_ground" | "dslr_eye" | "dslr_chest" | "bottle_mouth" | "bottle_hand";
 
 interface PoseRecipe {
-  readonly base: OptionAKeeperFrameId;
+  readonly base: NpcBaseFrameId;
   readonly mirror?: boolean;
   readonly back?: boolean;
   readonly arms?: ArmGesture;
@@ -274,6 +282,11 @@ const HUMAN_RECIPES: Readonly<Record<NpcHumanPoseId, PoseRecipe>> = {
   def_close_run_1: { base: "rush_0", mirror: true, silhouette: "upright" },
   def_block: { base: "backpedal_1", silhouette: "upright" },
   def_slide: { base: "land_slide_l", silhouette: "lying" },
+  // Owner 2026-12-20 (#9 pass-in): dedicated chip poses from npc-pass.png (keeper rig, keeper palette).
+  def_pass_plant: { base: "pass_plant", silhouette: "upright" },
+  def_pass_swing: { base: "pass_swing", silhouette: "upright" },
+  def_pass_contact: { base: "pass_contact", silhouette: "upright" },
+  def_pass_follow: { base: "pass_follow", silhouette: "upright" },
   exc_lie: { base: "lie_beaten_l", silhouette: "lying" },
   exc_look: { base: "land_slide_l", silhouette: "lying" },
   exc_facepalm: { base: "lie_beaten_l", facepalm: true, silhouette: "lying" },
@@ -923,6 +936,20 @@ function framePad(bucket: KeeperSizeBucket): number {
   return Math.ceil(bucket * 0.35) + 3;
 }
 
+/** npc-pass.png cell (same cells / anchors as the keeper sheet), or null without the sheet. */
+function cutNpcPassBaseFrame(source: NpcKeeperSheetSource, frame: NpcPassFrame, bucket: KeeperSizeBucket): BaseKeeperFrame | null {
+  const sheet = source.npcPassSheet;
+  const cell = npcPassCell(frame, bucket);
+  if (!sheet || !cell) return null;
+  const pad = framePad(bucket);
+  const buf = new PixelBuffer(cell.cellW + pad * 2, cell.cellH + pad * 2);
+  buf.blitFrom(sheet, cell.rect[0], cell.rect[1], cell.rect[2], cell.rect[3], pad, pad);
+  for (let i = 3; i < buf.data.length; i += 4) {
+    buf.data[i] = (buf.data[i] ?? 0) >= 128 ? 255 : 0;
+  }
+  return { buf, axPx: cell.ax + pad, cls: "UPRIGHT" };
+}
+
 function cutKeeperBaseFrame(
   source: NpcKeeperSheetSource,
   frameId: OptionAKeeperFrameId,
@@ -1052,7 +1079,7 @@ function groundSkeleton(s: Skeleton, clearance: number): Skeleton {
   return mapSkeleton(s, ([x, y]) => [x, y - minY + clearance]);
 }
 
-function proceduralSkeleton(frameId: OptionAKeeperFrameId): { s: Skeleton; cls: OptionAKeeperFrameClass } {
+function proceduralSkeleton(frameId: NpcBaseFrameId): { s: Skeleton; cls: OptionAKeeperFrameClass } {
   const u = UPRIGHT_SKELETON;
   switch (frameId) {
     case "beaten":
@@ -1127,6 +1154,15 @@ function proceduralSkeleton(frameId: OptionAKeeperFrameId): { s: Skeleton; cls: 
       const centred = mapSkeleton(s, ([x, y]) => [x + 0.0, y]);
       return { s: frameId.endsWith("_r") ? mirrorSkeleton(centred) : centred, cls: "LYING" };
     }
+    // Headless fallback for npc-pass.png (front view, right foot = screen left).
+    case "pass_plant":
+      return { s: { ...u, elL: [-0.2, 0.7], haL: [-0.3, 0.66], elR: [0.22, 0.68], haR: [0.3, 0.6], knL: [-0.04, 0.3], anL: [0.02, 0.16] }, cls: "UPRIGHT" };
+    case "pass_swing":
+      return { s: { ...u, elL: [-0.2, 0.7], haL: [-0.3, 0.64], elR: [0.22, 0.68], haR: [0.3, 0.6], knL: [-0.12, 0.32], anL: [-0.1, 0.12] }, cls: "UPRIGHT" };
+    case "pass_contact":
+      return { s: { ...u, elL: [-0.22, 0.7], haL: [-0.32, 0.68], elR: [0.22, 0.7], haR: [0.32, 0.66], knL: [-0.16, 0.3], anL: [-0.26, 0.14] }, cls: "UPRIGHT" };
+    case "pass_follow":
+      return { s: { ...u, elL: [-0.24, 0.72], haL: [-0.34, 0.7], elR: [0.22, 0.72], haR: [0.32, 0.7], knL: [-0.2, 0.42], anL: [-0.36, 0.34] }, cls: "UPRIGHT" };
     default:
       return { s: u, cls: "UPRIGHT" };
   }
@@ -1141,7 +1177,7 @@ const SRC_GLOVE: Tones3 = ["#9A5E3A", "#E49548", "#F2BF94"];
 const SRC_HAIR: Tones3 = ["#1F202D", "#473A37", "#735340"];
 
 /** Headless fallback: a cel-shaded figure drawn in the keeper source palette. */
-function drawProceduralBaseFrame(frameId: OptionAKeeperFrameId, bucket: KeeperSizeBucket): BaseKeeperFrame {
+function drawProceduralBaseFrame(frameId: NpcBaseFrameId, bucket: KeeperSizeBucket): BaseKeeperFrame {
   const [cellW, cellH] = FALLBACK_CELL_DIMS[bucket];
   const pad = framePad(bucket);
   const buf = new PixelBuffer(cellW + pad * 2, cellH + pad * 2);
@@ -1208,11 +1244,11 @@ function drawProceduralBaseFrame(frameId: OptionAKeeperFrameId, bucket: KeeperSi
 
 function acquireBaseFrame(
   source: NpcKeeperSheetSource | null,
-  frameId: OptionAKeeperFrameId,
+  frameId: NpcBaseFrameId,
   bucket: KeeperSizeBucket
 ): BaseKeeperFrame {
   if (source) {
-    const real = cutKeeperBaseFrame(source, frameId, bucket);
+    const real = isNpcPassFrame(frameId) ? cutNpcPassBaseFrame(source, frameId, bucket) : cutKeeperBaseFrame(source, frameId, bucket);
     if (real) return real;
   }
   return drawProceduralBaseFrame(frameId, bucket);

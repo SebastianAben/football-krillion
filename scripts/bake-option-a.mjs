@@ -364,6 +364,10 @@ async function main() {
     const backflipHeight = backflipRgba.length / (4 * backflipWidth);
     writeFileSync(join(OUTPUT_DIR, "backflip.png"), encodeRgbaPng(backflipWidth, backflipHeight, backflipRgba));
 
+    const passRgba = Buffer.from(payload.npcPassRgbaBase64, "base64");
+    writeFileSync(join(OUTPUT_DIR, "npc-pass.png"), encodeRgbaPng(payload.npcPassWidth, passRgba.length / (4 * payload.npcPassWidth), passRgba));
+    console.log("  npc-pass bboxes:", JSON.stringify(payload.npcPassBboxes));
+
     const slideRgba = Buffer.from(payload.kneeSlideRgbaBase64, "base64");
     const slideWidth = payload.kneeSlideWidth;
     writeFileSync(join(OUTPUT_DIR, "knee-slide.png"), encodeRgbaPng(slideWidth, slideRgba.length / (4 * slideWidth), slideRgba));

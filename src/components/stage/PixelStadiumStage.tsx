@@ -189,7 +189,7 @@ export const PixelStadiumStage = forwardRef<
     isBootingRef.current = true;
     const initSnapshot = initialPropsRef.current;
     // PB05c QA only: `/?debug=1&hybrid=all` (or `hybrid=<ids>`) routes clips to the hybrid
-    // director; ignored without `debug=1`. The rollout set `HYBRID_CLIPS` is empty.
+    // director in addition to the live rollout. Overrides require `debug=1`.
     const hybridFlags = resolveHybridDebugFlags(
       typeof window === "undefined" ? "" : window.location.search
     );

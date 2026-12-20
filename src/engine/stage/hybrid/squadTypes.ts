@@ -103,11 +103,25 @@ export interface FramingException {
  *   the wall must stay <= `max` (t0 / mean post-kick fractions).
  * - C7 target "gimmick_icons": total visible icons incl. gimmick humans <= `max.count`; the
  *   squad's own icons stay <= 3.
+ * - C2 target "closing_pair": as "wall", for the production `t3_closing_pair` defenders (the
+ *   closing pair + late slider stand in the shot lane by design).
+ * - C3 target "closing_pair": the production closing pair may overlap the target-corner sightline
+ *   by at most `max.overlapPx`; every other drawn actor still needs 0 px.
+ * - C2 target "striker": the 1:1 striker art itself covers the keeper mouth beyond the Q13
+ *   ceiling (the squad cannot remove it). The gate stays squad + gimmick humans <= the Q13
+ *   ceiling, and coverage WITH the striker must stay <= `max`. `rig` scopes the pin to one rig
+ *   (the other rig keeps the plain gate).
  */
 export interface PinnedDeviation {
-  readonly constraint: "C2" | "C7";
-  readonly target: "wall" | "gimmick_icons";
-  readonly max: { readonly t0?: number; readonly meanPostKick?: number; readonly count?: number };
+  readonly constraint: "C2" | "C3" | "C7";
+  readonly target: "wall" | "gimmick_icons" | "striker" | "closing_pair";
+  readonly rig?: HybridRigKind;
+  readonly max: {
+    readonly t0?: number;
+    readonly meanPostKick?: number;
+    readonly count?: number;
+    readonly overlapPx?: number;
+  };
   readonly reason: string;
 }
 

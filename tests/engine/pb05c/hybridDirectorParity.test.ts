@@ -9,12 +9,13 @@
  *
  * Guards so the parity cannot pass vacuously: the hybrid director must be active on every tick of
  * the hybrid runs (no silent legacy fallback) and #10 must pass through its dolly; a control run
- * with no override must also reproduce the golden list (the harness itself is faithful).
+ * with an empty rollout must also reproduce the golden list (the harness itself is faithful).
  */
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { GOAL_ANIMATIONS, type GoalAnimationId } from "@/contracts/game";
+import { HYBRID_CLIPS, isHybridClip, resolveHybridDebugFlags } from "@/engine/stage/hybrid/hybridRollout";
 import type { ModularSpriteRigSpec } from "@/contracts/skins";
 import type { LoadedOptionAAtlasSources, OptionAAtlasManifest } from "@/engine/stage/optionAAtlas";
 import { PixelBuffer } from "@/engine/stage/pixelArtFactory";
@@ -161,7 +162,8 @@ async function runClip(
     pauseOnHidden: false,
     reducedMotion,
     equippedRig: rig === "bear" ? BEAR_RIG : HUMAN_RIG,
-    hybridClips: hybrid ? new Set([animationId]) : null,
+    hybridClips: hybrid && !LIVE.includes(animationId) ? new Set([animationId]) : null,
+    hybridRollout: hybrid ? undefined : new Set(),
     onAnimationEvent: (event) => recorded.push({ event, tickMs, phase }),
   });
   const labels = new Set<string>();
@@ -257,10 +259,36 @@ function strip(events: readonly GoldenEvent[]) {
 }
 
 const CLIPS: readonly GoalAnimationId[] = ["outside_box_top_bins_curler", "screamer_30_yard_thunderbastard"];
+const WAVE_A = [
+  "outside_box_dipping_knuckleball",
+  "outside_box_edge_half_volley",
+  "screamer_bicycle_scorpion_kick",
+  "screamer_banana_trivela_rocket",
+] as const;
+const LIVE = [...CLIPS, ...WAVE_A];
 const CASES = CLIPS.flatMap((clip) =>
   (["striker", "bear"] as const).flatMap((rig) => [false, true].map((rm) => [clip, rig, rm] as const)));
 
-describe("PB05c S5 C12: hybrid director event parity on the real controller (#7, #10)", () => {
+describe("PB05c S6 C12: hybrid director event parity on the real controller", () => {
+  it("routes only the six approved Wave A clips by default and keeps QA overrides additive", () => {
+    expect(HYBRID_CLIPS).toEqual(new Set(LIVE));
+    const debug = resolveHybridDebugFlags("?debug=1&hybrid=inside_box_penalty_finesse");
+    expect(isHybridClip("inside_box_penalty_finesse", debug.override)).toBe(true);
+    expect(isHybridClip("inside_box_penalty_finesse", null)).toBe(false);
+    expect(resolveHybridDebugFlags("?hybrid=all").override).toBeNull();
+    for (const id of LIVE) {
+      expect(isHybridClip(id, debug.override)).toBe(true);
+      expect(isHybridClip(id, null, new Set())).toBe(false);
+    }
+  });
+
+  it.each(WAVE_A)("live: %s plays hybrid without flags and matches golden events", async (clip) => {
+    const run = await runClip(clip, "striker", false, true);
+    expect(run.hybridEveryTick).toBe(true);
+    expect(run.maxHumans).toBeGreaterThan(0);
+    expect(strip(run.events)).toEqual(goldenFor(clip, "striker", false));
+  }, 60_000);
+
   it.each(CASES)("%s / %s / RM %s matches the golden list under the hybrid director", async (clip, rig, rm) => {
     const run = await runClip(clip, rig, rm, true);
     expect(run.hybridEveryTick).toBe(true);
@@ -299,10 +327,10 @@ describe("PB05c S5 C12: hybrid director event parity on the real controller (#7,
     expect(strip(run.events)).toEqual(goldenFor(clip, "striker", rm));
   }, 60_000);
 
-  it.each(CLIPS)("control: %s without the override reproduces the golden list on the legacy director", async (clip) => {
+  it.each(CLIPS)("control: %s with an empty rollout reproduces the golden list on the legacy director", async (clip) => {
     const run = await runClip(clip, "striker", false, false);
     expect(run.labels.size).toBe(0);
-    expect(run.hybridEveryTick).toBe(true); // never hybrid without the override
+    expect(run.hybridEveryTick).toBe(true); // never hybrid under an empty rollout
     expect(strip(run.events)).toEqual(goldenFor(clip, "striker", false));
   }, 60_000);
 });

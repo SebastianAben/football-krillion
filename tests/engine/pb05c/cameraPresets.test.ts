@@ -110,6 +110,20 @@ describe("PB05c S4 lens coverage", () => {
     expect(getHybridBackViewTimeline(drive, "striker").framingCamX).not.toBe(getHybridBackViewTimeline(drive, "bear").framingCamX);
   });
 
+  it.each(rigs)("#8 %s shows the run-up and box without moving the D2 knuckleball", (rig) => {
+    const timeline = getHybridBackViewTimeline("outside_box_dipping_knuckleball", rig);
+    // World-space contact from the S4 lens, before raising the camera.
+    expect(timeline.ballStart).toEqual({
+      xM: rig === "bear" ? 1.5978455242254992 : 1.5628219495416733, yM: 0.11, zM: 20.5,
+    });
+    expect(timeline.ballPath).toMatchObject({ type: "dip", apexYM: 4.2 });
+    expect(timeline.ballTarget).toEqual({ xM: -0.45, yM: 0.92, zM: -2.2 });
+    const preset = resolveHybridCameraPreset(timeline);
+    const cam = evaluateHybridClipCamera(preset, timeline, resolveHybridClipAnchors(timeline, false), rig, timeline.contactTimeMs);
+    expect(cam.camY).toBeGreaterThanOrEqual(3);
+    expect(projectPitch(timeline.ballStart, cam).screenY - hybridGoalMouthRect(cam).bottom).toBeGreaterThanOrEqual(64);
+  });
+
   it("cuts by default, blends for 200 ms on request and always cuts under RM", () => {
     for (const id of ids) {
       const timeline = getHybridBackViewTimeline(id);
