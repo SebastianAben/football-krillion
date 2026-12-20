@@ -22,6 +22,7 @@ import {
   type StageState,
 } from "@/contracts/stage";
 import type { CelebrationPlan } from "@/contracts/celebrations";
+import { KNEE_SLIDE_PX_PER_M } from "./kneeSlide";
 import {
   CELEBRATION_EPILOGUE_MAX_MS,
   createCelebrationSampleScratch,
@@ -33,6 +34,7 @@ import {
   MAX_GIMMICK_ACTORS,
   MAX_GIMMICK_PROPS,
   type GimmickSample,
+  type ShockIconId,
 } from "./gimmicks/gimmickTypes";
 import {
   createGimmickSampleScratch,
@@ -46,6 +48,23 @@ import {
   isNpcFixedSizePose,
   type GimmickTextureAtlas,
 } from "./gimmicks/npcSpriteFactory";
+import { ProductionNpcFaces, placeNpcFace } from "./productionNpcFaces";
+import type { ClipDirector } from "./hybrid/clipDirector";
+import { hybridOwnsGimmickActor } from "./hybrid/gimmickActors";
+import { HYBRID_BALL_SCALE_GAIN } from "./hybrid/perspectiveLod";
+import {
+  ballExclusionRect,
+  hybridFlourishAllowed,
+  hybridTrailStamp,
+  hybridTrailHex,
+  curlTrailHex,
+  rectsOverlap,
+  type ScreenRect,
+} from "./hybridBallLook";
+import { isHybridClip, type HybridClipOverride } from "./hybrid/hybridRollout";
+import { HybridDirector, type HybridDirectorSettings } from "./hybridPixi/hybridDirector";
+import { HybridRenderer, type HybridRenderStats } from "./hybridPixi/hybridRenderer";
+import { productionNpcRect, resolveProductionNpcLod, shouldCullProductionNpc } from "./productionNpcLod";
 import type { KeeperPose, TrailStyle } from "./animationTimeline";
 import {
   DEFAULT_BACKVIEW_CAM_Z,
@@ -90,15 +109,18 @@ import {
   BACKVIEW_PITCH_HEIGHT,
   STAGE_LOGICAL_HEIGHT,
   STAGE_LOGICAL_WIDTH,
+  buildHybridFarBallTextures,
   buildStadiumThemeTextures,
   buildStrikerRigTextures,
   createDynamicPixelSurface,
+  destroyHybridFarBallTextures,
   destroyStadiumThemeTextures,
   destroyStrikerRigTextures,
   isBearRig,
   loadRealStageArtSources,
   renderBackViewGoal3D,
   renderBackViewPitch3D,
+  type HybridFarBallTextures,
   type LoadedStageArtSources,
   type StadiumThemeTextures,
   type StrikerRigTextures,
@@ -232,10 +254,9 @@ interface ActiveStageAnimation {
   readonly emittedCueKeys: Set<string>;
   edgeFlashTicksRemaining: number;
   confettiSpawnAccumMs: number;
+  slideBaseX: number | null;
   slideSprayTickCounter: number;
   npcBuckets: Array<KeeperSizeBucket | null>;
-  npcLastSwapMs: number[];
-  npcLastSwapDir: number[];
 }
 
 interface CelebrationEpilogueState {
@@ -247,7 +268,7 @@ interface CelebrationEpilogueState {
   readonly frozenSample: BackViewAnimationSample;
   readonly emittedCueKeys: Set<string>;
   confettiSpawnAccumMs: number;
-  slideSprayTickCounter: number;
+  readonly slideBaseX: number | null;
 }
 
 export interface StageAnimationEvent {
@@ -280,6 +301,49 @@ export interface StadiumStageControllerOptions
   readonly pauseOnHidden?: boolean;
   /** Emit periodic FPS updates through onStateChange (default false; enable only for debug HUD). */
   readonly reportFps?: boolean;
+  /**
+   * PB05c §1.5: clips forced onto the hybrid director on top of `HYBRID_CLIPS` (debug
+   * `/?debug=1&hybrid=all`, the lab "Hybrid Production" tab, tests). Default: rollout set only.
+   */
+  readonly hybridClips?: HybridClipOverride;
+  /** Draw the hybrid debug overlay (PAR guides + actor boxes). */
+  readonly hybridDebugOverlay?: boolean;
+}
+
+/** Lab / debug readout of the hybrid director (PB05c S5). */
+export interface HybridStageDebugInfo {
+  readonly active: boolean;
+  readonly animationId: GoalAnimationId | null;
+  readonly squadAuthored: boolean;
+  readonly cameraLabel: string | null;
+  readonly stats: HybridRenderStats | null;
+}
+
+/**
+ * Legacy director (PB05c §1.5): exactly today's per-tick sample. The host's own
+ * `applyAnimationSampleVisuals` stays the whole visual path, so `apply` adds nothing.
+ */
+class LegacyBackViewDirector implements ClipDirector {
+  readonly kind = "legacy" as const;
+  private clip: GoalAnimationId = "tap_in_back_post";
+  private rig: StrikerRigKind = "striker";
+  private reducedMotion = false;
+
+  begin(clip: GoalAnimationId, rig: StrikerRigKind, _seed: number, reducedMotion: boolean): void {
+    this.clip = clip;
+    this.rig = rig;
+    this.reducedMotion = reducedMotion;
+  }
+
+  sample(elapsedMs: number): BackViewAnimationSample {
+    return sampleBackViewAnimation(this.clip, elapsedMs, this.reducedMotion, this.rig);
+  }
+
+  apply(): void {}
+
+  skipToEpilogueEnd(): void {}
+
+  end(): void {}
 }
 
 /** Master toggle for Option A 2D Multi-Pose Keyframe Sprite Sheets (spec §8.5). */
@@ -388,6 +452,8 @@ export class StadiumStageController {
   private npcBehindSprites: Sprite[] = [];
   private npcOnPitchSprites: Sprite[] = [];
   private npcShadowSprites: Sprite[] = [];
+  private npcFaces: ProductionNpcFaces | null = null;
+  private readonly npcFaceSprites = new Map<Sprite, Sprite>();
   private propSprites: Sprite[] = [];
   private iconSprites: Sprite[] = [];
   private readonly gimmickScratch: GimmickSample = createGimmickSampleScratch();
@@ -403,6 +469,8 @@ export class StadiumStageController {
   private strikerSprite: Sprite | null = null;
   private strikerWrapTailSprite: Sprite | null = null;
   private ballSprite: Sprite | null = null;
+  /** PB05c hybrid far-ball art (buckets 5 / 7), built on first hybrid use per theme. */
+  private hybridFarBall: { readonly theme: ThemeId; readonly textures: HybridFarBallTextures } | null = null;
   private auroraFlashSprite: Sprite | null = null;
   private sleighSprite: Sprite | null = null;
   private ledPulseSprite: Sprite | null = null;
@@ -433,6 +501,18 @@ export class StadiumStageController {
   } | null = null;
   private pendingIdleFrame: number | null = null;
 
+  // PB05c §1.5 ClipDirector seam: legacy unless the clip is in the hybrid rollout/override.
+  private readonly legacyDirector = new LegacyBackViewDirector();
+  private clipDirector: ClipDirector = this.legacyDirector;
+  private hybridOverride: HybridClipOverride;
+  private hybridDebugOverlay: boolean;
+  private hybridPhoneCrop = false;
+  private hybridRenderer: HybridRenderer | null = null;
+  private hybridDirector: HybridDirector | null = null;
+  private hybridSettings: Partial<HybridDirectorSettings> = {};
+  /** Lab: scales the fixed-step accumulator (0.35x review speed). Production: always 1. */
+  private debugTimeScale = 1;
+
   private readonly handleVisibilityChangeBound: () => void;
   private readonly handleTickBound: (ticker: Ticker) => void;
   private readonly handleContextLostBound: (event: Event) => void;
@@ -451,6 +531,8 @@ export class StadiumStageController {
     this.pauseOnHidden =
       options.pauseOnHidden ?? DEFAULT_STAGE_VIEWPORT_CONFIG.pauseOnHidden;
     this.reportFps = options.reportFps ?? false;
+    this.hybridOverride = options.hybridClips ?? null;
+    this.hybridDebugOverlay = options.hybridDebugOverlay ?? false;
 
     this.handleVisibilityChangeBound = () => this.onVisibilityChange();
     this.handleTickBound = (ticker: Ticker) => this.onTick(ticker);
@@ -868,7 +950,15 @@ export class StadiumStageController {
     this.destroySharpPresentTarget();
     destroyGimmickTextureAtlas(this.gimmickAtlas);
     this.gimmickAtlas = null;
+    this.npcFaces?.destroy();
+    this.npcFaces = null;
+    this.npcFaceSprites.clear();
     this.epilogue = null;
+    this.clipDirector.end();
+    this.clipDirector = this.legacyDirector;
+    this.hybridRenderer?.destroy();
+    this.hybridRenderer = null;
+    this.hybridDirector = null;
 
     // The scene may be detached for the sharp presentation path.
     this.sceneRoot?.destroy({ children: true });
@@ -883,6 +973,7 @@ export class StadiumStageController {
     }
 
     destroyStadiumThemeTextures(this.themeTextures);
+    this.releaseHybridFarBall();
     destroyStrikerRigTextures(this.strikerTextures);
     this.optionAStrikerCache?.destroy();
     this.optionAKeeperAtlas?.destroy();
@@ -1086,7 +1177,10 @@ export class StadiumStageController {
       const s = new Sprite(Texture.EMPTY);
       s.anchor.set(0.5, 1);
       s.visible = false;
-      this.npcBehindGoalLayer.addChild(s);
+      const face = new Sprite(Texture.EMPTY);
+      face.visible = false;
+      this.npcFaceSprites.set(s, face);
+      this.npcBehindGoalLayer.addChild(s, face);
       this.npcBehindSprites.push(s);
     }
 
@@ -1095,7 +1189,10 @@ export class StadiumStageController {
       const s = new Sprite(Texture.EMPTY);
       s.anchor.set(0.5, 1);
       s.visible = false;
-      this.npcOnPitchLayer.addChild(s);
+      const face = new Sprite(Texture.EMPTY);
+      face.visible = false;
+      this.npcFaceSprites.set(s, face);
+      this.npcOnPitchLayer.addChild(s, face);
       this.npcOnPitchSprites.push(s);
     }
 
@@ -1269,6 +1366,8 @@ export class StadiumStageController {
     const oldTextures = this.themeTextures;
     const oldGimmickAtlas = this.gimmickAtlas;
     this.gimmickAtlas = buildGimmickTextureAtlas(theme, this.optionAAtlas);
+    this.npcFaces?.destroy();
+    this.npcFaces = new ProductionNpcFaces(theme, this.optionAAtlas);
     if (this.keeperCamBgSprite) {
       this.keeperCamBgSprite.texture = this.gimmickAtlas.keeperCamBackdrop;
     }
@@ -1337,6 +1436,33 @@ export class StadiumStageController {
     if (oldGimmickAtlas) {
       destroyGimmickTextureAtlas(oldGimmickAtlas);
     }
+    if (this.hybridFarBall && this.hybridFarBall.theme !== theme) {
+      this.releaseHybridFarBall();
+    }
+  }
+
+  /** Hybrid far-ball textures for the current theme (lazy: legacy-only sessions never build them). */
+  private getHybridFarBall(): HybridFarBallTextures {
+    const theme = this.state.theme;
+    if (!this.hybridFarBall || this.hybridFarBall.theme !== theme) {
+      this.releaseHybridFarBall();
+      this.hybridFarBall = { theme, textures: buildHybridFarBallTextures(theme) };
+    }
+    return this.hybridFarBall.textures;
+  }
+
+  private releaseHybridFarBall(): void {
+    const held = this.hybridFarBall;
+    if (!held) return;
+    this.hybridFarBall = null;
+    const ball = this.ballSprite;
+    if (ball && !ball.destroyed) {
+      for (const size of [5, 7] as const) {
+        const set = held.textures[size];
+        if ([...set.roll, set.knuckleA, set.knuckleB].includes(ball.texture)) ball.texture = Texture.EMPTY;
+      }
+    }
+    destroyHybridFarBallTextures(held.textures);
   }
 
   private rebuildStrikerAssets(): void {
@@ -1532,6 +1658,7 @@ export class StadiumStageController {
     for (const s of this.npcBehindSprites) s.visible = false;
     for (const s of this.npcOnPitchSprites) s.visible = false;
     for (const s of this.npcShadowSprites) s.visible = false;
+    for (const s of this.npcFaceSprites.values()) s.visible = false;
     for (const s of this.propSprites) s.visible = false;
     for (const s of this.iconSprites) s.visible = false;
     this.setKeeperInNet(false);
@@ -1544,6 +1671,9 @@ export class StadiumStageController {
     }
     if (this.ledPulseSprite) {
       this.ledPulseSprite.visible = false;
+      if (this.ledPulseSprite.parent === this.npcBehindGoalLayer && this.screenOverlayLayer && this.snowLayer) {
+        this.screenOverlayLayer.addChildAt(this.ledPulseSprite, this.screenOverlayLayer.getChildIndex(this.snowLayer));
+      }
     }
     if (this.strikerSprite) {
       this.strikerSprite.tint = 0xffffff;
@@ -1592,7 +1722,8 @@ export class StadiumStageController {
     const camZKey = cam.camZ.toFixed(3);
     const camXKey = cam.camX.toFixed(3);
     const pitchKey = `${this.state.theme}|${camXKey}|${camZKey}|${cam.backdropOffsetY}`;
-    if (force || pitchKey !== this.lastPitchCamKey) {
+    // A hybrid clip owns the pitch sprite (variable-horizon surface); skip the legacy redraw.
+    if (this.clipDirector.kind === "legacy" && (force || pitchKey !== this.lastPitchCamKey)) {
       renderBackViewPitch3D(this.themeTextures.pitch, this.state.theme, cam);
       this.lastPitchCamKey = pitchKey;
     }
@@ -1697,19 +1828,17 @@ export class StadiumStageController {
   ): void {
     const rigKind = this.getActiveRigKind();
     const timeline = getBackViewTimeline(animationId, rigKind);
-    const initialSample = sampleBackViewAnimation(
-      animationId,
-      0,
-      this.state.reducedMotion,
-      rigKind
-    );
+    const cosmeticSeed =
+      options.cosmeticSeed ?? this.state.animationSequence * 7919 + 42;
+    this.clipDirector.end();
+    this.clipDirector = this.selectClipDirector(animationId);
+    this.clipDirector.begin(animationId, rigKind, cosmeticSeed, this.state.reducedMotion);
+    const initialSample = this.clipDirector.sample(0);
 
     this.epilogue = null;
     this.clearTransientFx();
     resetBackViewNetLattice(this.netLattice);
     this.cameraState = initialSample.camera;
-    const cosmeticSeed =
-      options.cosmeticSeed ?? this.state.animationSequence * 7919 + 42;
     this.rng = createSeededRng(cosmeticSeed);
 
     const reactionAtMs =
@@ -1737,6 +1866,11 @@ export class StadiumStageController {
       tier: outcome,
       startMs: reactionAtMs,
     });
+
+    if (celebrationPlan?.id === "acrobatic_backflip" && !this.state.reducedMotion) {
+      // Prepare the kit-coloured strip before playback, outside the jump.
+      this.optionAStrikerCache?.getOrBuild(this.state.equippedRig, false).getBackflipFrame(0);
+    }
 
     this.activeAnimation = {
       animationId,
@@ -1778,18 +1912,155 @@ export class StadiumStageController {
       emittedCueKeys: new Set<string>(),
       edgeFlashTicksRemaining: 0,
       confettiSpawnAccumMs: 0,
+      slideBaseX: null,
       slideSprayTickCounter: 0,
       npcBuckets: Array.from({ length: MAX_GIMMICK_ACTORS }, () => null),
-      npcLastSwapMs: Array.from({ length: MAX_GIMMICK_ACTORS }, () => -1000),
-      npcLastSwapDir: Array.from({ length: MAX_GIMMICK_ACTORS }, () => 0),
     };
     this.pendingSimVisualSample = null;
     this.pendingIdleFrame = null;
 
-    this.applyAnimationSampleVisuals(initialSample, this.activeAnimation);
+    this.applyClipVisuals(initialSample, this.activeAnimation);
+  }
+
+  /** PB05c: the hybrid director for hybrid clips (when the scene exists), else legacy. */
+  private selectClipDirector(animationId: GoalAnimationId): ClipDirector {
+    if (!isHybridClip(animationId, this.hybridOverride)) return this.legacyDirector;
+    const director = this.ensureHybridDirector();
+    return director ?? this.legacyDirector;
+  }
+
+  private ensureHybridDirector(): HybridDirector | null {
+    if (
+      !this.worldContainer || !this.backdropSprite || !this.pitchSprite || !this.shadowsLayer ||
+      !this.npcOnPitchLayer || !this.strikerLayer || !this.screenOverlayLayer
+    ) {
+      return null;
+    }
+    const options = {
+      theme: this.state.theme,
+      skyTopHex: this.themeTextures?.skyTopHex ?? "#0D1729",
+      atlas: this.optionAAtlas,
+      hostIcon: (icon: ShockIconId) => this.gimmickAtlas?.icons[icon]?.[0] ?? null,
+    };
+    if (!this.hybridRenderer) {
+      this.hybridRenderer = new HybridRenderer(
+        {
+          world: this.worldContainer,
+          backdrop: this.backdropSprite,
+          pitch: this.pitchSprite,
+          ledPulse: this.ledPulseSprite,
+          shadows: this.shadowsLayer,
+          onPitch: this.npcOnPitchLayer,
+          strikerLayer: this.strikerLayer,
+          keeper: this.keeperSprite,
+          screenOverlay: this.screenOverlayLayer,
+        },
+        options
+      );
+    } else {
+      this.hybridRenderer.setOptions(options);
+    }
+    this.hybridRenderer.debugEnabled = this.hybridDebugOverlay;
+    this.hybridRenderer.phoneCrop = this.hybridPhoneCrop;
+    if (!this.hybridDirector) {
+      this.hybridDirector = new HybridDirector(this.hybridRenderer, () => this.state.equippedRig);
+    }
+    this.hybridDirector.settings = { ...this.hybridDirector.settings, ...this.hybridSettings };
+    return this.hybridDirector;
+  }
+
+  /** Host visuals for the sample, then the active director's extra sprite writes. */
+  private applyClipVisuals(sample: BackViewAnimationSample, anim: ActiveStageAnimation): void {
+    this.applyAnimationSampleVisuals(sample, anim);
+    this.applyDirectorExtras(sample, anim.elapsedMs);
+  }
+
+  /** The active director's extra sprite writes (legacy: none). Also runs during the epilogue. */
+  private applyDirectorExtras(sample: BackViewAnimationSample, elapsedMs: number): void {
+    if (this.clipDirector.kind === "legacy") {
+      return;
+    }
+    const win = this.presentConfig.window;
+    const world = this.worldContainer;
+    this.clipDirector.apply(sample, elapsedMs, {
+      keeperOverrideActive: this.gimmickScratch.keeperOverride.active,
+      windowBottom: (win.y + win.height - (world?.y ?? 0)) / (world?.scale.y ?? 1),
+      worldOffset: { x: world?.x ?? 0, y: world?.y ?? 0 },
+    });
+  }
+
+  /** PB05c lab / debug: hybrid override, overlay, phone crop and director settings. */
+  setHybridOptions(options: {
+    readonly override?: HybridClipOverride;
+    readonly debugOverlay?: boolean;
+    readonly phoneCrop?: boolean;
+    readonly settings?: Partial<HybridDirectorSettings>;
+  }): void {
+    if (options.override !== undefined) this.hybridOverride = options.override;
+    if (options.debugOverlay !== undefined) this.hybridDebugOverlay = options.debugOverlay;
+    if (options.phoneCrop !== undefined) this.hybridPhoneCrop = options.phoneCrop;
+    if (options.settings) this.hybridSettings = { ...this.hybridSettings, ...options.settings };
+    if (this.hybridRenderer) {
+      this.hybridRenderer.debugEnabled = this.hybridDebugOverlay;
+      this.hybridRenderer.phoneCrop = this.hybridPhoneCrop;
+    }
+    if (this.hybridDirector) {
+      this.hybridDirector.settings = { ...this.hybridDirector.settings, ...this.hybridSettings };
+    }
+  }
+
+  getHybridDebugInfo(): HybridStageDebugInfo {
+    const hybrid = this.clipDirector.kind === "hybrid" ? this.hybridDirector : null;
+    return {
+      active: hybrid !== null,
+      animationId: this.activeAnimation?.animationId ?? this.epilogue?.animationId ?? null,
+      squadAuthored: hybrid?.squadAuthored ?? false,
+      cameraLabel: hybrid?.currentCamera?.presetLabel ?? null,
+      stats: hybrid ? this.hybridRenderer?.stats ?? null : null,
+    };
+  }
+
+  /** Lab review speed (e.g. 0.35). Never used by the game. */
+  setDebugTimeScale(scale: number): void {
+    this.debugTimeScale = Math.max(0.05, Math.min(1, scale));
+  }
+
+  /**
+   * Lab scrubbing: restart the current clip and run the fixed 60 Hz simulation up to `elapsedMs`
+   * synchronously (same running-sum clock as live play), then present that frame.
+   */
+  debugSeek(elapsedMs: number): void {
+    const anim = this.activeAnimation ?? null;
+    const id = anim?.animationId ?? this.epilogue?.animationId ?? null;
+    const outcome = anim?.outcome ?? this.epilogue?.outcome ?? null;
+    if (!this.isInitialized || id === null || outcome === null) return;
+    this.cutEpilogueIfActive();
+    this.startGoalAnimation(id, outcome, { cosmeticSeed: anim?.cosmeticSeed });
+    let guard = 0;
+    while (this.activeAnimation && this.activeAnimation.elapsedMs + FIXED_TICK_MS <= elapsedMs + 1e-6 && guard < 2000) {
+      this.stepSimulationTick();
+      guard += 1;
+    }
+    const pending = this.pendingSimVisualSample as { readonly anim: ActiveStageAnimation; readonly sample: BackViewAnimationSample } | null;
+    if (this.activeAnimation && pending && pending.anim === this.activeAnimation) {
+      this.applyClipVisuals(pending.sample, this.activeAnimation);
+    }
+    this.pendingSimVisualSample = null;
+    this.hybridRenderer?.drainDestroyQueue();
+    this.renderPresentPass();
+    this.app?.render();
   }
 
   private resetActorsToRest(): void {
+    if (this.clipDirector.kind === "hybrid") {
+      this.clipDirector.end();
+      // The pitch surface may have been rebuilt (overscan resize) mid-clip: rebind the live one.
+      if (this.pitchSprite && this.themeTextures) {
+        this.pitchSprite.texture = this.themeTextures.pitch.texture;
+        this.pitchSprite.y = HORIZON_Y;
+      }
+    }
+    this.clipDirector = this.legacyDirector;
     this.activeAnimation = null;
     this.pendingSimVisualSample = null;
     this.pendingIdleFrame = null;
@@ -2092,7 +2363,8 @@ export class StadiumStageController {
     // Fixed 60 Hz deterministic simulation accumulator; visuals apply ONCE per rAF below.
     this.pendingSimVisualSample = null;
     this.pendingIdleFrame = null;
-    this.simAccumMs += dtMs;
+    this.simAccumMs += dtMs * this.debugTimeScale;
+    this.hybridRenderer?.drainDestroyQueue();
     let steps = 0;
     while (this.simAccumMs >= FIXED_TICK_MS && steps < 4) {
       this.simAccumMs -= FIXED_TICK_MS;
@@ -2120,7 +2392,7 @@ export class StadiumStageController {
       pendingSample &&
       pendingSample.anim === this.activeAnimation
     ) {
-      this.applyAnimationSampleVisuals(pendingSample.sample, this.activeAnimation);
+      this.applyClipVisuals(pendingSample.sample, this.activeAnimation);
     } else if (this.epilogue) {
       this.applyEpilogueVisuals(this.epilogue);
     } else if (!this.activeAnimation && pendingIdle !== null) {
@@ -2156,7 +2428,7 @@ export class StadiumStageController {
       const celebActive = sampleGenericCelebration(
         ep.plan,
         ep.elapsedMs,
-        ep.frozenSample.striker.projected.screenX,
+        ep.slideBaseX ?? ep.frozenSample.striker.projected.screenX,
         this.state.reducedMotion,
         this.celebrationScratch
       );
@@ -2239,12 +2511,7 @@ export class StadiumStageController {
       anim.elapsedMs + FIXED_TICK_MS
     );
 
-    const sample = sampleBackViewAnimation(
-      anim.animationId,
-      anim.elapsedMs,
-      reduced,
-      rigKind
-    );
+    const sample = this.clipDirector.sample(anim.elapsedMs);
     this.cameraState = sample.camera;
 
     // 3a. Parry beat (tap_in_rebound_poach)
@@ -2539,13 +2806,33 @@ export class StadiumStageController {
       const c = this.gimmickScratch.cues[i]!;
       this.emitStageCueOnce(anim.emittedCueKeys, anim.animationId, c.key, c.cueId);
     }
+    // The underlying timeline continues its outward celebration run. The slide
+    // owns lateral travel from the reaction cut through the epilogue, even in RM.
+    if (
+      anim.celebrationPlan?.id === "knee_slide" &&
+      anim.slideBaseX === null &&
+      anim.elapsedMs >= anim.celebrationPlan.startMs
+    ) {
+      anim.slideBaseX = sample.striker.projected.screenX;
+      // The second board pulse crosses the kneeling striker in #8's hybrid lens.
+      if (this.ledPulseSprite) this.npcBehindGoalLayer?.addChildAt(this.ledPulseSprite, 0);
+      this.optionAStrikerCache?.getOrBuild(this.state.equippedRig, anim.slideBaseX > 320).getKneeSlideFrame("load");
+    }
     const celebActive = sampleGenericCelebration(
       anim.celebrationPlan,
       anim.elapsedMs,
-      sample.striker.projected.screenX,
+      anim.slideBaseX ?? sample.striker.projected.screenX,
       reduced,
       this.celebrationScratch
     );
+    if (this.celebrationScratch.emitSlideSpray && anim.slideBaseX !== null) {
+      this.emitSlideSpray(
+        this.celebrationScratch,
+        anim.slideBaseX,
+        sample.striker.projected.screenY,
+        anim.slideSprayTickCounter++
+      );
+    }
     if (celebActive && this.celebrationScratch.cueKey && this.celebrationScratch.cueId) {
       this.emitStageCueOnce(
         anim.emittedCueKeys,
@@ -2625,7 +2912,7 @@ export class StadiumStageController {
           frozenSample: sample,
           emittedCueKeys,
           confettiSpawnAccumMs,
-          slideSprayTickCounter: 0,
+          slideBaseX: anim.slideBaseX,
         };
         this.state = {
           ...completeStageAnimation(this.state),
@@ -2795,33 +3082,6 @@ export class StadiumStageController {
     }
   }
 
-  private resolveStableNpcBucket(
-    slotIdx: number,
-    scale: number,
-    anim: ActiveStageAnimation
-  ): KeeperSizeBucket {
-    // Human NPCs are ~1.80 m tall vs 1.90 m keeper reference in selectKeeperSizeBucket.
-    const prev = anim.npcBuckets[slotIdx] ?? null;
-    const candidate = selectKeeperSizeBucket(
-      scale * (1.8 / 1.9),
-      prev ?? undefined
-    );
-    if (prev === null || candidate === prev) {
-      anim.npcBuckets[slotIdx] = candidate;
-      return candidate;
-    }
-    const dir = candidate > prev ? 1 : -1;
-    const lastDir = anim.npcLastSwapDir[slotIdx] ?? 0;
-    const lastMs = anim.npcLastSwapMs[slotIdx] ?? -1000;
-    if (dir === -lastDir && anim.elapsedMs - lastMs < 300) {
-      return prev;
-    }
-    anim.npcBuckets[slotIdx] = candidate;
-    anim.npcLastSwapMs[slotIdx] = anim.elapsedMs;
-    anim.npcLastSwapDir[slotIdx] = dir;
-    return candidate;
-  }
-
   private resolveStableKeeperBucket(
     scale: number,
     anim: ActiveStageAnimation
@@ -2925,8 +3185,10 @@ export class StadiumStageController {
     if (sample.ball.pinnedToBoot) {
       anim.ballSizePx = sample.ball.sizePx;
     } else if (sample.ball.projected.visible) {
+      // Hybrid lenses size the ball with the shared 0.81 gain (C1b boxes assume it); legacy x1.
       anim.ballSizePx = selectBallSizePx(
-        sample.ball.projected.scale,
+        sample.ball.projected.scale *
+          (this.clipDirector.kind === "hybrid" ? HYBRID_BALL_SCALE_GAIN : 1),
         anim.ballSizePx
       );
     }
@@ -2934,6 +3196,11 @@ export class StadiumStageController {
     const lod = this.themeTextures?.ball.bySize[anim.ballSizePx];
     if (!lod) {
       return Texture.EMPTY;
+    }
+
+    // PB05c hybrid far buckets: readable ball art (outline + white core + panel), same footprint.
+    if (this.clipDirector.kind === "hybrid" && (anim.ballSizePx === 5 || anim.ballSizePx === 7)) {
+      return this.resolveHybridFarBallTexture(sample, anim, anim.ballSizePx, lod.glowPink);
     }
 
     if (anim.squashTicksRemaining > 0) {
@@ -2964,6 +3231,28 @@ export class StadiumStageController {
 
     const frameIdx = sample.ball.spinStep % lod.roll.length;
     return lod.roll[frameIdx]!;
+  }
+
+  /** Hybrid far-bucket ball frame; keeps the legacy squash clock and variant precedence. */
+  private resolveHybridFarBallTexture(
+    sample: BackViewAnimationSample,
+    anim: ActiveStageAnimation,
+    sizePx: 5 | 7,
+    glowPink: Texture
+  ): Texture {
+    const far = this.getHybridFarBall()[sizePx];
+    // Buckets below 9 have no squash art: legacy shows roll[0] while the squash clock runs.
+    if (anim.squashTicksRemaining > 0) {
+      anim.squashTicksRemaining -= 1;
+      return far.roll[0]!;
+    }
+    if (anim.animationId === "outside_box_dipping_knuckleball" && sample.phase === "flight") {
+      return Math.floor(this.simTickCount / 6) % 2 === 0 ? far.knuckleA : far.knuckleB;
+    }
+    if (anim.animationId === "half_field_halfway_meteor_strike" && sample.fxFlags.chargeAura) {
+      return glowPink;
+    }
+    return far.roll[sample.ball.spinStep % far.roll.length]!;
   }
 
   private applyAnimationSampleVisuals(
@@ -3301,7 +3590,7 @@ export class StadiumStageController {
       const showShadow =
         sample.ball.visible &&
         groundProj.visible &&
-        groundProj.screenY >= HORIZON_Y &&
+        groundProj.screenY >= cam.horizonY &&
         groundProj.screenY < win.y + win.height &&
         sample.ball.position.yM < 6;
       this.ballShadowSprite.visible = showShadow;
@@ -3407,6 +3696,7 @@ export class StadiumStageController {
     for (const s of this.npcBehindSprites) s.visible = false;
     for (const s of this.npcOnPitchSprites) s.visible = false;
     for (const s of this.npcShadowSprites) s.visible = false;
+    for (const s of this.npcFaceSprites.values()) s.visible = false;
     for (const s of this.propSprites) s.visible = false;
     for (const s of this.iconSprites) s.visible = false;
 
@@ -3419,10 +3709,15 @@ export class StadiumStageController {
       let onPitchIdx = 0;
       let iconIdx = 0;
       let shadowIdx = 0;
+      const win = this.presentConfig.window;
+      const world = this.worldContainer;
+      const windowBottom = (win.y + win.height - (world?.y ?? 0)) / (world?.scale.y ?? 1);
 
       for (let i = 0; i < this.gimmickScratch.actorCount; i += 1) {
         const actor = this.gimmickScratch.actors[i]!;
         if (!actor.active) continue;
+        // Hybrid clips draw (or retire, D3) on-pitch gimmick humans through the hybrid NPC path.
+        if (this.clipDirector.kind === "hybrid" && hybridOwnsGimmickActor(actor)) continue;
         const proj = projectPitch(
           { xM: actor.xM, yM: actor.yM, zM: actor.zM },
           cam
@@ -3430,34 +3725,38 @@ export class StadiumStageController {
         if (!proj.visible) continue;
 
         const isFixed = isNpcFixedSizePose(actor.pose);
-        // Universal perspective cull for human NPCs (Opus §3: 6.5m .. 66.9m)
-        if (!isFixed && (proj.depthM < 6.5 || proj.depthM > 66.9)) {
-          continue;
-        }
+        const { bucket, drawScale } = isFixed
+          ? { bucket: 20 as const, drawScale: 1 }
+          : resolveProductionNpcLod(proj.scale, anim.npcBuckets[i] ?? null, sample.isFreezeFrame);
+        anim.npcBuckets[i] = isFixed ? null : bucket;
+        // Legacy gimmicks never request shirt numbers. Only the body may be resampled.
+        const split = !isFixed && bucket >= 44 ? this.npcFaces?.get(actor, bucket) : null;
+        const entry = split ?? (isFixed
+          ? atlas.getNpcFixedTexture(actor.pose, { pxPerM: proj.scale })
+          : atlas.getNpcTexture(actor.pose, bucket, { skinToneIdx: actor.skinToneIdx }));
+        const rect = productionNpcRect(proj, entry, actor.mirror, drawScale);
 
-        const pool = actor.behindGoal
-          ? this.npcBehindSprites
-          : this.npcOnPitchSprites;
-        const slotIdx = actor.behindGoal ? behindIdx++ : onPitchIdx++;
-        const sprite = pool[slotIdx];
+        const top = rect.y - (actor.icon ? atlas.icons[actor.icon][0].height + 3 : 0);
+        if (!isFixed && shouldCullProductionNpc(proj, top, windowBottom)) continue;
+
+        const sprite = actor.behindGoal
+          ? this.npcBehindSprites[behindIdx++]
+          : this.npcOnPitchSprites[onPitchIdx++];
         if (!sprite) continue;
 
-        let bucket: KeeperSizeBucket = 44;
-        const entry = isFixed
-          ? atlas.getNpcFixedTexture(actor.pose, { pxPerM: proj.scale })
-          : (() => {
-              bucket = this.resolveStableNpcBucket(i, proj.scale, anim);
-              return atlas.getNpcTexture(actor.pose, bucket, {
-                skinToneIdx: actor.skinToneIdx,
-              });
-            })();
-
         sprite.texture = entry.texture;
-        sprite.anchor.set(entry.anchorX, entry.anchorY);
-        sprite.scale.set(actor.mirror ? -1 : 1, 1);
-        sprite.position.set(proj.screenX, proj.screenY);
+        sprite.anchor.set(0, 0);
+        sprite.scale.set((actor.mirror ? -rect.w : rect.w) / entry.texture.width, rect.h / entry.texture.height);
+        sprite.position.set(actor.mirror ? rect.x + rect.w : rect.x, rect.y);
         sprite.zIndex = Math.round(actor.zM * 100) * 10;
         sprite.visible = true;
+
+        // Paired siblings share a sort key so an overlapping player hides both layers.
+        const face = this.npcFaceSprites.get(sprite);
+        if (face) {
+          face.zIndex = sprite.zIndex;
+          if (split?.face) placeNpcFace(face, sprite, split.face);
+        }
 
         // Ground contact shadow on shadowsLayer for grounded / hopping NPCs (never floating)
         if (
@@ -3471,10 +3770,7 @@ export class StadiumStageController {
             cam
           );
           if (groundProj.visible) {
-            const shadowBucket: KeeperSizeBucket =
-              actor.role === "cat" ? 20 : bucket;
-            const shadowSet =
-              this.themeTextures.keeperShadows.byBucket[shadowBucket];
+            const shadowSet = this.themeTextures.keeperShadows.byBucket[bucket];
             const shSprite = this.npcShadowSprites[shadowIdx++]!;
             shSprite.texture =
               actor.yM < 0.12
@@ -3482,6 +3778,7 @@ export class StadiumStageController {
                 : actor.yM < 0.4
                   ? shadowSet.shadowMid
                   : shadowSet.shadowSmall;
+            shSprite.scale.set(drawScale);
             shSprite.position.set(groundProj.screenX, groundProj.screenY);
             shSprite.visible = true;
           }
@@ -3495,7 +3792,7 @@ export class StadiumStageController {
           iconSprite.scale.set(1, 1);
           iconSprite.position.set(
             proj.screenX,
-            proj.screenY - entry.headTopOffsetPx - 3
+            rect.y - 3
           );
           iconSprite.zIndex = Math.round(actor.zM * 100) * 10 + 2;
           iconSprite.visible = true;
@@ -3619,7 +3916,7 @@ export class StadiumStageController {
     const celebActive = sampleGenericCelebration(
       anim.celebrationPlan,
       anim.elapsedMs,
-      sample.striker.projected.screenX,
+      anim.slideBaseX ?? sample.striker.projected.screenX,
       reduced,
       this.celebrationScratch
     );
@@ -3627,36 +3924,12 @@ export class StadiumStageController {
       const c = this.celebrationScratch;
       const sx = this.applyCelebrationStrikerPose(
         c,
-        sample.striker.projected.screenX,
+        anim.slideBaseX ?? sample.striker.projected.screenX,
         sample.striker.projected.screenY,
         cam.shakeOffsetX,
         cam.shakeOffsetY,
         false
       );
-
-      if (c.emitSlideSpray && !reduced) {
-        anim.slideSprayTickCounter += 1;
-        if (anim.slideSprayTickCounter % 2 === 0 && this.fxParticles.length < 160) {
-          const sprayCol =
-            this.state.theme === "christmas"
-              ? hexToNumber(CHRISTMAS_RAMPS.xmas_snow_pitch[4])
-              : hexToNumber(MATCHDAY_RAMPS.turf[4]);
-          for (let i = 0; i < 3; i += 1) {
-            this.fxParticles.push({
-              x: sx + (this.rng() - 0.5) * 8,
-              y: sample.striker.projected.screenY - 2,
-              // Spray kicks up behind the slide (opposite the travel direction).
-              vx: (c.travelDir < 0 ? 1 : -1) * (18 + this.rng() * 22),
-              vy: -(24 + this.rng() * 28),
-              gravity: 120,
-              size: 2,
-              color: sprayCol,
-              lifeMs: 0,
-              maxLifeMs: 250,
-            });
-          }
-        }
-      }
 
       if (c.emitLandingDust && atlas && !reduced) {
         this.spawnSpriteFx(
@@ -3687,6 +3960,36 @@ export class StadiumStageController {
     }
   }
 
+  /** Fixed ticks so skipped renders and lab seeks leave the same two trails. */
+  private emitSlideSpray(c: CelebrationSample, baseX: number, groundY: number, tick: number): void {
+    if (!c.kneeSlideFrame || tick % 2 !== 0) return;
+    const body = this.getActiveRigKind() === "bear" ? "bear" : "striker";
+    const cell = this.optionAAtlas?.manifest.kneeSlide?.[body][c.kneeSlideFrame];
+    if (!cell) return;
+    const winter = this.state.theme === "christmas";
+    const ramp = winter ? CHRISTMAS_RAMPS.xmas_snow_pitch : MATCHDAY_RAMPS.turf;
+    const x = baseX + Math.round(c.lateralOffsetM * KNEE_SLIDE_PX_PER_M);
+    // The first contact throws the largest clumps. Let the last few fall as the knees stop.
+    const strength = Math.max(0, 1 - tick / 25);
+    for (const knee of cell.knees) {
+      for (let i = 0; i < Math.ceil(3 * strength) && this.fxParticles.length < 160; i++) {
+        const speedY = 34 + strength * (52 + this.rng() * 84);
+        const gravity = 720;
+        this.fxParticles.push({
+          x: x + (c.mirror ? -1 - knee : knee),
+          y: groundY + 2,
+          vx: -c.travelDir * (24 + strength * (55 + this.rng() * 105)),
+          vy: -speedY,
+          gravity,
+          size: i === 0 && strength > 0.55 ? 3 : 2,
+          color: hexToNumber(ramp[i === 0 ? 5 : i === 1 ? 1 : winter ? 4 : 2]),
+          lifeMs: 0,
+          maxLifeMs: Math.min(300, 2000 * speedY / gravity),
+        });
+      }
+    }
+  }
+
   /**
    * Shared striker pose for generic celebrations, in-clip and in the epilogue (PB05b §C.3).
    * Always leaves the striker and its shadow visible, binds through `getFrame` (never
@@ -3704,7 +4007,7 @@ export class StadiumStageController {
   ): number {
     const reduced = this.state.reducedMotion;
     const liftPx = Math.round(c.liftM * 52);
-    const slideDxPx = Math.round(c.lateralOffsetM * 51.9);
+    const slideDxPx = Math.round(c.lateralOffsetM * KNEE_SLIDE_PX_PER_M);
     const sx = baseScreenX + slideDxPx;
 
     if (this.strikerSprite && this.optionAStrikerCache) {
@@ -3712,7 +4015,9 @@ export class StadiumStageController {
         this.state.equippedRig,
         c.mirror
       );
-      this.strikerSprite.texture = texSet.getFrame(c.frameId);
+      const flip = c.backflipFrame === null ? undefined : texSet.getBackflipFrame(c.backflipFrame);
+      const slide = c.kneeSlideFrame ? texSet.getKneeSlideFrame(c.kneeSlideFrame) : undefined;
+      this.strikerSprite.texture = slide ?? flip ?? texSet.getFrame(c.frameId);
       this.strikerSprite.anchor.set(
         texSet.ax / texSet.cell,
         texSet.ay / texSet.cell
@@ -3758,7 +4063,7 @@ export class StadiumStageController {
     const celebActive = sampleGenericCelebration(
       ep.plan,
       ep.elapsedMs,
-      sample.striker.projected.screenX,
+      ep.slideBaseX ?? sample.striker.projected.screenX,
       reduced,
       this.celebrationScratch
     );
@@ -3770,13 +4075,16 @@ export class StadiumStageController {
       // this beat or reset, never left stale from the last clip tick.
       this.applyCelebrationStrikerPose(
         this.celebrationScratch,
-        sample.striker.projected.screenX,
+        ep.slideBaseX ?? sample.striker.projected.screenX,
         sample.striker.projected.screenY,
         0,
         0,
         true
       );
     }
+    // Hybrid clips keep their lens, pitch and squad through the epilogue: the squad plays its
+    // post beats (mates celebrate, rivals slump) on the frozen clip camera.
+    this.applyDirectorExtras(sample, ep.elapsedMs);
 
     // Render active confetti particles & fireworks during epilogue
     if (this.screenFxGraphics) {
@@ -3930,6 +4238,95 @@ export class StadiumStageController {
     }
   }
 
+  /** The ball's no-draw zone this frame (hybrid), or null when no free ball is on screen. */
+  private hybridBallExclusion(sample: BackViewAnimationSample, anim: ActiveStageAnimation): ScreenRect | null {
+    if (!sample.ball.visible || !sample.ball.projected.visible) return null;
+    return ballExclusionRect(sample.ball.projected.screenX, sample.ball.projected.screenY, anim.ballSizePx);
+  }
+
+  /**
+   * Hybrid ball trail: same 3D ring buffer and goal-plane split as legacy, drawn under the
+   * hybrid rules (never on the ball, never wider or brighter than its core, desaturated and shorter
+   * with depth, far dots only on strong curls). Comet sparkles and meteor lightning only near the camera.
+   */
+  private drawHybridBallTrail(
+    sample: BackViewAnimationSample,
+    anim: ActiveStageAnimation,
+    style: Exclude<TrailStyle, "none">,
+    zone: ScreenRect | null,
+    trailBehind: Graphics,
+    trailFront: Graphics,
+    wg: Graphics
+  ): void {
+    const reduced = this.state.reducedMotion;
+    const theme = this.state.theme;
+    const cam = sample.camera;
+    const trail3D = anim.trailPoints3D;
+    const sizePx = anim.ballSizePx;
+    if (sizePx <= 7 && zone) {
+      const dots = this.hybridDirector?.curlTrailAt(sample, anim.elapsedMs, zone);
+      if (dots) {
+        const ink = hexToNumber(curlTrailHex(theme));
+        for (const dot of dots) trailFront.rect(dot.x, dot.y, dot.w, dot.h).fill(ink);
+        return;
+      }
+    }
+    const flourish = hybridFlourishAllowed(sizePx);
+    const glint = style === "krillion_comet" && flourish
+      ? hexToNumber(hybridTrailHex("#FAFAE0", theme, sizePx)) : 0;
+    let headScreen: { x: number; y: number } | null = null;
+    let tailScreen: { x: number; y: number } | null = null;
+
+    for (let i = 0; i < trail3D.length; i += 1) {
+      const pt3D = trail3D[i]!;
+      const proj = projectPitch(pt3D, cam);
+      if (!proj.visible) continue;
+      const stamp = hybridTrailStamp(style, theme, sizePx, i, trail3D.length, proj.screenX, proj.screenY, zone);
+      if (!stamp) continue;
+      const targetG = pt3D.zM < 0 ? trailBehind : trailFront;
+      targetG.rect(stamp.x, stamp.y, stamp.w, stamp.h).fill(hexToNumber(stamp.hex));
+      if (!headScreen) headScreen = { x: proj.screenX, y: proj.screenY };
+      tailScreen = { x: proj.screenX, y: proj.screenY };
+
+      if (style === "krillion_comet" && flourish) {
+        if (stamp.w >= 3) {
+          const core = { x: proj.screenX - 1, y: proj.screenY - 1, w: 2, h: 2 };
+          if (!zone || !rectsOverlap(core, zone)) targetG.rect(core.x, core.y, 2, 2).fill(glint);
+        }
+        if (!reduced && i > 0 && i % 5 === 0) {
+          const spx = proj.screenX + (i % 10 === 0 ? -4 : 4);
+          const spy = proj.screenY + (i % 10 === 0 ? -4 : 4);
+          const sparkle = { x: spx - 1, y: spy - 1, w: 3, h: 3 };
+          if (!zone || !rectsOverlap(sparkle, zone)) {
+            targetG.rect(spx - 1, spy, 3, 1).fill(glint);
+            targetG.rect(spx, spy - 1, 1, 3).fill(glint);
+          }
+        }
+      }
+    }
+
+    // Meteor lightning starts at the first drawn trail stamp (outside the ball zone), near buckets only.
+    if (sample.ball.hasLightning && !reduced && flourish && headScreen && tailScreen && trail3D.length >= 4) {
+      const variant = Math.floor(this.simTickCount / 4) % 2;
+      const boltCol = hexToNumber("#FAFAE0");
+      const glowCol = hexToNumber("#FF8AE2");
+      const dx = tailScreen.x - headScreen.x;
+      const dy = tailScreen.y - headScreen.y;
+      const jitter = variant === 0 ? [5, -6, 6, -4] : [-5, 6, -5, 4];
+      let px = headScreen.x;
+      let py = headScreen.y;
+      for (let seg = 1; seg <= 4; seg += 1) {
+        const t = seg / 4;
+        const nx = Math.round(headScreen.x + dx * t + jitter[seg - 1]!);
+        const ny = Math.round(headScreen.y + dy * t + (seg % 2 === 0 ? -3 : 3));
+        this.drawPixelSteppedLine(wg, px, py, nx, ny, glowCol, 2);
+        this.drawPixelSteppedLine(wg, px, py, nx, ny, boltCol, 1);
+        px = nx;
+        py = ny;
+      }
+    }
+  }
+
   private getMaxTrailSamples(style: TrailStyle, reduced: boolean): number {
     if (reduced) {
       return style === "none" ? 0 : 3;
@@ -3988,8 +4385,12 @@ export class StadiumStageController {
     const trail3D = anim.trailPoints3D;
     const style = sample.ball.trailStyle;
     const maxWidthCap = Math.max(1, Math.floor(anim.ballSizePx / 2));
+    // PB05c hybrid: the trail and flight FX never touch the ball (see hybridBallLook.ts).
+    const hybridBallZone = this.clipDirector.kind === "hybrid" ? this.hybridBallExclusion(sample, anim) : null;
 
-    if (trail3D.length > 0 && style !== "none") {
+    if (trail3D.length > 0 && style !== "none" && this.clipDirector.kind === "hybrid") {
+      this.drawHybridBallTrail(sample, anim, style, hybridBallZone, trailBehind, trailFront, wg);
+    } else if (trail3D.length > 0 && style !== "none") {
       let headScreen: { x: number; y: number } | null = null;
       let tailScreen: { x: number; y: number } | null = null;
 
@@ -4124,7 +4525,12 @@ export class StadiumStageController {
     }
 
     // 3. World pixel particles (sparks, embers, net_snow_shake, snowburst, static_burst)
+    // Hybrid, in flight: embers spawned on the ball (blaze, ±3 px) wait until they fall clear of it.
+    const flightZone = sample.phase === "flight" ? hybridBallZone : null;
     for (const p of this.fxParticles) {
+      if (flightZone && rectsOverlap({ x: Math.round(p.x), y: Math.round(p.y), w: p.size, h: p.size }, flightZone)) {
+        continue;
+      }
       wg.rect(Math.round(p.x), Math.round(p.y), p.size, p.size).fill(p.color);
     }
 

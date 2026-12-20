@@ -16,6 +16,12 @@ import {
   buildHueShiftedKitRamp,
   hexToRgb,
 } from "../stagePalette";
+import {
+  NPC_REAR_VIEW_HEIGHT_PX,
+  hasNpcRearView,
+  npcRearViewHeightKey,
+  type NpcRearViewPoseId,
+} from "./npcRearViewPoses";
 import type {
   KeeperGimmickPoseId,
   NpcPoseId,
@@ -1923,36 +1929,15 @@ export function buildKeeperGimmickSpriteBuffer(
 // Rear view (opt-in): an outfield player seen from behind, set or running toward the goal
 // ---------------------------------------------------------------------------------------------
 
-/**
- * Poses with dedicated rear-view art (`NpcSpriteBuildOptions.rearView`): the set stance, the
- * 2-frame run, and `def_look_back` (stood up tall, arms in, chin up, watching the ball go in).
- */
-export const NPC_REAR_VIEW_POSES = [
-  "def_ready", "def_close_run_0", "def_close_run_1", "def_look_back",
-] as const satisfies readonly NpcPoseId[];
-export type NpcRearViewPoseId = (typeof NPC_REAR_VIEW_POSES)[number];
-const REAR_VIEW_POSE_SET: ReadonlySet<string> = new Set<string>(NPC_REAR_VIEW_POSES);
-
-export function hasNpcRearView(pose: NpcPoseId): pose is NpcRearViewPoseId {
-  return REAR_VIEW_POSE_SET.has(pose);
-}
-
-/**
- * Opaque height (px) per bucket = the shipped front art each rear pose stands in for (def_ready =
- * keeper `ready_0`, def_close_run_* = `rush_0`, def_look_back = `watch_up`), so perspective
- * sizing, PAR boxes and the pose tables stay valid when a player turns round. b14 / b20 of
- * ready / run keep the same height ratios; look is the measured front def_look_back at every bucket.
- */
-export const NPC_REAR_VIEW_HEIGHT_PX: Readonly<Record<"ready" | "run" | "look", Readonly<Record<KeeperSizeBucket, number>>>> = {
-  ready: { 14: 12, 20: 18, 30: 27, 44: 39, 68: 60, 96: 84 },
-  run: { 14: 12, 20: 17, 30: 26, 44: 38, 68: 57, 96: 80 },
-  look: { 14: 15, 20: 20, 30: 29, 44: 42, 68: 64, 96: 90 },
-};
-
-/** Height row of `NPC_REAR_VIEW_HEIGHT_PX` a rear pose is calibrated to. */
-export function npcRearViewHeightKey(pose: NpcRearViewPoseId): "ready" | "run" | "look" {
-  return pose === "def_ready" ? "ready" : pose === "def_look_back" ? "look" : "run";
-}
+// PB05c S3: rear-view pose metadata lives in the pure `npcRearViewPoses` module (no Pixi) so the
+// hybrid squad sampler can use it; re-exported here so existing imports keep working.
+export {
+  NPC_REAR_VIEW_HEIGHT_PX,
+  NPC_REAR_VIEW_POSES,
+  hasNpcRearView,
+  npcRearViewHeightKey,
+} from "./npcRearViewPoses";
+export type { NpcRearViewPoseId } from "./npcRearViewPoses";
 
 interface RearRig {
   readonly s: Skeleton;
@@ -2224,7 +2209,7 @@ function rearBaseFrame(pose: NpcRearViewPoseId, bucket: KeeperSizeBucket): RearB
 }
 
 /** 3x5 shirt-number digits, doubled to 2 px strokes (b96). */
-const REAR_DIGITS_3X5: Readonly<Record<string, readonly string[]>> = {
+export const REAR_DIGITS_3X5: Readonly<Record<string, readonly string[]>> = {
   "0": ["###", "#.#", "#.#", "#.#", "###"],
   "1": [".#.", "##.", ".#.", ".#.", "###"],
   "2": ["###", "..#", "###", "#..", "###"],
@@ -2237,7 +2222,7 @@ const REAR_DIGITS_3X5: Readonly<Record<string, readonly string[]>> = {
   "9": ["###", "#.#", "###", "..#", "###"],
 };
 /** Number ink: goal-frame white, its shade step on the shirt's shadow band. */
-const REAR_NUMBER_INK = ["#BFCCCF", "#F3F6F5"] as const;
+export const REAR_NUMBER_INK = ["#BFCCCF", "#F3F6F5"] as const;
 
 function stampRearShirtNumber(out: PixelBuffer, lab: NpcLabelMap, base: RearBase, bucket: KeeperSizeBucket, num: number): void {
   const digits = String(Math.max(0, Math.min(99, Math.round(num))));

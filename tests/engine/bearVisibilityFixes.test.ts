@@ -30,6 +30,13 @@ import {
 import { STAGE_PROTECTED_RECT } from "@/engine/stage/fitStage";
 import {
   OptionAStrikerTextureCache,
+  assertOptionASheetPaletteExact,
+  OPTION_A_BOOTS_DARK_RAMPS,
+  OPTION_A_SKIN_RAMPS,
+  OPTION_A_BEAR_FUR_RAMPS,
+  OPTION_A_JERSEY_CORAL_RAMPS,
+  packedRgbToHex,
+  packRgbKey,
   type LoadedOptionAAtlasSources,
   type OptionAAtlasManifest,
 } from "@/engine/stage/optionAAtlas";
@@ -41,6 +48,9 @@ import {
   type OptionAStrikerFrameId,
 } from "@/engine/stage/optionAFrameTimeline";
 import { PixelBuffer } from "@/engine/stage/pixelArtFactory";
+import { KNEE_SLIDE_FRAMES } from "@/engine/stage/kneeSlide";
+import { BACKFLIP_COLS, BACKFLIP_POSES, BACKFLIP_ROWS } from "@/engine/stage/backflip";
+import { decodeShippedRgbaPng } from "./decodeTestPng";
 
 const TICK_MS = 1000 / 60;
 const RIGS: readonly StrikerRigKind[] = ["striker", "bear"];
@@ -198,8 +208,8 @@ describe("Bear visibility: mirrored celebration frames (root cause 1)", () => {
     sampleGenericCelebration(plan, 40, 440, false, scratch);
     expect(scratch).toMatchObject({ travelDir: -1, mirror: true, frameId: "run_0" });
     sampleGenericCelebration(plan, 400, 440, false, scratch);
-    // Front-facing glide is drawn unmirrored even while sliding left.
-    expect(scratch).toMatchObject({ travelDir: -1, mirror: false, frameId: "bicycle_land" });
+    // The rear three-quarter glide follows travel. Only the body pixels flip, before numbering.
+    expect(scratch).toMatchObject({ travelDir: -1, mirror: true, kneeSlideFrame: "lean_b" });
     sampleGenericCelebration(plan, 40, 200, false, scratch);
     expect(scratch).toMatchObject({ travelDir: 1, mirror: false });
   });
@@ -388,6 +398,109 @@ describe("Bear visibility: striker stays inside the PAR (root cause 2)", () => {
         expect(run).toBeGreaterThan(0);
         expect(run).toBeLessThanOrEqual(AUTHORED_LATERAL_RUN_M);
       }
+    }
+  });
+});
+
+describe("baked knee slide", () => {
+  it.each([HUMAN_RIG, BEAR_RIG])("registers both knees and finishes on both boots for $bodyLayer", (rig) => {
+    stubCanvas2D();
+    const manifest = loadManifest();
+    const { cell } = manifest;
+    const png = decodeShippedRgbaPng("public/art/sprites/option-a/knee-slide.png");
+    const sheet = new PixelBuffer(png.width, png.height, png.data);
+    expect([sheet.width, sheet.height]).toEqual([cell * KNEE_SLIDE_FRAMES.length, cell * 2]);
+    assertOptionASheetPaletteExact(sheet, "knee slide");
+    const blank = new PixelBuffer(cell * manifest.cols, cell * 10);
+    const cache = new OptionAStrikerTextureCache({
+      manifest, kneeSlideSheet: sheet, strikerSheet: blank, bearSheet: blank, keeperSheet: blank,
+    });
+    try {
+      for (const mirror of [false, true]) {
+        const set = cache.getOrBuild(rig, mirror);
+        const source = set.getKneeSlideFrame("touch")!.source;
+        expect(source.scaleMode).toBe("nearest");
+        for (const [i, id] of KNEE_SLIDE_FRAMES.entries()) {
+          const texture = set.getKneeSlideFrame(id)!;
+          expect(texture.source).toBe(source);
+          expect(texture.frame.x).toBe(i * cell);
+          expect(texture).toBe(set.getKneeSlideFrame(id));
+        }
+      }
+      const set = cache.getOrBuild(rig, false);
+      const row = manifest.kneeSlide![set.body];
+      const y0 = set.body === "bear" ? cell : 0;
+      const boots = new Set<string>(OPTION_A_BOOTS_DARK_RAMPS);
+      const skin = new Set<string>(set.body === "bear" ? OPTION_A_BEAR_FUR_RAMPS : OPTION_A_SKIN_RAMPS);
+      const jersey = new Set<string>(OPTION_A_JERSEY_CORAL_RAMPS);
+      for (const id of ["touch", "lean_a", "lean_b", "stop", "arms_up", "breath"] as const) {
+        const x0 = set.getKneeSlideFrame(id)!.frame.x;
+        const bootY: number[] = [], shirtY: number[] = [], handY: number[] = [];
+        const contacts = new Set<number>();
+        for (let y = 0; y < cell; y++) for (let x = 0; x < cell; x++) {
+          const [r, g, b, a] = sheet.getRgba(x0 + x, y0 + y);
+          if (!a) continue;
+          const hex = packedRgbToHex(packRgbKey(r, g, b));
+          if (jersey.has(hex)) shirtY.push(y);
+          if (boots.has(hex)) bootY.push(y);
+          if (skin.has(hex) && Math.abs(x - set.ax) > 24) handY.push(y);
+          if (y >= set.ay - 6) contacts.add(x - set.ax);
+        }
+        expect(bootY.length).toBeGreaterThan(0);
+        expect(shirtY.length).toBeGreaterThan(0);
+        if (id === "arms_up" || id === "breath") {
+          expect(Math.max(...bootY)).toBe(set.ay + 4);
+          expect(Math.min(...handY)).toBeLessThan(Math.min(...shirtY) - 12);
+        } else {
+          expect(row[id].knees).toEqual(row.touch.knees);
+          expect(row[id].knees.every(x => contacts.has(x))).toBe(true);
+          expect(Math.max(...bootY)).toBeLessThan(set.ay + 4);
+          expect(Math.max(...shirtY)).toBeGreaterThan(set.ay - 32);
+        }
+      }
+    } finally {
+      cache.destroy();
+    }
+  });
+});
+
+describe("baked backflip cells", () => {
+  it.each([HUMAN_RIG, BEAR_RIG])("builds the full turn for $bodyLayer with boots above the shirt at inversion", (rig) => {
+    stubCanvas2D();
+    const manifest = loadManifest();
+    const { cell } = manifest;
+    const png = decodeShippedRgbaPng("public/art/sprites/option-a/backflip.png");
+    const sheet = new PixelBuffer(png.width, png.height, png.data);
+    expect([sheet.width, sheet.height]).toEqual([cell * BACKFLIP_COLS, cell * BACKFLIP_ROWS * 2]);
+    assertOptionASheetPaletteExact(sheet, "backflip");
+    const blank = new PixelBuffer(manifest.cell * manifest.cols, manifest.cell * 10);
+    const cache = new OptionAStrikerTextureCache({
+      manifest, backflipSheet: sheet, strikerSheet: blank, bearSheet: blank, keeperSheet: blank,
+    });
+    try {
+      const set = cache.getOrBuild(rig, false);
+      const offset = set.body === "bear" ? cell * BACKFLIP_ROWS : 0;
+      const boots = new Set<string>(OPTION_A_BOOTS_DARK_RAMPS);
+      const jersey = new Set<string>(OPTION_A_JERSEY_CORAL_RAMPS);
+      for (const [i, [, degrees]] of BACKFLIP_POSES.entries()) {
+        const texture = set.getBackflipFrame(i)!;
+        expect(texture).toBe(set.getBackflipFrame(i));
+        expect(texture.source.scaleMode).toBe("nearest");
+        const bootY: number[] = [], shirtY: number[] = [];
+        for (let y = 0; y < cell; y++) for (let x = 0; x < cell; x++) {
+          const [r, g, b, alpha] = sheet.getRgba(texture.frame.x + x, offset + texture.frame.y + y);
+          if (!alpha) continue;
+          const hex = packedRgbToHex(packRgbKey(r, g, b));
+          if (boots.has(hex)) bootY.push(y);
+          if (jersey.has(hex)) shirtY.push(y);
+        }
+        expect(bootY.length).toBeGreaterThan(0);
+        expect(shirtY.length).toBeGreaterThan(0);
+        if (degrees === 180) expect(Math.max(...bootY)).toBeLessThan(Math.min(...shirtY));
+        if (degrees === 0 || degrees === 360) expect(Math.min(...bootY)).toBeGreaterThan(Math.max(...shirtY));
+      }
+    } finally {
+      cache.destroy();
     }
   });
 });

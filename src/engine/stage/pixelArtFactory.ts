@@ -1529,7 +1529,7 @@ export function createDynamicPixelSurface(
   return { canvas, buf, texture, ctx, imageData };
 }
 
-function flushPixelSurface(surface: DynamicPixelSurface): void {
+export function flushPixelSurface(surface: DynamicPixelSurface): void {
   const { ctx, imageData } = surface;
   if (!ctx || !imageData) {
     return;
@@ -1694,14 +1694,30 @@ function drawProjectedSpot(
  * Pure 3D perspective pitch scanline & chalk-line renderer into a 640x184 PixelBuffer
  * (rows y = 176..359). Unit-testable without DOM canvas!
  */
+/**
+ * PB05c S5 opt-in options for the hybrid variable-horizon pitch buffer. Omitted = the production
+ * buffer exactly as before (origin `HORIZON_Y`, opaque apron above the horizon, built-in lines).
+ */
+export interface BackViewPitchBufferOptions {
+  /** Screen row of buffer row 0 (hybrid: the smallest preset horizon). */
+  readonly originY?: number;
+  /** Rows above this screen row stay fully transparent (the backdrop shows through). */
+  readonly transparentAboveY?: number;
+  /** Skip the built-in chalk lines (the hybrid draws near-plane-clipped markings instead). */
+  readonly skipMarkings?: boolean;
+}
+
 export function renderBackViewPitchBuffer(
   buf: PixelBuffer,
   theme: ThemeId,
   cam: Pick<
     BackViewCamera,
     "camX" | "camY" | "camZ" | "focalLength" | "horizonY" | "backdropOffsetY"
-  >
+  >,
+  options: BackViewPitchBufferOptions = {}
 ): void {
+  const originY = options.originY ?? HORIZON_Y;
+  const transparentAboveY = options.transparentAboveY ?? -Infinity;
   const isWinter = theme === "christmas";
   const apronRgb = hexToRgb(
     isWinter ? CHRISTMAS_RAMPS.xmas_snow_pitch[1] : MATCHDAY_RAMPS.turf[1]
@@ -1724,8 +1740,13 @@ export function renderBackViewPitchBuffer(
   // 1. Scanline mowing stripes, apron, trampled winter goalmouth, and diagonal floodlight shafts
   for (let localY = 0; localY < height; localY += 1) {
     const rowOffset = localY * width * 4;
-    const screenY = HORIZON_Y + localY;
+    const screenY = originY + localY;
     const dy = screenY - cam.horizonY;
+
+    if (screenY < transparentAboveY) {
+      data.fill(0, rowOffset, rowOffset + width * 4);
+      continue;
+    }
 
     if (dy <= 0) {
       for (let x = 0; x < width; x += 1) {
@@ -1822,6 +1843,10 @@ export function renderBackViewPitchBuffer(
       data[i + 2] = col.b;
       data[i + 3] = 255;
     }
+  }
+
+  if (options.skipMarkings) {
+    return;
   }
 
   // 2. Crisp 1px projected white chalk lines using `projectPitch()` with crowding guard (§2.4)
@@ -2472,6 +2497,160 @@ function buildBackViewBallAtlas(
     };
   }
   return { bySize };
+}
+
+// ============================================================================
+// PB05c hybrid far-ball LOD (owner feedback 20 Dec 2026: "as the ball gets farther away it just
+// looks like a blue dot"). Hybrid director only; the legacy atlas above is untouched.
+//
+// Same opaque footprint as the legacy bucket (5 -> 6x6, 7 -> 8x8: the legacy disc of diameter d in
+// an even cell covers d + 1 px), so the ball is not drawn any larger. What changes is the
+// readability at 1x: a #0E1528 outline (the hybrid FX outline) that separates the ball from the
+// light roof band, a near-white core that separates it from the dark crowd, one highlight pixel,
+// one or two panel pixels so it reads as a football, not a dot, and a soft bottom-right shade.
+// Spin moves the panel pixel; it never darkens the whole centre.
+// ============================================================================
+
+/** Far buckets drawn with the hybrid ball art (larger buckets keep the legacy art). */
+export const HYBRID_FAR_BALL_SIZES = [5, 7] as const;
+export type HybridFarBallSize = (typeof HYBRID_FAR_BALL_SIZES)[number];
+
+/** Opaque footprint (px) of each ball bucket as drawn: legacy disc of diameter d covers d + 1 px (16 -> 16). */
+export const BALL_FOOTPRINT_PX: Readonly<Record<BallSizePx, number>> = { 16: 16, 12: 12, 9: 10, 7: 8, 5: 6 };
+
+/** Width (px) of the hybrid far ball's light core, inside the outline. */
+export const HYBRID_FAR_BALL_CORE_PX: Readonly<Record<HybridFarBallSize, number>> = { 5: 4, 7: 6 };
+
+export const HYBRID_FAR_BALL_OUTLINE_HEX = "#0E1528";
+
+export type HybridFarBallVariant = "roll" | "knuckleA" | "knuckleB";
+
+interface HybridBallInk {
+  readonly outline: string;
+  readonly body: string;
+  readonly highlight: string;
+  readonly shade: string;
+  readonly panel: string;
+  readonly panelSoft: string;
+}
+
+function hybridBallInk(theme: ThemeId): HybridBallInk {
+  if (theme === "christmas") {
+    const hivis = CHRISTMAS_RAMPS.xmas_hivis_ball;
+    // Mandatory winter selout (spec §2.10 / B-7) kept as the outline.
+    return { outline: "#9C2B0C", body: hivis[3], highlight: hivis[4], shade: hivis[2], panel: hivis[0], panelSoft: hivis[2] };
+  }
+  const classic = MATCHDAY_RAMPS.ball_classic;
+  return { outline: HYBRID_FAR_BALL_OUTLINE_HEX, body: classic[3], highlight: "#FFFFFF", shade: classic[2], panel: "#2B2D3E", panelSoft: classic[1] };
+}
+
+/**
+ * Footprint maps, top-left lit. `O` outline, `H` highlight, `W` core, `S` shade, `.` empty.
+ * Panel pixels are stamped on top per frame.
+ */
+const HYBRID_FAR_BALL_MAPS: Readonly<Record<HybridFarBallSize, readonly string[]>> = {
+  5: [
+    ".OOOO.",
+    "OHWWWO",
+    "OWWWWO",
+    "OWWWSO",
+    "OWWSSO",
+    ".OOOO.",
+  ],
+  7: [
+    "..OOOO..",
+    ".OHHWWO.",
+    "OHWWWWWO",
+    "OWWWWWWO",
+    "OWWWWWSO",
+    "OWWWWSSO",
+    ".OWSSSO.",
+    "..OOOO..",
+  ],
+};
+
+/** Panel pixel positions (footprint coords) per roll frame: a single panel orbiting the centre. */
+const HYBRID_FAR_BALL_ROLL_PANELS: Readonly<Record<HybridFarBallSize, ReadonlyArray<ReadonlyArray<readonly [x: number, y: number, soft?: true]>>>> = {
+  5: [
+    [[2, 3]],
+    [[3, 2]],
+  ],
+  7: [
+    [[3, 3], [5, 5, true]],
+    [[4, 3], [2, 5, true]],
+    [[4, 4], [2, 2, true]],
+    [[3, 4], [5, 2, true]],
+  ],
+};
+
+const HYBRID_FAR_BALL_KNUCKLE_PANELS: Readonly<Record<HybridFarBallSize, Record<"knuckleA" | "knuckleB", ReadonlyArray<readonly [x: number, y: number, soft?: true]>>>> = {
+  5: { knuckleA: [[2, 2], [3, 3]], knuckleB: [[3, 2], [2, 3]] },
+  7: { knuckleA: [[3, 3], [4, 3], [3, 4], [4, 4, true]], knuckleB: [[4, 3], [4, 4], [3, 3, true]] },
+};
+
+/** Roll frames per far bucket (the host indexes them with `spinStep % length`, like the legacy atlas). */
+export const HYBRID_FAR_BALL_ROLL_FRAMES: Readonly<Record<HybridFarBallSize, number>> = { 5: 2, 7: 4 };
+
+/**
+ * One hybrid far-ball frame as a `PixelBuffer`: an even cell (footprint + 2 px margin) so the host's
+ * 0.5 anchor stays on whole pixels, footprint centred.
+ */
+export function buildHybridFarBallBuffer(
+  theme: ThemeId,
+  sizePx: HybridFarBallSize,
+  variant: HybridFarBallVariant,
+  frame = 0
+): PixelBuffer {
+  const map = HYBRID_FAR_BALL_MAPS[sizePx];
+  const footprint = map.length;
+  const cell = footprint + 2;
+  const off = 1;
+  const ink = hybridBallInk(theme);
+  const buf = new PixelBuffer(cell, cell);
+  const hexFor: Record<string, string> = { O: ink.outline, H: ink.highlight, W: ink.body, S: ink.shade };
+  for (let y = 0; y < footprint; y += 1) {
+    for (let x = 0; x < footprint; x += 1) {
+      const hex = hexFor[map[y]![x]!];
+      if (hex) buf.setPixel(off + x, off + y, hex);
+    }
+  }
+  const rolls = HYBRID_FAR_BALL_ROLL_PANELS[sizePx];
+  const panels = variant === "roll"
+    ? rolls[((frame % rolls.length) + rolls.length) % rolls.length]!
+    : HYBRID_FAR_BALL_KNUCKLE_PANELS[sizePx][variant];
+  for (const [x, y, soft] of panels) {
+    buf.setPixel(off + x, off + y, soft ? ink.panelSoft : ink.panel);
+  }
+  return buf;
+}
+
+export interface HybridFarBallTextureSet {
+  readonly sizePx: HybridFarBallSize;
+  readonly roll: readonly Texture[];
+  readonly knuckleA: Texture;
+  readonly knuckleB: Texture;
+}
+
+export type HybridFarBallTextures = Readonly<Record<HybridFarBallSize, HybridFarBallTextureSet>>;
+
+/** Builds the hybrid far-ball textures for a theme (6 + 8 tiny textures; the host destroys them). */
+export function buildHybridFarBallTextures(theme: ThemeId): HybridFarBallTextures {
+  const set = (sizePx: HybridFarBallSize): HybridFarBallTextureSet => ({
+    sizePx,
+    roll: Array.from({ length: HYBRID_FAR_BALL_ROLL_FRAMES[sizePx] }, (_, frame) =>
+      buildHybridFarBallBuffer(theme, sizePx, "roll", frame).toTexture()),
+    knuckleA: buildHybridFarBallBuffer(theme, sizePx, "knuckleA").toTexture(),
+    knuckleB: buildHybridFarBallBuffer(theme, sizePx, "knuckleB").toTexture(),
+  });
+  return { 5: set(5), 7: set(7) };
+}
+
+export function destroyHybridFarBallTextures(textures: HybridFarBallTextures | null): void {
+  if (!textures) return;
+  for (const size of HYBRID_FAR_BALL_SIZES) {
+    const set = textures[size];
+    for (const texture of [...set.roll, set.knuckleA, set.knuckleB]) texture.destroy(true);
+  }
 }
 
 // ============================================================================

@@ -1,0 +1,1717 @@
+{
+  "batch": "B01",
+  "drafter": "codex/gpt-6.2-sol",
+  "draftedAt": "2026-12-18",
+  "prompts": [
+    {
+      "batchLine": 1,
+      "status": "draft",
+      "auditStatus": "pass",
+      "auditedBy": "claude-opus-5-5",
+      "auditedAt": "2026-12-18",
+      "id": "prompt-argentina-2022-final-xi",
+      "questionText": "Name a player who started for Argentina in the 2022 FIFA Men's World Cup final.",
+      "cutoffNote": "The final played on 18 December 2022. Count players on Argentina’s starting XI at kick-off. Exclude substitutes.",
+      "category": "player",
+      "answerEntityType": "player",
+      "modePools": [
+        "daily",
+        "casual",
+        "ranked"
+      ],
+      "evidence": [
+        {
+          "url": "https://www.fifatrainingcentre.com/media/native/world-cup-2022/report_128083.pdf#page=2",
+          "title": "FIFA Training Centre — Argentina v France, Match Summary",
+          "accessedAt": "2026-12-18",
+          "proves": "Page 2 lists Argentina’s 11 starters and the substitutes in separate sections."
+        }
+      ],
+      "answers": [
+        {
+          "canonicalName": "Lionel Messi",
+          "aliases": [
+            "Leo Messi",
+            "La Pulga",
+            "Messi"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 584,
+          "hintCountry": "Argentina"
+        },
+        {
+          "canonicalName": "Ángel Di María",
+          "aliases": [],
+          "rarityTier": "tap_in",
+          "seedPickCount": 512,
+          "hintCountry": "Argentina"
+        },
+        {
+          "canonicalName": "Emiliano Martínez",
+          "aliases": [
+            "Dibu",
+            "Dibu Martínez"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 248,
+          "hintCountry": "Argentina"
+        },
+        {
+          "canonicalName": "Julián Álvarez",
+          "aliases": [],
+          "rarityTier": "inside_box",
+          "seedPickCount": 215,
+          "hintCountry": "Argentina"
+        },
+        {
+          "canonicalName": "Enzo Fernández",
+          "aliases": [],
+          "rarityTier": "outside_box",
+          "seedPickCount": 112,
+          "hintCountry": "Argentina"
+        },
+        {
+          "canonicalName": "Rodrigo De Paul",
+          "aliases": [],
+          "rarityTier": "outside_box",
+          "seedPickCount": 95,
+          "hintCountry": "Argentina"
+        },
+        {
+          "canonicalName": "Alexis Mac Allister",
+          "aliases": [],
+          "rarityTier": "outside_box",
+          "seedPickCount": 79,
+          "hintCountry": "Argentina"
+        },
+        {
+          "canonicalName": "Cristian Romero",
+          "aliases": [],
+          "rarityTier": "screamer",
+          "seedPickCount": 39,
+          "hintCountry": "Argentina"
+        },
+        {
+          "canonicalName": "Nicolás Otamendi",
+          "aliases": [],
+          "rarityTier": "screamer",
+          "seedPickCount": 27,
+          "hintCountry": "Argentina"
+        },
+        {
+          "canonicalName": "Nahuel Molina",
+          "aliases": [],
+          "rarityTier": "half_field",
+          "seedPickCount": 8,
+          "hintCountry": "Argentina"
+        },
+        {
+          "canonicalName": "Nicolás Tagliafico",
+          "aliases": [],
+          "rarityTier": "half_field",
+          "seedPickCount": 3,
+          "hintCountry": "Argentina"
+        }
+      ]
+    },
+    {
+      "batchLine": 2,
+      "status": "draft",
+      "auditStatus": "pass",
+      "auditedBy": "claude-opus-5-5",
+      "auditedAt": "2026-12-18",
+      "id": "prompt-france-2018-final-xi",
+      "questionText": "Name a player who started for France in the 2018 FIFA Men's World Cup final.",
+      "cutoffNote": "The final played on 15 July 2018. Count players on France’s starting XI at kick-off. Exclude substitutes.",
+      "category": "player",
+      "answerEntityType": "player",
+      "modePools": [
+        "daily",
+        "casual",
+        "ranked"
+      ],
+      "evidence": [
+        {
+          "url": "https://digitalhub.fifa.com/m/649e84967b086928/original/evdvpfdkueqrdlbbrrus-pdf.pdf#page=139",
+          "title": "FIFA — 2018 World Cup Technical Study Group report",
+          "accessedAt": "2026-12-18",
+          "proves": "Page 139, match 64, lists the France starting selection and names the replacements separately."
+        },
+        {
+          "url": "https://digitalhub.fifa.com/m/649e84967b086928/original/evdvpfdkueqrdlbbrrus-pdf.pdf#page=36",
+          "title": "FIFA — 2018 World Cup Technical Study Group report, France squad",
+          "accessedAt": "2026-12-18",
+          "proves": "Page 36 resolves the full names behind the abbreviated match-sheet entries, including no. 21 Lucas Hernández."
+        }
+      ],
+      "answers": [
+        {
+          "canonicalName": "Kylian Mbappé",
+          "aliases": [
+            "Mbappe"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 584,
+          "hintCountry": "France"
+        },
+        {
+          "canonicalName": "Antoine Griezmann",
+          "aliases": [
+            "Griezmann"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 512,
+          "hintCountry": "France"
+        },
+        {
+          "canonicalName": "Paul Pogba",
+          "aliases": [
+            "Pogba"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 248,
+          "hintCountry": "France"
+        },
+        {
+          "canonicalName": "N'Golo Kanté",
+          "aliases": [
+            "Kante"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 215,
+          "hintCountry": "France"
+        },
+        {
+          "canonicalName": "Olivier Giroud",
+          "aliases": [],
+          "rarityTier": "outside_box",
+          "seedPickCount": 112,
+          "hintCountry": "France"
+        },
+        {
+          "canonicalName": "Hugo Lloris",
+          "aliases": [],
+          "rarityTier": "outside_box",
+          "seedPickCount": 95,
+          "hintCountry": "France"
+        },
+        {
+          "canonicalName": "Raphaël Varane",
+          "aliases": [],
+          "rarityTier": "outside_box",
+          "seedPickCount": 79,
+          "hintCountry": "France"
+        },
+        {
+          "canonicalName": "Benjamin Pavard",
+          "aliases": [],
+          "rarityTier": "screamer",
+          "seedPickCount": 39,
+          "hintCountry": "France"
+        },
+        {
+          "canonicalName": "Samuel Umtiti",
+          "aliases": [],
+          "rarityTier": "screamer",
+          "seedPickCount": 27,
+          "hintCountry": "France"
+        },
+        {
+          "canonicalName": "Blaise Matuidi",
+          "aliases": [],
+          "rarityTier": "half_field",
+          "seedPickCount": 8,
+          "hintCountry": "France"
+        },
+        {
+          "canonicalName": "Lucas Hernández",
+          "aliases": [],
+          "rarityTier": "half_field",
+          "seedPickCount": 3,
+          "hintCountry": "France"
+        }
+      ]
+    },
+    {
+      "batchLine": 3,
+      "status": "draft",
+      "auditStatus": "pass",
+      "auditedBy": "claude-opus-5-5",
+      "auditedAt": "2026-12-18",
+      "id": "prompt-germany-2014-final-xi",
+      "questionText": "Name a player who started for Germany in the 2014 FIFA Men's World Cup final.",
+      "cutoffNote": "The final played on 13 July 2014. Count players on Germany’s starting XI at kick-off. Exclude substitutes.",
+      "category": "player",
+      "answerEntityType": "player",
+      "modePools": [
+        "daily",
+        "casual",
+        "ranked"
+      ],
+      "evidence": [
+        {
+          "url": "https://digitalhub.fifa.com/m/ed211189584310a/original/g0xko9tennwfo1vd6c7k-pdf.pdf#page=1",
+          "title": "FIFA — Germany v Argentina, final match report",
+          "accessedAt": "2026-12-18",
+          "proves": "Page 1 lists Germany’s starters, including Christoph Kramer, and marks Sami Khedira injured in the substitutes section."
+        }
+      ],
+      "answers": [
+        {
+          "canonicalName": "Thomas Müller",
+          "aliases": [],
+          "rarityTier": "tap_in",
+          "seedPickCount": 584,
+          "hintCountry": "Germany"
+        },
+        {
+          "canonicalName": "Manuel Neuer",
+          "aliases": [
+            "Neuer"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 512,
+          "hintCountry": "Germany"
+        },
+        {
+          "canonicalName": "Philipp Lahm",
+          "aliases": [
+            "Lahm"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 248,
+          "hintCountry": "Germany"
+        },
+        {
+          "canonicalName": "Miroslav Klose",
+          "aliases": [
+            "Klose"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 215,
+          "hintCountry": "Germany"
+        },
+        {
+          "canonicalName": "Toni Kroos",
+          "aliases": [],
+          "rarityTier": "outside_box",
+          "seedPickCount": 112,
+          "hintCountry": "Germany"
+        },
+        {
+          "canonicalName": "Bastian Schweinsteiger",
+          "aliases": [],
+          "rarityTier": "outside_box",
+          "seedPickCount": 95,
+          "hintCountry": "Germany"
+        },
+        {
+          "canonicalName": "Mesut Özil",
+          "aliases": [
+            "Ozil"
+          ],
+          "rarityTier": "outside_box",
+          "seedPickCount": 79,
+          "hintCountry": "Germany"
+        },
+        {
+          "canonicalName": "Mats Hummels",
+          "aliases": [],
+          "rarityTier": "screamer",
+          "seedPickCount": 39,
+          "hintCountry": "Germany"
+        },
+        {
+          "canonicalName": "Jérôme Boateng",
+          "aliases": [],
+          "rarityTier": "screamer",
+          "seedPickCount": 27,
+          "hintCountry": "Germany"
+        },
+        {
+          "canonicalName": "Benedikt Höwedes",
+          "aliases": [],
+          "rarityTier": "half_field",
+          "seedPickCount": 8,
+          "hintCountry": "Germany"
+        },
+        {
+          "canonicalName": "Christoph Kramer",
+          "aliases": [],
+          "rarityTier": "half_field",
+          "seedPickCount": 3,
+          "hintCountry": "Germany"
+        }
+      ]
+    },
+    {
+      "batchLine": 4,
+      "status": "draft",
+      "auditStatus": "pass",
+      "auditedBy": "claude-opus-5-5",
+      "auditedAt": "2026-12-18",
+      "id": "prompt-spain-2010-final-xi",
+      "questionText": "Name a player who started for Spain in the 2010 FIFA Men's World Cup final.",
+      "cutoffNote": "The final played on 11 July 2010. Count players on Spain’s starting XI at kick-off. Exclude substitutes.",
+      "category": "player",
+      "answerEntityType": "player",
+      "modePools": [
+        "daily",
+        "casual",
+        "ranked"
+      ],
+      "evidence": [
+        {
+          "url": "https://digitalhub.fifa.com/m/62bdfa765f74574d/original/erlxjmolafr8ddlovlor-pdf.pdf#page=1",
+          "title": "FIFA — Netherlands v Spain, final match report",
+          "accessedAt": "2026-12-18",
+          "proves": "Page 1 lists Spain’s 11 starters above its substitutes."
+        }
+      ],
+      "answers": [
+        {
+          "canonicalName": "Andrés Iniesta",
+          "aliases": [
+            "Iniesta"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 584,
+          "hintCountry": "Spain"
+        },
+        {
+          "canonicalName": "Iker Casillas",
+          "aliases": [
+            "Casillas",
+            "San Iker"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 512,
+          "hintCountry": "Spain"
+        },
+        {
+          "canonicalName": "David Villa",
+          "aliases": [
+            "Villa"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 248,
+          "hintCountry": "Spain"
+        },
+        {
+          "canonicalName": "Xavi",
+          "aliases": [
+            "Xavi Hernández"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 215,
+          "hintCountry": "Spain"
+        },
+        {
+          "canonicalName": "Sergio Ramos",
+          "aliases": [
+            "Ramos"
+          ],
+          "rarityTier": "outside_box",
+          "seedPickCount": 112,
+          "hintCountry": "Spain"
+        },
+        {
+          "canonicalName": "Carles Puyol",
+          "aliases": [],
+          "rarityTier": "outside_box",
+          "seedPickCount": 95,
+          "hintCountry": "Spain"
+        },
+        {
+          "canonicalName": "Gerard Piqué",
+          "aliases": [],
+          "rarityTier": "outside_box",
+          "seedPickCount": 79,
+          "hintCountry": "Spain"
+        },
+        {
+          "canonicalName": "Sergio Busquets",
+          "aliases": [],
+          "rarityTier": "screamer",
+          "seedPickCount": 39,
+          "hintCountry": "Spain"
+        },
+        {
+          "canonicalName": "Xabi Alonso",
+          "aliases": [],
+          "rarityTier": "screamer",
+          "seedPickCount": 27,
+          "hintCountry": "Spain"
+        },
+        {
+          "canonicalName": "Pedro Rodríguez",
+          "aliases": [
+            "Pedro"
+          ],
+          "rarityTier": "half_field",
+          "seedPickCount": 8,
+          "hintCountry": "Spain"
+        },
+        {
+          "canonicalName": "Joan Capdevila",
+          "aliases": [],
+          "rarityTier": "half_field",
+          "seedPickCount": 3,
+          "hintCountry": "Spain"
+        }
+      ]
+    },
+    {
+      "batchLine": 5,
+      "status": "draft",
+      "auditStatus": "pass",
+      "auditedBy": "claude-opus-5-5",
+      "auditedAt": "2026-12-18",
+      "id": "prompt-japan-2011-womens-world-cup-final-xi",
+      "questionText": "Name a player who started for Japan in the 2011 FIFA Women's World Cup final.",
+      "cutoffNote": "The final played on 17 July 2011. Count players on Japan’s starting XI at kick-off. Exclude substitutes.",
+      "category": "player",
+      "answerEntityType": "player",
+      "modePools": [
+        "daily",
+        "casual",
+        "ranked"
+      ],
+      "evidence": [
+        {
+          "url": "https://digitalhub.fifa.com/m/43e9c055b875533b/original/pcahcegynzgqmcyv4mdu-pdf.pdf#page=146",
+          "title": "FIFA — Women’s World Cup Germany 2011 Technical Report and Statistics",
+          "accessedAt": "2026-12-18",
+          "proves": "Page 146 shows Japan’s starting formation against the USA, with shirt numbers matched to the player and appearance table."
+        }
+      ],
+      "answers": [
+        {
+          "canonicalName": "Homare Sawa",
+          "aliases": [],
+          "rarityTier": "tap_in",
+          "seedPickCount": 584,
+          "hintCountry": "Japan"
+        },
+        {
+          "canonicalName": "Saki Kumagai",
+          "aliases": [],
+          "rarityTier": "tap_in",
+          "seedPickCount": 512,
+          "hintCountry": "Japan"
+        },
+        {
+          "canonicalName": "Aya Miyama",
+          "aliases": [],
+          "rarityTier": "inside_box",
+          "seedPickCount": 248,
+          "hintCountry": "Japan"
+        },
+        {
+          "canonicalName": "Ayumi Kaihori",
+          "aliases": [],
+          "rarityTier": "inside_box",
+          "seedPickCount": 215,
+          "hintCountry": "Japan"
+        },
+        {
+          "canonicalName": "Nahomi Kawasumi",
+          "aliases": [],
+          "rarityTier": "outside_box",
+          "seedPickCount": 112,
+          "hintCountry": "Japan"
+        },
+        {
+          "canonicalName": "Shinobu Ohno",
+          "aliases": [],
+          "rarityTier": "outside_box",
+          "seedPickCount": 95,
+          "hintCountry": "Japan"
+        },
+        {
+          "canonicalName": "Yukari Kinga",
+          "aliases": [],
+          "rarityTier": "outside_box",
+          "seedPickCount": 79,
+          "hintCountry": "Japan"
+        },
+        {
+          "canonicalName": "Aya Sameshima",
+          "aliases": [],
+          "rarityTier": "screamer",
+          "seedPickCount": 39,
+          "hintCountry": "Japan"
+        },
+        {
+          "canonicalName": "Azusa Iwashimizu",
+          "aliases": [],
+          "rarityTier": "screamer",
+          "seedPickCount": 27,
+          "hintCountry": "Japan"
+        },
+        {
+          "canonicalName": "Kozue Ando",
+          "aliases": [],
+          "rarityTier": "half_field",
+          "seedPickCount": 8,
+          "hintCountry": "Japan"
+        },
+        {
+          "canonicalName": "Mizuho Sakaguchi",
+          "aliases": [],
+          "rarityTier": "half_field",
+          "seedPickCount": 3,
+          "hintCountry": "Japan"
+        }
+      ]
+    },
+    {
+      "batchLine": 6,
+      "status": "draft",
+      "auditStatus": "pass",
+      "auditedBy": "claude-opus-5-5",
+      "auditedAt": "2026-12-18",
+      "id": "prompt-usa-2019-womens-world-cup-final-xi",
+      "questionText": "Name a player who started for the USA in the 2019 FIFA Women's World Cup final.",
+      "cutoffNote": "The final played on 7 July 2019. Count players on the USA’s starting XI at kick-off. Exclude substitutes.",
+      "category": "player",
+      "answerEntityType": "player",
+      "modePools": [
+        "daily",
+        "casual",
+        "ranked"
+      ],
+      "evidence": [
+        {
+          "url": "https://digitalhub.fifa.com/m/6bd2fa3c769ee09c/original/FIFA-Women-s-World-Cup-France-2019-Technical-Report.pdf#page=104",
+          "title": "FIFA — Women’s World Cup France 2019 Technical Report",
+          "accessedAt": "2026-12-18",
+          "proves": "Page 104, match 52, lists the USA starters before its substitutions. The no. 3 starter is identified by the USA squad table as Samantha Mewis."
+        }
+      ],
+      "answers": [
+        {
+          "canonicalName": "Megan Rapinoe",
+          "aliases": [],
+          "rarityTier": "tap_in",
+          "seedPickCount": 584,
+          "hintCountry": "USA"
+        },
+        {
+          "canonicalName": "Alex Morgan",
+          "aliases": [],
+          "rarityTier": "tap_in",
+          "seedPickCount": 512,
+          "hintCountry": "USA"
+        },
+        {
+          "canonicalName": "Rose Lavelle",
+          "aliases": [],
+          "rarityTier": "inside_box",
+          "seedPickCount": 248,
+          "hintCountry": "USA"
+        },
+        {
+          "canonicalName": "Julie Ertz",
+          "aliases": [],
+          "rarityTier": "inside_box",
+          "seedPickCount": 215,
+          "hintCountry": "USA"
+        },
+        {
+          "canonicalName": "Tobin Heath",
+          "aliases": [],
+          "rarityTier": "outside_box",
+          "seedPickCount": 112,
+          "hintCountry": "USA"
+        },
+        {
+          "canonicalName": "Crystal Dunn",
+          "aliases": [],
+          "rarityTier": "outside_box",
+          "seedPickCount": 95,
+          "hintCountry": "USA"
+        },
+        {
+          "canonicalName": "Alyssa Naeher",
+          "aliases": [],
+          "rarityTier": "outside_box",
+          "seedPickCount": 79,
+          "hintCountry": "USA"
+        },
+        {
+          "canonicalName": "Kelley O'Hara",
+          "aliases": [],
+          "rarityTier": "screamer",
+          "seedPickCount": 39,
+          "hintCountry": "USA"
+        },
+        {
+          "canonicalName": "Becky Sauerbrunn",
+          "aliases": [],
+          "rarityTier": "screamer",
+          "seedPickCount": 27,
+          "hintCountry": "USA"
+        },
+        {
+          "canonicalName": "Abby Dahlkemper",
+          "aliases": [],
+          "rarityTier": "half_field",
+          "seedPickCount": 8,
+          "hintCountry": "USA"
+        },
+        {
+          "canonicalName": "Samantha Mewis",
+          "aliases": [
+            "Sam Mewis"
+          ],
+          "rarityTier": "half_field",
+          "seedPickCount": 3,
+          "hintCountry": "USA"
+        }
+      ]
+    },
+    {
+      "batchLine": 7,
+      "status": "draft",
+      "auditStatus": "pass",
+      "auditedBy": "claude-opus-5-5",
+      "auditedAt": "2026-12-18",
+      "id": "prompt-italy-euro-2020-final-xi",
+      "questionText": "Name a player who started for Italy in the Men's UEFA EURO 2020 final.",
+      "cutoffNote": "The final played on 11 July 2021. Count players on Italy’s starting XI at kick-off. Exclude substitutes.",
+      "category": "player",
+      "answerEntityType": "player",
+      "modePools": [
+        "daily",
+        "casual",
+        "ranked"
+      ],
+      "evidence": [
+        {
+          "url": "https://www.uefa.com/newsfiles/EURO/2020/2024491_FR.pdf#page=1",
+          "title": "UEFA — Italy v England, Full Time Report",
+          "accessedAt": "2026-12-18",
+          "proves": "Page 1 shows the Italy starting lineup above the reserves."
+        }
+      ],
+      "answers": [
+        {
+          "canonicalName": "Gianluigi Donnarumma",
+          "aliases": [],
+          "rarityTier": "tap_in",
+          "seedPickCount": 584,
+          "hintCountry": "Italy"
+        },
+        {
+          "canonicalName": "Giorgio Chiellini",
+          "aliases": [],
+          "rarityTier": "tap_in",
+          "seedPickCount": 512,
+          "hintCountry": "Italy"
+        },
+        {
+          "canonicalName": "Leonardo Bonucci",
+          "aliases": [],
+          "rarityTier": "inside_box",
+          "seedPickCount": 248,
+          "hintCountry": "Italy"
+        },
+        {
+          "canonicalName": "Jorginho",
+          "aliases": [],
+          "rarityTier": "inside_box",
+          "seedPickCount": 215,
+          "hintCountry": "Italy"
+        },
+        {
+          "canonicalName": "Federico Chiesa",
+          "aliases": [],
+          "rarityTier": "outside_box",
+          "seedPickCount": 112,
+          "hintCountry": "Italy"
+        },
+        {
+          "canonicalName": "Marco Verratti",
+          "aliases": [],
+          "rarityTier": "outside_box",
+          "seedPickCount": 95,
+          "hintCountry": "Italy"
+        },
+        {
+          "canonicalName": "Lorenzo Insigne",
+          "aliases": [],
+          "rarityTier": "outside_box",
+          "seedPickCount": 79,
+          "hintCountry": "Italy"
+        },
+        {
+          "canonicalName": "Ciro Immobile",
+          "aliases": [],
+          "rarityTier": "screamer",
+          "seedPickCount": 39,
+          "hintCountry": "Italy"
+        },
+        {
+          "canonicalName": "Nicolò Barella",
+          "aliases": [],
+          "rarityTier": "screamer",
+          "seedPickCount": 27,
+          "hintCountry": "Italy"
+        },
+        {
+          "canonicalName": "Giovanni Di Lorenzo",
+          "aliases": [],
+          "rarityTier": "half_field",
+          "seedPickCount": 8,
+          "hintCountry": "Italy"
+        },
+        {
+          "canonicalName": "Emerson Palmieri",
+          "aliases": [
+            "Emerson"
+          ],
+          "rarityTier": "half_field",
+          "seedPickCount": 3,
+          "hintCountry": "Italy"
+        }
+      ]
+    },
+    {
+      "batchLine": 8,
+      "status": "draft",
+      "auditStatus": "pass",
+      "auditedBy": "claude-opus-5-5",
+      "auditedAt": "2026-12-18",
+      "id": "prompt-portugal-euro-2016-final-xi",
+      "questionText": "Name a player who started for Portugal in the Men's UEFA EURO 2016 final.",
+      "cutoffNote": "The final played on 10 July 2016. Count players on Portugal’s starting XI at kick-off. Exclude substitutes.",
+      "category": "player",
+      "answerEntityType": "player",
+      "modePools": [
+        "daily",
+        "casual",
+        "ranked"
+      ],
+      "evidence": [
+        {
+          "url": "https://www.uefa.com/newsfiles/EURO/2016/2017907_FR.pdf#page=1",
+          "title": "UEFA — Portugal v France, Full Time Report",
+          "accessedAt": "2026-12-18",
+          "proves": "Page 1 shows Portugal’s starting lineup. Éder and other reserves appear below it."
+        }
+      ],
+      "answers": [
+        {
+          "canonicalName": "Cristiano Ronaldo",
+          "aliases": [
+            "CR7"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 584,
+          "hintCountry": "Portugal"
+        },
+        {
+          "canonicalName": "Pepe",
+          "aliases": [],
+          "rarityTier": "tap_in",
+          "seedPickCount": 512,
+          "hintCountry": "Portugal"
+        },
+        {
+          "canonicalName": "Nani",
+          "aliases": [],
+          "rarityTier": "inside_box",
+          "seedPickCount": 248,
+          "hintCountry": "Portugal"
+        },
+        {
+          "canonicalName": "Rui Patrício",
+          "aliases": [],
+          "rarityTier": "inside_box",
+          "seedPickCount": 215,
+          "hintCountry": "Portugal"
+        },
+        {
+          "canonicalName": "Renato Sanches",
+          "aliases": [],
+          "rarityTier": "outside_box",
+          "seedPickCount": 112,
+          "hintCountry": "Portugal"
+        },
+        {
+          "canonicalName": "Raphaël Guerreiro",
+          "aliases": [],
+          "rarityTier": "outside_box",
+          "seedPickCount": 95,
+          "hintCountry": "Portugal"
+        },
+        {
+          "canonicalName": "José Fonte",
+          "aliases": [],
+          "rarityTier": "outside_box",
+          "seedPickCount": 79,
+          "hintCountry": "Portugal"
+        },
+        {
+          "canonicalName": "João Mário",
+          "aliases": [],
+          "rarityTier": "screamer",
+          "seedPickCount": 39,
+          "hintCountry": "Portugal"
+        },
+        {
+          "canonicalName": "William Carvalho",
+          "aliases": [],
+          "rarityTier": "screamer",
+          "seedPickCount": 27,
+          "hintCountry": "Portugal"
+        },
+        {
+          "canonicalName": "Cédric Soares",
+          "aliases": [
+            "Cédric"
+          ],
+          "rarityTier": "half_field",
+          "seedPickCount": 8,
+          "hintCountry": "Portugal"
+        },
+        {
+          "canonicalName": "Adrien Silva",
+          "aliases": [],
+          "rarityTier": "half_field",
+          "seedPickCount": 3,
+          "hintCountry": "Portugal"
+        }
+      ]
+    },
+    {
+      "batchLine": 9,
+      "status": "draft",
+      "auditStatus": "pass",
+      "auditedBy": "claude-opus-5-5",
+      "auditedAt": "2026-12-18",
+      "id": "prompt-liverpool-2005-champions-league-final-xi",
+      "questionText": "Name a player who started for Liverpool in the 2004/05 UEFA Men's Champions League final.",
+      "cutoffNote": "The final played on 25 May 2005. Count players on Liverpool’s starting XI at kick-off. Exclude substitutes.",
+      "category": "player",
+      "answerEntityType": "player",
+      "modePools": [
+        "daily",
+        "casual",
+        "ranked"
+      ],
+      "evidence": [
+        {
+          "url": "https://www.uefa.com/newsfiles/UCL/2004/1086988_FR.pdf#page=1",
+          "title": "UEFA — AC Milan v Liverpool, Full Time Report",
+          "accessedAt": "2026-12-18",
+          "proves": "Page 1 shows Liverpool’s starting lineup above the reserves. Steve Finnan and Harry Kewell started and were replaced."
+        }
+      ],
+      "answers": [
+        {
+          "canonicalName": "Steven Gerrard",
+          "aliases": [
+            "Stevie G"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 584,
+          "hintEra": "2004/05"
+        },
+        {
+          "canonicalName": "Xabi Alonso",
+          "aliases": [],
+          "rarityTier": "tap_in",
+          "seedPickCount": 512,
+          "hintEra": "2004/05"
+        },
+        {
+          "canonicalName": "Jamie Carragher",
+          "aliases": [],
+          "rarityTier": "inside_box",
+          "seedPickCount": 248,
+          "hintEra": "2004/05"
+        },
+        {
+          "canonicalName": "Jerzy Dudek",
+          "aliases": [],
+          "rarityTier": "inside_box",
+          "seedPickCount": 215,
+          "hintEra": "2004/05"
+        },
+        {
+          "canonicalName": "Sami Hyypiä",
+          "aliases": [],
+          "rarityTier": "outside_box",
+          "seedPickCount": 112,
+          "hintEra": "2004/05"
+        },
+        {
+          "canonicalName": "John Arne Riise",
+          "aliases": [],
+          "rarityTier": "outside_box",
+          "seedPickCount": 95,
+          "hintEra": "2004/05"
+        },
+        {
+          "canonicalName": "Luis García",
+          "aliases": [],
+          "rarityTier": "outside_box",
+          "seedPickCount": 79,
+          "hintEra": "2004/05"
+        },
+        {
+          "canonicalName": "Milan Baroš",
+          "aliases": [],
+          "rarityTier": "screamer",
+          "seedPickCount": 39,
+          "hintEra": "2004/05"
+        },
+        {
+          "canonicalName": "Harry Kewell",
+          "aliases": [],
+          "rarityTier": "screamer",
+          "seedPickCount": 27,
+          "hintEra": "2004/05"
+        },
+        {
+          "canonicalName": "Steve Finnan",
+          "aliases": [
+            "Stephen Finnan"
+          ],
+          "rarityTier": "half_field",
+          "seedPickCount": 8,
+          "hintEra": "2004/05"
+        },
+        {
+          "canonicalName": "Djimi Traoré",
+          "aliases": [],
+          "rarityTier": "half_field",
+          "seedPickCount": 3,
+          "hintEra": "2004/05"
+        }
+      ]
+    },
+    {
+      "batchLine": 10,
+      "status": "draft",
+      "auditStatus": "pass",
+      "auditedBy": "claude-opus-5-5",
+      "auditedAt": "2026-12-18",
+      "id": "prompt-barcelona-2011-champions-league-final-xi",
+      "questionText": "Name a player who started for Barcelona in the 2010/11 UEFA Men's Champions League final.",
+      "cutoffNote": "The final played on 28 May 2011. Count players on Barcelona’s starting XI at kick-off. Exclude substitutes.",
+      "category": "player",
+      "answerEntityType": "player",
+      "modePools": [
+        "daily",
+        "casual",
+        "ranked"
+      ],
+      "evidence": [
+        {
+          "url": "https://www.uefa.com/newsfiles/UCL/2011/2003352_FR.pdf#page=1",
+          "title": "UEFA — Barcelona v Manchester United, Full Time Report",
+          "accessedAt": "2026-12-18",
+          "proves": "The Barcelona column lists the 11 starters above the reserves. The substitution timeline separates late arrivals from the starting XI."
+        }
+      ],
+      "answers": [
+        {
+          "canonicalName": "Lionel Messi",
+          "aliases": [
+            "Leo Messi",
+            "La Pulga",
+            "Messi"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 584,
+          "hintEra": "2010/11"
+        },
+        {
+          "canonicalName": "Andrés Iniesta",
+          "aliases": [
+            "Iniesta"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 512,
+          "hintEra": "2010/11"
+        },
+        {
+          "canonicalName": "Xavi",
+          "aliases": [
+            "Xavi Hernández"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 248,
+          "hintEra": "2010/11"
+        },
+        {
+          "canonicalName": "David Villa",
+          "aliases": [
+            "Villa"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 215,
+          "hintEra": "2010/11"
+        },
+        {
+          "canonicalName": "Dani Alves",
+          "aliases": [
+            "Daniel Alves"
+          ],
+          "rarityTier": "outside_box",
+          "seedPickCount": 112,
+          "hintEra": "2010/11"
+        },
+        {
+          "canonicalName": "Sergio Busquets",
+          "aliases": [],
+          "rarityTier": "outside_box",
+          "seedPickCount": 95,
+          "hintEra": "2010/11"
+        },
+        {
+          "canonicalName": "Gerard Piqué",
+          "aliases": [],
+          "rarityTier": "outside_box",
+          "seedPickCount": 79,
+          "hintEra": "2010/11"
+        },
+        {
+          "canonicalName": "Javier Mascherano",
+          "aliases": [],
+          "rarityTier": "screamer",
+          "seedPickCount": 39,
+          "hintEra": "2010/11"
+        },
+        {
+          "canonicalName": "Víctor Valdés",
+          "aliases": [],
+          "rarityTier": "screamer",
+          "seedPickCount": 27,
+          "hintEra": "2010/11"
+        },
+        {
+          "canonicalName": "Pedro Rodríguez",
+          "aliases": [
+            "Pedro"
+          ],
+          "rarityTier": "half_field",
+          "seedPickCount": 8,
+          "hintEra": "2010/11"
+        },
+        {
+          "canonicalName": "Éric Abidal",
+          "aliases": [],
+          "rarityTier": "half_field",
+          "seedPickCount": 3,
+          "hintEra": "2010/11"
+        }
+      ]
+    }
+  ],
+  "newEntities": [
+    {
+      "id": "player-abby-dahlkemper",
+      "canonicalName": "Abby Dahlkemper",
+      "aliases": [],
+      "subtitle": "USA · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-adrien-silva",
+      "canonicalName": "Adrien Silva",
+      "aliases": [],
+      "subtitle": "Portugal · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-alex-morgan",
+      "canonicalName": "Alex Morgan",
+      "aliases": [],
+      "subtitle": "USA · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-alexis-mac-allister",
+      "canonicalName": "Alexis Mac Allister",
+      "aliases": [],
+      "subtitle": "Argentina · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-alyssa-naeher",
+      "canonicalName": "Alyssa Naeher",
+      "aliases": [],
+      "subtitle": "USA · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-angel-di-maria",
+      "canonicalName": "Ángel Di María",
+      "aliases": [],
+      "subtitle": "Argentina · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-aya-miyama",
+      "canonicalName": "Aya Miyama",
+      "aliases": [],
+      "subtitle": "Japan · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-aya-sameshima",
+      "canonicalName": "Aya Sameshima",
+      "aliases": [],
+      "subtitle": "Japan · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-ayumi-kaihori",
+      "canonicalName": "Ayumi Kaihori",
+      "aliases": [],
+      "subtitle": "Japan · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-azusa-iwashimizu",
+      "canonicalName": "Azusa Iwashimizu",
+      "aliases": [],
+      "subtitle": "Japan · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-bastian-schweinsteiger",
+      "canonicalName": "Bastian Schweinsteiger",
+      "aliases": [],
+      "subtitle": "Germany · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-becky-sauerbrunn",
+      "canonicalName": "Becky Sauerbrunn",
+      "aliases": [],
+      "subtitle": "USA · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-benedikt-howedes",
+      "canonicalName": "Benedikt Höwedes",
+      "aliases": [],
+      "subtitle": "Germany · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-benjamin-pavard",
+      "canonicalName": "Benjamin Pavard",
+      "aliases": [],
+      "subtitle": "France · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-blaise-matuidi",
+      "canonicalName": "Blaise Matuidi",
+      "aliases": [],
+      "subtitle": "France · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-carles-puyol",
+      "canonicalName": "Carles Puyol",
+      "aliases": [],
+      "subtitle": "Spain · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-cedric-soares",
+      "canonicalName": "Cédric Soares",
+      "aliases": [
+        "Cédric"
+      ],
+      "subtitle": "Portugal · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-christoph-kramer",
+      "canonicalName": "Christoph Kramer",
+      "aliases": [],
+      "subtitle": "Germany · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-ciro-immobile",
+      "canonicalName": "Ciro Immobile",
+      "aliases": [],
+      "subtitle": "Italy · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-cristian-romero",
+      "canonicalName": "Cristian Romero",
+      "aliases": [],
+      "subtitle": "Argentina · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-crystal-dunn",
+      "canonicalName": "Crystal Dunn",
+      "aliases": [],
+      "subtitle": "USA · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-dani-alves",
+      "canonicalName": "Dani Alves",
+      "aliases": [
+        "Daniel Alves"
+      ],
+      "subtitle": "Player",
+      "category": "player"
+    },
+    {
+      "id": "player-djimi-traore",
+      "canonicalName": "Djimi Traoré",
+      "aliases": [],
+      "subtitle": "Player",
+      "category": "player"
+    },
+    {
+      "id": "player-emerson-palmieri",
+      "canonicalName": "Emerson Palmieri",
+      "aliases": [
+        "Emerson"
+      ],
+      "subtitle": "Italy · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-enzo-fernandez",
+      "canonicalName": "Enzo Fernández",
+      "aliases": [],
+      "subtitle": "Argentina · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-eric-abidal",
+      "canonicalName": "Éric Abidal",
+      "aliases": [],
+      "subtitle": "Player",
+      "category": "player"
+    },
+    {
+      "id": "player-federico-chiesa",
+      "canonicalName": "Federico Chiesa",
+      "aliases": [],
+      "subtitle": "Italy · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-gerard-pique",
+      "canonicalName": "Gerard Piqué",
+      "aliases": [],
+      "subtitle": "Spain · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-gianluigi-donnarumma",
+      "canonicalName": "Gianluigi Donnarumma",
+      "aliases": [],
+      "subtitle": "Italy · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-giorgio-chiellini",
+      "canonicalName": "Giorgio Chiellini",
+      "aliases": [],
+      "subtitle": "Italy · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-giovanni-di-lorenzo",
+      "canonicalName": "Giovanni Di Lorenzo",
+      "aliases": [],
+      "subtitle": "Italy · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-harry-kewell",
+      "canonicalName": "Harry Kewell",
+      "aliases": [],
+      "subtitle": "Player",
+      "category": "player"
+    },
+    {
+      "id": "player-homare-sawa",
+      "canonicalName": "Homare Sawa",
+      "aliases": [],
+      "subtitle": "Japan · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-hugo-lloris",
+      "canonicalName": "Hugo Lloris",
+      "aliases": [],
+      "subtitle": "France · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-jamie-carragher",
+      "canonicalName": "Jamie Carragher",
+      "aliases": [],
+      "subtitle": "Player",
+      "category": "player"
+    },
+    {
+      "id": "player-javier-mascherano",
+      "canonicalName": "Javier Mascherano",
+      "aliases": [],
+      "subtitle": "Player",
+      "category": "player"
+    },
+    {
+      "id": "player-jerome-boateng",
+      "canonicalName": "Jérôme Boateng",
+      "aliases": [],
+      "subtitle": "Germany · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-jerzy-dudek",
+      "canonicalName": "Jerzy Dudek",
+      "aliases": [],
+      "subtitle": "Player",
+      "category": "player"
+    },
+    {
+      "id": "player-joan-capdevila",
+      "canonicalName": "Joan Capdevila",
+      "aliases": [],
+      "subtitle": "Spain · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-joao-mario",
+      "canonicalName": "João Mário",
+      "aliases": [],
+      "subtitle": "Portugal · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-john-arne-riise",
+      "canonicalName": "John Arne Riise",
+      "aliases": [],
+      "subtitle": "Player",
+      "category": "player"
+    },
+    {
+      "id": "player-jorginho",
+      "canonicalName": "Jorginho",
+      "aliases": [],
+      "subtitle": "Italy · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-jose-fonte",
+      "canonicalName": "José Fonte",
+      "aliases": [],
+      "subtitle": "Portugal · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-julian-alvarez",
+      "canonicalName": "Julián Álvarez",
+      "aliases": [],
+      "subtitle": "Argentina · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-julie-ertz",
+      "canonicalName": "Julie Ertz",
+      "aliases": [],
+      "subtitle": "USA · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-kelley-ohara",
+      "canonicalName": "Kelley O'Hara",
+      "aliases": [],
+      "subtitle": "USA · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-kozue-ando",
+      "canonicalName": "Kozue Ando",
+      "aliases": [],
+      "subtitle": "Japan · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-leonardo-bonucci",
+      "canonicalName": "Leonardo Bonucci",
+      "aliases": [],
+      "subtitle": "Italy · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-lorenzo-insigne",
+      "canonicalName": "Lorenzo Insigne",
+      "aliases": [],
+      "subtitle": "Italy · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-lucas-hernandez",
+      "canonicalName": "Lucas Hernández",
+      "aliases": [],
+      "subtitle": "France · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-luis-garcia",
+      "canonicalName": "Luis García",
+      "aliases": [],
+      "subtitle": "Player",
+      "category": "player"
+    },
+    {
+      "id": "player-marco-verratti",
+      "canonicalName": "Marco Verratti",
+      "aliases": [],
+      "subtitle": "Italy · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-mats-hummels",
+      "canonicalName": "Mats Hummels",
+      "aliases": [],
+      "subtitle": "Germany · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-megan-rapinoe",
+      "canonicalName": "Megan Rapinoe",
+      "aliases": [],
+      "subtitle": "USA · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-milan-baros",
+      "canonicalName": "Milan Baroš",
+      "aliases": [],
+      "subtitle": "Player",
+      "category": "player"
+    },
+    {
+      "id": "player-mizuho-sakaguchi",
+      "canonicalName": "Mizuho Sakaguchi",
+      "aliases": [],
+      "subtitle": "Japan · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-nahomi-kawasumi",
+      "canonicalName": "Nahomi Kawasumi",
+      "aliases": [],
+      "subtitle": "Japan · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-nahuel-molina",
+      "canonicalName": "Nahuel Molina",
+      "aliases": [],
+      "subtitle": "Argentina · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-nani",
+      "canonicalName": "Nani",
+      "aliases": [],
+      "subtitle": "Portugal · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-nicolas-otamendi",
+      "canonicalName": "Nicolás Otamendi",
+      "aliases": [],
+      "subtitle": "Argentina · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-nicolas-tagliafico",
+      "canonicalName": "Nicolás Tagliafico",
+      "aliases": [],
+      "subtitle": "Argentina · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-nicolo-barella",
+      "canonicalName": "Nicolò Barella",
+      "aliases": [],
+      "subtitle": "Italy · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-olivier-giroud",
+      "canonicalName": "Olivier Giroud",
+      "aliases": [],
+      "subtitle": "France · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-pedro-rodriguez",
+      "canonicalName": "Pedro Rodríguez",
+      "aliases": [
+        "Pedro"
+      ],
+      "subtitle": "Spain · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-pepe",
+      "canonicalName": "Pepe",
+      "aliases": [],
+      "subtitle": "Portugal · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-raphael-guerreiro",
+      "canonicalName": "Raphaël Guerreiro",
+      "aliases": [],
+      "subtitle": "Portugal · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-raphael-varane",
+      "canonicalName": "Raphaël Varane",
+      "aliases": [],
+      "subtitle": "France · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-renato-sanches",
+      "canonicalName": "Renato Sanches",
+      "aliases": [],
+      "subtitle": "Portugal · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-rodrigo-de-paul",
+      "canonicalName": "Rodrigo De Paul",
+      "aliases": [],
+      "subtitle": "Argentina · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-rose-lavelle",
+      "canonicalName": "Rose Lavelle",
+      "aliases": [],
+      "subtitle": "USA · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-rui-patricio",
+      "canonicalName": "Rui Patrício",
+      "aliases": [],
+      "subtitle": "Portugal · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-saki-kumagai",
+      "canonicalName": "Saki Kumagai",
+      "aliases": [],
+      "subtitle": "Japan · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-samantha-mewis",
+      "canonicalName": "Samantha Mewis",
+      "aliases": [
+        "Sam Mewis"
+      ],
+      "subtitle": "USA · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-sami-hyypia",
+      "canonicalName": "Sami Hyypiä",
+      "aliases": [],
+      "subtitle": "Player",
+      "category": "player"
+    },
+    {
+      "id": "player-samuel-umtiti",
+      "canonicalName": "Samuel Umtiti",
+      "aliases": [],
+      "subtitle": "France · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-sergio-busquets",
+      "canonicalName": "Sergio Busquets",
+      "aliases": [],
+      "subtitle": "Spain · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-shinobu-ohno",
+      "canonicalName": "Shinobu Ohno",
+      "aliases": [],
+      "subtitle": "Japan · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-steve-finnan",
+      "canonicalName": "Steve Finnan",
+      "aliases": [
+        "Stephen Finnan"
+      ],
+      "subtitle": "Player",
+      "category": "player"
+    },
+    {
+      "id": "player-tobin-heath",
+      "canonicalName": "Tobin Heath",
+      "aliases": [],
+      "subtitle": "USA · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-toni-kroos",
+      "canonicalName": "Toni Kroos",
+      "aliases": [],
+      "subtitle": "Germany · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-victor-valdes",
+      "canonicalName": "Víctor Valdés",
+      "aliases": [],
+      "subtitle": "Player",
+      "category": "player"
+    },
+    {
+      "id": "player-william-carvalho",
+      "canonicalName": "William Carvalho",
+      "aliases": [],
+      "subtitle": "Portugal · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-xabi-alonso",
+      "canonicalName": "Xabi Alonso",
+      "aliases": [],
+      "subtitle": "Spain · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-yukari-kinga",
+      "canonicalName": "Yukari Kinga",
+      "aliases": [],
+      "subtitle": "Japan · Player",
+      "category": "player"
+    }
+  ]
+}

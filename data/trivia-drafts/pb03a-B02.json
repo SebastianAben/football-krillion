@@ -1,0 +1,1452 @@
+{
+  "batch": "B02",
+  "drafter": "codex/gpt-6.2-sol",
+  "draftedAt": "2026-12-18",
+  "prompts": [
+    {
+      "batchLine": 1,
+      "status": "draft",
+      "auditStatus": "pass",
+      "auditedBy": "claude-opus-5-5",
+      "auditedAt": "2026-12-18",
+      "id": "prompt-2018-world-cup-round-of-16",
+      "questionText": "Name a national team that played in the round of 16 of the 2018 FIFA Men's World Cup.",
+      "cutoffNote": "Count the national teams on both sides of each round of 16 fixture played 30 June–3 July 2018 in this edition. Exclude teams whose tournament ended in an earlier round.",
+      "category": "country",
+      "answerEntityType": "country",
+      "modePools": [
+        "daily",
+        "casual",
+        "ranked"
+      ],
+      "evidence": [
+        {
+          "url": "https://api.fifa.com/api/v3/calendar/matches?idCompetition=17&idSeason=254645&idStage=275093&count=100",
+          "title": "FIFA Match Centre — Russia 2018",
+          "accessedAt": "2026-12-18",
+          "proves": "The round of 16 stage contains every completed fixture. Home and Away team names enumerate entrants on both sides of the bracket."
+        }
+      ],
+      "answers": [
+        {
+          "canonicalName": "France",
+          "aliases": [
+            "Les Bleus"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 584,
+          "hintEra": "2018"
+        },
+        {
+          "canonicalName": "Argentina",
+          "aliases": [
+            "Albiceleste"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 512,
+          "hintEra": "2018"
+        },
+        {
+          "canonicalName": "Brazil",
+          "aliases": [
+            "Brasil",
+            "Selecao"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 434,
+          "hintEra": "2018"
+        },
+        {
+          "canonicalName": "England",
+          "aliases": [
+            "Three Lions"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 248,
+          "hintEra": "2018"
+        },
+        {
+          "canonicalName": "Portugal",
+          "aliases": [],
+          "rarityTier": "inside_box",
+          "seedPickCount": 215,
+          "hintEra": "2018"
+        },
+        {
+          "canonicalName": "Spain",
+          "aliases": [
+            "La Roja",
+            "Espana"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 181,
+          "hintEra": "2018"
+        },
+        {
+          "canonicalName": "Belgium",
+          "aliases": [
+            "Red Devils Belgium",
+            "Belgique"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 149,
+          "hintEra": "2018"
+        },
+        {
+          "canonicalName": "Croatia",
+          "aliases": [
+            "Hrvatska",
+            "Vatreni"
+          ],
+          "rarityTier": "outside_box",
+          "seedPickCount": 112,
+          "hintEra": "2018"
+        },
+        {
+          "canonicalName": "Uruguay",
+          "aliases": [
+            "La Celeste"
+          ],
+          "rarityTier": "outside_box",
+          "seedPickCount": 95,
+          "hintEra": "2018"
+        },
+        {
+          "canonicalName": "Mexico",
+          "aliases": [
+            "El Tri"
+          ],
+          "rarityTier": "outside_box",
+          "seedPickCount": 79,
+          "hintEra": "2018"
+        },
+        {
+          "canonicalName": "Japan",
+          "aliases": [
+            "Samurai Blue"
+          ],
+          "rarityTier": "outside_box",
+          "seedPickCount": 64,
+          "hintEra": "2018"
+        },
+        {
+          "canonicalName": "Colombia",
+          "aliases": [],
+          "rarityTier": "screamer",
+          "seedPickCount": 39,
+          "hintEra": "2018"
+        },
+        {
+          "canonicalName": "Russia",
+          "aliases": [],
+          "rarityTier": "screamer",
+          "seedPickCount": 27,
+          "hintEra": "2018"
+        },
+        {
+          "canonicalName": "Sweden",
+          "aliases": [
+            "Sverige"
+          ],
+          "rarityTier": "screamer",
+          "seedPickCount": 17,
+          "hintEra": "2018"
+        },
+        {
+          "canonicalName": "Switzerland",
+          "aliases": [
+            "Swiss",
+            "Schweiz"
+          ],
+          "rarityTier": "half_field",
+          "seedPickCount": 8,
+          "hintEra": "2018"
+        },
+        {
+          "canonicalName": "Denmark",
+          "aliases": [
+            "Danmark"
+          ],
+          "rarityTier": "half_field",
+          "seedPickCount": 3,
+          "hintEra": "2018"
+        }
+      ]
+    },
+    {
+      "batchLine": 2,
+      "status": "draft",
+      "auditStatus": "pass",
+      "auditedBy": "claude-opus-5-5",
+      "auditedAt": "2026-12-18",
+      "id": "prompt-2014-world-cup-quarter-finals",
+      "questionText": "Name a national team that played in the quarter-finals of the 2014 FIFA Men's World Cup.",
+      "cutoffNote": "Count the national teams on both sides of each quarter-finals fixture played 4–5 July 2014 in this edition. Exclude teams whose tournament ended in an earlier round.",
+      "category": "country",
+      "answerEntityType": "country",
+      "modePools": [
+        "daily",
+        "casual",
+        "ranked"
+      ],
+      "evidence": [
+        {
+          "url": "https://api.fifa.com/api/v3/calendar/matches?idCompetition=17&idSeason=251164&idStage=255953&count=100",
+          "title": "FIFA Match Centre — Brazil 2014",
+          "accessedAt": "2026-12-18",
+          "proves": "The quarter-final stage contains every completed fixture. Home and Away team names enumerate entrants on both sides of the bracket."
+        }
+      ],
+      "answers": [
+        {
+          "canonicalName": "Germany",
+          "aliases": [
+            "West Germany",
+            "Deutschland"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 584,
+          "hintEra": "2014"
+        },
+        {
+          "canonicalName": "Brazil",
+          "aliases": [
+            "Brasil",
+            "Selecao"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 512,
+          "hintEra": "2014"
+        },
+        {
+          "canonicalName": "Argentina",
+          "aliases": [
+            "Albiceleste"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 248,
+          "hintEra": "2014"
+        },
+        {
+          "canonicalName": "Netherlands",
+          "aliases": [
+            "Holland",
+            "Oranje"
+          ],
+          "rarityTier": "outside_box",
+          "seedPickCount": 112,
+          "hintEra": "2014"
+        },
+        {
+          "canonicalName": "France",
+          "aliases": [
+            "Les Bleus"
+          ],
+          "rarityTier": "outside_box",
+          "seedPickCount": 95,
+          "hintEra": "2014"
+        },
+        {
+          "canonicalName": "Belgium",
+          "aliases": [
+            "Red Devils Belgium",
+            "Belgique"
+          ],
+          "rarityTier": "screamer",
+          "seedPickCount": 39,
+          "hintEra": "2014"
+        },
+        {
+          "canonicalName": "Colombia",
+          "aliases": [],
+          "rarityTier": "screamer",
+          "seedPickCount": 27,
+          "hintEra": "2014"
+        },
+        {
+          "canonicalName": "Costa Rica",
+          "aliases": [],
+          "rarityTier": "half_field",
+          "seedPickCount": 8,
+          "hintEra": "2014"
+        }
+      ]
+    },
+    {
+      "batchLine": 3,
+      "status": "draft",
+      "auditStatus": "pass",
+      "auditedBy": "claude-opus-5-5",
+      "auditedAt": "2026-12-18",
+      "id": "prompt-2002-world-cup-round-of-16",
+      "questionText": "Name a national team that played in the round of 16 of the 2002 FIFA Men's World Cup.",
+      "cutoffNote": "Count the national teams on both sides of each round of 16 fixture played 15–18 June 2002 in this edition. Exclude teams whose tournament ended in an earlier round.",
+      "category": "country",
+      "answerEntityType": "country",
+      "modePools": [
+        "daily",
+        "casual",
+        "ranked"
+      ],
+      "evidence": [
+        {
+          "url": "https://api.fifa.com/api/v3/calendar/matches?idCompetition=17&idSeason=4395&idStage=5941&count=100",
+          "title": "FIFA Match Centre — Korea/Japan 2002",
+          "accessedAt": "2026-12-18",
+          "proves": "The round of 16 stage contains every completed fixture. Home and Away team names enumerate entrants on both sides of the bracket."
+        }
+      ],
+      "answers": [
+        {
+          "canonicalName": "Brazil",
+          "aliases": [
+            "Brasil",
+            "Selecao"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 584,
+          "hintEra": "2002"
+        },
+        {
+          "canonicalName": "Germany",
+          "aliases": [
+            "West Germany",
+            "Deutschland"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 512,
+          "hintEra": "2002"
+        },
+        {
+          "canonicalName": "England",
+          "aliases": [
+            "Three Lions"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 434,
+          "hintEra": "2002"
+        },
+        {
+          "canonicalName": "Italy",
+          "aliases": [
+            "Italia",
+            "Azzurri"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 248,
+          "hintEra": "2002"
+        },
+        {
+          "canonicalName": "Spain",
+          "aliases": [
+            "La Roja",
+            "Espana"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 215,
+          "hintEra": "2002"
+        },
+        {
+          "canonicalName": "South Korea",
+          "aliases": [
+            "Korea Republic",
+            "Republic of Korea"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 181,
+          "hintEra": "2002"
+        },
+        {
+          "canonicalName": "Japan",
+          "aliases": [
+            "Samurai Blue"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 149,
+          "hintEra": "2002"
+        },
+        {
+          "canonicalName": "Mexico",
+          "aliases": [
+            "El Tri"
+          ],
+          "rarityTier": "outside_box",
+          "seedPickCount": 112,
+          "hintEra": "2002"
+        },
+        {
+          "canonicalName": "Senegal",
+          "aliases": [
+            "Lions of Teranga"
+          ],
+          "rarityTier": "outside_box",
+          "seedPickCount": 95,
+          "hintEra": "2002"
+        },
+        {
+          "canonicalName": "USA",
+          "aliases": [
+            "United States",
+            "United States of America",
+            "US",
+            "USMNT"
+          ],
+          "rarityTier": "outside_box",
+          "seedPickCount": 79,
+          "hintEra": "2002"
+        },
+        {
+          "canonicalName": "Turkey",
+          "aliases": [
+            "Türkiye"
+          ],
+          "rarityTier": "outside_box",
+          "seedPickCount": 64,
+          "hintEra": "2002"
+        },
+        {
+          "canonicalName": "Belgium",
+          "aliases": [
+            "Red Devils Belgium",
+            "Belgique"
+          ],
+          "rarityTier": "screamer",
+          "seedPickCount": 39,
+          "hintEra": "2002"
+        },
+        {
+          "canonicalName": "Denmark",
+          "aliases": [
+            "Danmark"
+          ],
+          "rarityTier": "screamer",
+          "seedPickCount": 27,
+          "hintEra": "2002"
+        },
+        {
+          "canonicalName": "Sweden",
+          "aliases": [
+            "Sverige"
+          ],
+          "rarityTier": "screamer",
+          "seedPickCount": 17,
+          "hintEra": "2002"
+        },
+        {
+          "canonicalName": "Republic of Ireland",
+          "aliases": [
+            "Ireland"
+          ],
+          "rarityTier": "half_field",
+          "seedPickCount": 8,
+          "hintEra": "2002"
+        },
+        {
+          "canonicalName": "Paraguay",
+          "aliases": [],
+          "rarityTier": "half_field",
+          "seedPickCount": 3,
+          "hintEra": "2002"
+        }
+      ]
+    },
+    {
+      "batchLine": 4,
+      "status": "draft",
+      "auditStatus": "pass",
+      "auditedBy": "claude-opus-5-5",
+      "auditedAt": "2026-12-18",
+      "id": "prompt-1998-world-cup-quarter-finals",
+      "questionText": "Name a national team that played in the quarter-finals of the 1998 FIFA Men's World Cup.",
+      "cutoffNote": "Count the national teams on both sides of each quarter-finals fixture played 3–4 July 1998 in this edition. Exclude teams whose tournament ended in an earlier round.",
+      "category": "country",
+      "answerEntityType": "country",
+      "modePools": [
+        "daily",
+        "casual",
+        "ranked"
+      ],
+      "evidence": [
+        {
+          "url": "https://api.fifa.com/api/v3/calendar/matches?idCompetition=17&idSeason=1013&idStage=1025&count=100",
+          "title": "FIFA Match Centre — France 1998",
+          "accessedAt": "2026-12-18",
+          "proves": "The quarter-final stage contains every completed fixture. Home and Away team names enumerate entrants on both sides of the bracket."
+        }
+      ],
+      "answers": [
+        {
+          "canonicalName": "France",
+          "aliases": [
+            "Les Bleus"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 584,
+          "hintEra": "1998"
+        },
+        {
+          "canonicalName": "Brazil",
+          "aliases": [
+            "Brasil",
+            "Selecao"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 512,
+          "hintEra": "1998"
+        },
+        {
+          "canonicalName": "Argentina",
+          "aliases": [
+            "Albiceleste"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 248,
+          "hintEra": "1998"
+        },
+        {
+          "canonicalName": "Germany",
+          "aliases": [
+            "West Germany",
+            "Deutschland"
+          ],
+          "rarityTier": "outside_box",
+          "seedPickCount": 112,
+          "hintEra": "1998"
+        },
+        {
+          "canonicalName": "Netherlands",
+          "aliases": [
+            "Holland",
+            "Oranje"
+          ],
+          "rarityTier": "outside_box",
+          "seedPickCount": 95,
+          "hintEra": "1998"
+        },
+        {
+          "canonicalName": "Italy",
+          "aliases": [
+            "Italia",
+            "Azzurri"
+          ],
+          "rarityTier": "screamer",
+          "seedPickCount": 39,
+          "hintEra": "1998"
+        },
+        {
+          "canonicalName": "Croatia",
+          "aliases": [
+            "Hrvatska",
+            "Vatreni"
+          ],
+          "rarityTier": "screamer",
+          "seedPickCount": 27,
+          "hintEra": "1998"
+        },
+        {
+          "canonicalName": "Denmark",
+          "aliases": [
+            "Danmark"
+          ],
+          "rarityTier": "half_field",
+          "seedPickCount": 8,
+          "hintEra": "1998"
+        }
+      ]
+    },
+    {
+      "batchLine": 5,
+      "status": "draft",
+      "auditStatus": "pass",
+      "auditedBy": "claude-opus-5-5",
+      "auditedAt": "2026-12-18",
+      "id": "prompt-2023-womens-world-cup-round-of-16",
+      "questionText": "Name a national team that played in the round of 16 of the 2023 FIFA Women's World Cup.",
+      "cutoffNote": "Count the national teams on both sides of each round of 16 fixture played 5–8 August 2023 in this edition. Exclude teams whose tournament ended in an earlier round.",
+      "category": "country",
+      "answerEntityType": "country",
+      "modePools": [
+        "daily",
+        "casual",
+        "ranked"
+      ],
+      "evidence": [
+        {
+          "url": "https://api.fifa.com/api/v3/calendar/matches?idCompetition=103&idSeason=285026&idStage=285032&count=100",
+          "title": "FIFA Match Centre — Australia & New Zealand 2023",
+          "accessedAt": "2026-12-18",
+          "proves": "The round of 16 stage contains every completed fixture. Home and Away team names enumerate entrants on both sides of the bracket."
+        }
+      ],
+      "answers": [
+        {
+          "canonicalName": "Spain",
+          "aliases": [
+            "La Roja",
+            "Espana"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 584,
+          "hintEra": "2023"
+        },
+        {
+          "canonicalName": "England",
+          "aliases": [
+            "Three Lions"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 512,
+          "hintEra": "2023"
+        },
+        {
+          "canonicalName": "USA",
+          "aliases": [
+            "United States",
+            "United States of America",
+            "US",
+            "USMNT"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 434,
+          "hintEra": "2023"
+        },
+        {
+          "canonicalName": "Australia",
+          "aliases": [
+            "Socceroos"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 248,
+          "hintEra": "2023"
+        },
+        {
+          "canonicalName": "Sweden",
+          "aliases": [
+            "Sverige"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 215,
+          "hintEra": "2023"
+        },
+        {
+          "canonicalName": "France",
+          "aliases": [
+            "Les Bleus"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 181,
+          "hintEra": "2023"
+        },
+        {
+          "canonicalName": "Japan",
+          "aliases": [
+            "Samurai Blue"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 149,
+          "hintEra": "2023"
+        },
+        {
+          "canonicalName": "Netherlands",
+          "aliases": [
+            "Holland",
+            "Oranje"
+          ],
+          "rarityTier": "outside_box",
+          "seedPickCount": 112,
+          "hintEra": "2023"
+        },
+        {
+          "canonicalName": "Norway",
+          "aliases": [
+            "Norge"
+          ],
+          "rarityTier": "outside_box",
+          "seedPickCount": 95,
+          "hintEra": "2023"
+        },
+        {
+          "canonicalName": "Colombia",
+          "aliases": [],
+          "rarityTier": "outside_box",
+          "seedPickCount": 79,
+          "hintEra": "2023"
+        },
+        {
+          "canonicalName": "Denmark",
+          "aliases": [
+            "Danmark"
+          ],
+          "rarityTier": "outside_box",
+          "seedPickCount": 64,
+          "hintEra": "2023"
+        },
+        {
+          "canonicalName": "Switzerland",
+          "aliases": [
+            "Swiss",
+            "Schweiz"
+          ],
+          "rarityTier": "screamer",
+          "seedPickCount": 39,
+          "hintEra": "2023"
+        },
+        {
+          "canonicalName": "Nigeria",
+          "aliases": [
+            "Super Eagles"
+          ],
+          "rarityTier": "screamer",
+          "seedPickCount": 27,
+          "hintEra": "2023"
+        },
+        {
+          "canonicalName": "South Africa",
+          "aliases": [
+            "Bafana Bafana"
+          ],
+          "rarityTier": "screamer",
+          "seedPickCount": 17,
+          "hintEra": "2023"
+        },
+        {
+          "canonicalName": "Morocco",
+          "aliases": [
+            "Atlas Lions"
+          ],
+          "rarityTier": "half_field",
+          "seedPickCount": 8,
+          "hintEra": "2023"
+        },
+        {
+          "canonicalName": "Jamaica",
+          "aliases": [],
+          "rarityTier": "half_field",
+          "seedPickCount": 3,
+          "hintEra": "2023"
+        }
+      ]
+    },
+    {
+      "batchLine": 6,
+      "status": "draft",
+      "auditStatus": "pass",
+      "auditedBy": "claude-opus-5-5",
+      "auditedAt": "2026-12-18",
+      "id": "prompt-2019-womens-world-cup-quarter-finals",
+      "questionText": "Name a national team that played in the quarter-finals of the 2019 FIFA Women's World Cup.",
+      "cutoffNote": "Count the national teams on both sides of each quarter-finals fixture played 27–29 June 2019 in this edition. Exclude teams whose tournament ended in an earlier round.",
+      "category": "country",
+      "answerEntityType": "country",
+      "modePools": [
+        "daily",
+        "casual",
+        "ranked"
+      ],
+      "evidence": [
+        {
+          "url": "https://digitalhub.fifa.com/m/6bd2fa3c769ee09c/original/FIFA-Women-s-World-Cup-France-2019-Technical-Report.pdf#page=103",
+          "title": "FIFA — Women’s World Cup France 2019 Technical Report",
+          "accessedAt": "2026-12-18",
+          "proves": "Page 103 groups matches 45–48 under Quarter-finals and gives both teams for all four matches."
+        }
+      ],
+      "answers": [
+        {
+          "canonicalName": "USA",
+          "aliases": [
+            "United States",
+            "United States of America",
+            "US",
+            "USMNT"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 584,
+          "hintEra": "2019"
+        },
+        {
+          "canonicalName": "England",
+          "aliases": [
+            "Three Lions"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 512,
+          "hintEra": "2019"
+        },
+        {
+          "canonicalName": "France",
+          "aliases": [
+            "Les Bleus"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 248,
+          "hintEra": "2019"
+        },
+        {
+          "canonicalName": "Netherlands",
+          "aliases": [
+            "Holland",
+            "Oranje"
+          ],
+          "rarityTier": "outside_box",
+          "seedPickCount": 112,
+          "hintEra": "2019"
+        },
+        {
+          "canonicalName": "Germany",
+          "aliases": [
+            "West Germany",
+            "Deutschland"
+          ],
+          "rarityTier": "outside_box",
+          "seedPickCount": 95,
+          "hintEra": "2019"
+        },
+        {
+          "canonicalName": "Sweden",
+          "aliases": [
+            "Sverige"
+          ],
+          "rarityTier": "screamer",
+          "seedPickCount": 39,
+          "hintEra": "2019"
+        },
+        {
+          "canonicalName": "Italy",
+          "aliases": [
+            "Italia",
+            "Azzurri"
+          ],
+          "rarityTier": "screamer",
+          "seedPickCount": 27,
+          "hintEra": "2019"
+        },
+        {
+          "canonicalName": "Norway",
+          "aliases": [
+            "Norge"
+          ],
+          "rarityTier": "half_field",
+          "seedPickCount": 8,
+          "hintEra": "2019"
+        }
+      ]
+    },
+    {
+      "batchLine": 7,
+      "status": "draft",
+      "auditStatus": "pass",
+      "auditedBy": "claude-opus-5-5",
+      "auditedAt": "2026-12-18",
+      "id": "prompt-euro-2024-round-of-16",
+      "questionText": "Name a national team that played in the round of 16 of the Men's UEFA EURO 2024.",
+      "cutoffNote": "Count the national teams on both sides of each round of 16 fixture played 29 June–2 July 2024 in this edition. Exclude teams whose tournament ended in an earlier round.",
+      "category": "country",
+      "answerEntityType": "country",
+      "modePools": [
+        "daily",
+        "casual",
+        "ranked"
+      ],
+      "evidence": [
+        {
+          "url": "https://www.uefa.com/news/0275-151eb1c333ea-d30deec67b13-1000--euro-2024-match-schedule/",
+          "title": "UEFA — EURO 2024 results",
+          "accessedAt": "2026-12-18",
+          "proves": "The Round of 16 results section names both teams in each of the eight matches."
+        }
+      ],
+      "answers": [
+        {
+          "canonicalName": "Spain",
+          "aliases": [
+            "La Roja",
+            "Espana"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 584,
+          "hintEra": "2024"
+        },
+        {
+          "canonicalName": "England",
+          "aliases": [
+            "Three Lions"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 512,
+          "hintEra": "2024"
+        },
+        {
+          "canonicalName": "France",
+          "aliases": [
+            "Les Bleus"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 434,
+          "hintEra": "2024"
+        },
+        {
+          "canonicalName": "Germany",
+          "aliases": [
+            "West Germany",
+            "Deutschland"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 248,
+          "hintEra": "2024"
+        },
+        {
+          "canonicalName": "Portugal",
+          "aliases": [],
+          "rarityTier": "inside_box",
+          "seedPickCount": 215,
+          "hintEra": "2024"
+        },
+        {
+          "canonicalName": "Italy",
+          "aliases": [
+            "Italia",
+            "Azzurri"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 181,
+          "hintEra": "2024"
+        },
+        {
+          "canonicalName": "Netherlands",
+          "aliases": [
+            "Holland",
+            "Oranje"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 149,
+          "hintEra": "2024"
+        },
+        {
+          "canonicalName": "Belgium",
+          "aliases": [
+            "Red Devils Belgium",
+            "Belgique"
+          ],
+          "rarityTier": "outside_box",
+          "seedPickCount": 112,
+          "hintEra": "2024"
+        },
+        {
+          "canonicalName": "Turkey",
+          "aliases": [
+            "Türkiye"
+          ],
+          "rarityTier": "outside_box",
+          "seedPickCount": 95,
+          "hintEra": "2024"
+        },
+        {
+          "canonicalName": "Switzerland",
+          "aliases": [
+            "Swiss",
+            "Schweiz"
+          ],
+          "rarityTier": "outside_box",
+          "seedPickCount": 79,
+          "hintEra": "2024"
+        },
+        {
+          "canonicalName": "Austria",
+          "aliases": [
+            "Österreich"
+          ],
+          "rarityTier": "outside_box",
+          "seedPickCount": 64,
+          "hintEra": "2024"
+        },
+        {
+          "canonicalName": "Denmark",
+          "aliases": [
+            "Danmark"
+          ],
+          "rarityTier": "screamer",
+          "seedPickCount": 39,
+          "hintEra": "2024"
+        },
+        {
+          "canonicalName": "Romania",
+          "aliases": [],
+          "rarityTier": "screamer",
+          "seedPickCount": 27,
+          "hintEra": "2024"
+        },
+        {
+          "canonicalName": "Slovakia",
+          "aliases": [],
+          "rarityTier": "screamer",
+          "seedPickCount": 17,
+          "hintEra": "2024"
+        },
+        {
+          "canonicalName": "Slovenia",
+          "aliases": [],
+          "rarityTier": "half_field",
+          "seedPickCount": 8,
+          "hintEra": "2024"
+        },
+        {
+          "canonicalName": "Georgia",
+          "aliases": [],
+          "rarityTier": "half_field",
+          "seedPickCount": 3,
+          "hintEra": "2024"
+        }
+      ]
+    },
+    {
+      "batchLine": 8,
+      "status": "draft",
+      "auditStatus": "pass",
+      "auditedBy": "claude-opus-5-5",
+      "auditedAt": "2026-12-18",
+      "id": "prompt-womens-euro-2022-quarter-finals",
+      "questionText": "Name a national team that played in the quarter-finals of the UEFA Women's EURO 2022.",
+      "cutoffNote": "Count the national teams on both sides of each quarter-finals fixture played 20–23 July 2022 in this edition. Exclude teams whose tournament ended in an earlier round.",
+      "category": "country",
+      "answerEntityType": "country",
+      "modePools": [
+        "daily",
+        "casual",
+        "ranked"
+      ],
+      "evidence": [
+        {
+          "url": "https://pt.uefa.com/news-media/news/0258-0e223dbee206-0b8de08ec9ba-1000--women-s-euro-2022-schedule-all-the-results/",
+          "title": "UEFA — Women’s EURO 2022 schedule and results",
+          "accessedAt": "2026-12-18",
+          "proves": "The Quarter-finals section identifies the eight countries across four completed matches."
+        }
+      ],
+      "answers": [
+        {
+          "canonicalName": "England",
+          "aliases": [
+            "Three Lions"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 584,
+          "hintEra": "2022"
+        },
+        {
+          "canonicalName": "Germany",
+          "aliases": [
+            "West Germany",
+            "Deutschland"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 512,
+          "hintEra": "2022"
+        },
+        {
+          "canonicalName": "France",
+          "aliases": [
+            "Les Bleus"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 248,
+          "hintEra": "2022"
+        },
+        {
+          "canonicalName": "Netherlands",
+          "aliases": [
+            "Holland",
+            "Oranje"
+          ],
+          "rarityTier": "outside_box",
+          "seedPickCount": 112,
+          "hintEra": "2022"
+        },
+        {
+          "canonicalName": "Spain",
+          "aliases": [
+            "La Roja",
+            "Espana"
+          ],
+          "rarityTier": "outside_box",
+          "seedPickCount": 95,
+          "hintEra": "2022"
+        },
+        {
+          "canonicalName": "Sweden",
+          "aliases": [
+            "Sverige"
+          ],
+          "rarityTier": "screamer",
+          "seedPickCount": 39,
+          "hintEra": "2022"
+        },
+        {
+          "canonicalName": "Belgium",
+          "aliases": [
+            "Red Devils Belgium",
+            "Belgique"
+          ],
+          "rarityTier": "screamer",
+          "seedPickCount": 27,
+          "hintEra": "2022"
+        },
+        {
+          "canonicalName": "Austria",
+          "aliases": [
+            "Österreich"
+          ],
+          "rarityTier": "half_field",
+          "seedPickCount": 8,
+          "hintEra": "2022"
+        }
+      ]
+    },
+    {
+      "batchLine": 9,
+      "status": "draft",
+      "auditStatus": "pass",
+      "auditedBy": "claude-opus-5-5",
+      "auditedAt": "2026-12-18",
+      "id": "prompt-afcon-2023-round-of-16",
+      "questionText": "Name a national team that played in the round of 16 of the 2023 Men's Africa Cup of Nations.",
+      "cutoffNote": "Count the national teams on both sides of each round of 16 fixture played 27–30 January 2024 in this edition. Exclude teams whose tournament ended in an earlier round.",
+      "category": "country",
+      "answerEntityType": "country",
+      "modePools": [
+        "daily",
+        "casual",
+        "ranked"
+      ],
+      "evidence": [
+        {
+          "url": "https://www.cafonline.com/caf-africa-cup-of-nations/news/totalenergies-caf-afcon-enters-knockout-rounds-with-mouthwatering-fixtures/",
+          "title": "CAF — TotalEnergies AFCON enters knockout rounds",
+          "accessedAt": "2026-12-18",
+          "proves": "The knockout fixture list identifies the 16 entrants following the completed group stage."
+        },
+        {
+          "url": "https://www.rsssf.org/tables/2023a.html",
+          "title": "RSSSF — African Nations Cup 2023, final tournament, \"Playoff Stage\"",
+          "accessedAt": "2026-12-18",
+          "proves": "Post-round cross-check, added by the auditor: results for all eight round of 16 ties played 27–30 January 2024, confirming that all 16 listed teams played (no walkovers)."
+        }
+      ],
+      "answers": [
+        {
+          "canonicalName": "Ivory Coast",
+          "aliases": [
+            "Côte d'Ivoire",
+            "The Elephants"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 584,
+          "hintEra": "2023"
+        },
+        {
+          "canonicalName": "Senegal",
+          "aliases": [
+            "Lions of Teranga"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 512,
+          "hintEra": "2023"
+        },
+        {
+          "canonicalName": "Nigeria",
+          "aliases": [
+            "Super Eagles"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 434,
+          "hintEra": "2023"
+        },
+        {
+          "canonicalName": "Morocco",
+          "aliases": [
+            "Atlas Lions"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 248,
+          "hintEra": "2023"
+        },
+        {
+          "canonicalName": "Egypt",
+          "aliases": [
+            "Pharaohs",
+            "United Arab Republic",
+            "UAR"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 215,
+          "hintEra": "2023"
+        },
+        {
+          "canonicalName": "Cameroon",
+          "aliases": [
+            "Indomitable Lions"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 181,
+          "hintEra": "2023"
+        },
+        {
+          "canonicalName": "South Africa",
+          "aliases": [
+            "Bafana Bafana"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 149,
+          "hintEra": "2023"
+        },
+        {
+          "canonicalName": "Mali",
+          "aliases": [],
+          "rarityTier": "outside_box",
+          "seedPickCount": 112,
+          "hintEra": "2023"
+        },
+        {
+          "canonicalName": "DR Congo",
+          "aliases": [
+            "Zaire",
+            "DRC",
+            "Congo-Kinshasa",
+            "Democratic Republic of the Congo",
+            "Congo DR"
+          ],
+          "rarityTier": "outside_box",
+          "seedPickCount": 95,
+          "hintEra": "2023"
+        },
+        {
+          "canonicalName": "Burkina Faso",
+          "aliases": [],
+          "rarityTier": "outside_box",
+          "seedPickCount": 79,
+          "hintEra": "2023"
+        },
+        {
+          "canonicalName": "Cape Verde",
+          "aliases": [
+            "Cabo Verde"
+          ],
+          "rarityTier": "outside_box",
+          "seedPickCount": 64,
+          "hintEra": "2023"
+        },
+        {
+          "canonicalName": "Guinea",
+          "aliases": [],
+          "rarityTier": "screamer",
+          "seedPickCount": 39,
+          "hintEra": "2023"
+        },
+        {
+          "canonicalName": "Angola",
+          "aliases": [],
+          "rarityTier": "screamer",
+          "seedPickCount": 27,
+          "hintEra": "2023"
+        },
+        {
+          "canonicalName": "Equatorial Guinea",
+          "aliases": [],
+          "rarityTier": "screamer",
+          "seedPickCount": 17,
+          "hintEra": "2023"
+        },
+        {
+          "canonicalName": "Namibia",
+          "aliases": [],
+          "rarityTier": "half_field",
+          "seedPickCount": 8,
+          "hintEra": "2023"
+        },
+        {
+          "canonicalName": "Mauritania",
+          "aliases": [],
+          "rarityTier": "half_field",
+          "seedPickCount": 3,
+          "hintEra": "2023"
+        }
+      ],
+      "correctionReaudit": "pass",
+      "correctionReauditBy": "codex/gpt-6.3-astra",
+      "correctionReauditAt": "2026-12-18"
+    },
+    {
+      "batchLine": 10,
+      "status": "draft",
+      "auditStatus": "pass",
+      "auditedBy": "claude-opus-5-5",
+      "auditedAt": "2026-12-18",
+      "id": "prompt-afc-asian-cup-2023-quarter-finals",
+      "questionText": "Name a national team that played in the quarter-finals of the 2023 Men's AFC Asian Cup.",
+      "cutoffNote": "Count the national teams on both sides of each quarter-finals fixture played 2–3 February 2024 in this edition. Exclude teams whose tournament ended in an earlier round.",
+      "category": "country",
+      "answerEntityType": "country",
+      "modePools": [
+        "daily",
+        "casual",
+        "ranked"
+      ],
+      "evidence": [
+        {
+          "url": "https://assets.the-afc.com/2023_AFC_Asian_Cup/Downloads/Publication/AFC-Asian-Cup-Qatar-2023%E2%84%A2-Reliving-Asia%27s-Finest-Hour.pdf#page=109",
+          "title": "AFC — Reliving Asia’s Finest Hour",
+          "accessedAt": "2026-12-18",
+          "proves": "PDF pages 109–112 document all four completed quarter-finals and identify both teams in each."
+        }
+      ],
+      "answers": [
+        {
+          "canonicalName": "Japan",
+          "aliases": [
+            "Samurai Blue"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 584,
+          "hintEra": "2023"
+        },
+        {
+          "canonicalName": "South Korea",
+          "aliases": [
+            "Korea Republic",
+            "Republic of Korea"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 512,
+          "hintEra": "2023"
+        },
+        {
+          "canonicalName": "Iran",
+          "aliases": [
+            "Team Melli"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 248,
+          "hintEra": "2023"
+        },
+        {
+          "canonicalName": "Qatar",
+          "aliases": [],
+          "rarityTier": "outside_box",
+          "seedPickCount": 112,
+          "hintEra": "2023"
+        },
+        {
+          "canonicalName": "Australia",
+          "aliases": [
+            "Socceroos"
+          ],
+          "rarityTier": "outside_box",
+          "seedPickCount": 95,
+          "hintEra": "2023"
+        },
+        {
+          "canonicalName": "Jordan",
+          "aliases": [],
+          "rarityTier": "screamer",
+          "seedPickCount": 39,
+          "hintEra": "2023"
+        },
+        {
+          "canonicalName": "Uzbekistan",
+          "aliases": [],
+          "rarityTier": "screamer",
+          "seedPickCount": 27,
+          "hintEra": "2023"
+        },
+        {
+          "canonicalName": "Tajikistan",
+          "aliases": [],
+          "rarityTier": "half_field",
+          "seedPickCount": 8,
+          "hintEra": "2023"
+        }
+      ]
+    }
+  ],
+  "newEntities": [
+    {
+      "id": "country-angola",
+      "canonicalName": "Angola",
+      "aliases": [],
+      "subtitle": "National Team",
+      "category": "country"
+    },
+    {
+      "id": "country-cape-verde",
+      "canonicalName": "Cape Verde",
+      "aliases": [
+        "Cabo Verde"
+      ],
+      "subtitle": "National Team",
+      "category": "country"
+    },
+    {
+      "id": "country-equatorial-guinea",
+      "canonicalName": "Equatorial Guinea",
+      "aliases": [],
+      "subtitle": "National Team",
+      "category": "country"
+    },
+    {
+      "id": "country-georgia",
+      "canonicalName": "Georgia",
+      "aliases": [],
+      "subtitle": "National Team",
+      "category": "country"
+    },
+    {
+      "id": "country-guinea",
+      "canonicalName": "Guinea",
+      "aliases": [],
+      "subtitle": "National Team",
+      "category": "country"
+    },
+    {
+      "id": "country-jordan",
+      "canonicalName": "Jordan",
+      "aliases": [],
+      "subtitle": "National Team",
+      "category": "country"
+    },
+    {
+      "id": "country-mauritania",
+      "canonicalName": "Mauritania",
+      "aliases": [],
+      "subtitle": "National Team",
+      "category": "country"
+    },
+    {
+      "id": "country-namibia",
+      "canonicalName": "Namibia",
+      "aliases": [],
+      "subtitle": "National Team",
+      "category": "country"
+    },
+    {
+      "id": "country-slovenia",
+      "canonicalName": "Slovenia",
+      "aliases": [],
+      "subtitle": "National Team",
+      "category": "country"
+    },
+    {
+      "id": "country-tajikistan",
+      "canonicalName": "Tajikistan",
+      "aliases": [],
+      "subtitle": "National Team",
+      "category": "country"
+    },
+    {
+      "id": "country-uzbekistan",
+      "canonicalName": "Uzbekistan",
+      "aliases": [],
+      "subtitle": "National Team",
+      "category": "country"
+    }
+  ]
+}

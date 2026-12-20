@@ -1,0 +1,2195 @@
+{
+  "batch": "B05",
+  "drafter": "codex/gpt-6.2-sol",
+  "draftedAt": "2026-12-18",
+  "prompts": [
+    {
+      "batchLine": 1,
+      "status": "draft",
+      "id": "prompt-wc-1994-stadiums",
+      "questionText": "Name a stadium that hosted a match at the 1994 men's FIFA World Cup.",
+      "cutoffNote": "USA 1994 finals tournament, from the group stage through the final. Count each match stadium once.",
+      "category": "stadium",
+      "answerEntityType": "stadium",
+      "modePools": [
+        "daily",
+        "casual",
+        "ranked"
+      ],
+      "evidence": [
+        {
+          "url": "https://www.fifa.com/en/articles/competitions-tournaments-world-cups-hosted-united-states-usa",
+          "proves": "FIFA, FIFA tournaments the USA has hosted and will host, USA 1994 section. Lists all nine host stadiums.",
+          "accessedAt": "2026-12-18"
+        },
+        {
+          "url": "https://inside.fifa.com/en/tournaments/mens/worldcup/canadamexicousa2026/news/candidate-host-city-orlando",
+          "proves": "FIFA, Candidate Host City: Orlando. Identifies the 1994 Citrus Bowl venue under its later Camping World Stadium name.",
+          "accessedAt": "2026-12-18"
+        }
+      ],
+      "answers": [
+        {
+          "canonicalName": "Rose Bowl",
+          "aliases": [
+            "Rose Bowl Stadium"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 566,
+          "hintCountry": "USA"
+        },
+        {
+          "canonicalName": "Soldier Field",
+          "aliases": [],
+          "rarityTier": "tap_in",
+          "seedPickCount": 494,
+          "hintCountry": "USA"
+        },
+        {
+          "canonicalName": "Giants Stadium",
+          "aliases": [],
+          "rarityTier": "inside_box",
+          "seedPickCount": 235,
+          "hintCountry": "USA"
+        },
+        {
+          "canonicalName": "Cotton Bowl",
+          "aliases": [],
+          "rarityTier": "inside_box",
+          "seedPickCount": 208,
+          "hintCountry": "USA"
+        },
+        {
+          "canonicalName": "RFK Stadium",
+          "aliases": [
+            "Robert F. Kennedy Memorial Stadium"
+          ],
+          "rarityTier": "outside_box",
+          "seedPickCount": 105,
+          "hintCountry": "USA"
+        },
+        {
+          "canonicalName": "Citrus Bowl",
+          "aliases": [
+            "Camping World Stadium",
+            "Orlando Citrus Bowl"
+          ],
+          "rarityTier": "outside_box",
+          "seedPickCount": 92,
+          "hintCountry": "USA"
+        },
+        {
+          "canonicalName": "Pontiac Silverdome",
+          "aliases": [
+            "Silverdome"
+          ],
+          "rarityTier": "screamer",
+          "seedPickCount": 36,
+          "hintCountry": "USA"
+        },
+        {
+          "canonicalName": "Stanford Stadium",
+          "aliases": [],
+          "rarityTier": "screamer",
+          "seedPickCount": 29,
+          "hintCountry": "USA"
+        },
+        {
+          "canonicalName": "Foxboro Stadium",
+          "aliases": [
+            "Foxborough Stadium"
+          ],
+          "rarityTier": "half_field",
+          "seedPickCount": 9,
+          "hintCountry": "USA"
+        }
+      ],
+      "auditStatus": "PASS",
+      "auditedBy": "claude-opus-5-5",
+      "auditedAt": "2026-12-18"
+    },
+    {
+      "batchLine": 2,
+      "status": "draft",
+      "id": "prompt-wc-1998-stadiums",
+      "questionText": "Name a stadium that hosted a match at the 1998 men's FIFA World Cup.",
+      "cutoffNote": "France 1998 finals tournament, from the group stage through the final. The Lens venue is the ground then named for Félix Bollaert. Use the original 1998 Bordeaux and Lyon grounds.",
+      "category": "stadium",
+      "answerEntityType": "stadium",
+      "modePools": [
+        "daily",
+        "casual",
+        "ranked"
+      ],
+      "evidence": [
+        {
+          "url": "https://www.ussoccerhistory.org/wp-content/uploads/2025/01/cdss2jypfpayjhdbkpom-compressed.pdf#page=15",
+          "proves": "FIFA, France 98 Basic Data, The Venues in Brief, PDF page 15. The archived FIFA report names all ten stadiums and gives matches played at each.",
+          "accessedAt": "2026-12-18"
+        }
+      ],
+      "answers": [
+        {
+          "canonicalName": "Stade de France",
+          "aliases": [
+            "Stade de France Saint-Denis"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 566,
+          "hintCountry": "France"
+        },
+        {
+          "canonicalName": "Parc des Princes",
+          "aliases": [
+            "Parc des Princes Paris",
+            "Parc des Princes (1972)"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 494,
+          "hintCountry": "France"
+        },
+        {
+          "canonicalName": "Stade Vélodrome",
+          "aliases": [
+            "Velodrome"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 235,
+          "hintCountry": "France"
+        },
+        {
+          "canonicalName": "Stade de Gerland",
+          "aliases": [
+            "Gerland"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 208,
+          "hintCountry": "France"
+        },
+        {
+          "canonicalName": "Stade Félix Bollaert",
+          "aliases": [
+            "Stade Bollaert-Delelis",
+            "Félix Bollaert"
+          ],
+          "rarityTier": "outside_box",
+          "seedPickCount": 105,
+          "hintCountry": "France"
+        },
+        {
+          "canonicalName": "Stade de la Beaujoire",
+          "aliases": [
+            "La Beaujoire - Louis Fonteneau",
+            "La Beaujoire"
+          ],
+          "rarityTier": "outside_box",
+          "seedPickCount": 92,
+          "hintCountry": "France"
+        },
+        {
+          "canonicalName": "Stade Geoffroy Guichard",
+          "aliases": [
+            "Le Chaudron"
+          ],
+          "rarityTier": "screamer",
+          "seedPickCount": 36,
+          "hintCountry": "France"
+        },
+        {
+          "canonicalName": "Stadium Municipal (Toulouse)",
+          "aliases": [
+            "Stadium Municipal",
+            "Stadium de Toulouse"
+          ],
+          "rarityTier": "screamer",
+          "seedPickCount": 29,
+          "hintCountry": "France"
+        },
+        {
+          "canonicalName": "Stade Lescure",
+          "aliases": [
+            "Stade Chaban-Delmas"
+          ],
+          "rarityTier": "half_field",
+          "seedPickCount": 9,
+          "hintCountry": "France"
+        },
+        {
+          "canonicalName": "Stade de la Mosson",
+          "aliases": [
+            "La Mosson"
+          ],
+          "rarityTier": "half_field",
+          "seedPickCount": 7,
+          "hintCountry": "France"
+        }
+      ],
+      "auditStatus": "PASS",
+      "auditedBy": "claude-opus-5-5",
+      "auditedAt": "2026-12-18"
+    },
+    {
+      "batchLine": 3,
+      "status": "draft",
+      "id": "prompt-wc-2002-stadiums",
+      "questionText": "Name a stadium that hosted a match at the 2002 men's FIFA World Cup.",
+      "cutoffNote": "Korea/Japan 2002 finals tournament, from the group stage through the final. Count grounds in both host countries.",
+      "category": "stadium",
+      "answerEntityType": "stadium",
+      "modePools": [
+        "daily",
+        "casual",
+        "ranked"
+      ],
+      "evidence": [
+        {
+          "url": "https://www.ussoccerhistory.org/wp-content/uploads/2025/01/bw96axitsmtrojpaeugz-compressed.pdf#page=109",
+          "proves": "FIFA, 2002 FIFA World Cup Korea/Japan Technical Report, The Venues and Stadia, printed pages 108–109 and PDF pages 109–110. Lists ten Korean grounds and ten Japanese grounds with match counts.",
+          "accessedAt": "2026-12-18"
+        }
+      ],
+      "answers": [
+        {
+          "canonicalName": "International Stadium Yokohama",
+          "aliases": [
+            "Nissan Stadium",
+            "Yokohama International Stadium"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 566,
+          "hintCountry": "Japan"
+        },
+        {
+          "canonicalName": "Seoul World Cup Stadium",
+          "aliases": [],
+          "rarityTier": "tap_in",
+          "seedPickCount": 494,
+          "hintCountry": "South Korea"
+        },
+        {
+          "canonicalName": "Saitama Stadium 2002",
+          "aliases": [
+            "Saitama Stadium"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 422,
+          "hintCountry": "Japan"
+        },
+        {
+          "canonicalName": "Sapporo Dome",
+          "aliases": [],
+          "rarityTier": "tap_in",
+          "seedPickCount": 350,
+          "hintCountry": "Japan"
+        },
+        {
+          "canonicalName": "Osaka Nagai Stadium",
+          "aliases": [
+            "Nagai Stadium"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 235,
+          "hintCountry": "Japan"
+        },
+        {
+          "canonicalName": "Busan Asiad Main Stadium",
+          "aliases": [
+            "Busan Asiad Stadium"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 208,
+          "hintCountry": "South Korea"
+        },
+        {
+          "canonicalName": "Kobe Wing Stadium",
+          "aliases": [
+            "Kobe Stadium"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 181,
+          "hintCountry": "Japan"
+        },
+        {
+          "canonicalName": "Suwon World Cup Stadium",
+          "aliases": [],
+          "rarityTier": "inside_box",
+          "seedPickCount": 154,
+          "hintCountry": "South Korea"
+        },
+        {
+          "canonicalName": "Daegu World Cup Stadium",
+          "aliases": [
+            "Daegu Stadium"
+          ],
+          "rarityTier": "outside_box",
+          "seedPickCount": 105,
+          "hintCountry": "South Korea"
+        },
+        {
+          "canonicalName": "Gwangju World Cup Stadium",
+          "aliases": [],
+          "rarityTier": "outside_box",
+          "seedPickCount": 92,
+          "hintCountry": "South Korea"
+        },
+        {
+          "canonicalName": "Shizuoka Stadium Ecopa",
+          "aliases": [
+            "Ecopa Stadium"
+          ],
+          "rarityTier": "outside_box",
+          "seedPickCount": 79,
+          "hintCountry": "Japan"
+        },
+        {
+          "canonicalName": "Miyagi Stadium",
+          "aliases": [],
+          "rarityTier": "outside_box",
+          "seedPickCount": 66,
+          "hintCountry": "Japan"
+        },
+        {
+          "canonicalName": "Niigata Stadium Big Swan",
+          "aliases": [
+            "Big Swan Stadium"
+          ],
+          "rarityTier": "screamer",
+          "seedPickCount": 36,
+          "hintCountry": "Japan"
+        },
+        {
+          "canonicalName": "Jeju World Cup Stadium",
+          "aliases": [
+            "Seogwipo World Cup Stadium"
+          ],
+          "rarityTier": "screamer",
+          "seedPickCount": 29,
+          "hintCountry": "South Korea"
+        },
+        {
+          "canonicalName": "Daejeon World Cup Stadium",
+          "aliases": [],
+          "rarityTier": "screamer",
+          "seedPickCount": 22,
+          "hintCountry": "South Korea"
+        },
+        {
+          "canonicalName": "Incheon Munhak Stadium",
+          "aliases": [
+            "Munhak Stadium"
+          ],
+          "rarityTier": "screamer",
+          "seedPickCount": 15,
+          "hintCountry": "South Korea"
+        },
+        {
+          "canonicalName": "Ulsan Munsu Football Stadium",
+          "aliases": [
+            "Munsu Football Stadium"
+          ],
+          "rarityTier": "half_field",
+          "seedPickCount": 9,
+          "hintCountry": "South Korea"
+        },
+        {
+          "canonicalName": "Jeonju World Cup Stadium",
+          "aliases": [],
+          "rarityTier": "half_field",
+          "seedPickCount": 7,
+          "hintCountry": "South Korea"
+        },
+        {
+          "canonicalName": "Ibaraki Prefectural Kashima Soccer Stadium",
+          "aliases": [
+            "Kashima Soccer Stadium",
+            "Kashima Stadium"
+          ],
+          "rarityTier": "half_field",
+          "seedPickCount": 5,
+          "hintCountry": "Japan"
+        },
+        {
+          "canonicalName": "Oita Stadium Big Eye",
+          "aliases": [
+            "Oita Stadium",
+            "Big Eye"
+          ],
+          "rarityTier": "half_field",
+          "seedPickCount": 3,
+          "hintCountry": "Japan"
+        }
+      ],
+      "auditStatus": "PASS-WITH-CORRECTIONS",
+      "auditedBy": "claude-opus-5-5",
+      "auditedAt": "2026-12-18",
+      "correctionReaudit": "pass",
+      "correctionReauditBy": "codex/gpt-6.3-astra",
+      "correctionReauditAt": "2026-12-18"
+    },
+    {
+      "batchLine": 4,
+      "status": "draft",
+      "id": "prompt-wc-2006-stadiums",
+      "questionText": "Name a stadium that hosted a match at the 2006 men's FIFA World Cup.",
+      "cutoffNote": "Germany 2006 finals tournament, from the group stage through the final. FIFA World Cup Stadium designations identify the same grounds as their club or commercial names. Each ground counts once.",
+      "category": "stadium",
+      "answerEntityType": "stadium",
+      "modePools": [
+        "daily",
+        "casual",
+        "ranked"
+      ],
+      "evidence": [
+        {
+          "url": "https://www.ussoccerhistory.org/wp-content/uploads/2025/01/ddjn8odoi3vcgscxqds3-compressed.pdf#page=51",
+          "proves": "FIFA, 2006 FIFA World Cup Germany Report and Statistics, stadium spread, printed pages 98–99. Lists the 12 grounds and their match counts. The attendance table on PDF page 64 confirms all 64 matches.",
+          "accessedAt": "2026-12-18"
+        }
+      ],
+      "answers": [
+        {
+          "canonicalName": "Olympiastadion (Berlin)",
+          "aliases": [
+            "Berlin Olympiastadion",
+            "Olympic Stadium Berlin",
+            "Berlin Olympic Stadium"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 566,
+          "hintCountry": "Germany"
+        },
+        {
+          "canonicalName": "Allianz Arena",
+          "aliases": [
+            "Munich Allianz Arena",
+            "Munich Football Arena",
+            "Fußball Arena München",
+            "FIFA World Cup Stadium Munich"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 494,
+          "hintCountry": "Germany"
+        },
+        {
+          "canonicalName": "Signal Iduna Park",
+          "aliases": [
+            "Westfalenstadion",
+            "FIFA World Cup Stadium Dortmund"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 422,
+          "hintCountry": "Germany"
+        },
+        {
+          "canonicalName": "FIFA World Cup Stadium Gelsenkirchen",
+          "aliases": [
+            "Arena AufSchalke",
+            "Veltins-Arena"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 235,
+          "hintCountry": "Germany"
+        },
+        {
+          "canonicalName": "FIFA World Cup Stadium Hamburg",
+          "aliases": [
+            "Volksparkstadion",
+            "AOL Arena"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 208,
+          "hintCountry": "Germany"
+        },
+        {
+          "canonicalName": "Gottlieb-Daimler-Stadion",
+          "aliases": [
+            "Neckarstadion",
+            "Mercedes-Benz Arena Stuttgart"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 181,
+          "hintCountry": "Germany"
+        },
+        {
+          "canonicalName": "FIFA World Cup Stadium Frankfurt",
+          "aliases": [
+            "Waldstadion",
+            "Commerzbank-Arena"
+          ],
+          "rarityTier": "outside_box",
+          "seedPickCount": 105,
+          "hintCountry": "Germany"
+        },
+        {
+          "canonicalName": "FIFA World Cup Stadium Cologne",
+          "aliases": [
+            "RheinEnergieStadion"
+          ],
+          "rarityTier": "outside_box",
+          "seedPickCount": 92,
+          "hintCountry": "Germany"
+        },
+        {
+          "canonicalName": "Zentralstadion (Leipzig)",
+          "aliases": [
+            "Zentralstadion",
+            "Red Bull Arena Leipzig"
+          ],
+          "rarityTier": "screamer",
+          "seedPickCount": 36,
+          "hintCountry": "Germany"
+        },
+        {
+          "canonicalName": "Fritz-Walter-Stadion",
+          "aliases": [
+            "Fritz Walter Stadium"
+          ],
+          "rarityTier": "screamer",
+          "seedPickCount": 29,
+          "hintCountry": "Germany"
+        },
+        {
+          "canonicalName": "Franken-Stadion",
+          "aliases": [
+            "Max-Morlock-Stadion"
+          ],
+          "rarityTier": "half_field",
+          "seedPickCount": 9,
+          "hintCountry": "Germany"
+        },
+        {
+          "canonicalName": "FIFA World Cup Stadium Hanover",
+          "aliases": [
+            "FIFA World Cup Stadium Hannover",
+            "Niedersachsenstadion",
+            "AWD-Arena"
+          ],
+          "rarityTier": "half_field",
+          "seedPickCount": 7,
+          "hintCountry": "Germany"
+        }
+      ],
+      "auditStatus": "PASS-WITH-CORRECTIONS",
+      "auditedBy": "claude-opus-5-5",
+      "auditedAt": "2026-12-18",
+      "correctionReaudit": "pass",
+      "correctionReauditBy": "codex/gpt-6.3-astra",
+      "correctionReauditAt": "2026-12-18"
+    },
+    {
+      "batchLine": 5,
+      "status": "draft",
+      "id": "prompt-wc-2010-stadiums",
+      "questionText": "Name a stadium that hosted a match at the 2010 men's FIFA World Cup.",
+      "cutoffNote": "South Africa 2010 finals tournament, from the group stage through the final. The two Johannesburg stadiums count separately.",
+      "category": "stadium",
+      "answerEntityType": "stadium",
+      "modePools": [
+        "daily",
+        "casual",
+        "ranked"
+      ],
+      "evidence": [
+        {
+          "url": "https://www.ussoccerhistory.org/wp-content/uploads/2025/01/va33g8lvjew7h8lcmdwm-compressed.pdf#page=187",
+          "proves": "FIFA, 2010 FIFA World Cup South Africa Technical Report and Statistics, Attendance per venue/stadium, PDF page 187. Records all 64 matches across ten stadiums.",
+          "accessedAt": "2026-12-18"
+        },
+        {
+          "url": "https://www.fifa.com/en/tournaments/mens/worldcup/articles/spain-switzerland-2010",
+          "proves": "FIFA, Spain 0–1 Switzerland. The match report identifies Moses Mabhida Stadium and the match highlights identify the same Durban venue as Durban Stadium.",
+          "accessedAt": "2026-12-18"
+        }
+      ],
+      "answers": [
+        {
+          "canonicalName": "Soccer City",
+          "aliases": [
+            "FNB Stadium",
+            "First National Bank Stadium",
+            "Soccer City Stadium"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 566,
+          "hintCountry": "South Africa"
+        },
+        {
+          "canonicalName": "Ellis Park Stadium",
+          "aliases": [
+            "Ellis Park",
+            "Coca-Cola Park"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 494,
+          "hintCountry": "South Africa"
+        },
+        {
+          "canonicalName": "Green Point Stadium",
+          "aliases": [
+            "Cape Town Stadium"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 235,
+          "hintCountry": "South Africa"
+        },
+        {
+          "canonicalName": "Durban Stadium",
+          "aliases": [
+            "Moses Mabhida Stadium"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 208,
+          "hintCountry": "South Africa"
+        },
+        {
+          "canonicalName": "Loftus Versfeld Stadium",
+          "aliases": [
+            "Loftus Versfeld"
+          ],
+          "rarityTier": "outside_box",
+          "seedPickCount": 105,
+          "hintCountry": "South Africa"
+        },
+        {
+          "canonicalName": "Free State Stadium",
+          "aliases": [
+            "Vodacom Park"
+          ],
+          "rarityTier": "outside_box",
+          "seedPickCount": 92,
+          "hintCountry": "South Africa"
+        },
+        {
+          "canonicalName": "Port Elizabeth Stadium",
+          "aliases": [
+            "Nelson Mandela Bay Stadium"
+          ],
+          "rarityTier": "screamer",
+          "seedPickCount": 36,
+          "hintCountry": "South Africa"
+        },
+        {
+          "canonicalName": "Royal Bafokeng Stadium",
+          "aliases": [],
+          "rarityTier": "screamer",
+          "seedPickCount": 29,
+          "hintCountry": "South Africa"
+        },
+        {
+          "canonicalName": "Mbombela Stadium",
+          "aliases": [],
+          "rarityTier": "half_field",
+          "seedPickCount": 9,
+          "hintCountry": "South Africa"
+        },
+        {
+          "canonicalName": "Peter Mokaba Stadium",
+          "aliases": [],
+          "rarityTier": "half_field",
+          "seedPickCount": 7,
+          "hintCountry": "South Africa"
+        }
+      ],
+      "auditStatus": "PASS-WITH-CORRECTIONS",
+      "auditedBy": "claude-opus-5-5",
+      "auditedAt": "2026-12-18",
+      "correctionReaudit": "pass",
+      "correctionReauditBy": "codex/gpt-6.3-astra",
+      "correctionReauditAt": "2026-12-18"
+    },
+    {
+      "batchLine": 6,
+      "status": "draft",
+      "id": "prompt-wc-2014-stadiums",
+      "questionText": "Name a stadium that hosted a match at the 2014 men's FIFA World Cup.",
+      "cutoffNote": "Brazil 2014 finals tournament, from the group stage through the final. Count each physical stadium once under its tournament name and accepted equivalents.",
+      "category": "stadium",
+      "answerEntityType": "stadium",
+      "modePools": [
+        "daily",
+        "casual",
+        "ranked"
+      ],
+      "evidence": [
+        {
+          "url": "https://www.ussoccerhistory.org/wp-content/uploads/2025/01/ryosb4uxpe11qbilr288-compressed.pdf#page=154",
+          "proves": "FIFA, 2014 FIFA World Cup Brazil Technical Report and Statistics, Venues and stadiums, printed pages 152–153 and PDF pages 154–155. Lists all 12 grounds with their actual match counts.",
+          "accessedAt": "2026-12-18"
+        },
+        {
+          "url": "https://www.fifa.com/en/tournaments/womens/womensworldcup/brazil-2027/articles/arena-itaquera-matches",
+          "proves": "FIFA, Arena Itaquera stadium guide. Identifies the São Paulo 2014 opening-match ground by its alternative name.",
+          "accessedAt": "2026-12-18"
+        }
+      ],
+      "answers": [
+        {
+          "canonicalName": "Maracanã",
+          "aliases": [
+            "Estádio do Maracanã"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 566,
+          "hintCountry": "Brazil"
+        },
+        {
+          "canonicalName": "Arena de São Paulo",
+          "aliases": [
+            "Arena Corinthians",
+            "Arena Itaquera"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 494,
+          "hintCountry": "Brazil"
+        },
+        {
+          "canonicalName": "Estádio Mineirão",
+          "aliases": [
+            "Mineirão"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 235,
+          "hintCountry": "Brazil"
+        },
+        {
+          "canonicalName": "Estádio Nacional (Brasília)",
+          "aliases": [
+            "Estádio Nacional Mané Garrincha",
+            "Mané Garrincha"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 208,
+          "hintCountry": "Brazil"
+        },
+        {
+          "canonicalName": "Arena da Baixada",
+          "aliases": [],
+          "rarityTier": "outside_box",
+          "seedPickCount": 105,
+          "hintCountry": "Brazil"
+        },
+        {
+          "canonicalName": "Estádio Beira-Rio",
+          "aliases": [
+            "Beira-Rio"
+          ],
+          "rarityTier": "outside_box",
+          "seedPickCount": 92,
+          "hintCountry": "Brazil"
+        },
+        {
+          "canonicalName": "Estádio Castelão",
+          "aliases": [
+            "Castelão"
+          ],
+          "rarityTier": "outside_box",
+          "seedPickCount": 79,
+          "hintCountry": "Brazil"
+        },
+        {
+          "canonicalName": "Arena Fonte Nova",
+          "aliases": [],
+          "rarityTier": "screamer",
+          "seedPickCount": 36,
+          "hintCountry": "Brazil"
+        },
+        {
+          "canonicalName": "Arena Pernambuco",
+          "aliases": [],
+          "rarityTier": "screamer",
+          "seedPickCount": 29,
+          "hintCountry": "Brazil"
+        },
+        {
+          "canonicalName": "Arena Amazônia",
+          "aliases": [
+            "Arena da Amazônia"
+          ],
+          "rarityTier": "screamer",
+          "seedPickCount": 22,
+          "hintCountry": "Brazil"
+        },
+        {
+          "canonicalName": "Arena Pantanal",
+          "aliases": [],
+          "rarityTier": "half_field",
+          "seedPickCount": 9,
+          "hintCountry": "Brazil"
+        },
+        {
+          "canonicalName": "Estádio das Dunas",
+          "aliases": [
+            "Arena das Dunas"
+          ],
+          "rarityTier": "half_field",
+          "seedPickCount": 7,
+          "hintCountry": "Brazil"
+        }
+      ],
+      "auditStatus": "PASS",
+      "auditedBy": "claude-opus-5-5",
+      "auditedAt": "2026-12-18"
+    },
+    {
+      "batchLine": 7,
+      "status": "draft",
+      "id": "prompt-wc-2018-stadiums",
+      "questionText": "Name a stadium that hosted a match at the 2018 men's FIFA World Cup.",
+      "cutoffNote": "Russia 2018 finals tournament, from the group stage through the final. Moscow hosted matches in two different stadiums.",
+      "category": "stadium",
+      "answerEntityType": "stadium",
+      "modePools": [
+        "daily",
+        "casual",
+        "ranked"
+      ],
+      "evidence": [
+        {
+          "url": "https://inside.fifa.com/tournaments/mens/worldcup/2018russia/news/russia-2018-stadiums-ready-to-welcome-fans-2922569",
+          "proves": "FIFA, Russia 2018 stadiums ready to welcome fans. The edition gallery names all twelve grounds for the 64 matches.",
+          "accessedAt": "2026-12-18"
+        },
+        {
+          "url": "https://inside.fifa.com/tournaments/mens/worldcup/2018russia/news/saint-petersburg-stadium-all-you-need-to-know-2952454",
+          "proves": "FIFA, Saint Petersburg Stadium: All you need to know. Identifies the stadium on Krestovsky Island and lists its tournament match allocation.",
+          "accessedAt": "2026-12-18"
+        },
+        {
+          "url": "https://inside.fifa.com/en/tournaments/mens/worldcup/2018russia/news/spartak-stadium-all-you-need-to-know-2939691",
+          "proves": "FIFA, Spartak Stadium: All you need to know. Confirms the tournament name and that the venue is Spartak Moscow’s home ground.",
+          "accessedAt": "2026-12-18"
+        },
+        {
+          "url": "https://inside.fifa.com/tournaments/mens/worldcup/2018russia/news/ekaterinburg-arena-2664684",
+          "proves": "FIFA, Ekaterinburg Arena. Identifies the ground with its historic Central Stadium name.",
+          "accessedAt": "2026-12-18"
+        }
+      ],
+      "answers": [
+        {
+          "canonicalName": "Luzhniki Stadium",
+          "aliases": [
+            "Luzhniki"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 566,
+          "hintCountry": "Russia"
+        },
+        {
+          "canonicalName": "Saint Petersburg Stadium",
+          "aliases": [
+            "Krestovsky Stadium",
+            "Gazprom Arena",
+            "St Petersburg Stadium"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 494,
+          "hintCountry": "Russia"
+        },
+        {
+          "canonicalName": "Spartak Stadium (Moscow)",
+          "aliases": [
+            "Spartak Stadium",
+            "Otkritie Arena"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 235,
+          "hintCountry": "Russia"
+        },
+        {
+          "canonicalName": "Fisht Stadium",
+          "aliases": [
+            "Fisht Olympic Stadium"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 208,
+          "hintCountry": "Russia"
+        },
+        {
+          "canonicalName": "Kazan Arena",
+          "aliases": [],
+          "rarityTier": "outside_box",
+          "seedPickCount": 105,
+          "hintCountry": "Russia"
+        },
+        {
+          "canonicalName": "Ekaterinburg Arena",
+          "aliases": [
+            "Yekaterinburg Arena",
+            "Central Stadium Yekaterinburg"
+          ],
+          "rarityTier": "outside_box",
+          "seedPickCount": 92,
+          "hintCountry": "Russia"
+        },
+        {
+          "canonicalName": "Nizhny Novgorod Stadium",
+          "aliases": [],
+          "rarityTier": "outside_box",
+          "seedPickCount": 79,
+          "hintCountry": "Russia"
+        },
+        {
+          "canonicalName": "Samara Arena",
+          "aliases": [],
+          "rarityTier": "screamer",
+          "seedPickCount": 36,
+          "hintCountry": "Russia"
+        },
+        {
+          "canonicalName": "Rostov Arena",
+          "aliases": [],
+          "rarityTier": "screamer",
+          "seedPickCount": 29,
+          "hintCountry": "Russia"
+        },
+        {
+          "canonicalName": "Volgograd Arena",
+          "aliases": [],
+          "rarityTier": "screamer",
+          "seedPickCount": 22,
+          "hintCountry": "Russia"
+        },
+        {
+          "canonicalName": "Kaliningrad Stadium",
+          "aliases": [],
+          "rarityTier": "half_field",
+          "seedPickCount": 9,
+          "hintCountry": "Russia"
+        },
+        {
+          "canonicalName": "Mordovia Arena",
+          "aliases": [],
+          "rarityTier": "half_field",
+          "seedPickCount": 7,
+          "hintCountry": "Russia"
+        }
+      ],
+      "auditStatus": "PASS",
+      "auditedBy": "claude-opus-5-5",
+      "auditedAt": "2026-12-18"
+    },
+    {
+      "batchLine": 8,
+      "status": "draft",
+      "id": "prompt-wwc-2023-stadiums",
+      "questionText": "Name a stadium that hosted a match at the 2023 FIFA Women's World Cup.",
+      "cutoffNote": "Australia & New Zealand 2023 finals tournament, from the group stage through the final. Sydney used two distinct physical venues.",
+      "category": "stadium",
+      "answerEntityType": "stadium",
+      "modePools": [
+        "daily",
+        "casual",
+        "ranked"
+      ],
+      "evidence": [
+        {
+          "url": "https://www.fifa.com/en/tournaments/womens/womensworldcup/articles/host-countries-nations-cities-stadiums-venues-history",
+          "proves": "FIFA, Every host country, city and stadium in Women’s World Cup history, Australia & New Zealand 2023 section. Gives match counts at all ten venues.",
+          "accessedAt": "2026-12-18"
+        },
+        {
+          "url": "https://inside.fifa.com/en/tournaments/womens/womensworldcup/australia-new-zealand2023/media-releases/fifa-women-s-world-cup-2023tm-host-cities-and-stadiums-announced",
+          "proves": "FIFA, FIFA Women’s World Cup 2023 Host Cities and Stadiums announced. Maps all ten venues to the nine cities across both countries.",
+          "accessedAt": "2026-12-18"
+        },
+        {
+          "url": "https://www.fifa.com/en/tournaments/womens/womensworldcup/australia-new-zealand2023/articles/brisbane-stadium-womens-world-cup-2023",
+          "proves": "FIFA, Brisbane Stadium venue profile. Identifies the Suncorp Stadium name.",
+          "accessedAt": "2026-12-18"
+        },
+        {
+          "url": "https://www.fifa.com/en/tournaments/womens/womensworldcup/australia-new-zealand2023/articles/dunedin-stadium-womens-world-cup-2023-stadium",
+          "proves": "FIFA, Dunedin Stadium venue profile. Identifies the Forsyth Barr Stadium name.",
+          "accessedAt": "2026-12-18"
+        },
+        {
+          "url": "https://www.rsssf.org/tablesw/wwc2023f.html",
+          "proves": "RSSSF, Women's World Cup 2023, match-by-match headers (64 matches): Sydney Stadium Australia 5, Sydney Football Stadium 6, Auckland 9, Wellington 9, Brisbane 8, Dunedin 6, Melbourne 6, Hamilton 5, Perth 5, Adelaide 5. Added by auditor.",
+          "accessedAt": "2026-12-18"
+        }
+      ],
+      "answers": [
+        {
+          "canonicalName": "Stadium Australia",
+          "aliases": [
+            "Accor Stadium",
+            "Sydney Olympic Stadium"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 566,
+          "hintCountry": "Australia"
+        },
+        {
+          "canonicalName": "Eden Park",
+          "aliases": [],
+          "rarityTier": "tap_in",
+          "seedPickCount": 494,
+          "hintCountry": "New Zealand"
+        },
+        {
+          "canonicalName": "Brisbane Stadium",
+          "aliases": [
+            "Suncorp Stadium",
+            "Lang Park"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 235,
+          "hintCountry": "Australia"
+        },
+        {
+          "canonicalName": "Sydney Football Stadium (2022)",
+          "aliases": [
+            "Sydney Football Stadium",
+            "Allianz Stadium Sydney"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 208,
+          "hintCountry": "Australia"
+        },
+        {
+          "canonicalName": "Melbourne Rectangular Stadium",
+          "aliases": [
+            "AAMI Park"
+          ],
+          "rarityTier": "outside_box",
+          "seedPickCount": 105,
+          "hintCountry": "Australia"
+        },
+        {
+          "canonicalName": "Wellington Regional Stadium",
+          "aliases": [
+            "Wellington Stadium",
+            "Sky Stadium"
+          ],
+          "rarityTier": "outside_box",
+          "seedPickCount": 92,
+          "hintCountry": "New Zealand"
+        },
+        {
+          "canonicalName": "Dunedin Stadium",
+          "aliases": [
+            "Forsyth Barr Stadium"
+          ],
+          "rarityTier": "screamer",
+          "seedPickCount": 36,
+          "hintCountry": "New Zealand"
+        },
+        {
+          "canonicalName": "Hindmarsh Stadium",
+          "aliases": [
+            "Coopers Stadium"
+          ],
+          "rarityTier": "screamer",
+          "seedPickCount": 29,
+          "hintCountry": "Australia"
+        },
+        {
+          "canonicalName": "Waikato Stadium",
+          "aliases": [
+            "FMG Stadium Waikato"
+          ],
+          "rarityTier": "half_field",
+          "seedPickCount": 9,
+          "hintCountry": "New Zealand"
+        },
+        {
+          "canonicalName": "Perth Rectangular Stadium",
+          "aliases": [
+            "HBF Park",
+            "Perth Oval"
+          ],
+          "rarityTier": "half_field",
+          "seedPickCount": 7,
+          "hintCountry": "Australia"
+        }
+      ],
+      "auditStatus": "PASS-WITH-CORRECTIONS",
+      "auditedBy": "claude-opus-5-5",
+      "auditedAt": "2026-12-18",
+      "correctionReaudit": "pass",
+      "correctionReauditBy": "codex/gpt-6.3-astra",
+      "correctionReauditAt": "2026-12-18"
+    },
+    {
+      "batchLine": 9,
+      "status": "draft",
+      "id": "prompt-euro-2016-stadiums",
+      "questionText": "Name a stadium that hosted a match at the men's UEFA EURO 2016.",
+      "cutoffNote": "France 2016 finals tournament, from the group stage through the final. Distinguish the Bordeaux and Lyon grounds used in 2016 from their predecessors.",
+      "category": "stadium",
+      "answerEntityType": "stadium",
+      "modePools": [
+        "daily",
+        "casual",
+        "ranked"
+      ],
+      "evidence": [
+        {
+          "url": "https://www.uefa.com/uefaeuro/history/news/0253-0d80bd7df043-99290da7d318-1000--uefa-euro-2016-venues/",
+          "proves": "UEFA, EURO 2016 venues. Lists the ten stadiums by city and distinguishes the new Bordeaux and Lyon grounds from their predecessors.",
+          "accessedAt": "2026-12-18"
+        },
+        {
+          "url": "https://www.uefa.com/MultimediaFiles/Download/uefaorg/Administration/02/45/50/22/2455022_DOWNLOAD.pdf#page=6",
+          "proves": "UEFA, 2015/16 administration report, National team competitions. Confirms all ten listed cities staged matches in the 51-match finals tournament.",
+          "accessedAt": "2026-12-18"
+        }
+      ],
+      "answers": [
+        {
+          "canonicalName": "Stade de France",
+          "aliases": [
+            "Stade de France Saint-Denis"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 566,
+          "hintCountry": "France"
+        },
+        {
+          "canonicalName": "Parc des Princes",
+          "aliases": [
+            "Parc des Princes Paris",
+            "Parc des Princes (1972)"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 494,
+          "hintCountry": "France"
+        },
+        {
+          "canonicalName": "Stade Vélodrome",
+          "aliases": [
+            "Velodrome"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 235,
+          "hintCountry": "France"
+        },
+        {
+          "canonicalName": "Stade de Lyon",
+          "aliases": [
+            "Parc Olympique Lyonnais",
+            "Groupama Stadium",
+            "Grand Stade OL"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 208,
+          "hintCountry": "France"
+        },
+        {
+          "canonicalName": "Stade Pierre Mauroy",
+          "aliases": [
+            "Pierre Mauroy"
+          ],
+          "rarityTier": "outside_box",
+          "seedPickCount": 105,
+          "hintCountry": "France"
+        },
+        {
+          "canonicalName": "Stade Félix Bollaert",
+          "aliases": [
+            "Stade Bollaert-Delelis",
+            "Félix Bollaert"
+          ],
+          "rarityTier": "outside_box",
+          "seedPickCount": 92,
+          "hintCountry": "France"
+        },
+        {
+          "canonicalName": "Stade de Bordeaux",
+          "aliases": [
+            "Matmut Atlantique"
+          ],
+          "rarityTier": "screamer",
+          "seedPickCount": 36,
+          "hintCountry": "France"
+        },
+        {
+          "canonicalName": "Stade Geoffroy Guichard",
+          "aliases": [
+            "Le Chaudron"
+          ],
+          "rarityTier": "screamer",
+          "seedPickCount": 29,
+          "hintCountry": "France"
+        },
+        {
+          "canonicalName": "Stade de Nice",
+          "aliases": [
+            "Allianz Riviera"
+          ],
+          "rarityTier": "half_field",
+          "seedPickCount": 9,
+          "hintCountry": "France"
+        },
+        {
+          "canonicalName": "Stadium Municipal (Toulouse)",
+          "aliases": [
+            "Stadium Municipal",
+            "Stadium de Toulouse"
+          ],
+          "rarityTier": "half_field",
+          "seedPickCount": 7,
+          "hintCountry": "France"
+        }
+      ],
+      "auditStatus": "PASS",
+      "auditedBy": "claude-opus-5-5",
+      "auditedAt": "2026-12-18"
+    },
+    {
+      "batchLine": 10,
+      "status": "draft",
+      "id": "prompt-euro-2020-stadiums",
+      "questionText": "Name a stadium that hosted a match at the men's UEFA EURO 2020.",
+      "cutoffNote": "EURO 2020 finals as played in 2021. Seville hosted the Spanish fixtures. Dublin and Bilbao staged no matches, and their allocated games went to Seville, Saint Petersburg and London.",
+      "category": "stadium",
+      "answerEntityType": "stadium",
+      "modePools": [
+        "daily",
+        "casual",
+        "ranked"
+      ],
+      "evidence": [
+        {
+          "url": "https://www.uefa.com/uefaeuro/history/news/0257-0e1aacb02802-5bcf2514fb6c-1000--euro-2020-matches-by-venue/",
+          "proves": "UEFA, Where is EURO 2020 taking place? The final schedule is grouped by the eleven actual stadiums.",
+          "accessedAt": "2026-12-18"
+        },
+        {
+          "url": "https://www.uefa.com/uefaeuro/history/news/0268-121bd0ae284c-5eb07e353cca-1000--venue-changes-announced-for-some-uefa-euro-2020-matches/",
+          "proves": "UEFA, Venue changes announced for some UEFA EURO 2020 matches. Confirms replacement of Bilbao by Seville and redistribution of Dublin matches to Saint Petersburg and London.",
+          "accessedAt": "2026-12-18"
+        }
+      ],
+      "answers": [
+        {
+          "canonicalName": "Wembley Stadium",
+          "aliases": [
+            "Wembley",
+            "New Wembley",
+            "Wembley Stadium (2007)"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 566,
+          "hintCountry": "England"
+        },
+        {
+          "canonicalName": "Allianz Arena",
+          "aliases": [
+            "Munich Allianz Arena",
+            "Munich Football Arena",
+            "Fußball Arena München",
+            "Football Arena Munich"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 494,
+          "hintCountry": "Germany"
+        },
+        {
+          "canonicalName": "Stadio Olimpico",
+          "aliases": [
+            "Olimpico Rome",
+            "Rome Olympic Stadium"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 235,
+          "hintCountry": "Italy"
+        },
+        {
+          "canonicalName": "Johan Cruyff Arena",
+          "aliases": [
+            "Amsterdam Arena",
+            "Johan Cruijff Arena"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 208,
+          "hintCountry": "Netherlands"
+        },
+        {
+          "canonicalName": "Hampden Park",
+          "aliases": [
+            "Hampden"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 181,
+          "hintCountry": "Scotland"
+        },
+        {
+          "canonicalName": "Saint Petersburg Stadium",
+          "aliases": [
+            "Krestovsky Stadium",
+            "Gazprom Arena",
+            "St Petersburg Stadium"
+          ],
+          "rarityTier": "outside_box",
+          "seedPickCount": 105,
+          "hintCountry": "Russia"
+        },
+        {
+          "canonicalName": "Parken Stadium",
+          "aliases": [
+            "Parken"
+          ],
+          "rarityTier": "outside_box",
+          "seedPickCount": 92,
+          "hintCountry": "Denmark"
+        },
+        {
+          "canonicalName": "Puskás Aréna",
+          "aliases": [],
+          "rarityTier": "screamer",
+          "seedPickCount": 36,
+          "hintCountry": "Hungary"
+        },
+        {
+          "canonicalName": "Estadio La Cartuja",
+          "aliases": [
+            "Stadium La Cartuja Sevilla",
+            "La Cartuja"
+          ],
+          "rarityTier": "screamer",
+          "seedPickCount": 29,
+          "hintCountry": "Spain"
+        },
+        {
+          "canonicalName": "Baku Olympic Stadium",
+          "aliases": [
+            "Olympic Stadium Baku"
+          ],
+          "rarityTier": "half_field",
+          "seedPickCount": 9,
+          "hintCountry": "Azerbaijan"
+        },
+        {
+          "canonicalName": "Arena Națională",
+          "aliases": [
+            "National Arena Bucharest"
+          ],
+          "rarityTier": "half_field",
+          "seedPickCount": 7,
+          "hintCountry": "Romania"
+        }
+      ],
+      "auditStatus": "PASS-WITH-CORRECTIONS",
+      "auditedBy": "claude-opus-5-5",
+      "auditedAt": "2026-12-18",
+      "correctionReaudit": "pass",
+      "correctionReauditBy": "codex/gpt-6.3-astra",
+      "correctionReauditAt": "2026-12-18"
+    }
+  ],
+  "newEntities": [
+    {
+      "id": "stadium-soldier-field",
+      "canonicalName": "Soldier Field",
+      "aliases": [],
+      "subtitle": "USA · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-giants-stadium",
+      "canonicalName": "Giants Stadium",
+      "aliases": [],
+      "subtitle": "USA · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-cotton-bowl",
+      "canonicalName": "Cotton Bowl",
+      "aliases": [],
+      "subtitle": "USA · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-rfk-stadium",
+      "canonicalName": "RFK Stadium",
+      "aliases": [
+        "Robert F. Kennedy Memorial Stadium"
+      ],
+      "subtitle": "USA · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-citrus-bowl",
+      "canonicalName": "Citrus Bowl",
+      "aliases": [
+        "Camping World Stadium",
+        "Orlando Citrus Bowl"
+      ],
+      "subtitle": "USA · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-pontiac-silverdome",
+      "canonicalName": "Pontiac Silverdome",
+      "aliases": [
+        "Silverdome"
+      ],
+      "subtitle": "USA · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-stanford-stadium",
+      "canonicalName": "Stanford Stadium",
+      "aliases": [],
+      "subtitle": "USA · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-foxboro-stadium",
+      "canonicalName": "Foxboro Stadium",
+      "aliases": [
+        "Foxborough Stadium"
+      ],
+      "subtitle": "USA · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-stade-de-gerland",
+      "canonicalName": "Stade de Gerland",
+      "aliases": [
+        "Gerland"
+      ],
+      "subtitle": "France · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-stade-felix-bollaert",
+      "canonicalName": "Stade Félix Bollaert",
+      "aliases": [
+        "Stade Bollaert-Delelis",
+        "Félix Bollaert"
+      ],
+      "subtitle": "France · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-stade-de-la-beaujoire",
+      "canonicalName": "Stade de la Beaujoire",
+      "aliases": [
+        "La Beaujoire - Louis Fonteneau",
+        "La Beaujoire"
+      ],
+      "subtitle": "France · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-stade-geoffroy-guichard",
+      "canonicalName": "Stade Geoffroy Guichard",
+      "aliases": [
+        "Le Chaudron"
+      ],
+      "subtitle": "France · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-stadium-municipal-toulouse",
+      "canonicalName": "Stadium Municipal (Toulouse)",
+      "aliases": [
+        "Stadium Municipal",
+        "Stadium de Toulouse"
+      ],
+      "subtitle": "France · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-stade-lescure",
+      "canonicalName": "Stade Lescure",
+      "aliases": [
+        "Stade Chaban-Delmas"
+      ],
+      "subtitle": "France · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-stade-de-la-mosson",
+      "canonicalName": "Stade de la Mosson",
+      "aliases": [
+        "La Mosson"
+      ],
+      "subtitle": "France · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-seoul-world-cup-stadium",
+      "canonicalName": "Seoul World Cup Stadium",
+      "aliases": [],
+      "subtitle": "South Korea · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-saitama-stadium-2002",
+      "canonicalName": "Saitama Stadium 2002",
+      "aliases": [
+        "Saitama Stadium"
+      ],
+      "subtitle": "Japan · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-sapporo-dome",
+      "canonicalName": "Sapporo Dome",
+      "aliases": [],
+      "subtitle": "Japan · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-osaka-nagai-stadium",
+      "canonicalName": "Osaka Nagai Stadium",
+      "aliases": [
+        "Nagai Stadium"
+      ],
+      "subtitle": "Japan · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-busan-asiad-main-stadium",
+      "canonicalName": "Busan Asiad Main Stadium",
+      "aliases": [
+        "Busan Asiad Stadium"
+      ],
+      "subtitle": "South Korea · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-kobe-wing-stadium",
+      "canonicalName": "Kobe Wing Stadium",
+      "aliases": [
+        "Kobe Stadium"
+      ],
+      "subtitle": "Japan · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-suwon-world-cup-stadium",
+      "canonicalName": "Suwon World Cup Stadium",
+      "aliases": [],
+      "subtitle": "South Korea · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-daegu-world-cup-stadium",
+      "canonicalName": "Daegu World Cup Stadium",
+      "aliases": [
+        "Daegu Stadium"
+      ],
+      "subtitle": "South Korea · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-gwangju-world-cup-stadium",
+      "canonicalName": "Gwangju World Cup Stadium",
+      "aliases": [],
+      "subtitle": "South Korea · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-shizuoka-stadium-ecopa",
+      "canonicalName": "Shizuoka Stadium Ecopa",
+      "aliases": [
+        "Ecopa Stadium"
+      ],
+      "subtitle": "Japan · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-miyagi-stadium",
+      "canonicalName": "Miyagi Stadium",
+      "aliases": [],
+      "subtitle": "Japan · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-niigata-stadium-big-swan",
+      "canonicalName": "Niigata Stadium Big Swan",
+      "aliases": [
+        "Big Swan Stadium"
+      ],
+      "subtitle": "Japan · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-jeju-world-cup-stadium",
+      "canonicalName": "Jeju World Cup Stadium",
+      "aliases": [
+        "Seogwipo World Cup Stadium"
+      ],
+      "subtitle": "South Korea · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-daejeon-world-cup-stadium",
+      "canonicalName": "Daejeon World Cup Stadium",
+      "aliases": [],
+      "subtitle": "South Korea · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-incheon-munhak-stadium",
+      "canonicalName": "Incheon Munhak Stadium",
+      "aliases": [
+        "Munhak Stadium"
+      ],
+      "subtitle": "South Korea · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-ulsan-munsu-football-stadium",
+      "canonicalName": "Ulsan Munsu Football Stadium",
+      "aliases": [
+        "Munsu Football Stadium"
+      ],
+      "subtitle": "South Korea · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-jeonju-world-cup-stadium",
+      "canonicalName": "Jeonju World Cup Stadium",
+      "aliases": [],
+      "subtitle": "South Korea · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-ibaraki-prefectural-kashima-soccer-stadium",
+      "canonicalName": "Ibaraki Prefectural Kashima Soccer Stadium",
+      "aliases": [
+        "Kashima Soccer Stadium",
+        "Kashima Stadium"
+      ],
+      "subtitle": "Japan · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-oita-stadium-big-eye",
+      "canonicalName": "Oita Stadium Big Eye",
+      "aliases": [
+        "Oita Stadium",
+        "Big Eye"
+      ],
+      "subtitle": "Japan · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-fifa-world-cup-stadium-gelsenkirchen",
+      "canonicalName": "FIFA World Cup Stadium Gelsenkirchen",
+      "aliases": [
+        "Arena AufSchalke",
+        "Veltins-Arena"
+      ],
+      "subtitle": "Germany · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-fifa-world-cup-stadium-hamburg",
+      "canonicalName": "FIFA World Cup Stadium Hamburg",
+      "aliases": [
+        "Volksparkstadion",
+        "AOL Arena"
+      ],
+      "subtitle": "Germany · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-gottlieb-daimler-stadion",
+      "canonicalName": "Gottlieb-Daimler-Stadion",
+      "aliases": [
+        "Neckarstadion",
+        "Mercedes-Benz Arena Stuttgart"
+      ],
+      "subtitle": "Germany · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-fifa-world-cup-stadium-frankfurt",
+      "canonicalName": "FIFA World Cup Stadium Frankfurt",
+      "aliases": [
+        "Waldstadion",
+        "Commerzbank-Arena"
+      ],
+      "subtitle": "Germany · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-fifa-world-cup-stadium-cologne",
+      "canonicalName": "FIFA World Cup Stadium Cologne",
+      "aliases": [
+        "RheinEnergieStadion"
+      ],
+      "subtitle": "Germany · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-zentralstadion-leipzig",
+      "canonicalName": "Zentralstadion (Leipzig)",
+      "aliases": [
+        "Zentralstadion",
+        "Red Bull Arena Leipzig"
+      ],
+      "subtitle": "Germany · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-fritz-walter-stadion",
+      "canonicalName": "Fritz-Walter-Stadion",
+      "aliases": [
+        "Fritz Walter Stadium"
+      ],
+      "subtitle": "Germany · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-franken-stadion",
+      "canonicalName": "Franken-Stadion",
+      "aliases": [
+        "Max-Morlock-Stadion"
+      ],
+      "subtitle": "Germany · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-fifa-world-cup-stadium-hanover",
+      "canonicalName": "FIFA World Cup Stadium Hanover",
+      "aliases": [
+        "FIFA World Cup Stadium Hannover",
+        "Niedersachsenstadion",
+        "AWD-Arena"
+      ],
+      "subtitle": "Germany · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-ellis-park-stadium",
+      "canonicalName": "Ellis Park Stadium",
+      "aliases": [
+        "Ellis Park",
+        "Coca-Cola Park"
+      ],
+      "subtitle": "South Africa · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-green-point-stadium",
+      "canonicalName": "Green Point Stadium",
+      "aliases": [
+        "Cape Town Stadium"
+      ],
+      "subtitle": "South Africa · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-durban-stadium",
+      "canonicalName": "Durban Stadium",
+      "aliases": [
+        "Moses Mabhida Stadium"
+      ],
+      "subtitle": "South Africa · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-loftus-versfeld-stadium",
+      "canonicalName": "Loftus Versfeld Stadium",
+      "aliases": [
+        "Loftus Versfeld"
+      ],
+      "subtitle": "South Africa · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-free-state-stadium",
+      "canonicalName": "Free State Stadium",
+      "aliases": [
+        "Vodacom Park"
+      ],
+      "subtitle": "South Africa · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-port-elizabeth-stadium",
+      "canonicalName": "Port Elizabeth Stadium",
+      "aliases": [
+        "Nelson Mandela Bay Stadium"
+      ],
+      "subtitle": "South Africa · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-royal-bafokeng-stadium",
+      "canonicalName": "Royal Bafokeng Stadium",
+      "aliases": [],
+      "subtitle": "South Africa · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-mbombela-stadium",
+      "canonicalName": "Mbombela Stadium",
+      "aliases": [],
+      "subtitle": "South Africa · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-peter-mokaba-stadium",
+      "canonicalName": "Peter Mokaba Stadium",
+      "aliases": [],
+      "subtitle": "South Africa · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-arena-de-sao-paulo",
+      "canonicalName": "Arena de São Paulo",
+      "aliases": [
+        "Arena Corinthians",
+        "Arena Itaquera"
+      ],
+      "subtitle": "Brazil · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-estadio-mineirao",
+      "canonicalName": "Estádio Mineirão",
+      "aliases": [
+        "Mineirão"
+      ],
+      "subtitle": "Brazil · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-estadio-nacional-brasilia",
+      "canonicalName": "Estádio Nacional (Brasília)",
+      "aliases": [
+        "Estádio Nacional Mané Garrincha",
+        "Mané Garrincha"
+      ],
+      "subtitle": "Brazil · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-arena-da-baixada",
+      "canonicalName": "Arena da Baixada",
+      "aliases": [],
+      "subtitle": "Brazil · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-estadio-beira-rio",
+      "canonicalName": "Estádio Beira-Rio",
+      "aliases": [
+        "Beira-Rio"
+      ],
+      "subtitle": "Brazil · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-estadio-castelao",
+      "canonicalName": "Estádio Castelão",
+      "aliases": [
+        "Castelão"
+      ],
+      "subtitle": "Brazil · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-arena-fonte-nova",
+      "canonicalName": "Arena Fonte Nova",
+      "aliases": [],
+      "subtitle": "Brazil · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-arena-pernambuco",
+      "canonicalName": "Arena Pernambuco",
+      "aliases": [],
+      "subtitle": "Brazil · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-arena-amazonia",
+      "canonicalName": "Arena Amazônia",
+      "aliases": [
+        "Arena da Amazônia"
+      ],
+      "subtitle": "Brazil · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-arena-pantanal",
+      "canonicalName": "Arena Pantanal",
+      "aliases": [],
+      "subtitle": "Brazil · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-estadio-das-dunas",
+      "canonicalName": "Estádio das Dunas",
+      "aliases": [
+        "Arena das Dunas"
+      ],
+      "subtitle": "Brazil · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-saint-petersburg-stadium",
+      "canonicalName": "Saint Petersburg Stadium",
+      "aliases": [
+        "Krestovsky Stadium",
+        "Gazprom Arena",
+        "St Petersburg Stadium"
+      ],
+      "subtitle": "Russia · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-spartak-stadium-moscow",
+      "canonicalName": "Spartak Stadium (Moscow)",
+      "aliases": [
+        "Spartak Stadium",
+        "Otkritie Arena"
+      ],
+      "subtitle": "Russia · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-fisht-stadium",
+      "canonicalName": "Fisht Stadium",
+      "aliases": [
+        "Fisht Olympic Stadium"
+      ],
+      "subtitle": "Russia · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-kazan-arena",
+      "canonicalName": "Kazan Arena",
+      "aliases": [],
+      "subtitle": "Russia · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-ekaterinburg-arena",
+      "canonicalName": "Ekaterinburg Arena",
+      "aliases": [
+        "Yekaterinburg Arena",
+        "Central Stadium Yekaterinburg"
+      ],
+      "subtitle": "Russia · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-nizhny-novgorod-stadium",
+      "canonicalName": "Nizhny Novgorod Stadium",
+      "aliases": [],
+      "subtitle": "Russia · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-samara-arena",
+      "canonicalName": "Samara Arena",
+      "aliases": [],
+      "subtitle": "Russia · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-rostov-arena",
+      "canonicalName": "Rostov Arena",
+      "aliases": [],
+      "subtitle": "Russia · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-volgograd-arena",
+      "canonicalName": "Volgograd Arena",
+      "aliases": [],
+      "subtitle": "Russia · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-kaliningrad-stadium",
+      "canonicalName": "Kaliningrad Stadium",
+      "aliases": [],
+      "subtitle": "Russia · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-mordovia-arena",
+      "canonicalName": "Mordovia Arena",
+      "aliases": [],
+      "subtitle": "Russia · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-stadium-australia",
+      "canonicalName": "Stadium Australia",
+      "aliases": [
+        "Accor Stadium",
+        "Sydney Olympic Stadium"
+      ],
+      "subtitle": "Australia · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-eden-park",
+      "canonicalName": "Eden Park",
+      "aliases": [],
+      "subtitle": "New Zealand · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-brisbane-stadium",
+      "canonicalName": "Brisbane Stadium",
+      "aliases": [
+        "Suncorp Stadium",
+        "Lang Park"
+      ],
+      "subtitle": "Australia · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-sydney-football-stadium-2022",
+      "canonicalName": "Sydney Football Stadium (2022)",
+      "aliases": [
+        "Sydney Football Stadium",
+        "Allianz Stadium Sydney"
+      ],
+      "subtitle": "Australia · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-melbourne-rectangular-stadium",
+      "canonicalName": "Melbourne Rectangular Stadium",
+      "aliases": [
+        "AAMI Park"
+      ],
+      "subtitle": "Australia · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-wellington-regional-stadium",
+      "canonicalName": "Wellington Regional Stadium",
+      "aliases": [
+        "Wellington Stadium",
+        "Sky Stadium"
+      ],
+      "subtitle": "New Zealand · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-dunedin-stadium",
+      "canonicalName": "Dunedin Stadium",
+      "aliases": [
+        "Forsyth Barr Stadium"
+      ],
+      "subtitle": "New Zealand · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-hindmarsh-stadium",
+      "canonicalName": "Hindmarsh Stadium",
+      "aliases": [
+        "Coopers Stadium"
+      ],
+      "subtitle": "Australia · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-waikato-stadium",
+      "canonicalName": "Waikato Stadium",
+      "aliases": [
+        "FMG Stadium Waikato"
+      ],
+      "subtitle": "New Zealand · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-perth-rectangular-stadium",
+      "canonicalName": "Perth Rectangular Stadium",
+      "aliases": [
+        "HBF Park",
+        "Perth Oval"
+      ],
+      "subtitle": "Australia · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-stade-de-lyon",
+      "canonicalName": "Stade de Lyon",
+      "aliases": [
+        "Parc Olympique Lyonnais",
+        "Groupama Stadium",
+        "Grand Stade OL"
+      ],
+      "subtitle": "France · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-stade-pierre-mauroy",
+      "canonicalName": "Stade Pierre Mauroy",
+      "aliases": [
+        "Pierre Mauroy"
+      ],
+      "subtitle": "France · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-stade-de-bordeaux",
+      "canonicalName": "Stade de Bordeaux",
+      "aliases": [
+        "Matmut Atlantique"
+      ],
+      "subtitle": "France · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-stade-de-nice",
+      "canonicalName": "Stade de Nice",
+      "aliases": [
+        "Allianz Riviera"
+      ],
+      "subtitle": "France · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-parken-stadium",
+      "canonicalName": "Parken Stadium",
+      "aliases": [
+        "Parken"
+      ],
+      "subtitle": "Denmark · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-puskas-arena",
+      "canonicalName": "Puskás Aréna",
+      "aliases": [],
+      "subtitle": "Hungary · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-estadio-la-cartuja",
+      "canonicalName": "Estadio La Cartuja",
+      "aliases": [
+        "Stadium La Cartuja Sevilla",
+        "La Cartuja"
+      ],
+      "subtitle": "Spain · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-baku-olympic-stadium",
+      "canonicalName": "Baku Olympic Stadium",
+      "aliases": [
+        "Olympic Stadium Baku"
+      ],
+      "subtitle": "Azerbaijan · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-arena-nationala",
+      "canonicalName": "Arena Națională",
+      "aliases": [
+        "National Arena Bucharest"
+      ],
+      "subtitle": "Romania · Stadium",
+      "category": "stadium"
+    }
+  ]
+}

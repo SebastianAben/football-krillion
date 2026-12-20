@@ -1,0 +1,1986 @@
+{
+  "batch": "B04",
+  "drafter": "codex/gpt-6.3-astra",
+  "draftedAt": "2026-12-18",
+  "prompts": [
+    {
+      "batchLine": 1,
+      "status": "draft",
+      "id": "prompt-fifa-world-cup-2022-r16-coaches",
+      "questionText": "Name a head coach on a match sheet in the 2022 men’s FIFA World Cup round of 16.",
+      "cutoffNote": "2022 round of 16 only. Use the single knockout match for each team. Count each credited head coach once, including joint coaches.",
+      "category": "manager",
+      "answerEntityType": "manager",
+      "modePools": [
+        "daily",
+        "casual",
+        "ranked"
+      ],
+      "evidence": [
+        {
+          "url": "https://fdp.fifa.org/assetspublic/ce44/r2849/pdf/FullTimeMatchReport-English.pdf",
+          "title": "FIFA · Argentina v. Australia 2 - 1 (1 - 0)",
+          "accessedAt": "2026-12-18",
+          "proves": "Page 1, both HEAD COACH entries."
+        },
+        {
+          "url": "https://fdp.fifa.org/assetspublic/ce44/r2850/pdf/FullTimeMatchReport-English.pdf",
+          "title": "FIFA · France v. Poland 3 - 1 (1 - 0)",
+          "accessedAt": "2026-12-18",
+          "proves": "Page 1, both HEAD COACH entries."
+        },
+        {
+          "url": "https://fdp.fifa.org/assetspublic/ce44/r2851/pdf/FullTimeMatchReport-English.pdf",
+          "title": "FIFA · Morocco v. Spain 0 - 0 AET 3 - 0 PSO",
+          "accessedAt": "2026-12-18",
+          "proves": "Page 1, both HEAD COACH entries."
+        },
+        {
+          "url": "https://fdp.fifa.org/assetspublic/ce44/r2852/pdf/FullTimeMatchReport-English.pdf",
+          "title": "FIFA · Portugal v. Switzerland 6 - 1 (2 - 0)",
+          "accessedAt": "2026-12-18",
+          "proves": "Page 1, both HEAD COACH entries."
+        },
+        {
+          "url": "https://fdp.fifa.org/assetspublic/ce44/r2853/pdf/FullTimeMatchReport-English.pdf",
+          "title": "FIFA · Brazil v. Korea Republic 4 - 1 (4 - 0)",
+          "accessedAt": "2026-12-18",
+          "proves": "Page 1, both HEAD COACH entries."
+        },
+        {
+          "url": "https://fdp.fifa.org/assetspublic/ce44/r2854/pdf/FullTimeMatchReport-English.pdf",
+          "title": "FIFA · England v. Senegal 3 - 0 (2 - 0)",
+          "accessedAt": "2026-12-18",
+          "proves": "Page 1, both HEAD COACH entries."
+        },
+        {
+          "url": "https://fdp.fifa.org/assetspublic/ce44/r2855/pdf/FullTimeMatchReport-English.pdf",
+          "title": "FIFA · Japan v. Croatia 1 - 1 AET (1 - 1, 1 - 0) 1 - 3 PSO",
+          "accessedAt": "2026-12-18",
+          "proves": "Page 1, both HEAD COACH entries."
+        },
+        {
+          "url": "https://fdp.fifa.org/assetspublic/ce44/r2856/pdf/FullTimeMatchReport-English.pdf",
+          "title": "FIFA · Netherlands v. USA 3 - 1 (2 - 0)",
+          "accessedAt": "2026-12-18",
+          "proves": "Page 1, both HEAD COACH entries."
+        },
+        {
+          "url": "https://datencenter.dfb.de/datencenter/weltmeisterschaft/2022-in-katar/achtelfinale/niederlande-usa-2337983",
+          "title": "DFB · Niederlande - USA",
+          "accessedAt": "2026-12-18",
+          "proves": "Match report, Trainer/in row."
+        },
+        {
+          "url": "https://datencenter.dfb.de/datencenter/weltmeisterschaft/2022-in-katar/achtelfinale/argentinien-australien-2337984",
+          "title": "DFB · Argentinien - Australien",
+          "accessedAt": "2026-12-18",
+          "proves": "Match report, Trainer/in row."
+        },
+        {
+          "url": "https://datencenter.dfb.de/datencenter/weltmeisterschaft/2022-in-katar/achtelfinale/frankreich-polen-2337986",
+          "title": "DFB · Frankreich - Polen",
+          "accessedAt": "2026-12-18",
+          "proves": "Match report, Trainer/in row."
+        },
+        {
+          "url": "https://datencenter.dfb.de/datencenter/weltmeisterschaft/2022-in-katar/achtelfinale/england-senegal-2337985",
+          "title": "DFB · England - Senegal",
+          "accessedAt": "2026-12-18",
+          "proves": "Match report, Trainer/in row."
+        },
+        {
+          "url": "https://datencenter.dfb.de/datencenter/weltmeisterschaft/2022-in-katar/achtelfinale/japan-kroatien-2337988",
+          "title": "DFB · Japan - Kroatien",
+          "accessedAt": "2026-12-18",
+          "proves": "Match report, Trainer/in row."
+        },
+        {
+          "url": "https://datencenter.dfb.de/datencenter/weltmeisterschaft/2022-in-katar/achtelfinale/brasilien-suedkorea-2337987",
+          "title": "DFB · Brasilien - Südkorea",
+          "accessedAt": "2026-12-18",
+          "proves": "Match report, Trainer/in row."
+        },
+        {
+          "url": "https://datencenter.dfb.de/datencenter/weltmeisterschaft/2022-in-katar/achtelfinale/marokko-spanien-2337990",
+          "title": "DFB · Marokko - Spanien",
+          "accessedAt": "2026-12-18",
+          "proves": "Match report, Trainer/in row."
+        },
+        {
+          "url": "https://datencenter.dfb.de/datencenter/weltmeisterschaft/2022-in-katar/achtelfinale/portugal-schweiz-2337989",
+          "title": "DFB · Portugal - Schweiz",
+          "accessedAt": "2026-12-18",
+          "proves": "Match report, Trainer/in row."
+        },
+        {
+          "url": "https://www.ussoccer.com/stories/2022/12/fifa-world-cup-2022-usmnt-1-netherlands-3-match-report-stats-standings",
+          "title": "U.S. Men’s National Team Bows Out Of 2022 FIFA World Cup After 3-1 Defeat To No. 8-Ranked Nethe",
+          "accessedAt": "2026-12-18",
+          "proves": "US Soccer lists Berhalter in the Netherlands match."
+        }
+      ],
+      "answers": [
+        {
+          "canonicalName": "Lionel Scaloni",
+          "aliases": [
+            "Scaloni"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 566,
+          "hintEra": "2022"
+        },
+        {
+          "canonicalName": "Didier Deschamps",
+          "aliases": [
+            "Deschamps"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 533,
+          "hintEra": "2022"
+        },
+        {
+          "canonicalName": "Gareth Southgate",
+          "aliases": [
+            "Southgate"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 500,
+          "hintEra": "2022"
+        },
+        {
+          "canonicalName": "Louis van Gaal",
+          "aliases": [
+            "Van Gaal",
+            "LVG"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 467,
+          "hintEra": "2022"
+        },
+        {
+          "canonicalName": "Luis Enrique",
+          "aliases": [
+            "Lucho"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 248,
+          "hintEra": "2022"
+        },
+        {
+          "canonicalName": "Fernando Santos",
+          "aliases": [],
+          "rarityTier": "inside_box",
+          "seedPickCount": 239,
+          "hintEra": "2022"
+        },
+        {
+          "canonicalName": "Tite",
+          "aliases": [],
+          "rarityTier": "inside_box",
+          "seedPickCount": 230,
+          "hintEra": "2022"
+        },
+        {
+          "canonicalName": "Walid Regragui",
+          "aliases": [],
+          "rarityTier": "outside_box",
+          "seedPickCount": 109,
+          "hintEra": "2022"
+        },
+        {
+          "canonicalName": "Zlatko Dalić",
+          "aliases": [],
+          "rarityTier": "outside_box",
+          "seedPickCount": 106,
+          "hintEra": "2022"
+        },
+        {
+          "canonicalName": "Gregg Berhalter",
+          "aliases": [],
+          "rarityTier": "outside_box",
+          "seedPickCount": 103,
+          "hintEra": "2022"
+        },
+        {
+          "canonicalName": "Hajime Moriyasu",
+          "aliases": [],
+          "rarityTier": "screamer",
+          "seedPickCount": 40,
+          "hintEra": "2022"
+        },
+        {
+          "canonicalName": "Paulo Bento",
+          "aliases": [],
+          "rarityTier": "screamer",
+          "seedPickCount": 39,
+          "hintEra": "2022"
+        },
+        {
+          "canonicalName": "Aliou Cissé",
+          "aliases": [],
+          "rarityTier": "screamer",
+          "seedPickCount": 38,
+          "hintEra": "2022"
+        },
+        {
+          "canonicalName": "Murat Yakin",
+          "aliases": [],
+          "rarityTier": "half_field",
+          "seedPickCount": 9,
+          "hintEra": "2022"
+        },
+        {
+          "canonicalName": "Graham Arnold",
+          "aliases": [],
+          "rarityTier": "half_field",
+          "seedPickCount": 8,
+          "hintEra": "2022"
+        },
+        {
+          "canonicalName": "Czesław Michniewicz",
+          "aliases": [],
+          "rarityTier": "half_field",
+          "seedPickCount": 7,
+          "hintEra": "2022"
+        }
+      ],
+      "auditStatus": "PASS",
+      "auditedBy": "claude-opus-5-5",
+      "auditedAt": "2026-12-18"
+    },
+    {
+      "batchLine": 2,
+      "status": "draft",
+      "id": "prompt-fifa-world-cup-2010-qf-coaches",
+      "questionText": "Name a head coach on a match sheet in the 2010 men’s FIFA World Cup quarter-finals.",
+      "cutoffNote": "2010 quarter-finals only. Use the single knockout match for each team. Count each credited head coach once, including joint coaches.",
+      "category": "manager",
+      "answerEntityType": "manager",
+      "modePools": [
+        "daily",
+        "casual",
+        "ranked"
+      ],
+      "evidence": [
+        {
+          "url": "https://datencenter.dfb.de/datencenter/weltmeisterschaft/2010-in-suedafrika/viertelfinale/niederlande-brasilien-116188",
+          "title": "DFB · Niederlande - Brasilien",
+          "accessedAt": "2026-12-18",
+          "proves": "Match report, Trainer/in row."
+        },
+        {
+          "url": "https://datencenter.dfb.de/datencenter/weltmeisterschaft/2010-in-suedafrika/viertelfinale/uruguay-ghana-116187",
+          "title": "DFB · Uruguay - Ghana",
+          "accessedAt": "2026-12-18",
+          "proves": "Match report, Trainer/in row."
+        },
+        {
+          "url": "https://datencenter.dfb.de/datencenter/weltmeisterschaft/2010-in-suedafrika/viertelfinale/argentinien-deutschland-116189",
+          "title": "DFB · Argentinien - Deutschland",
+          "accessedAt": "2026-12-18",
+          "proves": "Match report, Trainer/in row."
+        },
+        {
+          "url": "https://datencenter.dfb.de/datencenter/weltmeisterschaft/2010-in-suedafrika/viertelfinale/paraguay-spanien-116190",
+          "title": "DFB · Paraguay - Spanien",
+          "accessedAt": "2026-12-18",
+          "proves": "Match report, Trainer/in row."
+        },
+        {
+          "url": "https://www.rsssf.org/tables/2010full.html",
+          "title": "RSSSF · World Cup 2010 – Match Details",
+          "accessedAt": "2026-12-18",
+          "proves": "Quarter-finals, Coaches lines for all four matches, both teams per match. Cross-check against the corresponding DFB Trainer/in fields."
+        }
+      ],
+      "answers": [
+        {
+          "canonicalName": "Diego Maradona",
+          "aliases": [],
+          "rarityTier": "tap_in",
+          "seedPickCount": 566,
+          "hintEra": "2010"
+        },
+        {
+          "canonicalName": "Joachim Löw",
+          "aliases": [
+            "Jogi Löw"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 533,
+          "hintEra": "2010"
+        },
+        {
+          "canonicalName": "Vicente del Bosque",
+          "aliases": [
+            "Del Bosque"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 248,
+          "hintEra": "2010"
+        },
+        {
+          "canonicalName": "Dunga",
+          "aliases": [],
+          "rarityTier": "inside_box",
+          "seedPickCount": 239,
+          "hintEra": "2010"
+        },
+        {
+          "canonicalName": "Bert van Marwijk",
+          "aliases": [],
+          "rarityTier": "outside_box",
+          "seedPickCount": 109,
+          "hintEra": "2010"
+        },
+        {
+          "canonicalName": "Óscar Tabárez",
+          "aliases": [],
+          "rarityTier": "screamer",
+          "seedPickCount": 40,
+          "hintEra": "2010"
+        },
+        {
+          "canonicalName": "Gerardo Martino",
+          "aliases": [],
+          "rarityTier": "screamer",
+          "seedPickCount": 39,
+          "hintEra": "2010"
+        },
+        {
+          "canonicalName": "Milovan Rajevac",
+          "aliases": [],
+          "rarityTier": "half_field",
+          "seedPickCount": 9,
+          "hintEra": "2010"
+        }
+      ],
+      "redraftedBy": "codex/gpt-6.3-astra",
+      "auditStatus": "PASS",
+      "auditedBy": "claude-opus-5-5",
+      "auditedAt": "2026-12-19"
+    },
+    {
+      "batchLine": 3,
+      "status": "draft",
+      "id": "prompt-fifa-world-cup-2002-qf-coaches",
+      "questionText": "Name a head coach on a match sheet in the 2002 men’s FIFA World Cup quarter-finals.",
+      "cutoffNote": "2002 quarter-finals only. Use the single knockout match for each team. Count each credited head coach once, including joint coaches.",
+      "category": "manager",
+      "answerEntityType": "manager",
+      "modePools": [
+        "daily",
+        "casual",
+        "ranked"
+      ],
+      "evidence": [
+        {
+          "url": "https://datencenter.dfb.de/datencenter/weltmeisterschaft/2002-in-japan-suedkorea/viertelfinale/england-brasilien-137414",
+          "title": "DFB · England - Brasilien",
+          "accessedAt": "2026-12-18",
+          "proves": "Match report, Trainer/in row."
+        },
+        {
+          "url": "https://datencenter.dfb.de/datencenter/weltmeisterschaft/2002-in-japan-suedkorea/viertelfinale/deutschland-usa-137413",
+          "title": "DFB · Deutschland - USA",
+          "accessedAt": "2026-12-18",
+          "proves": "Match report, Trainer/in row."
+        },
+        {
+          "url": "https://datencenter.dfb.de/datencenter/weltmeisterschaft/2002-in-japan-suedkorea/viertelfinale/spanien-suedkorea-137416",
+          "title": "DFB · Spanien - Südkorea",
+          "accessedAt": "2026-12-18",
+          "proves": "Match report, Trainer/in row."
+        },
+        {
+          "url": "https://datencenter.dfb.de/datencenter/weltmeisterschaft/2002-in-japan-suedkorea/viertelfinale/senegal-tuerkei-137415",
+          "title": "DFB · Senegal - Türkei",
+          "accessedAt": "2026-12-18",
+          "proves": "Match report, Trainer/in row."
+        },
+        {
+          "url": "https://www.rsssf.org/tables/2002full.html",
+          "title": "RSSSF · World Cup 2002 – Match Details",
+          "accessedAt": "2026-12-18",
+          "proves": "Quarter-finals, Coaches lines for all four matches, both teams per match. Cross-check against the corresponding DFB Trainer/in fields."
+        },
+        {
+          "url": "https://rfef.es/es/selecciones/tecnicos/jose-antonio-camacho",
+          "title": "RFEF · José Antonio Camacho",
+          "accessedAt": "2026-12-18",
+          "proves": "22 June 2002, South Korea v Spain. The national federation identifies the Camacho on both match records."
+        }
+      ],
+      "answers": [
+        {
+          "canonicalName": "Luiz Felipe Scolari",
+          "aliases": [
+            "Felipão",
+            "Big Phil",
+            "Scolari"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 566,
+          "hintEra": "2002"
+        },
+        {
+          "canonicalName": "Sven-Göran Eriksson",
+          "aliases": [
+            "Eriksson"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 533,
+          "hintEra": "2002"
+        },
+        {
+          "canonicalName": "Guus Hiddink",
+          "aliases": [],
+          "rarityTier": "inside_box",
+          "seedPickCount": 248,
+          "hintEra": "2002"
+        },
+        {
+          "canonicalName": "Rudi Völler",
+          "aliases": [],
+          "rarityTier": "inside_box",
+          "seedPickCount": 239,
+          "hintEra": "2002"
+        },
+        {
+          "canonicalName": "Bruce Arena",
+          "aliases": [],
+          "rarityTier": "outside_box",
+          "seedPickCount": 109,
+          "hintEra": "2002"
+        },
+        {
+          "canonicalName": "Şenol Güneş",
+          "aliases": [],
+          "rarityTier": "screamer",
+          "seedPickCount": 40,
+          "hintEra": "2002"
+        },
+        {
+          "canonicalName": "José Antonio Camacho",
+          "aliases": [
+            "Camacho"
+          ],
+          "rarityTier": "screamer",
+          "seedPickCount": 39,
+          "hintEra": "2002"
+        },
+        {
+          "canonicalName": "Bruno Metsu",
+          "aliases": [],
+          "rarityTier": "half_field",
+          "seedPickCount": 9,
+          "hintEra": "2002"
+        }
+      ],
+      "redraftedBy": "codex/gpt-6.3-astra",
+      "auditStatus": "PASS",
+      "auditedBy": "claude-opus-5-5",
+      "auditedAt": "2026-12-19"
+    },
+    {
+      "batchLine": 4,
+      "status": "draft",
+      "id": "prompt-fifa-world-cup-2023-r16-coaches",
+      "questionText": "Name a head coach on a match sheet in the 2023 women’s FIFA World Cup round of 16.",
+      "cutoffNote": "2023 round of 16 only. Use the single knockout match for each team. Count each credited head coach once, including joint coaches.",
+      "category": "manager",
+      "answerEntityType": "manager",
+      "modePools": [
+        "daily",
+        "casual",
+        "ranked"
+      ],
+      "evidence": [
+        {
+          "url": "https://fdp.fifa.org/assetspublic/ce93/pdf/SquadLists-English.pdf",
+          "title": "FIFA Women’s World Cup 2023 · Squad list",
+          "accessedAt": "2026-12-18",
+          "proves": "Head coach fields on pp. 2, 6, 8–10, 14–15, 17–18, 20–21, 26–30. Cross-check the 16 registrations with the eight DFB match reports. Page 9 gives WIEGMAN in both name fields.",
+          "discrepancy": "FIFA uses Wiegman and DFB uses Glotzbach-Wiegmann. FIFA lists Gustavsson as the coach name and Gustafsson as the family name."
+        },
+        {
+          "url": "https://datencenter.dfb.de/datencenter/weltmeisterschaft-1110/2023-in-australien-neuseeland/achtelfinale/schweiz-spanien-2350247",
+          "title": "DFB · Schweiz - Spanien",
+          "accessedAt": "2026-12-18",
+          "proves": "Match report, Trainer/in row."
+        },
+        {
+          "url": "https://datencenter.dfb.de/datencenter/weltmeisterschaft-1110/2023-in-australien-neuseeland/achtelfinale/japan-norwegen-2350251",
+          "title": "DFB · Japan - Norwegen",
+          "accessedAt": "2026-12-18",
+          "proves": "Match report, Trainer/in row."
+        },
+        {
+          "url": "https://datencenter.dfb.de/datencenter/weltmeisterschaft-1110/2023-in-australien-neuseeland/achtelfinale/niederlande-suedafrika-2350248",
+          "title": "DFB · Niederlande - Südafrika",
+          "accessedAt": "2026-12-18",
+          "proves": "Match report, Trainer/in row."
+        },
+        {
+          "url": "https://datencenter.dfb.de/datencenter/weltmeisterschaft-1110/2023-in-australien-neuseeland/achtelfinale/schweden-usa-2350249",
+          "title": "DFB · Schweden - USA",
+          "accessedAt": "2026-12-18",
+          "proves": "Match report, Trainer/in row."
+        },
+        {
+          "url": "https://datencenter.dfb.de/datencenter/weltmeisterschaft-1110/2023-in-australien-neuseeland/achtelfinale/england-nigeria-2350252",
+          "title": "DFB · England - Nigeria",
+          "accessedAt": "2026-12-18",
+          "proves": "Match report, Trainer/in row."
+        },
+        {
+          "url": "https://datencenter.dfb.de/datencenter/weltmeisterschaft-1110/2023-in-australien-neuseeland/achtelfinale/australien-daenemark-2350254",
+          "title": "DFB · Australien - Dänemark",
+          "accessedAt": "2026-12-18",
+          "proves": "Match report, Trainer/in row."
+        },
+        {
+          "url": "https://datencenter.dfb.de/datencenter/weltmeisterschaft-1110/2023-in-australien-neuseeland/achtelfinale/kolumbien-jamaika-2350250",
+          "title": "DFB · Kolumbien - Jamaika",
+          "accessedAt": "2026-12-18",
+          "proves": "Match report, Trainer/in row."
+        },
+        {
+          "url": "https://datencenter.dfb.de/datencenter/weltmeisterschaft-1110/2023-in-australien-neuseeland/achtelfinale/frankreich-marokko-2350253",
+          "title": "DFB · Frankreich - Marokko",
+          "accessedAt": "2026-12-18",
+          "proves": "Match report, Trainer/in row."
+        },
+        {
+          "url": "https://www.ussoccer.com/competitions/womens-world-cup-2023/matches/united-states-vs-sweden-8-6-23",
+          "title": "United States vs. Sweden: Live Score, How to Watch & Stream, TV Channels & Schedule | FIFA Wome",
+          "accessedAt": "2026-12-18",
+          "proves": "US Soccer lists Andonovski against Sweden."
+        }
+      ],
+      "answers": [
+        {
+          "canonicalName": "Sarina Wiegman",
+          "aliases": [],
+          "rarityTier": "tap_in",
+          "seedPickCount": 566,
+          "hintEra": "2023"
+        },
+        {
+          "canonicalName": "Jorge Vilda",
+          "aliases": [],
+          "rarityTier": "tap_in",
+          "seedPickCount": 533,
+          "hintEra": "2023"
+        },
+        {
+          "canonicalName": "Hervé Renard",
+          "aliases": [],
+          "rarityTier": "tap_in",
+          "seedPickCount": 500,
+          "hintEra": "2023"
+        },
+        {
+          "canonicalName": "Vlatko Andonovski",
+          "aliases": [],
+          "rarityTier": "tap_in",
+          "seedPickCount": 467,
+          "hintEra": "2023"
+        },
+        {
+          "canonicalName": "Tony Gustavsson",
+          "aliases": [],
+          "rarityTier": "inside_box",
+          "seedPickCount": 248,
+          "hintEra": "2023"
+        },
+        {
+          "canonicalName": "Peter Gerhardsson",
+          "aliases": [],
+          "rarityTier": "inside_box",
+          "seedPickCount": 239,
+          "hintEra": "2023"
+        },
+        {
+          "canonicalName": "Futoshi Ikeda",
+          "aliases": [],
+          "rarityTier": "inside_box",
+          "seedPickCount": 230,
+          "hintEra": "2023"
+        },
+        {
+          "canonicalName": "Andries Jonker",
+          "aliases": [],
+          "rarityTier": "outside_box",
+          "seedPickCount": 109,
+          "hintEra": "2023"
+        },
+        {
+          "canonicalName": "Hege Riise",
+          "aliases": [],
+          "rarityTier": "outside_box",
+          "seedPickCount": 106,
+          "hintEra": "2023"
+        },
+        {
+          "canonicalName": "Desiree Ellis",
+          "aliases": [],
+          "rarityTier": "outside_box",
+          "seedPickCount": 103,
+          "hintEra": "2023"
+        },
+        {
+          "canonicalName": "Inka Grings",
+          "aliases": [],
+          "rarityTier": "screamer",
+          "seedPickCount": 40,
+          "hintEra": "2023"
+        },
+        {
+          "canonicalName": "Randy Waldrum",
+          "aliases": [],
+          "rarityTier": "screamer",
+          "seedPickCount": 39,
+          "hintEra": "2023"
+        },
+        {
+          "canonicalName": "Reynald Pedros",
+          "aliases": [],
+          "rarityTier": "screamer",
+          "seedPickCount": 38,
+          "hintEra": "2023"
+        },
+        {
+          "canonicalName": "Lars Søndergaard",
+          "aliases": [],
+          "rarityTier": "half_field",
+          "seedPickCount": 9,
+          "hintEra": "2023"
+        },
+        {
+          "canonicalName": "Nelson Abadía",
+          "aliases": [],
+          "rarityTier": "half_field",
+          "seedPickCount": 8,
+          "hintEra": "2023"
+        },
+        {
+          "canonicalName": "Lorne Donaldson",
+          "aliases": [],
+          "rarityTier": "half_field",
+          "seedPickCount": 7,
+          "hintEra": "2023"
+        }
+      ],
+      "redraftedBy": "codex/gpt-6.3-astra",
+      "auditStatus": "PASS-WITH-CORRECTIONS",
+      "auditedBy": "claude-opus-5-5",
+      "auditedAt": "2026-12-19",
+      "correctionReaudit": "pass",
+      "correctionReauditBy": "codex/gpt-6.3-astra",
+      "correctionReauditAt": "2026-12-19"
+    },
+    {
+      "batchLine": 5,
+      "status": "draft",
+      "id": "prompt-uefa-euro-2016-qf-coaches",
+      "questionText": "Name a head coach on a match sheet in the 2016 men’s UEFA EURO quarter-finals.",
+      "cutoffNote": "2016 quarter-finals only. Use the single knockout match for each team. Count each credited head coach once, including joint coaches.",
+      "category": "manager",
+      "answerEntityType": "manager",
+      "modePools": [
+        "daily",
+        "casual",
+        "ranked"
+      ],
+      "evidence": [
+        {
+          "url": "https://www.uefa.com/newsfiles/EURO/2016/2017901_LU.pdf",
+          "title": "UEFA 2017901 · Tactical line-ups",
+          "accessedAt": "2026-12-18",
+          "proves": "Page 1, coach entries for both teams."
+        },
+        {
+          "url": "https://www.uefa.com/newsfiles/EURO/2016/2017901_FR.pdf",
+          "title": "UEFA 2017901 · Full time report",
+          "accessedAt": "2026-12-18",
+          "proves": "Page 1, coach entries for both teams."
+        },
+        {
+          "url": "https://www.uefa.com/newsfiles/EURO/2016/2017902_LU.pdf",
+          "title": "UEFA 2017902 · Tactical line-ups",
+          "accessedAt": "2026-12-18",
+          "proves": "Page 1, coach entries for both teams."
+        },
+        {
+          "url": "https://www.uefa.com/newsfiles/EURO/2016/2017902_FR.pdf",
+          "title": "UEFA 2017902 · Full time report",
+          "accessedAt": "2026-12-18",
+          "proves": "Page 1, coach entries for both teams."
+        },
+        {
+          "url": "https://www.uefa.com/newsfiles/EURO/2016/2017903_LU.pdf",
+          "title": "UEFA 2017903 · Tactical line-ups",
+          "accessedAt": "2026-12-18",
+          "proves": "Page 1, coach entries for both teams."
+        },
+        {
+          "url": "https://www.uefa.com/newsfiles/EURO/2016/2017903_FR.pdf",
+          "title": "UEFA 2017903 · Full time report",
+          "accessedAt": "2026-12-18",
+          "proves": "Page 1, coach entries for both teams."
+        },
+        {
+          "url": "https://www.uefa.com/newsfiles/EURO/2016/2017904_LU.pdf",
+          "title": "UEFA 2017904 · Tactical line-ups",
+          "accessedAt": "2026-12-18",
+          "proves": "Page 1, coach entries for both teams.",
+          "discrepancy": "DFB lists only Lagerbäck. Both UEFA documents explicitly credit Hallgrímsson and Lagerbäck. Count both."
+        },
+        {
+          "url": "https://www.uefa.com/newsfiles/EURO/2016/2017904_FR.pdf",
+          "title": "UEFA 2017904 · Full time report",
+          "accessedAt": "2026-12-18",
+          "proves": "Page 1, coach entries for both teams."
+        },
+        {
+          "url": "https://datencenter.dfb.de/datencenter/europameisterschaft/2016-in-frankreich/viertelfinale/polen-portugal-2231170",
+          "title": "DFB · Polen - Portugal",
+          "accessedAt": "2026-12-18",
+          "proves": "Fixture and result only. Coach fields absent."
+        },
+        {
+          "url": "https://datencenter.dfb.de/datencenter/europameisterschaft/2016-in-frankreich/viertelfinale/wales-belgien-2231171",
+          "title": "DFB · Wales - Belgien",
+          "accessedAt": "2026-12-18",
+          "proves": "Match report, Trainer/in row."
+        },
+        {
+          "url": "https://datencenter.dfb.de/datencenter/europameisterschaft/2016-in-frankreich/viertelfinale/deutschland-italien-2231172",
+          "title": "DFB · Deutschland - Italien",
+          "accessedAt": "2026-12-18",
+          "proves": "Match report, Trainer/in row."
+        },
+        {
+          "url": "https://datencenter.dfb.de/datencenter/europameisterschaft/2016-in-frankreich/viertelfinale/frankreich-island-2231173",
+          "title": "DFB · Frankreich - Island",
+          "accessedAt": "2026-12-18",
+          "proves": "Match report, Trainer/in row."
+        }
+      ],
+      "answers": [
+        {
+          "canonicalName": "Didier Deschamps",
+          "aliases": [
+            "Deschamps"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 566,
+          "hintEra": "2016"
+        },
+        {
+          "canonicalName": "Joachim Löw",
+          "aliases": [
+            "Jogi Löw"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 533,
+          "hintEra": "2016"
+        },
+        {
+          "canonicalName": "Antonio Conte",
+          "aliases": [
+            "Conte"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 248,
+          "hintEra": "2016"
+        },
+        {
+          "canonicalName": "Fernando Santos",
+          "aliases": [],
+          "rarityTier": "inside_box",
+          "seedPickCount": 239,
+          "hintEra": "2016"
+        },
+        {
+          "canonicalName": "Chris Coleman",
+          "aliases": [],
+          "rarityTier": "outside_box",
+          "seedPickCount": 109,
+          "hintEra": "2016"
+        },
+        {
+          "canonicalName": "Marc Wilmots",
+          "aliases": [],
+          "rarityTier": "outside_box",
+          "seedPickCount": 106,
+          "hintEra": "2016"
+        },
+        {
+          "canonicalName": "Lars Lagerbäck",
+          "aliases": [],
+          "rarityTier": "screamer",
+          "seedPickCount": 40,
+          "hintEra": "2016"
+        },
+        {
+          "canonicalName": "Adam Nawałka",
+          "aliases": [],
+          "rarityTier": "screamer",
+          "seedPickCount": 39,
+          "hintEra": "2016"
+        },
+        {
+          "canonicalName": "Heimir Hallgrímsson",
+          "aliases": [],
+          "rarityTier": "half_field",
+          "seedPickCount": 9,
+          "hintEra": "2016"
+        }
+      ],
+      "auditStatus": "PASS",
+      "auditedBy": "claude-opus-5-5",
+      "auditedAt": "2026-12-18"
+    },
+    {
+      "batchLine": 6,
+      "status": "draft",
+      "id": "prompt-uefa-euro-2024-qf-coaches",
+      "questionText": "Name a head coach on a match sheet in the 2024 men’s UEFA EURO quarter-finals.",
+      "cutoffNote": "2024 quarter-finals only. Use the single knockout match for each team. Count each credited head coach once, including joint coaches.",
+      "category": "manager",
+      "answerEntityType": "manager",
+      "modePools": [
+        "daily",
+        "casual",
+        "ranked"
+      ],
+      "evidence": [
+        {
+          "url": "https://www.uefa.com/newsfiles/EURO/2024/2036205_LU.pdf",
+          "title": "UEFA 2036205 · Tactical line-ups",
+          "accessedAt": "2026-12-18",
+          "proves": "Page 1, coach entries for both teams."
+        },
+        {
+          "url": "https://www.uefa.com/newsfiles/EURO/2024/2036205_FR.pdf",
+          "title": "UEFA 2036205 · Full time report",
+          "accessedAt": "2026-12-18",
+          "proves": "Page 1, coach entries for both teams."
+        },
+        {
+          "url": "https://www.uefa.com/newsfiles/EURO/2024/2036206_LU.pdf",
+          "title": "UEFA 2036206 · Tactical line-ups",
+          "accessedAt": "2026-12-18",
+          "proves": "Page 1, coach entries for both teams."
+        },
+        {
+          "url": "https://www.uefa.com/newsfiles/EURO/2024/2036206_FR.pdf",
+          "title": "UEFA 2036206 · Full time report",
+          "accessedAt": "2026-12-18",
+          "proves": "Page 1, coach entries for both teams."
+        },
+        {
+          "url": "https://www.uefa.com/newsfiles/EURO/2024/2036207_LU.pdf",
+          "title": "UEFA 2036207 · Tactical line-ups",
+          "accessedAt": "2026-12-18",
+          "proves": "Page 1, coach entries for both teams."
+        },
+        {
+          "url": "https://www.uefa.com/newsfiles/EURO/2024/2036207_FR.pdf",
+          "title": "UEFA 2036207 · Full time report",
+          "accessedAt": "2026-12-18",
+          "proves": "Page 1, coach entries for both teams."
+        },
+        {
+          "url": "https://www.uefa.com/newsfiles/EURO/2024/2036208_LU.pdf",
+          "title": "UEFA 2036208 · Tactical line-ups",
+          "accessedAt": "2026-12-18",
+          "proves": "Page 1, coach entries for both teams."
+        },
+        {
+          "url": "https://www.uefa.com/newsfiles/EURO/2024/2036208_FR.pdf",
+          "title": "UEFA 2036208 · Full time report",
+          "accessedAt": "2026-12-18",
+          "proves": "Page 1, coach entries for both teams."
+        },
+        {
+          "url": "https://datencenter.dfb.de/datencenter/europameisterschaft/2024-in-deutschland/viertelfinale/spanien-deutschland-2338341",
+          "title": "DFB · Spanien - Deutschland",
+          "accessedAt": "2026-12-18",
+          "proves": "Match report, Trainer/in row."
+        },
+        {
+          "url": "https://datencenter.dfb.de/datencenter/europameisterschaft/2024-in-deutschland/viertelfinale/portugal-frankreich-2338342",
+          "title": "DFB · Portugal - Frankreich",
+          "accessedAt": "2026-12-18",
+          "proves": "Match report, Trainer/in row."
+        },
+        {
+          "url": "https://datencenter.dfb.de/datencenter/europameisterschaft/2024-in-deutschland/viertelfinale/england-schweiz-2338344",
+          "title": "DFB · England - Schweiz",
+          "accessedAt": "2026-12-18",
+          "proves": "Match report, Trainer/in row."
+        },
+        {
+          "url": "https://datencenter.dfb.de/datencenter/europameisterschaft/2024-in-deutschland/viertelfinale/niederlande-tuerkei-2338343",
+          "title": "DFB · Niederlande - Türkei",
+          "accessedAt": "2026-12-18",
+          "proves": "Match report, Trainer/in row."
+        }
+      ],
+      "answers": [
+        {
+          "canonicalName": "Gareth Southgate",
+          "aliases": [
+            "Southgate"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 566,
+          "hintEra": "2024"
+        },
+        {
+          "canonicalName": "Didier Deschamps",
+          "aliases": [
+            "Deschamps"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 533,
+          "hintEra": "2024"
+        },
+        {
+          "canonicalName": "Julian Nagelsmann",
+          "aliases": [
+            "Nagelsmann"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 248,
+          "hintEra": "2024"
+        },
+        {
+          "canonicalName": "Luis de la Fuente",
+          "aliases": [
+            "De la Fuente"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 239,
+          "hintEra": "2024"
+        },
+        {
+          "canonicalName": "Ronald Koeman",
+          "aliases": [],
+          "rarityTier": "outside_box",
+          "seedPickCount": 109,
+          "hintEra": "2024"
+        },
+        {
+          "canonicalName": "Roberto Martínez",
+          "aliases": [],
+          "rarityTier": "screamer",
+          "seedPickCount": 40,
+          "hintEra": "2024"
+        },
+        {
+          "canonicalName": "Vincenzo Montella",
+          "aliases": [],
+          "rarityTier": "screamer",
+          "seedPickCount": 39,
+          "hintEra": "2024"
+        },
+        {
+          "canonicalName": "Murat Yakin",
+          "aliases": [],
+          "rarityTier": "half_field",
+          "seedPickCount": 9,
+          "hintEra": "2024"
+        }
+      ],
+      "auditStatus": "PASS",
+      "auditedBy": "claude-opus-5-5",
+      "auditedAt": "2026-12-18"
+    },
+    {
+      "batchLine": 7,
+      "status": "draft",
+      "id": "prompt-uefa-champions-league-2003-04-qf-coaches",
+      "questionText": "Name a head coach credited in a first-leg match report for the 2003/04 men’s UEFA Champions League quarter-finals.",
+      "cutoffNote": "First legs on 23–24 March 2004 only. Use the managers credited in the match reports and UEFA’s post-match coverage. Exclude second legs.",
+      "category": "manager",
+      "answerEntityType": "manager",
+      "modePools": [
+        "daily",
+        "casual",
+        "ranked"
+      ],
+      "evidence": [
+        {
+          "url": "https://www.uefa.com/uefachampionsleague/news/019b-0e6c0ff7b465-57acf124a333-1000--mourinho-pleads-caution/",
+          "title": "UEFA · Mourinho pleads caution",
+          "accessedAt": "2026-12-18",
+          "proves": "23 March 2004, Porto v Lyon. First-leg reactions from José Mourinho and Paul Le Guen."
+        },
+        {
+          "url": "https://fbref.com/en/matches/1e7ce95f/Porto-Lyon-2004Marco23-Champions-League",
+          "title": "FBref · Porto v Lyon Match Report",
+          "accessedAt": "2026-12-18",
+          "proves": "23 March 2004, Porto v Lyon. Both Manager entries credit José Mourinho and Paul Le Guen."
+        },
+        {
+          "url": "https://www.uefa.com/uefachampionsleague/news/019b-0e6ad1225253-7cbb0fecf22f-1000--deportivo-gracious-in-defeat/",
+          "title": "UEFA · Deportivo gracious in defeat",
+          "accessedAt": "2026-12-18",
+          "proves": "23 March 2004, Milan v Deportivo La Coruña. First-leg reactions from Carlo Ancelotti and Javier Irureta."
+        },
+        {
+          "url": "https://fbref.com/en/matches/8490c576/Milan-Deportivo-La-Coruna-March-23-2004-Champions-League",
+          "title": "FBref · Milan v Deportivo La Coruña Match Report",
+          "accessedAt": "2026-12-18",
+          "proves": "23 March 2004, Milan v Deportivo La Coruña. Both Manager entries credit Carlo Ancelotti and Javier Irureta."
+        },
+        {
+          "url": "https://www.uefa.com/uefachampionsleague/news/025a-0eaac91a2e2a-8be528c2c08b-1000/",
+          "title": "UEFA · Away goals keep Queiroz guessing",
+          "accessedAt": "2026-12-18",
+          "proves": "24 March 2004, Real Madrid v Monaco. First-leg reactions from Carlos Queiroz and Didier Deschamps."
+        },
+        {
+          "url": "https://fbref.com/en/matches/87b41fe0/Real-Madrid-Monaco-March-24-2004-Champions-League",
+          "title": "FBref · Real Madrid v Monaco Match Report",
+          "accessedAt": "2026-12-18",
+          "proves": "24 March 2004, Real Madrid v Monaco. Both Manager entries credit Carlos Queiroz and Didier Deschamps."
+        },
+        {
+          "url": "https://www.uefa.com/uefachampionsleague/news/019b-0e6c105332ff-9dbae6a3ba43-1000--wenger-claims-the-upper-hand/",
+          "title": "UEFA · Wenger claims the upper hand",
+          "accessedAt": "2026-12-18",
+          "proves": "24 March 2004, Chelsea v Arsenal. First-leg reactions from Claudio Ranieri and Arsène Wenger."
+        },
+        {
+          "url": "https://friardale.co.uk/bounder.friardale.co.uk/Results/2003.htm",
+          "title": "Friardale · Chelsea match results 2003–04, match 4211",
+          "accessedAt": "2026-12-18",
+          "proves": "24 March 2004, Chelsea v Arsenal. Both Manager entries credit Claudio Ranieri and Arsène Wenger."
+        }
+      ],
+      "answers": [
+        {
+          "canonicalName": "José Mourinho",
+          "aliases": [
+            "Mourinho",
+            "The Special One"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 566,
+          "hintEra": "2003/04"
+        },
+        {
+          "canonicalName": "Arsène Wenger",
+          "aliases": [
+            "Wenger"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 533,
+          "hintEra": "2003/04"
+        },
+        {
+          "canonicalName": "Carlo Ancelotti",
+          "aliases": [
+            "Ancelotti",
+            "Carletto"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 248,
+          "hintEra": "2003/04"
+        },
+        {
+          "canonicalName": "Claudio Ranieri",
+          "aliases": [
+            "Ranieri"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 239,
+          "hintEra": "2003/04"
+        },
+        {
+          "canonicalName": "Didier Deschamps",
+          "aliases": [
+            "Deschamps"
+          ],
+          "rarityTier": "outside_box",
+          "seedPickCount": 109,
+          "hintEra": "2003/04"
+        },
+        {
+          "canonicalName": "Carlos Queiroz",
+          "aliases": [],
+          "rarityTier": "screamer",
+          "seedPickCount": 40,
+          "hintEra": "2003/04"
+        },
+        {
+          "canonicalName": "Paul Le Guen",
+          "aliases": [],
+          "rarityTier": "screamer",
+          "seedPickCount": 39,
+          "hintEra": "2003/04"
+        },
+        {
+          "canonicalName": "Javier Irureta",
+          "aliases": [],
+          "rarityTier": "half_field",
+          "seedPickCount": 9,
+          "hintEra": "2003/04"
+        }
+      ],
+      "redraftedBy": "codex/gpt-6.3-astra",
+      "auditStatus": "PASS",
+      "auditedBy": "claude-opus-5-5",
+      "auditedAt": "2026-12-19"
+    },
+    {
+      "batchLine": 8,
+      "status": "draft",
+      "id": "prompt-uefa-champions-league-2011-12-qf-coaches",
+      "questionText": "Name a head coach on a first-leg match sheet in the 2011/12 men’s UEFA Champions League quarter-finals.",
+      "cutoffNote": "2011/12 quarter-finals only. Use only the first leg of each tie. Count each credited head coach once, including joint coaches.",
+      "category": "manager",
+      "answerEntityType": "manager",
+      "modePools": [
+        "daily",
+        "casual",
+        "ranked"
+      ],
+      "evidence": [
+        {
+          "url": "https://www.uefa.com/newsfiles/UCL/2012/2007681_LU.pdf",
+          "title": "UEFA 2007681 · Tactical line-ups",
+          "accessedAt": "2026-12-18",
+          "proves": "Page 1, coach entries for both teams."
+        },
+        {
+          "url": "https://www.uefa.com/newsfiles/UCL/2012/2007681_FR.pdf",
+          "title": "UEFA 2007681 · Full time report",
+          "accessedAt": "2026-12-18",
+          "proves": "Page 1, coach entries for both teams."
+        },
+        {
+          "url": "https://www.uefa.com/newsfiles/UCL/2012/2007682_LU.pdf",
+          "title": "UEFA 2007682 · Tactical line-ups",
+          "accessedAt": "2026-12-18",
+          "proves": "Page 1, coach entries for both teams."
+        },
+        {
+          "url": "https://www.uefa.com/newsfiles/UCL/2012/2007682_FR.pdf",
+          "title": "UEFA 2007682 · Full time report",
+          "accessedAt": "2026-12-18",
+          "proves": "Page 1, coach entries for both teams."
+        },
+        {
+          "url": "https://www.uefa.com/newsfiles/UCL/2012/2007683_LU.pdf",
+          "title": "UEFA 2007683 · Tactical line-ups",
+          "accessedAt": "2026-12-18",
+          "proves": "Page 1, coach entries for both teams."
+        },
+        {
+          "url": "https://www.uefa.com/newsfiles/UCL/2012/2007683_FR.pdf",
+          "title": "UEFA 2007683 · Full time report",
+          "accessedAt": "2026-12-18",
+          "proves": "Page 1, coach entries for both teams."
+        },
+        {
+          "url": "https://www.uefa.com/newsfiles/UCL/2012/2007686_LU.pdf",
+          "title": "UEFA 2007686 · Tactical line-ups",
+          "accessedAt": "2026-12-18",
+          "proves": "Page 1, coach entries for both teams."
+        },
+        {
+          "url": "https://www.uefa.com/newsfiles/UCL/2012/2007686_FR.pdf",
+          "title": "UEFA 2007686 · Full time report",
+          "accessedAt": "2026-12-18",
+          "proves": "Page 1, coach entries for both teams."
+        },
+        {
+          "url": "https://datencenter.dfb.de/datencenter/champions-league/2011-2012/viertelfinale/apoel-nikosia-real-madrid-477725",
+          "title": "DFB · APOEL Nikosia - Real Madrid",
+          "accessedAt": "2026-12-18",
+          "proves": "Fixture and result only. Coach fields absent."
+        },
+        {
+          "url": "https://datencenter.dfb.de/datencenter/champions-league/2011-2012/viertelfinale/benfica-lissabon-fc-chelsea-477729",
+          "title": "DFB · Benfica Lissabon - FC Chelsea",
+          "accessedAt": "2026-12-18",
+          "proves": "Fixture and result only. Coach fields absent."
+        },
+        {
+          "url": "https://datencenter.dfb.de/datencenter/champions-league/2011-2012/viertelfinale/olympique-marseille-bayern-muenchen-477727",
+          "title": "DFB · Olympique Marseille - Bayern München",
+          "accessedAt": "2026-12-18",
+          "proves": "Match report, Trainer/in row."
+        },
+        {
+          "url": "https://datencenter.dfb.de/datencenter/champions-league/2011-2012/viertelfinale/ac-mailand-fc-barcelona-477731",
+          "title": "DFB · AC Mailand - FC Barcelona",
+          "accessedAt": "2026-12-18",
+          "proves": "Fixture and result only. Coach fields absent."
+        },
+        {
+          "url": "https://fcbayern.com/en/news/matchreports/2012/03/bayern-close-in-on-last-four-with-merited-win",
+          "title": "Bayern close in on last four with merited win",
+          "accessedAt": "2026-12-18",
+          "proves": "Bayern’s first-leg report identifies Heynckes."
+        }
+      ],
+      "answers": [
+        {
+          "canonicalName": "Pep Guardiola",
+          "aliases": [
+            "Guardiola",
+            "Josep Guardiola"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 566,
+          "hintEra": "2011/12"
+        },
+        {
+          "canonicalName": "José Mourinho",
+          "aliases": [
+            "Mourinho",
+            "The Special One"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 533,
+          "hintEra": "2011/12"
+        },
+        {
+          "canonicalName": "Jupp Heynckes",
+          "aliases": [
+            "Heynckes"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 248,
+          "hintEra": "2011/12"
+        },
+        {
+          "canonicalName": "Roberto Di Matteo",
+          "aliases": [
+            "Di Matteo"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 239,
+          "hintEra": "2011/12"
+        },
+        {
+          "canonicalName": "Massimiliano Allegri",
+          "aliases": [],
+          "rarityTier": "outside_box",
+          "seedPickCount": 109,
+          "hintEra": "2011/12"
+        },
+        {
+          "canonicalName": "Didier Deschamps",
+          "aliases": [
+            "Deschamps"
+          ],
+          "rarityTier": "screamer",
+          "seedPickCount": 40,
+          "hintEra": "2011/12"
+        },
+        {
+          "canonicalName": "Jorge Jesus",
+          "aliases": [],
+          "rarityTier": "screamer",
+          "seedPickCount": 39,
+          "hintEra": "2011/12"
+        },
+        {
+          "canonicalName": "Ivan Jovanović",
+          "aliases": [],
+          "rarityTier": "half_field",
+          "seedPickCount": 9,
+          "hintEra": "2011/12"
+        }
+      ],
+      "auditStatus": "PASS",
+      "auditedBy": "claude-opus-5-5",
+      "auditedAt": "2026-12-18"
+    },
+    {
+      "batchLine": 9,
+      "status": "draft",
+      "id": "prompt-uefa-champions-league-2019-20-qf-coaches",
+      "questionText": "Name a head coach on a match sheet in the 2019/20 men’s UEFA Champions League quarter-finals.",
+      "cutoffNote": "2019/20 quarter-finals only. Use the single knockout match for each team. Count each credited head coach once, including joint coaches.",
+      "category": "manager",
+      "answerEntityType": "manager",
+      "modePools": [
+        "daily",
+        "casual",
+        "ranked"
+      ],
+      "evidence": [
+        {
+          "url": "https://www.uefa.com/newsfiles/UCL/2020/2030144_LU.pdf",
+          "title": "UEFA 2030144 · Tactical line-ups",
+          "accessedAt": "2026-12-18",
+          "proves": "Page 1, coach entries for both teams."
+        },
+        {
+          "url": "https://www.uefa.com/newsfiles/UCL/2020/2030144_FR.pdf",
+          "title": "UEFA 2030144 · Full time report",
+          "accessedAt": "2026-12-18",
+          "proves": "Page 1, coach entries for both teams."
+        },
+        {
+          "url": "https://www.uefa.com/newsfiles/UCL/2020/2030145_LU.pdf",
+          "title": "UEFA 2030145 · Tactical line-ups",
+          "accessedAt": "2026-12-18",
+          "proves": "Page 1, coach entries for both teams."
+        },
+        {
+          "url": "https://www.uefa.com/newsfiles/UCL/2020/2030145_FR.pdf",
+          "title": "UEFA 2030145 · Full time report",
+          "accessedAt": "2026-12-18",
+          "proves": "Page 1, coach entries for both teams."
+        },
+        {
+          "url": "https://www.uefa.com/newsfiles/UCL/2020/2030146_LU.pdf",
+          "title": "UEFA 2030146 · Tactical line-ups",
+          "accessedAt": "2026-12-18",
+          "proves": "Page 1, coach entries for both teams."
+        },
+        {
+          "url": "https://www.uefa.com/newsfiles/UCL/2020/2030146_FR.pdf",
+          "title": "UEFA 2030146 · Full time report",
+          "accessedAt": "2026-12-18",
+          "proves": "Page 1, coach entries for both teams."
+        },
+        {
+          "url": "https://www.uefa.com/newsfiles/UCL/2020/2030147_LU.pdf",
+          "title": "UEFA 2030147 · Tactical line-ups",
+          "accessedAt": "2026-12-18",
+          "proves": "Page 1, coach entries for both teams."
+        },
+        {
+          "url": "https://www.uefa.com/newsfiles/UCL/2020/2030147_FR.pdf",
+          "title": "UEFA 2030147 · Full time report",
+          "accessedAt": "2026-12-18",
+          "proves": "Page 1, coach entries for both teams."
+        },
+        {
+          "url": "https://www.mancity.com/news/mens/manchester-city-v-lyon-uefa-champions-league-qf-team-news-and-tactics-63733107",
+          "title": "Garcia recalled as City make one change",
+          "accessedAt": "2026-12-18",
+          "proves": "Manchester City names Guardiola against Lyon."
+        },
+        {
+          "url": "https://en.atleticodemadrid.com/noticias/champions-league-campaign-comes-to-an-end-in-lisbon",
+          "title": "Champions League campaign comes to an end in Lisbon - Club Atlético de Madrid · Web oficial",
+          "accessedAt": "2026-12-18",
+          "proves": "Atlético identifies Simeone against Leipzig."
+        }
+      ],
+      "answers": [
+        {
+          "canonicalName": "Pep Guardiola",
+          "aliases": [
+            "Guardiola",
+            "Josep Guardiola"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 566,
+          "hintEra": "2019/20"
+        },
+        {
+          "canonicalName": "Hansi Flick",
+          "aliases": [
+            "Flick"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 533,
+          "hintEra": "2019/20"
+        },
+        {
+          "canonicalName": "Thomas Tuchel",
+          "aliases": [
+            "Tuchel"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 248,
+          "hintEra": "2019/20"
+        },
+        {
+          "canonicalName": "Diego Simeone",
+          "aliases": [
+            "Simeone",
+            "Cholo Simeone"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 239,
+          "hintEra": "2019/20"
+        },
+        {
+          "canonicalName": "Julian Nagelsmann",
+          "aliases": [
+            "Nagelsmann"
+          ],
+          "rarityTier": "outside_box",
+          "seedPickCount": 109,
+          "hintEra": "2019/20"
+        },
+        {
+          "canonicalName": "Gian Piero Gasperini",
+          "aliases": [],
+          "rarityTier": "screamer",
+          "seedPickCount": 40,
+          "hintEra": "2019/20"
+        },
+        {
+          "canonicalName": "Quique Setién",
+          "aliases": [],
+          "rarityTier": "screamer",
+          "seedPickCount": 39,
+          "hintEra": "2019/20"
+        },
+        {
+          "canonicalName": "Rudi Garcia",
+          "aliases": [],
+          "rarityTier": "half_field",
+          "seedPickCount": 9,
+          "hintEra": "2019/20"
+        }
+      ],
+      "auditStatus": "PASS",
+      "auditedBy": "claude-opus-5-5",
+      "auditedAt": "2026-12-18"
+    },
+    {
+      "batchLine": 10,
+      "status": "draft",
+      "id": "prompt-uefa-europa-league-2023-24-qf-coaches",
+      "questionText": "Name a head coach on a first-leg match sheet in the 2023/24 men’s UEFA Europa League quarter-finals.",
+      "cutoffNote": "2023/24 quarter-finals only. Use only the first leg of each tie. Count each credited head coach once, including joint coaches.",
+      "category": "manager",
+      "answerEntityType": "manager",
+      "modePools": [
+        "daily",
+        "casual",
+        "ranked"
+      ],
+      "evidence": [
+        {
+          "url": "https://www.uefa.com/newsfiles/uefacup/2024/2040516_FR.pdf",
+          "title": "UEFA 2040516 · Full time report",
+          "accessedAt": "2026-12-18",
+          "proves": "Page 1, coach entries for both teams."
+        },
+        {
+          "url": "https://www.uefa.com/newsfiles/uefacup/2024/2040516_LU.pdf",
+          "title": "UEFA 2040516 · Tactical line-ups",
+          "accessedAt": "2026-12-18",
+          "proves": "Page 1, coach entries for both teams."
+        },
+        {
+          "url": "https://www.uefa.com/newsfiles/uefacup/2024/2040517_FR.pdf",
+          "title": "UEFA 2040517 · Full time report",
+          "accessedAt": "2026-12-18",
+          "proves": "Page 1, coach entries for both teams."
+        },
+        {
+          "url": "https://www.uefa.com/newsfiles/uefacup/2024/2040517_LU.pdf",
+          "title": "UEFA 2040517 · Tactical line-ups",
+          "accessedAt": "2026-12-18",
+          "proves": "Page 1, coach entries for both teams."
+        },
+        {
+          "url": "https://www.uefa.com/newsfiles/uefacup/2024/2040518_FR.pdf",
+          "title": "UEFA 2040518 · Full time report",
+          "accessedAt": "2026-12-18",
+          "proves": "Page 1, coach entries for both teams."
+        },
+        {
+          "url": "https://www.uefa.com/newsfiles/uefacup/2024/2040518_LU.pdf",
+          "title": "UEFA 2040518 · Tactical line-ups",
+          "accessedAt": "2026-12-18",
+          "proves": "Page 1, coach entries for both teams."
+        },
+        {
+          "url": "https://www.uefa.com/newsfiles/uefacup/2024/2040519_FR.pdf",
+          "title": "UEFA 2040519 · Full time report",
+          "accessedAt": "2026-12-18",
+          "proves": "Page 1, coach entries for both teams."
+        },
+        {
+          "url": "https://www.uefa.com/newsfiles/uefacup/2024/2040519_LU.pdf",
+          "title": "UEFA 2040519 · Tactical line-ups",
+          "accessedAt": "2026-12-18",
+          "proves": "Page 1, coach entries for both teams."
+        },
+        {
+          "url": "https://www.asroma.com/en/news/70930/team-news-starting-xi-for-milan-first-leg",
+          "title": "Team news: Starting XI for Milan first leg - AS Roma",
+          "accessedAt": "2026-12-18",
+          "proves": "Roma names De Rossi against Milan."
+        },
+        {
+          "url": "https://www.liverpoolfc.com/news/liverpool-beaten-atalanta-europa-league-quarter-final-first-leg-anfield",
+          "title": "Liverpool beaten by Atalanta in Europa League quarter-final first leg at Anfield - Liverpool FC",
+          "accessedAt": "2026-12-18",
+          "proves": "Liverpool identifies Klopp against Atalanta."
+        }
+      ],
+      "answers": [
+        {
+          "canonicalName": "Jürgen Klopp",
+          "aliases": [
+            "Klopp"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 566,
+          "hintEra": "2023/24"
+        },
+        {
+          "canonicalName": "Xabi Alonso",
+          "aliases": [],
+          "rarityTier": "tap_in",
+          "seedPickCount": 533,
+          "hintEra": "2023/24"
+        },
+        {
+          "canonicalName": "David Moyes",
+          "aliases": [
+            "Moyes"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 248,
+          "hintEra": "2023/24"
+        },
+        {
+          "canonicalName": "Daniele De Rossi",
+          "aliases": [],
+          "rarityTier": "inside_box",
+          "seedPickCount": 239,
+          "hintEra": "2023/24"
+        },
+        {
+          "canonicalName": "Gian Piero Gasperini",
+          "aliases": [],
+          "rarityTier": "outside_box",
+          "seedPickCount": 109,
+          "hintEra": "2023/24"
+        },
+        {
+          "canonicalName": "Stefano Pioli",
+          "aliases": [],
+          "rarityTier": "screamer",
+          "seedPickCount": 40,
+          "hintEra": "2023/24"
+        },
+        {
+          "canonicalName": "Roger Schmidt",
+          "aliases": [],
+          "rarityTier": "screamer",
+          "seedPickCount": 39,
+          "hintEra": "2023/24"
+        },
+        {
+          "canonicalName": "Jean-Louis Gasset",
+          "aliases": [],
+          "rarityTier": "half_field",
+          "seedPickCount": 9,
+          "hintEra": "2023/24"
+        }
+      ],
+      "auditStatus": "PASS",
+      "auditedBy": "claude-opus-5-5",
+      "auditedAt": "2026-12-18"
+    }
+  ],
+  "newEntities": [
+    {
+      "id": "manager-tite",
+      "canonicalName": "Tite",
+      "aliases": [],
+      "category": "manager"
+    },
+    {
+      "id": "manager-walid-regragui",
+      "canonicalName": "Walid Regragui",
+      "aliases": [],
+      "category": "manager"
+    },
+    {
+      "id": "manager-zlatko-dalic",
+      "canonicalName": "Zlatko Dalić",
+      "aliases": [],
+      "category": "manager"
+    },
+    {
+      "id": "manager-gregg-berhalter",
+      "canonicalName": "Gregg Berhalter",
+      "aliases": [],
+      "category": "manager"
+    },
+    {
+      "id": "manager-hajime-moriyasu",
+      "canonicalName": "Hajime Moriyasu",
+      "aliases": [],
+      "category": "manager"
+    },
+    {
+      "id": "manager-paulo-bento",
+      "canonicalName": "Paulo Bento",
+      "aliases": [],
+      "category": "manager"
+    },
+    {
+      "id": "manager-aliou-cisse",
+      "canonicalName": "Aliou Cissé",
+      "aliases": [],
+      "category": "manager"
+    },
+    {
+      "id": "manager-murat-yakin",
+      "canonicalName": "Murat Yakin",
+      "aliases": [],
+      "category": "manager"
+    },
+    {
+      "id": "manager-graham-arnold",
+      "canonicalName": "Graham Arnold",
+      "aliases": [],
+      "category": "manager"
+    },
+    {
+      "id": "manager-czeslaw-michniewicz",
+      "canonicalName": "Czesław Michniewicz",
+      "aliases": [],
+      "category": "manager"
+    },
+    {
+      "id": "manager-diego-maradona",
+      "canonicalName": "Diego Maradona",
+      "aliases": [],
+      "category": "manager"
+    },
+    {
+      "id": "manager-dunga",
+      "canonicalName": "Dunga",
+      "aliases": [],
+      "category": "manager"
+    },
+    {
+      "id": "manager-bert-van-marwijk",
+      "canonicalName": "Bert van Marwijk",
+      "aliases": [],
+      "category": "manager"
+    },
+    {
+      "id": "manager-oscar-tabarez",
+      "canonicalName": "Óscar Tabárez",
+      "aliases": [],
+      "category": "manager"
+    },
+    {
+      "id": "manager-gerardo-martino",
+      "canonicalName": "Gerardo Martino",
+      "aliases": [],
+      "category": "manager"
+    },
+    {
+      "id": "manager-milovan-rajevac",
+      "canonicalName": "Milovan Rajevac",
+      "aliases": [],
+      "category": "manager"
+    },
+    {
+      "id": "manager-guus-hiddink",
+      "canonicalName": "Guus Hiddink",
+      "aliases": [],
+      "category": "manager"
+    },
+    {
+      "id": "manager-rudi-voller",
+      "canonicalName": "Rudi Völler",
+      "aliases": [],
+      "category": "manager"
+    },
+    {
+      "id": "manager-bruce-arena",
+      "canonicalName": "Bruce Arena",
+      "aliases": [],
+      "category": "manager"
+    },
+    {
+      "id": "manager-senol-gunes",
+      "canonicalName": "Şenol Güneş",
+      "aliases": [],
+      "category": "manager"
+    },
+    {
+      "id": "manager-jose-antonio-camacho",
+      "canonicalName": "José Antonio Camacho",
+      "aliases": [
+        "Camacho"
+      ],
+      "category": "manager"
+    },
+    {
+      "id": "manager-bruno-metsu",
+      "canonicalName": "Bruno Metsu",
+      "aliases": [],
+      "category": "manager"
+    },
+    {
+      "id": "manager-sarina-wiegman",
+      "canonicalName": "Sarina Wiegman",
+      "aliases": [],
+      "category": "manager"
+    },
+    {
+      "id": "manager-jorge-vilda",
+      "canonicalName": "Jorge Vilda",
+      "aliases": [],
+      "category": "manager"
+    },
+    {
+      "id": "manager-herve-renard",
+      "canonicalName": "Hervé Renard",
+      "aliases": [],
+      "category": "manager"
+    },
+    {
+      "id": "manager-vlatko-andonovski",
+      "canonicalName": "Vlatko Andonovski",
+      "aliases": [],
+      "category": "manager"
+    },
+    {
+      "id": "manager-tony-gustavsson",
+      "canonicalName": "Tony Gustavsson",
+      "aliases": [],
+      "category": "manager"
+    },
+    {
+      "id": "manager-peter-gerhardsson",
+      "canonicalName": "Peter Gerhardsson",
+      "aliases": [],
+      "category": "manager"
+    },
+    {
+      "id": "manager-futoshi-ikeda",
+      "canonicalName": "Futoshi Ikeda",
+      "aliases": [],
+      "category": "manager"
+    },
+    {
+      "id": "manager-andries-jonker",
+      "canonicalName": "Andries Jonker",
+      "aliases": [],
+      "category": "manager"
+    },
+    {
+      "id": "manager-hege-riise",
+      "canonicalName": "Hege Riise",
+      "aliases": [],
+      "category": "manager"
+    },
+    {
+      "id": "manager-desiree-ellis",
+      "canonicalName": "Desiree Ellis",
+      "aliases": [],
+      "category": "manager"
+    },
+    {
+      "id": "manager-inka-grings",
+      "canonicalName": "Inka Grings",
+      "aliases": [],
+      "category": "manager"
+    },
+    {
+      "id": "manager-randy-waldrum",
+      "canonicalName": "Randy Waldrum",
+      "aliases": [],
+      "category": "manager"
+    },
+    {
+      "id": "manager-reynald-pedros",
+      "canonicalName": "Reynald Pedros",
+      "aliases": [],
+      "category": "manager"
+    },
+    {
+      "id": "manager-lars-sondergaard",
+      "canonicalName": "Lars Søndergaard",
+      "aliases": [],
+      "category": "manager"
+    },
+    {
+      "id": "manager-nelson-abadia",
+      "canonicalName": "Nelson Abadía",
+      "aliases": [],
+      "category": "manager"
+    },
+    {
+      "id": "manager-lorne-donaldson",
+      "canonicalName": "Lorne Donaldson",
+      "aliases": [],
+      "category": "manager"
+    },
+    {
+      "id": "manager-chris-coleman",
+      "canonicalName": "Chris Coleman",
+      "aliases": [],
+      "category": "manager"
+    },
+    {
+      "id": "manager-marc-wilmots",
+      "canonicalName": "Marc Wilmots",
+      "aliases": [],
+      "category": "manager"
+    },
+    {
+      "id": "manager-lars-lagerback",
+      "canonicalName": "Lars Lagerbäck",
+      "aliases": [],
+      "category": "manager"
+    },
+    {
+      "id": "manager-adam-nawalka",
+      "canonicalName": "Adam Nawałka",
+      "aliases": [],
+      "category": "manager"
+    },
+    {
+      "id": "manager-heimir-hallgrimsson",
+      "canonicalName": "Heimir Hallgrímsson",
+      "aliases": [],
+      "category": "manager"
+    },
+    {
+      "id": "manager-ronald-koeman",
+      "canonicalName": "Ronald Koeman",
+      "aliases": [],
+      "category": "manager"
+    },
+    {
+      "id": "manager-roberto-martinez",
+      "canonicalName": "Roberto Martínez",
+      "aliases": [],
+      "category": "manager"
+    },
+    {
+      "id": "manager-vincenzo-montella",
+      "canonicalName": "Vincenzo Montella",
+      "aliases": [],
+      "category": "manager"
+    },
+    {
+      "id": "manager-carlos-queiroz",
+      "canonicalName": "Carlos Queiroz",
+      "aliases": [],
+      "category": "manager"
+    },
+    {
+      "id": "manager-paul-le-guen",
+      "canonicalName": "Paul Le Guen",
+      "aliases": [],
+      "category": "manager"
+    },
+    {
+      "id": "manager-javier-irureta",
+      "canonicalName": "Javier Irureta",
+      "aliases": [],
+      "category": "manager"
+    },
+    {
+      "id": "manager-massimiliano-allegri",
+      "canonicalName": "Massimiliano Allegri",
+      "aliases": [],
+      "category": "manager"
+    },
+    {
+      "id": "manager-jorge-jesus",
+      "canonicalName": "Jorge Jesus",
+      "aliases": [],
+      "category": "manager"
+    },
+    {
+      "id": "manager-ivan-jovanovic",
+      "canonicalName": "Ivan Jovanović",
+      "aliases": [],
+      "category": "manager"
+    },
+    {
+      "id": "manager-gian-piero-gasperini",
+      "canonicalName": "Gian Piero Gasperini",
+      "aliases": [],
+      "category": "manager"
+    },
+    {
+      "id": "manager-quique-setien",
+      "canonicalName": "Quique Setién",
+      "aliases": [],
+      "category": "manager"
+    },
+    {
+      "id": "manager-rudi-garcia",
+      "canonicalName": "Rudi Garcia",
+      "aliases": [],
+      "category": "manager"
+    },
+    {
+      "id": "manager-xabi-alonso",
+      "canonicalName": "Xabi Alonso",
+      "aliases": [],
+      "category": "manager"
+    },
+    {
+      "id": "manager-daniele-de-rossi",
+      "canonicalName": "Daniele De Rossi",
+      "aliases": [],
+      "category": "manager"
+    },
+    {
+      "id": "manager-stefano-pioli",
+      "canonicalName": "Stefano Pioli",
+      "aliases": [],
+      "category": "manager"
+    },
+    {
+      "id": "manager-roger-schmidt",
+      "canonicalName": "Roger Schmidt",
+      "aliases": [],
+      "category": "manager"
+    },
+    {
+      "id": "manager-jean-louis-gasset",
+      "canonicalName": "Jean-Louis Gasset",
+      "aliases": [],
+      "category": "manager"
+    }
+  ],
+  "replacementProposals": [
+    {
+      "batchLine": 2,
+      "topic": "Name a registered head coach of a 2010 FIFA World Cup quarter-finals team under the national federation squad records.",
+      "source": "https://datencenter.dfb.de/datencenter/weltmeisterschaft/2010-in-suedafrika/viertelfinale/niederlande-brasilien-116188"
+    },
+    {
+      "batchLine": 3,
+      "topic": "Name a registered head coach of a 2002 FIFA World Cup quarter-finals team under the national federation squad records.",
+      "source": "https://datencenter.dfb.de/datencenter/weltmeisterschaft/2002-in-japan-suedkorea/viertelfinale/england-brasilien-137414"
+    },
+    {
+      "batchLine": 4,
+      "topic": "Name a registered head coach of a 2023 FIFA World Cup round of 16 team under the national federation squad records.",
+      "source": "https://fdp.fifa.org/assetspublic/ce93/pdf/SquadLists-English.pdf"
+    },
+    {
+      "batchLine": 7,
+      "topic": "Name a registered head coach of a 2003/04 UEFA Champions League quarter-finals team under the UEFA club registration records.",
+      "source": "https://www.uefa.com/uefachampionsleague/news/025a-0eaac97b9480-27f27ee40005-1000--spotlight-on-mourinho-and-le-guen/"
+    }
+  ]
+}

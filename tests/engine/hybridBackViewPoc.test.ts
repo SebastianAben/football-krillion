@@ -10,25 +10,26 @@ import atlas from "../../public/art/sprites/option-a/atlas-manifest.json";
 import {
   checkHybridFraming,
   evaluateHybridCamera,
-  HYBRID_ACTOR_HEIGHT_M,
-  HYBRID_PAR,
   HYBRID_PENALTY_BOX,
-  HYBRID_STRIKER_DRAWN_HEIGHT_PX,
-  HYBRID_UPRIGHT_REFERENCE_PX,
   HYBRID_WORLD_LAYOUT,
-  hybridDrawScale,
-  hybridFieldActorBox,
   hybridKeeperAnchor,
   hybridKeeperRenderedBox,
-  hybridNpcRenderedHeightPx,
   hybridParOverflowPx,
-  hybridSpriteRect,
   hybridStrikerPlantScreen,
   hybridStrikerRenderedHeightPx,
+} from "@/prototypes/animation-lab/arcadeAB/hybridFraming";
+import { HYBRID_PAR, hybridFieldActorBox } from "@/engine/stage/hybrid/framingCheck";
+import {
+  HYBRID_ACTOR_HEIGHT_M,
+  HYBRID_STRIKER_DRAWN_HEIGHT_PX,
+  HYBRID_UPRIGHT_REFERENCE_PX,
+  hybridDrawScale,
+  hybridNpcRenderedHeightPx,
+  hybridSpriteRect,
   selectHybridArtBucket,
   selectHybridBallSizePx,
   shouldCullHybridActor,
-} from "@/prototypes/animation-lab/arcadeAB/hybridFraming";
+} from "@/engine/stage/hybrid/perspectiveLod";
 import { HYBRID_T4_SQUAD } from "@/prototypes/animation-lab/arcadeAB/hybridSquadLayout";
 import {
   clipProjectGroundSegment,
@@ -36,7 +37,7 @@ import {
   computeHybridPenaltySpot,
   computeHybridTurfBands,
   type HybridPitchCamera,
-} from "@/prototypes/animation-lab/arcadeAB/hybridPitchMarkings";
+} from "@/engine/stage/hybrid/pitchMarkings";
 
 const curler = "ab_curler_wall";
 const thunder = "ab_thunder_linked";

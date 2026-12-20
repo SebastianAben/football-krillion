@@ -1,5 +1,571 @@
 {
   "version": 1,
+  "kneeSlide": {
+    "striker": {
+      "load": {
+        "nx": 87,
+        "ny": 73,
+        "numberNarrow": false,
+        "numberMask": {
+          "x": 79,
+          "y": 72,
+          "w": 17,
+          "h": 11,
+          "rows": [
+            "1ffff",
+            "1ffff",
+            "1ffff",
+            "1ffff",
+            "1ffff",
+            "1ffff",
+            "1ffff",
+            "1ffff",
+            "1ffff",
+            "1ffff",
+            "1ffff"
+          ]
+        },
+        "knees": [
+          -1,
+          17
+        ]
+      },
+      "drop": {
+        "nx": 88,
+        "ny": 86,
+        "numberNarrow": false,
+        "numberMask": {
+          "x": 80,
+          "y": 85,
+          "w": 17,
+          "h": 11,
+          "rows": [
+            "1ffff",
+            "1ffff",
+            "1ffff",
+            "1ffff",
+            "1ffff",
+            "1ffff",
+            "1ffff",
+            "1ffff",
+            "1ffff",
+            "1ffff",
+            "1ffff"
+          ]
+        },
+        "knees": [
+          -1,
+          18
+        ]
+      },
+      "touch": {
+        "nx": 79,
+        "ny": 103,
+        "numberNarrow": true,
+        "numberMask": {
+          "x": 72,
+          "y": 102,
+          "w": 15,
+          "h": 11,
+          "rows": [
+            "7fff",
+            "7fff",
+            "7fff",
+            "7fff",
+            "7fff",
+            "7fff",
+            "7fff",
+            "7fff",
+            "7fff",
+            "7fff",
+            "7fff"
+          ]
+        },
+        "knees": [
+          -9,
+          8
+        ]
+      },
+      "lean_a": {
+        "nx": 78,
+        "ny": 110,
+        "numberNarrow": true,
+        "numberMask": {
+          "x": 71,
+          "y": 109,
+          "w": 15,
+          "h": 11,
+          "rows": [
+            "7fff",
+            "7fff",
+            "7fff",
+            "7fff",
+            "7fff",
+            "7fff",
+            "7fff",
+            "7fff",
+            "7fff",
+            "3fff",
+            "1fff"
+          ]
+        },
+        "knees": [
+          -9,
+          8
+        ]
+      },
+      "lean_b": {
+        "nx": 78,
+        "ny": 111,
+        "numberNarrow": true,
+        "numberMask": {
+          "x": 71,
+          "y": 110,
+          "w": 15,
+          "h": 11,
+          "rows": [
+            "7fff",
+            "7fff",
+            "7fff",
+            "7fff",
+            "7fff",
+            "7fff",
+            "7fff",
+            "7fff",
+            "3fff",
+            "1fff",
+            "1fff"
+          ]
+        },
+        "knees": [
+          -9,
+          8
+        ]
+      },
+      "stop": {
+        "nx": 79,
+        "ny": 107,
+        "numberNarrow": true,
+        "numberMask": {
+          "x": 72,
+          "y": 106,
+          "w": 15,
+          "h": 11,
+          "rows": [
+            "7fff",
+            "7fff",
+            "7fff",
+            "7fff",
+            "7fff",
+            "7fff",
+            "7fff",
+            "7fff",
+            "7fff",
+            "7fff",
+            "7fff"
+          ]
+        },
+        "knees": [
+          -9,
+          8
+        ]
+      },
+      "plant": {
+        "nx": 87,
+        "ny": 92,
+        "numberNarrow": false,
+        "numberMask": {
+          "x": 79,
+          "y": 91,
+          "w": 17,
+          "h": 11,
+          "rows": [
+            "1ffff",
+            "1ffff",
+            "1ffff",
+            "1ffff",
+            "1ffff",
+            "1ffff",
+            "1ffff",
+            "1ffff",
+            "1ffff",
+            "1ffff",
+            "1ffff"
+          ]
+        },
+        "knees": [
+          -7,
+          22
+        ]
+      },
+      "rise": {
+        "nx": 87,
+        "ny": 76,
+        "numberNarrow": false,
+        "numberMask": {
+          "x": 79,
+          "y": 75,
+          "w": 17,
+          "h": 11,
+          "rows": [
+            "1ffff",
+            "1ffff",
+            "1ffff",
+            "1ffff",
+            "1ffff",
+            "1ffff",
+            "1ffff",
+            "1ffff",
+            "1ffff",
+            "1ffff",
+            "1ffff"
+          ]
+        },
+        "knees": [
+          -9,
+          16
+        ]
+      },
+      "arms_up": {
+        "nx": 87,
+        "ny": 72,
+        "numberNarrow": false,
+        "numberMask": {
+          "x": 79,
+          "y": 71,
+          "w": 17,
+          "h": 11,
+          "rows": [
+            "1ffff",
+            "1ffff",
+            "1ffff",
+            "1ffff",
+            "1ffff",
+            "1ffff",
+            "1ffff",
+            "1ffff",
+            "1ffff",
+            "1ffff",
+            "1ffff"
+          ]
+        },
+        "knees": [
+          -10,
+          11
+        ]
+      },
+      "breath": {
+        "nx": 87,
+        "ny": 73,
+        "numberNarrow": false,
+        "numberMask": {
+          "x": 79,
+          "y": 72,
+          "w": 17,
+          "h": 11,
+          "rows": [
+            "1ffff",
+            "1ffff",
+            "1ffff",
+            "1ffff",
+            "1ffff",
+            "1ffff",
+            "1ffff",
+            "1ffff",
+            "1ffff",
+            "1ffff",
+            "1ffff"
+          ]
+        },
+        "knees": [
+          -10,
+          11
+        ]
+      }
+    },
+    "bear": {
+      "load": {
+        "nx": 84,
+        "ny": 72,
+        "numberNarrow": false,
+        "numberMask": {
+          "x": 76,
+          "y": 71,
+          "w": 17,
+          "h": 11,
+          "rows": [
+            "1ffff",
+            "1ffff",
+            "1ffff",
+            "1ffff",
+            "1ffff",
+            "1ffff",
+            "1ffff",
+            "1ffff",
+            "1ffff",
+            "1ffff",
+            "1ffff"
+          ]
+        },
+        "knees": [
+          -3,
+          19
+        ]
+      },
+      "drop": {
+        "nx": 82,
+        "ny": 82,
+        "numberNarrow": false,
+        "numberMask": {
+          "x": 74,
+          "y": 81,
+          "w": 17,
+          "h": 11,
+          "rows": [
+            "1ffff",
+            "1ffff",
+            "1ffff",
+            "1ffff",
+            "1ffff",
+            "1ffff",
+            "1ffff",
+            "1ffff",
+            "1ffff",
+            "1ffff",
+            "1ffff"
+          ]
+        },
+        "knees": [
+          -2,
+          19
+        ]
+      },
+      "touch": {
+        "nx": 73,
+        "ny": 99,
+        "numberNarrow": true,
+        "numberMask": {
+          "x": 66,
+          "y": 98,
+          "w": 15,
+          "h": 11,
+          "rows": [
+            "7fff",
+            "7fff",
+            "7fff",
+            "7fff",
+            "7fff",
+            "7fff",
+            "7fff",
+            "7fff",
+            "7fff",
+            "7fff",
+            "7fff"
+          ]
+        },
+        "knees": [
+          -10,
+          9
+        ]
+      },
+      "lean_a": {
+        "nx": 74,
+        "ny": 107,
+        "numberNarrow": true,
+        "numberMask": {
+          "x": 67,
+          "y": 106,
+          "w": 15,
+          "h": 11,
+          "rows": [
+            "7fff",
+            "7fff",
+            "7fff",
+            "7fff",
+            "7fff",
+            "7fff",
+            "7fff",
+            "7fff",
+            "7fff",
+            "7fff",
+            "7fff"
+          ]
+        },
+        "knees": [
+          -10,
+          9
+        ]
+      },
+      "lean_b": {
+        "nx": 74,
+        "ny": 108,
+        "numberNarrow": true,
+        "numberMask": {
+          "x": 67,
+          "y": 107,
+          "w": 15,
+          "h": 11,
+          "rows": [
+            "7fff",
+            "7fff",
+            "7fff",
+            "7fff",
+            "7fff",
+            "7fff",
+            "7fff",
+            "7fff",
+            "7fff",
+            "7fff",
+            "7fff"
+          ]
+        },
+        "knees": [
+          -10,
+          9
+        ]
+      },
+      "stop": {
+        "nx": 73,
+        "ny": 102,
+        "numberNarrow": true,
+        "numberMask": {
+          "x": 66,
+          "y": 101,
+          "w": 15,
+          "h": 11,
+          "rows": [
+            "7fff",
+            "7fff",
+            "7fff",
+            "7fff",
+            "7fff",
+            "7fff",
+            "7fff",
+            "7fff",
+            "7fff",
+            "7fff",
+            "7fff"
+          ]
+        },
+        "knees": [
+          -10,
+          9
+        ]
+      },
+      "plant": {
+        "nx": 83,
+        "ny": 92,
+        "numberNarrow": false,
+        "numberMask": {
+          "x": 75,
+          "y": 91,
+          "w": 17,
+          "h": 11,
+          "rows": [
+            "1ffff",
+            "1ffff",
+            "1ffff",
+            "1ffff",
+            "1ffff",
+            "1ffff",
+            "1ffff",
+            "1ffff",
+            "1ffff",
+            "1ffff",
+            "1ffff"
+          ]
+        },
+        "knees": [
+          -8,
+          23
+        ]
+      },
+      "rise": {
+        "nx": 85,
+        "ny": 77,
+        "numberNarrow": false,
+        "numberMask": {
+          "x": 77,
+          "y": 76,
+          "w": 17,
+          "h": 11,
+          "rows": [
+            "1ffff",
+            "1ffff",
+            "1ffff",
+            "1ffff",
+            "1ffff",
+            "1ffff",
+            "1ffff",
+            "1ffff",
+            "1ffff",
+            "1ffff",
+            "1ffff"
+          ]
+        },
+        "knees": [
+          -11,
+          18
+        ]
+      },
+      "arms_up": {
+        "nx": 86,
+        "ny": 73,
+        "numberNarrow": false,
+        "numberMask": {
+          "x": 78,
+          "y": 72,
+          "w": 17,
+          "h": 11,
+          "rows": [
+            "1ffff",
+            "1ffff",
+            "1ffff",
+            "1ffff",
+            "1ffff",
+            "1ffff",
+            "1ffff",
+            "1ffff",
+            "1ffff",
+            "1ffff",
+            "1ffff"
+          ]
+        },
+        "knees": [
+          -12,
+          12
+        ]
+      },
+      "breath": {
+        "nx": 86,
+        "ny": 74,
+        "numberNarrow": false,
+        "numberMask": {
+          "x": 78,
+          "y": 73,
+          "w": 17,
+          "h": 11,
+          "rows": [
+            "1ffff",
+            "1ffff",
+            "1ffff",
+            "1ffff",
+            "1ffff",
+            "1ffff",
+            "1ffff",
+            "1ffff",
+            "1ffff",
+            "1ffff",
+            "1ffff"
+          ]
+        },
+        "knees": [
+          -12,
+          12
+        ]
+      }
+    }
+  },
   "bakePxPerM": 61.4844,
   "labStrikerPixelHeight": 96,
   "cell": 176,

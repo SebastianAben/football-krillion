@@ -12,16 +12,15 @@
  *   turned to watch, staring at the net or on a recovery run) draws the opt-in rear-view art in
  *   their own kit, never mirrored.
  */
-import { hasNpcRearView } from "@/engine/stage/gimmicks/npcSpriteFactory";
+import { hasNpcRearView } from "@/engine/stage/gimmicks/npcRearViewPoses";
 import { projectPitch } from "@/engine/stage/pitchProjection";
 import { AB_TICK_MS, getClipBeats } from "./abClock";
 import { hybridBallCrossTimeMs, sampleHybridBallPos, solveHybridClip } from "./abSolver";
 import type { AbClipId, HybridCameraState, HybridFieldActorSample, HybridNpcPoseId, NpcFaceState, SquashPair } from "./abTypes";
-import { clamp01 } from "./easing";
+import { clamp01 } from "@/engine/stage/hybrid/easing";
+import { HYBRID_BALL_RADIUS_M, hybridNpcBody } from "@/engine/stage/hybrid/npcBodyVolumes";
 import {
-  HYBRID_BALL_RADIUS_M,
   HYBRID_SQUADS,
-  hybridNpcBody,
   type HybridSquadSpec,
   type SquadTime,
 } from "./hybridSquadLayout";

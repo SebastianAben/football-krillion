@@ -26,6 +26,7 @@ import {
   selectBallSizePx,
   selectKeeperSizeBucket,
   VIEWPORT_HEIGHT,
+  type BackViewCamera,
   type KeeperSizeBucket,
   type PitchPoint,
 } from "./pitchProjection";
@@ -43,6 +44,12 @@ import {
 import { STAGE_PROTECTED_RECT } from "./fitStage";
 
 export type StrikerRigKind = "striker" | "bear";
+
+// Structural inputs keep the live timeline independent of any particular clip director.
+interface ContactLens {
+  readonly wide: { readonly focalLength: number; readonly gapM: number };
+}
+type ProjectionLens = Pick<BackViewCamera, "camX" | "camY" | "camZ" | "horizonY" | "focalLength">;
 
 export type BackViewStrikerPose =
   | Exclude<StrikerPose, "celebrate" | "dejected">
@@ -201,6 +208,8 @@ export interface BackViewAnimationTimeline extends Omit<Choreography, "camera">,
   readonly flightStartMs: number;
   readonly impactRecoveryMs: number;
   readonly framingCamX: number;
+  /** Hybrid framing can narrow a lateral approach without moving the contact point. */
+  readonly approachWidthScale?: number;
   /**
    * Post-reaction outward celebration run distance in metres (authored 1.5 m). The framing
    * solver shortens it per rig so the striker's feet anchor never leaves the PAR.
@@ -332,11 +341,14 @@ export function contactBallStart(
   mirror: boolean,
   camX: number,
   ballZOffsetM = 0.5,
-  bootDxPx: number = CONTACT_BOOT_PX.dx
+  bootDxPx: number = CONTACT_BOOT_PX.dx,
+  preset?: ContactLens,
 ): PitchPoint {
   const zM = strikerContact.zM - ballZOffsetM;
-  const sS = STRIKER_PX_PER_M;
-  const sB = FOCAL_LENGTH_PX / (STRIKER_CAM_GAP_M + ballZOffsetM);
+  const focal = preset?.wide.focalLength ?? FOCAL_LENGTH_PX;
+  const gap = preset?.wide.gapM ?? STRIKER_CAM_GAP_M;
+  const sS = focal / gap;
+  const sB = focal / (gap + ballZOffsetM);
   const dx = (mirror ? -1 : 1) * bootDxPx;
   const xM = camX + ((strikerContact.xM - camX) * sS + dx) / sB;
   return { xM, yM: BALL_REST_Y_M, zM };
@@ -756,7 +768,7 @@ function sampleWaypoints(
   return from;
 }
 
-function sampleBallApproach(timeline: BackViewAnimationTimeline, timeMs: number): PitchPoint {
+export function sampleBallApproach(timeline: BackViewAnimationTimeline, timeMs: number): PitchPoint {
   const { approach, ballStart, contactTimeMs, parry } = timeline;
   if (!approach) return ballStart;
 
@@ -787,7 +799,7 @@ export function sampleBallFlight(timeline: BackViewAnimationTimeline, timeMs: nu
   return { ...position, xM: position.xM + wobbleXM };
 }
 
-function sampleBallAfterImpact(
+export function sampleBallAfterImpact(
   timeline: BackViewAnimationTimeline,
   sinceImpactMs: number,
   impactStopMs: number
@@ -1506,7 +1518,8 @@ function resolveGroundedBallStart(
   base: BackViewAnimationTimeline,
   strikerContact: PitchPoint,
   camX: number,
-  rigKind: StrikerRigKind
+  rigKind: StrikerRigKind,
+  preset?: ContactLens,
 ): PitchPoint {
   if (base.airborneContact) {
     return base.ballStart;
@@ -1514,9 +1527,9 @@ function resolveGroundedBallStart(
   const bootDx = OPTION_A_CONTACT_BOOT_DX[rigKind][base.id] ?? CONTACT_BOOT_PX.dx;
   // Walk-in: the ball rests under the toe-tap boot, 0.45 m ahead of the striker (§B.2).
   if (base.id === "tap_in_goal_line_walk_in") {
-    return contactBallStart(strikerContact, false, camX, 0.45, bootDx);
+    return contactBallStart(strikerContact, false, camX, 0.45, bootDx, preset);
   }
-  return contactBallStart(strikerContact, base.mirror === true, camX, 0.5, bootDx);
+  return contactBallStart(strikerContact, base.mirror === true, camX, 0.5, bootDx, preset);
 }
 
 function measureMaxDiveOverlap(
@@ -1630,32 +1643,42 @@ function isBetterFraming(a: FramingScore, b: FramingScore): boolean {
   return a.overlap < b.overlap;
 }
 
+/** Shared boot and approach resolution. Hybrid callers keep a separate cache from production. */
+export function frameBackViewTimeline(
+  raw: BackViewAnimationTimeline,
+  rigKind: StrikerRigKind,
+  camX: number,
+  strikerNudgeXM = 0,
+  preset?: ContactLens,
+): BackViewAnimationTimeline {
+  const strikerStart = { ...raw.strikerStart, xM: raw.strikerStart.xM + strikerNudgeXM };
+  const strikerContact = { ...raw.strikerContact, xM: raw.strikerContact.xM + strikerNudgeXM };
+  const ballStart = resolveGroundedBallStart(raw, strikerContact, camX, rigKind, preset);
+  const fromBall = raw.approachFromBallStart;
+  const approach = fromBall
+    ? {
+        from: point(ballStart.xM + fromBall.dxM, ballStart.yM, ballStart.zM + fromBall.dzM),
+        arriveAtMs: fromBall.arriveAtMs,
+      }
+    : raw.approach;
+  return {
+    ...raw,
+    strikerStart,
+    strikerContact,
+    ballStart,
+    ...(approach ? { approach } : {}),
+    framingCamX: camX,
+  };
+}
+
 function buildResolvedTimeline(
   id: GoalAnimationId,
   rigKind: StrikerRigKind
 ): BackViewAnimationTimeline {
   const raw = RAW_BACKVIEW_TIMELINES[id];
 
-  const makeCandidate = (camX: number, strikerNudgeXM = 0): BackViewAnimationTimeline => {
-    const strikerStart = { ...raw.strikerStart, xM: raw.strikerStart.xM + strikerNudgeXM };
-    const strikerContact = { ...raw.strikerContact, xM: raw.strikerContact.xM + strikerNudgeXM };
-    const ballStart = resolveGroundedBallStart(raw, strikerContact, camX, rigKind);
-    const fromBall = raw.approachFromBallStart;
-    const approach = fromBall
-      ? {
-          from: point(ballStart.xM + fromBall.dxM, ballStart.yM, ballStart.zM + fromBall.dzM),
-          arriveAtMs: fromBall.arriveAtMs,
-        }
-      : raw.approach;
-    return {
-      ...raw,
-      strikerStart,
-      strikerContact,
-      ballStart,
-      ...(approach ? { approach } : {}),
-      framingCamX: camX,
-    };
-  };
+  const makeCandidate = (camX: number, strikerNudgeXM = 0) =>
+    frameBackViewTimeline(raw, rigKind, camX, strikerNudgeXM);
 
   const score = (timeline: BackViewAnimationTimeline): FramingScore => ({
     timeline,
@@ -1707,6 +1730,11 @@ function buildResolvedTimeline(
   return clampLateralRunToPar(best.timeline);
 }
 
+/** Unframed choreography for independent directors. Never inherits legacy rig nudges. */
+export function getAuthoredBackViewTimeline(id: GoalAnimationId): BackViewAnimationTimeline {
+  return RAW_BACKVIEW_TIMELINES[id];
+}
+
 const TIMELINE_CACHE: Record<
   StrikerRigKind,
   Partial<Record<GoalAnimationId, BackViewAnimationTimeline>>
@@ -1742,10 +1770,11 @@ export const BACKVIEW_ANIMATION_TIMELINES: {
   readonly [Id in GoalAnimationId]: BackViewAnimationTimeline & { readonly id: Id };
 };
 
-function sampleResolvedTimeline(
+export function sampleResolvedTimeline(
   timeline: BackViewAnimationTimeline,
   elapsedMs: number,
-  reducedMotion = false
+  reducedMotion = false,
+  lens?: ProjectionLens,
 ) {
   const { id: animationId, outcome, netPreset, contactTimeMs, impactAtMs, flightStartMs, durationMs, parry } =
     timeline;
@@ -1786,7 +1815,7 @@ function sampleResolvedTimeline(
     computeBeatDistanceM(clipBeats, Math.min(poseTimeMs, contactTimeMs))
   );
   const runPosition = ground(
-    timeline.strikerContact.xM + approachOffset.dxM,
+    timeline.strikerContact.xM + approachOffset.dxM * (timeline.approachWidthScale ?? 1),
     timeline.strikerContact.zM + approachOffset.dzM
   );
 
@@ -1808,8 +1837,10 @@ function sampleResolvedTimeline(
     xM: runPosition.xM + Math.sign(runPosition.xM || 1) * lateralRun,
   };
   const lockZM = strikerPosition.zM + STRIKER_CAM_GAP_M;
-  const camZ = sampleCameraDepth(timeline, timeMs, lockZM, reducedMotion, reactionCut);
-  const zoom = isImpactHold ? timeline.impactZoom ?? 1 : 1;
+  const camZ = lens?.camZ ?? sampleCameraDepth(timeline, timeMs, lockZM, reducedMotion, reactionCut);
+  // The hybrid lens already pushes into the goal. A second, ball-centred 2x
+  // container zoom would crop the opposite post on the Rabona.
+  const zoom = !lens && isImpactHold ? timeline.impactZoom ?? 1 : 1;
   const openingBackdrop = computeBackdropOffsetY(timeline.camera.startZM);
   const reactionCamX = reactionCut
     ? Math.max(-3, Math.min(3, 0.75 * runPosition.xM))
@@ -1833,7 +1864,7 @@ function sampleResolvedTimeline(
               ? { maxX: 6, maxY: 5 }
               : { maxX: 3, maxY: 2 };
   const camera = sampleBackViewCameraEffects(
-    framing,
+    lens ? { ...framing, ...lens } : framing,
     timeMs,
     reactionCut ? [] : timeline.traumaImpulses,
     zoom,

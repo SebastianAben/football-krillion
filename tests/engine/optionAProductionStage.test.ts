@@ -189,7 +189,7 @@ describe("PB04 Option A Production Keyframe Sprite System (OA-1..OA-7)", () => {
           );
         }
       }
-    });
+    }, 20_000); // ~3.9 s alone (CPU-bound recolor scan); same full-run core-sharing budget as above.
   });
 
   describe("OA-3: Zero clipped limbs and viewport containment", () => {

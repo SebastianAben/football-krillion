@@ -11,9 +11,9 @@ import {
   easeOutCubic,
   easeOutPow,
   invertEaseOutPow,
-} from "@/prototypes/animation-lab/arcadeAB/easing";
+} from "@/engine/stage/hybrid/easing";
+import { computeScreenVelocityOctant } from "@/engine/stage/hybrid/screenMath";
 import {
-  computeScreenVelocityOctant,
   projectOblique,
   unprojectObliqueGround,
 } from "@/prototypes/animation-lab/arcadeAB/obliqueProjection";

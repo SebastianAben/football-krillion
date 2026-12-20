@@ -1,5 +1,6 @@
 /**
- * Pure easing helpers for the Animation Lab arcade stages.
+ * Pure easing helpers shared by the hybrid Back-View lab and production (PB05c S1: moved verbatim
+ * from `src/prototypes/animation-lab/arcadeAB/easing.ts`).
  */
 
 export function clamp01(u: number): number {

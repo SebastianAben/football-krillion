@@ -4,14 +4,14 @@ import type { PitchPoint } from "@/engine/stage/pitchProjection";
 import { AB_TICK_MS, getClipBeats } from "./abClock";
 import { sampleHybridBallPos, solveHybridClip } from "./abSolver";
 import type { AbClipId, AbSampleHybrid, AbSkinId, HybridWallActorSample, SquashPair } from "./abTypes";
-import { clamp01, easeOutCubic } from "./easing";
+import { clamp01, easeOutCubic } from "@/engine/stage/hybrid/easing";
+import { selectHybridArtBucket } from "@/engine/stage/hybrid/perspectiveLod";
 import { sampleHybridSquad } from "./hybridSquad";
 import {
   evaluateHybridCamera,
   HYBRID_REACTION_DELAY_MS,
   HYBRID_WORLD_LAYOUT,
   hybridStrikerPlantScreen,
-  selectHybridArtBucket,
 } from "./hybridFraming";
 
 const ZERO = [0, 0] as const;

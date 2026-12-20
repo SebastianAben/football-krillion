@@ -470,7 +470,6 @@ body {
     --fk-dock-gutter: 24px;
     --fk-dock-card-budget: 224px;
     --fk-pill-h: 64px;
-    --fk-banner-gap: 12px;
   }
 }
 
@@ -528,8 +527,8 @@ body {
 }
 
 .stage-banner {
-  top: calc(var(--fk-hud-bottom) + var(--fk-banner-gap));
-  padding-inline: 8px;
+  top: calc(var(--fk-hud-bottom-now) + var(--fk-banner-gap));
+  padding-inline: max(8px, var(--fk-safe-left)) max(8px, var(--fk-safe-right));
   opacity: 1;
   transition: opacity var(--dur-banner-in) var(--ease-out), transform var(--dur-banner-in) var(--ease-out);
 }

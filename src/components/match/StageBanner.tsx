@@ -23,11 +23,14 @@ export interface StageBannerProps {
 export function StageBanner({
   outcome,
   animationId,
-  bannerK: k,
+  bannerK,
   visible,
 }: StageBannerProps) {
   const token = GOAL_OUTCOME_TOKENS[outcome];
   const title = resolveBannerTitle(outcome, animationId);
+  // The fit solver reserves the largest safe scale. Cap the actual plate
+  // below that maximum to leave room for raised hands during the 2× zoom.
+  const k = bannerK === 4 ? 3 : bannerK;
   const scaleClass = bannerScaleClass(k);
 
   return (
@@ -36,17 +39,17 @@ export function StageBanner({
       data-testid="stage-banner"
       data-banner-k={k}
       data-visible={visible}
-      className="stage-banner pointer-events-none fixed inset-x-0 flex justify-center"
+      className="stage-banner pointer-events-none absolute inset-x-0 flex justify-center"
     >
       <div
-        className="notch-panel border px-4 py-2 text-center"
+        className="notch-panel border px-3 py-1 text-center"
         style={{
           backgroundColor: "var(--fk-scrim)",
           borderColor: token.colorVar,
         }}
       >
-        <div className="mb-1 flex justify-center">
-          <GoalPips outcome={outcome} size={k >= 4 ? "md" : "sm"} />
+        <div className="flex justify-center">
+          <GoalPips outcome={outcome} size={k === 3 ? "md" : "sm"} />
         </div>
         <p
           data-testid="stage-banner-title"

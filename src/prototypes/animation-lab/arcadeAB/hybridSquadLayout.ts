@@ -8,7 +8,8 @@
  */
 import type { ModularSpriteRigSpec } from "@/contracts/skins";
 import type { NpcKitOverride } from "@/engine/stage/gimmicks/npcSpriteFactory";
-import type { AbClipId, AbSkinId, HybridNpcPoseId, HybridSquadTeam } from "./abTypes";
+import { hybridNpcBody } from "@/engine/stage/hybrid/npcBodyVolumes";
+import type { AbClipId, AbSkinId, HybridSquadTeam } from "./abTypes";
 
 // ---------------------------------------------------------------------------------------------
 // Striker rigs (single source for the renderer and the teammate kit)
@@ -48,36 +49,6 @@ export const HYBRID_STRIKER_RIGS: Readonly<Record<AbSkinId, ModularSpriteRigSpec
  */
 export function hybridTeamKit(skin: AbSkinId): NpcKitOverride {
   return { primaryHex: HYBRID_STRIKER_RIGS[skin].jerseyPrimaryHex };
-}
-
-// ---------------------------------------------------------------------------------------------
-// Body volumes (metres) for ball-clearance checks
-// ---------------------------------------------------------------------------------------------
-
-/**
- * Opaque half-width (widest arm/leg reach about the feet) and height of each squad pose, measured
- * on the b68 NPC buffers built from the shipped keeper sheet (60 px upright = 1.85 m), see the
- * "squad NPC art" test. Used for 3D ball clearance at the moment the ball passes an NPC's depth.
- */
-export const HYBRID_NPC_BODY_M: Readonly<Partial<Record<HybridNpcPoseId, { readonly halfWidthM: number; readonly heightM: number }>>> = {
-  def_ready: { halfWidthM: (20 / 60) * 1.85, heightM: (60 / 60) * 1.85 },
-  def_look_back: { halfWidthM: (15 / 60) * 1.85, heightM: (64 / 60) * 1.85 },
-  def_hands_hips: { halfWidthM: (18 / 60) * 1.85, heightM: (64 / 60) * 1.85 },
-  def_close_run_0: { halfWidthM: (22 / 60) * 1.85, heightM: (57 / 60) * 1.85 },
-  def_close_run_1: { halfWidthM: (22 / 60) * 1.85, heightM: (57 / 60) * 1.85 },
-  def_block: { halfWidthM: (23 / 60) * 1.85, heightM: (63 / 60) * 1.85 },
-  def_hop_load: { halfWidthM: (21 / 60) * 1.85, heightM: (53 / 60) * 1.85 },
-  def_hop_air: { halfWidthM: (18 / 60) * 1.85, heightM: (70 / 60) * 1.85 },
-  ref_duck: { halfWidthM: (17 / 60) * 1.85, heightM: (53 / 60) * 1.85 },
-  mgr_hands_head_0: { halfWidthM: (21 / 60) * 1.85, heightM: (65 / 60) * 1.85 },
-  mgr_hands_head_1: { halfWidthM: (22 / 60) * 1.85, heightM: (66 / 60) * 1.85 },
-};
-export const HYBRID_BALL_RADIUS_M = 0.11;
-/** Minimum 3D gap between the ball surface and any NPC body when it passes them (near miss). */
-export const HYBRID_NPC_BALL_CLEARANCE_M = 0.1;
-
-export function hybridNpcBody(pose: HybridNpcPoseId) {
-  return HYBRID_NPC_BODY_M[pose] ?? HYBRID_NPC_BODY_M.def_ready!;
 }
 
 // ---------------------------------------------------------------------------------------------

@@ -1,6 +1,6 @@
 import type { GoalAnimationId } from "@/contracts/game";
 import type { StageCueId } from "@/contracts/stage";
-import type { PitchPoint } from "../pitchProjection";
+import { NEAR_PLANE_M, type PitchPoint } from "../pitchProjection";
 import {
   findBallApexMs,
   findBallCrossingMs,
@@ -447,8 +447,8 @@ export function sampleGimmicks(
         pushCue(out, "t4_wall_gasp", "wall_gasp");
       }
 
-      // Cull wall when camera flies over (depth < 6.5m)
-      if (depth >= 6.5) {
+      // The renderer knows the actual viewport and actor bounds during a fly-past.
+      if (depth >= NEAR_PLANE_M) {
         for (let i = 0; i < offsets.length; i += 1) {
           const isGapEdge = i === 2 || i === 3;
           const outwardSign = i < 3 ? -1 : 1;
@@ -763,8 +763,8 @@ export function sampleGimmicks(
         pushCue(out, "t5_wind_whoosh", "wind_whoosh");
       }
 
-      // Midfield referee (culled during dolly fly-over when depth < 6.5m)
-      if (refDepth >= 6.5) {
+      // Keep the referee through the fly-past, including the overscan pitch.
+      if (refDepth >= NEAR_PLANE_M) {
         let refPose: NpcPoseId =
           Math.floor(t / 500) % 2 === 0 ? "ref_watch_0" : "ref_watch_1";
         let refIcon: ShockIconId | null = null;

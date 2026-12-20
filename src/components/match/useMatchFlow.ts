@@ -452,6 +452,7 @@ export function useMatchFlow({
     return rankAutocompleteSuggestions(inputValue, effectiveCatalog, {
       limit: 8,
       category: categoryFilter,
+      context: currentPrompt?.context,
     });
   }, [ui.beat, inputValue, currentPrompt, effectiveCatalog]);
 
@@ -1512,7 +1513,8 @@ export function useMatchFlow({
       ) {
         onSoundEventRef.current?.({ type: "answer_selected" });
       }
-      submitRawAnswer(suggestion.entity.canonicalName);
+      // The server must check the selected label against this answer row.
+      submitRawAnswer(suggestion.matchedAlias ?? suggestion.entity.canonicalName);
     },
     [submitRawAnswer]
   );

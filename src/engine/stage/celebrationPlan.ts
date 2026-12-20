@@ -9,6 +9,8 @@ import {
 } from "@/contracts/celebrations";
 import type { GoalAnimationId, GoalTier } from "@/contracts/game";
 import type { StageCueId } from "@/contracts/stage";
+import { BACKFLIP_POSES } from "./backflip";
+import { KNEE_SLIDE_PX_PER_M, type KneeSlideFrame } from "./kneeSlide";
 import type { OptionAStrikerFrameId } from "./optionAFrameIds";
 import { isCelebrationMirrorableFrame } from "./optionAFrameTimeline";
 
@@ -163,6 +165,10 @@ export interface CelebrationSample {
   active: boolean;
   celebrationId: GenericCelebrationId | null;
   frameId: OptionAStrikerFrameId;
+  /** Optional side-view cell and unwrapped rotation about the lateral axis. */
+  backflipFrame: number | null;
+  backflipDegrees: number;
+  kneeSlideFrame: KneeSlideFrame | null;
   /**
    * Draw `frameId` from the mirrored texture set. Only ever true for back-view frames in
    * `CELEBRATION_MIRRORABLE_OPTION_A_FRAMES`; front-facing frames are never mirrored.
@@ -197,6 +203,9 @@ export function createCelebrationSampleScratch(): CelebrationSample {
     active: false,
     celebrationId: null,
     frameId: "idle_0",
+    backflipFrame: null,
+    backflipDegrees: 0,
+    kneeSlideFrame: null,
     mirror: false,
     travelDir: 0,
     envelope: null,
@@ -232,6 +241,9 @@ export function sampleGenericCelebration(
   out.active = false;
   out.celebrationId = null;
   out.frameId = "idle_0";
+  out.backflipFrame = null;
+  out.backflipDegrees = 0;
+  out.kneeSlideFrame = null;
   out.mirror = false;
   out.travelDir = 0;
   out.envelope = null;
@@ -299,12 +311,11 @@ export function sampleGenericCelebration(
     // Slides toward screen centre, PAR-clamped (spec §C.2)
     const dir = strikerBaseScreenX <= 320 ? 1 : -1;
     // Max lateral travel in metres clamped so feet stay within x ∈ [214, 426]
-    const pxPerM = 51.9; // 400 / 7.7m striker gap
     const maxPx =
       dir > 0
         ? Math.max(0, 426 - strikerBaseScreenX)
         : Math.max(0, strikerBaseScreenX - 214);
-    const maxTravelM = Math.min(1.95, maxPx / pxPerM);
+    const maxTravelM = Math.min(1.95, maxPx / KNEE_SLIDE_PX_PER_M);
     const scaleRatio = maxTravelM / 1.95;
 
     out.travelDir = dir;
@@ -315,47 +326,62 @@ export function sampleGenericCelebration(
     } else if (localMs < 250) {
       const u = (localMs - 166) / 84;
       out.frameId = "charge_crouch";
-      out.envelope = reducedMotion ? null : "c3";
+      out.kneeSlideFrame = localMs < 216 ? "load" : "drop";
       out.lateralOffsetM =
         reducedMotion ? 0 : dir * (0.6 + 0.15 * u) * scaleRatio;
       out.cueKey = "celeb_slide";
       out.cueId = "turf_slide";
     } else if (localMs < 670) {
       const u = (localMs - 250) / 420;
-      out.frameId = "bicycle_land";
-      out.envelope = reducedMotion ? null : "c1";
+      // The folded legs stay registered to the same two knees through the stop.
+      out.frameId = "charge_crouch";
+      if (localMs < 316) {
+        out.kneeSlideFrame = "touch";
+      } else {
+        const shimmer = !reducedMotion && Math.floor((localMs - 316) / 83) % 2 === 1;
+        out.kneeSlideFrame = shimmer ? "lean_b" : "lean_a";
+      }
       out.lateralOffsetM =
         reducedMotion
           ? 0
           : dir * (0.75 + 1.2 * easeOutCubic(u)) * scaleRatio;
       out.emitSlideSpray = !reducedMotion;
     } else {
-      out.frameId = "celebrate_jump";
-      out.envelope = breath(localMs - 670);
+      out.frameId = localMs < 833 ? "charge_crouch" : "celebrate_jump";
+      if (localMs < 733) out.kneeSlideFrame = "stop";
+      else if (localMs < 783) out.kneeSlideFrame = "plant";
+      else if (localMs < 833) out.kneeSlideFrame = "rise";
+      else {
+        out.envelope = breath(localMs - 670);
+        out.kneeSlideFrame = out.envelope ? "breath" : "arms_up";
+      }
       out.lateralOffsetM = reducedMotion ? 0 : dir * 1.95 * scaleRatio;
       out.cueKey = "celeb_cheer";
       out.cueId = "cheer_swell";
     }
-    // Mirror only back-view frames; the front-facing glide (`bicycle_land`) stays unmirrored.
+    // Rear striker art flips in the kit builder, before the upright number is stamped.
     out.mirror = dir < 0 && isCelebrationMirrorableFrame(out.frameId);
     return true;
   }
 
   if (id === "acrobatic_backflip") {
-    // 0-117 crouch(c3) -> 117-450 inverted tuck + 0.9m lift -> 450-533 land(c3, dust) -> 533-1000 arms V + 2x smash zoom
+    // Keep the 117–450 ms lift, landing cue and 533 ms zoom beats. Reduced
+    // motion gets the small held lift without rotation, dust or zoom.
+    if (!reducedMotion) {
+      let index = BACKFLIP_POSES.length - 1;
+      while (index > 0 && localMs < BACKFLIP_POSES[index]![0]) index--;
+      out.backflipDegrees = BACKFLIP_POSES[index]![1];
+      if (localMs < 533) out.backflipFrame = index;
+    }
     if (localMs < 117) {
-      out.frameId = "bicycle_load";
+      out.frameId = "charge_crouch";
       out.envelope = reducedMotion ? null : "c1";
-    } else if (localMs < 284) {
-      const u = (localMs - 117) / 333;
-      out.frameId = "bicycle_smear_clean";
-      out.liftM = reducedMotion ? 0.2 : 0.9 * 4 * u * (1 - u);
     } else if (localMs < 450) {
       const u = (localMs - 117) / 333;
-      out.frameId = "bicycle_contact";
+      out.frameId = "celebrate_jump";
       out.liftM = reducedMotion ? 0.2 : 0.9 * 4 * u * (1 - u);
     } else if (localMs < 533) {
-      out.frameId = "bicycle_land";
+      out.frameId = "charge_crouch";
       out.envelope = reducedMotion ? null : localMs - 450 < 50 ? "c3" : null;
       out.emitLandingDust = !reducedMotion && localMs - 450 < 25;
       out.cueKey = "celeb_cheer";

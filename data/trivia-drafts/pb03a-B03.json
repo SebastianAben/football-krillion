@@ -1,0 +1,1548 @@
+{
+  "batch": "B03",
+  "drafter": "codex/gpt-6.2-sol",
+  "draftedAt": "2026-12-18",
+  "prompts": [
+    {
+      "batchLine": 1,
+      "status": "draft",
+      "auditStatus": "pass",
+      "auditedBy": "claude-opus-5-5",
+      "auditedAt": "2026-12-18",
+      "id": "prompt-premier-league-1995-96-top-ten",
+      "questionText": "Name a club that finished in the top ten of the 1995/96 men's English Premier League.",
+      "cutoffNote": "Use the organizer’s final table for the completed 1995/96 season, after sanctions and official tiebreaks. Count ranks 1 through 10 only.",
+      "category": "club",
+      "answerEntityType": "club",
+      "modePools": [
+        "daily",
+        "casual",
+        "ranked"
+      ],
+      "evidence": [
+        {
+          "url": "https://footballapi.pulselive.com/football/standings?compSeasons=4&altIds=true",
+          "title": "Premier League — historical standings feed",
+          "accessedAt": "2026-12-18",
+          "proves": "The overall table has 38 played per club. Final positions 1–10 qualify and position 11 marks the exclusion boundary."
+        }
+      ],
+      "answers": [
+        {
+          "canonicalName": "Manchester United",
+          "aliases": [
+            "Man United",
+            "Man Utd",
+            "MU",
+            "Man U",
+            "Red Devils"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 584,
+          "hintCountry": "England",
+          "hintEra": "1995/96"
+        },
+        {
+          "canonicalName": "Newcastle United",
+          "aliases": [
+            "Newcastle",
+            "Magpies"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 512,
+          "hintCountry": "England",
+          "hintEra": "1995/96"
+        },
+        {
+          "canonicalName": "Liverpool",
+          "aliases": [
+            "Liverpool FC",
+            "LFC"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 248,
+          "hintCountry": "England",
+          "hintEra": "1995/96"
+        },
+        {
+          "canonicalName": "Arsenal",
+          "aliases": [
+            "Arsenal FC",
+            "Gunners"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 215,
+          "hintCountry": "England",
+          "hintEra": "1995/96"
+        },
+        {
+          "canonicalName": "Tottenham Hotspur",
+          "aliases": [
+            "Spurs",
+            "Tottenham",
+            "THFC"
+          ],
+          "rarityTier": "outside_box",
+          "seedPickCount": 112,
+          "hintCountry": "England",
+          "hintEra": "1995/96"
+        },
+        {
+          "canonicalName": "Aston Villa",
+          "aliases": [
+            "Villa",
+            "AVFC"
+          ],
+          "rarityTier": "outside_box",
+          "seedPickCount": 95,
+          "hintCountry": "England",
+          "hintEra": "1995/96"
+        },
+        {
+          "canonicalName": "Everton",
+          "aliases": [
+            "Everton FC",
+            "Toffees"
+          ],
+          "rarityTier": "screamer",
+          "seedPickCount": 39,
+          "hintCountry": "England",
+          "hintEra": "1995/96"
+        },
+        {
+          "canonicalName": "Blackburn Rovers",
+          "aliases": [
+            "Blackburn"
+          ],
+          "rarityTier": "screamer",
+          "seedPickCount": 27,
+          "hintCountry": "England",
+          "hintEra": "1995/96"
+        },
+        {
+          "canonicalName": "West Ham United",
+          "aliases": [
+            "West Ham",
+            "Hammers"
+          ],
+          "rarityTier": "half_field",
+          "seedPickCount": 8,
+          "hintCountry": "England",
+          "hintEra": "1995/96"
+        },
+        {
+          "canonicalName": "Nottingham Forest",
+          "aliases": [
+            "Forest",
+            "NFFC",
+            "Nottingham Forest FC"
+          ],
+          "rarityTier": "half_field",
+          "seedPickCount": 3,
+          "hintCountry": "England",
+          "hintEra": "1995/96"
+        }
+      ]
+    },
+    {
+      "batchLine": 2,
+      "status": "draft",
+      "auditStatus": "pass",
+      "auditedBy": "claude-opus-5-5",
+      "auditedAt": "2026-12-18",
+      "id": "prompt-premier-league-2003-04-top-ten",
+      "questionText": "Name a club that finished in the top ten of the 2003/04 men's English Premier League.",
+      "cutoffNote": "Use the organizer’s final table for the completed 2003/04 season, after sanctions and official tiebreaks. Count ranks 1 through 10 only.",
+      "category": "club",
+      "answerEntityType": "club",
+      "modePools": [
+        "daily",
+        "casual",
+        "ranked"
+      ],
+      "evidence": [
+        {
+          "url": "https://footballapi.pulselive.com/football/standings?compSeasons=12&altIds=true",
+          "title": "Premier League — historical standings feed",
+          "accessedAt": "2026-12-18",
+          "proves": "The overall table has 38 played per club. Final positions 1–10 qualify and position 11 marks the exclusion boundary."
+        }
+      ],
+      "answers": [
+        {
+          "canonicalName": "Arsenal",
+          "aliases": [
+            "Arsenal FC",
+            "Gunners"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 584,
+          "hintCountry": "England",
+          "hintEra": "2003/04"
+        },
+        {
+          "canonicalName": "Manchester United",
+          "aliases": [
+            "Man United",
+            "Man Utd",
+            "MU",
+            "Man U",
+            "Red Devils"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 512,
+          "hintCountry": "England",
+          "hintEra": "2003/04"
+        },
+        {
+          "canonicalName": "Chelsea",
+          "aliases": [
+            "Chelsea FC"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 248,
+          "hintCountry": "England",
+          "hintEra": "2003/04"
+        },
+        {
+          "canonicalName": "Liverpool",
+          "aliases": [
+            "Liverpool FC",
+            "LFC"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 215,
+          "hintCountry": "England",
+          "hintEra": "2003/04"
+        },
+        {
+          "canonicalName": "Newcastle United",
+          "aliases": [
+            "Newcastle",
+            "Magpies"
+          ],
+          "rarityTier": "outside_box",
+          "seedPickCount": 112,
+          "hintCountry": "England",
+          "hintEra": "2003/04"
+        },
+        {
+          "canonicalName": "Aston Villa",
+          "aliases": [
+            "Villa",
+            "AVFC"
+          ],
+          "rarityTier": "outside_box",
+          "seedPickCount": 95,
+          "hintCountry": "England",
+          "hintEra": "2003/04"
+        },
+        {
+          "canonicalName": "Fulham",
+          "aliases": [
+            "Fulham FC"
+          ],
+          "rarityTier": "screamer",
+          "seedPickCount": 39,
+          "hintCountry": "England",
+          "hintEra": "2003/04"
+        },
+        {
+          "canonicalName": "Bolton Wanderers",
+          "aliases": [
+            "Bolton"
+          ],
+          "rarityTier": "screamer",
+          "seedPickCount": 27,
+          "hintCountry": "England",
+          "hintEra": "2003/04"
+        },
+        {
+          "canonicalName": "Charlton Athletic",
+          "aliases": [
+            "Charlton"
+          ],
+          "rarityTier": "half_field",
+          "seedPickCount": 8,
+          "hintCountry": "England",
+          "hintEra": "2003/04"
+        },
+        {
+          "canonicalName": "Birmingham City",
+          "aliases": [],
+          "rarityTier": "half_field",
+          "seedPickCount": 3,
+          "hintCountry": "England",
+          "hintEra": "2003/04"
+        }
+      ]
+    },
+    {
+      "batchLine": 3,
+      "status": "draft",
+      "auditStatus": "pass",
+      "auditedBy": "claude-opus-5-5",
+      "auditedAt": "2026-12-18",
+      "id": "prompt-premier-league-2015-16-top-ten",
+      "questionText": "Name a club that finished in the top ten of the 2015/16 men's English Premier League.",
+      "cutoffNote": "Use the organizer’s final table for the completed 2015/16 season, after sanctions and official tiebreaks. Count ranks 1 through 10 only.",
+      "category": "club",
+      "answerEntityType": "club",
+      "modePools": [
+        "daily",
+        "casual",
+        "ranked"
+      ],
+      "evidence": [
+        {
+          "url": "https://footballapi.pulselive.com/football/standings?compSeasons=42&altIds=true",
+          "title": "Premier League — historical standings feed",
+          "accessedAt": "2026-12-18",
+          "proves": "The overall table has 38 played per club. Final positions 1–10 qualify and position 11 marks the exclusion boundary."
+        }
+      ],
+      "answers": [
+        {
+          "canonicalName": "Leicester City",
+          "aliases": [
+            "Leicester",
+            "Foxes"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 584,
+          "hintCountry": "England",
+          "hintEra": "2015/16"
+        },
+        {
+          "canonicalName": "Arsenal",
+          "aliases": [
+            "Arsenal FC",
+            "Gunners"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 512,
+          "hintCountry": "England",
+          "hintEra": "2015/16"
+        },
+        {
+          "canonicalName": "Manchester United",
+          "aliases": [
+            "Man United",
+            "Man Utd",
+            "MU",
+            "Man U",
+            "Red Devils"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 248,
+          "hintCountry": "England",
+          "hintEra": "2015/16"
+        },
+        {
+          "canonicalName": "Tottenham Hotspur",
+          "aliases": [
+            "Spurs",
+            "Tottenham",
+            "THFC"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 215,
+          "hintCountry": "England",
+          "hintEra": "2015/16"
+        },
+        {
+          "canonicalName": "Manchester City",
+          "aliases": [
+            "Man City",
+            "Manchester City FC"
+          ],
+          "rarityTier": "outside_box",
+          "seedPickCount": 112,
+          "hintCountry": "England",
+          "hintEra": "2015/16"
+        },
+        {
+          "canonicalName": "Chelsea",
+          "aliases": [
+            "Chelsea FC"
+          ],
+          "rarityTier": "outside_box",
+          "seedPickCount": 95,
+          "hintCountry": "England",
+          "hintEra": "2015/16"
+        },
+        {
+          "canonicalName": "Liverpool",
+          "aliases": [
+            "Liverpool FC",
+            "LFC"
+          ],
+          "rarityTier": "screamer",
+          "seedPickCount": 39,
+          "hintCountry": "England",
+          "hintEra": "2015/16"
+        },
+        {
+          "canonicalName": "West Ham United",
+          "aliases": [
+            "West Ham",
+            "Hammers"
+          ],
+          "rarityTier": "screamer",
+          "seedPickCount": 27,
+          "hintCountry": "England",
+          "hintEra": "2015/16"
+        },
+        {
+          "canonicalName": "Southampton",
+          "aliases": [
+            "Saints"
+          ],
+          "rarityTier": "half_field",
+          "seedPickCount": 8,
+          "hintCountry": "England",
+          "hintEra": "2015/16"
+        },
+        {
+          "canonicalName": "Stoke City",
+          "aliases": [
+            "Stoke"
+          ],
+          "rarityTier": "half_field",
+          "seedPickCount": 3,
+          "hintCountry": "England",
+          "hintEra": "2015/16"
+        }
+      ]
+    },
+    {
+      "batchLine": 4,
+      "status": "draft",
+      "auditStatus": "pass",
+      "auditedBy": "claude-opus-5-5",
+      "auditedAt": "2026-12-18",
+      "id": "prompt-spanish-first-division-2004-05-top-ten",
+      "questionText": "Name a club that finished in the top ten of the 2004/05 men's Spanish first division.",
+      "cutoffNote": "Use the organizer’s final table for the completed 2004/05 season, after sanctions and official tiebreaks. Count ranks 1 through 10 only.",
+      "category": "club",
+      "answerEntityType": "club",
+      "modePools": [
+        "daily",
+        "casual",
+        "ranked"
+      ],
+      "evidence": [
+        {
+          "url": "https://assets.laliga.com/assets/2019/12/17/originals/f5a25019f324e3a893fb67ae5f9ce41c.pdf#page=14",
+          "title": "LALIGA — Clasificación Temporada 2004 / 2005",
+          "accessedAt": "2026-12-18",
+          "proves": "Page 14 gives the completed first-division table. Read the first ten ordered rows through Málaga, including the league’s ordering of the three clubs on 51 points."
+        }
+      ],
+      "answers": [
+        {
+          "canonicalName": "Barcelona",
+          "aliases": [
+            "FC Barcelona",
+            "Barca",
+            "Blaugrana"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 584,
+          "hintCountry": "Spain",
+          "hintEra": "2004/05"
+        },
+        {
+          "canonicalName": "Real Madrid",
+          "aliases": [
+            "Los Blancos",
+            "Real Madrid CF"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 512,
+          "hintCountry": "Spain",
+          "hintEra": "2004/05"
+        },
+        {
+          "canonicalName": "Valencia",
+          "aliases": [
+            "Valencia CF",
+            "Los Che"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 248,
+          "hintCountry": "Spain",
+          "hintEra": "2004/05"
+        },
+        {
+          "canonicalName": "Sevilla",
+          "aliases": [
+            "Sevilla FC"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 215,
+          "hintCountry": "Spain",
+          "hintEra": "2004/05"
+        },
+        {
+          "canonicalName": "Villarreal",
+          "aliases": [
+            "Villarreal CF",
+            "Yellow Submarine"
+          ],
+          "rarityTier": "outside_box",
+          "seedPickCount": 112,
+          "hintCountry": "Spain",
+          "hintEra": "2004/05"
+        },
+        {
+          "canonicalName": "Real Betis",
+          "aliases": [
+            "Betis"
+          ],
+          "rarityTier": "outside_box",
+          "seedPickCount": 95,
+          "hintCountry": "Spain",
+          "hintEra": "2004/05"
+        },
+        {
+          "canonicalName": "Athletic Club",
+          "aliases": [
+            "Athletic Bilbao",
+            "Athletic",
+            "Bilbao"
+          ],
+          "rarityTier": "screamer",
+          "seedPickCount": 39,
+          "hintCountry": "Spain",
+          "hintEra": "2004/05"
+        },
+        {
+          "canonicalName": "Deportivo La Coruña",
+          "aliases": [
+            "Deportivo",
+            "Depor"
+          ],
+          "rarityTier": "screamer",
+          "seedPickCount": 27,
+          "hintCountry": "Spain",
+          "hintEra": "2004/05"
+        },
+        {
+          "canonicalName": "Espanyol",
+          "aliases": [
+            "RCD Espanyol"
+          ],
+          "rarityTier": "half_field",
+          "seedPickCount": 8,
+          "hintCountry": "Spain",
+          "hintEra": "2004/05"
+        },
+        {
+          "canonicalName": "Málaga",
+          "aliases": [
+            "Málaga CF"
+          ],
+          "rarityTier": "half_field",
+          "seedPickCount": 3,
+          "hintCountry": "Spain",
+          "hintEra": "2004/05"
+        }
+      ]
+    },
+    {
+      "batchLine": 5,
+      "status": "draft",
+      "auditStatus": "pass",
+      "auditedBy": "claude-opus-5-5",
+      "auditedAt": "2026-12-18",
+      "id": "prompt-spanish-first-division-2013-14-top-ten",
+      "questionText": "Name a club that finished in the top ten of the 2013/14 men's Spanish first division.",
+      "cutoffNote": "Use the organizer’s final table for the completed 2013/14 season, after sanctions and official tiebreaks. Count ranks 1 through 10 only.",
+      "category": "club",
+      "answerEntityType": "club",
+      "modePools": [
+        "daily",
+        "casual",
+        "ranked"
+      ],
+      "evidence": [
+        {
+          "url": "https://memorias.laliga.es/2013-2014/es/clasificacion_liga_BBVA.html",
+          "title": "LALIGA — Clasificación Liga BBVA, Memoria 2013/2014",
+          "accessedAt": "2026-12-18",
+          "proves": "The report’s first-division standings page loads the final table for Liga BBVA."
+        },
+        {
+          "url": "https://memorias.laliga.es/2013-2014/js/ddbb.js",
+          "title": "LALIGA — Memoria 2013/2014, table data",
+          "accessedAt": "2026-12-18",
+          "proves": "In data_clasificacion, first-division rows (l:1) give the official order (cl), with 38 games per club and Levante at 10th ahead of Málaga."
+        }
+      ],
+      "answers": [
+        {
+          "canonicalName": "Atlético Madrid",
+          "aliases": [
+            "Atletico",
+            "Atleti",
+            "Club Atlético de Madrid"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 584,
+          "hintCountry": "Spain",
+          "hintEra": "2013/14"
+        },
+        {
+          "canonicalName": "Barcelona",
+          "aliases": [
+            "FC Barcelona",
+            "Barca",
+            "Blaugrana"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 512,
+          "hintCountry": "Spain",
+          "hintEra": "2013/14"
+        },
+        {
+          "canonicalName": "Real Madrid",
+          "aliases": [
+            "Los Blancos",
+            "Real Madrid CF"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 248,
+          "hintCountry": "Spain",
+          "hintEra": "2013/14"
+        },
+        {
+          "canonicalName": "Valencia",
+          "aliases": [
+            "Valencia CF",
+            "Los Che"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 215,
+          "hintCountry": "Spain",
+          "hintEra": "2013/14"
+        },
+        {
+          "canonicalName": "Sevilla",
+          "aliases": [
+            "Sevilla FC"
+          ],
+          "rarityTier": "outside_box",
+          "seedPickCount": 112,
+          "hintCountry": "Spain",
+          "hintEra": "2013/14"
+        },
+        {
+          "canonicalName": "Villarreal",
+          "aliases": [
+            "Villarreal CF",
+            "Yellow Submarine"
+          ],
+          "rarityTier": "outside_box",
+          "seedPickCount": 95,
+          "hintCountry": "Spain",
+          "hintEra": "2013/14"
+        },
+        {
+          "canonicalName": "Athletic Club",
+          "aliases": [
+            "Athletic Bilbao",
+            "Athletic",
+            "Bilbao"
+          ],
+          "rarityTier": "screamer",
+          "seedPickCount": 39,
+          "hintCountry": "Spain",
+          "hintEra": "2013/14"
+        },
+        {
+          "canonicalName": "Real Sociedad",
+          "aliases": [
+            "Sociedad",
+            "La Real"
+          ],
+          "rarityTier": "screamer",
+          "seedPickCount": 27,
+          "hintCountry": "Spain",
+          "hintEra": "2013/14"
+        },
+        {
+          "canonicalName": "Celta Vigo",
+          "aliases": [
+            "Celta"
+          ],
+          "rarityTier": "half_field",
+          "seedPickCount": 8,
+          "hintCountry": "Spain",
+          "hintEra": "2013/14"
+        },
+        {
+          "canonicalName": "Levante",
+          "aliases": [
+            "Levante UD"
+          ],
+          "rarityTier": "half_field",
+          "seedPickCount": 3,
+          "hintCountry": "Spain",
+          "hintEra": "2013/14"
+        }
+      ]
+    },
+    {
+      "batchLine": 6,
+      "status": "draft",
+      "auditStatus": "pass",
+      "auditedBy": "claude-opus-5-5",
+      "auditedAt": "2026-12-18",
+      "id": "prompt-serie-a-2009-10-top-ten",
+      "questionText": "Name a club that finished in the top ten of the 2009/10 men's Serie A.",
+      "cutoffNote": "Use the organizer’s final table for the completed 2009/10 season, after sanctions and official tiebreaks. Count ranks 1 through 10 only.",
+      "category": "club",
+      "answerEntityType": "club",
+      "modePools": [
+        "daily",
+        "casual",
+        "ranked"
+      ],
+      "evidence": [
+        {
+          "url": "https://api-sdp.legaseriea.it/v1/serie-a/football/seasons/serie-a%3A%3AFootball_Season%3A%3A2732c5f6964240a5b1969f469f1161e8/standings/overall?locale=it-IT",
+          "title": "Lega Serie A — historical overall standings feed",
+          "accessedAt": "2026-12-18",
+          "proves": "The table entry contains the named season and 38 games per team. Read the rank stat for positions 1–10. Bari is 10th on 50 points, ahead of 11th-placed Fiorentina on 47."
+        }
+      ],
+      "answers": [
+        {
+          "canonicalName": "Inter Milan",
+          "aliases": [
+            "Inter",
+            "Internazionale",
+            "Nerazzurri"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 584,
+          "hintCountry": "Italy",
+          "hintEra": "2009/10"
+        },
+        {
+          "canonicalName": "AC Milan",
+          "aliases": [
+            "Milan",
+            "Rossoneri"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 512,
+          "hintCountry": "Italy",
+          "hintEra": "2009/10"
+        },
+        {
+          "canonicalName": "Juventus",
+          "aliases": [
+            "Juve",
+            "Bianconeri"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 248,
+          "hintCountry": "Italy",
+          "hintEra": "2009/10"
+        },
+        {
+          "canonicalName": "AS Roma",
+          "aliases": [
+            "Roma",
+            "Giallorossi"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 215,
+          "hintCountry": "Italy",
+          "hintEra": "2009/10"
+        },
+        {
+          "canonicalName": "Napoli",
+          "aliases": [
+            "SSC Napoli"
+          ],
+          "rarityTier": "outside_box",
+          "seedPickCount": 112,
+          "hintCountry": "Italy",
+          "hintEra": "2009/10"
+        },
+        {
+          "canonicalName": "Sampdoria",
+          "aliases": [
+            "UC Sampdoria"
+          ],
+          "rarityTier": "outside_box",
+          "seedPickCount": 95,
+          "hintCountry": "Italy",
+          "hintEra": "2009/10"
+        },
+        {
+          "canonicalName": "Parma",
+          "aliases": [],
+          "rarityTier": "screamer",
+          "seedPickCount": 39,
+          "hintCountry": "Italy",
+          "hintEra": "2009/10"
+        },
+        {
+          "canonicalName": "Palermo",
+          "aliases": [],
+          "rarityTier": "screamer",
+          "seedPickCount": 27,
+          "hintCountry": "Italy",
+          "hintEra": "2009/10"
+        },
+        {
+          "canonicalName": "Genoa",
+          "aliases": [],
+          "rarityTier": "half_field",
+          "seedPickCount": 8,
+          "hintCountry": "Italy",
+          "hintEra": "2009/10"
+        },
+        {
+          "canonicalName": "Bari",
+          "aliases": [],
+          "rarityTier": "half_field",
+          "seedPickCount": 3,
+          "hintCountry": "Italy",
+          "hintEra": "2009/10"
+        }
+      ]
+    },
+    {
+      "batchLine": 7,
+      "status": "draft",
+      "auditStatus": "pass",
+      "auditedBy": "claude-opus-5-5",
+      "auditedAt": "2026-12-18",
+      "id": "prompt-serie-a-2022-23-top-ten",
+      "questionText": "Name a club that finished in the top ten of the 2022/23 men's Serie A.",
+      "cutoffNote": "Use the organizer’s final table for the completed 2022/23 season, after sanctions and official tiebreaks. Count ranks 1 through 10 only.",
+      "category": "club",
+      "answerEntityType": "club",
+      "modePools": [
+        "daily",
+        "casual",
+        "ranked"
+      ],
+      "evidence": [
+        {
+          "url": "https://api-sdp.legaseriea.it/v1/serie-a/football/seasons/serie-a%3A%3AFootball_Season%3A%3A65f4d59dedbb43b68197b0ff0529fa21/standings/overall?locale=it-IT",
+          "title": "Lega Serie A — historical overall standings feed",
+          "accessedAt": "2026-12-18",
+          "proves": "The table entry contains the named season and 38 games per team. Read the rank stat for positions 1–10. The published final table places Juventus seventh on 62 points and Torino 10th on 53, ahead of Monza on 52."
+        }
+      ],
+      "answers": [
+        {
+          "canonicalName": "Napoli",
+          "aliases": [
+            "SSC Napoli"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 584,
+          "hintCountry": "Italy",
+          "hintEra": "2022/23"
+        },
+        {
+          "canonicalName": "Inter Milan",
+          "aliases": [
+            "Inter",
+            "Internazionale",
+            "Nerazzurri"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 512,
+          "hintCountry": "Italy",
+          "hintEra": "2022/23"
+        },
+        {
+          "canonicalName": "AC Milan",
+          "aliases": [
+            "Milan",
+            "Rossoneri"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 248,
+          "hintCountry": "Italy",
+          "hintEra": "2022/23"
+        },
+        {
+          "canonicalName": "Juventus",
+          "aliases": [
+            "Juve",
+            "Bianconeri"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 215,
+          "hintCountry": "Italy",
+          "hintEra": "2022/23"
+        },
+        {
+          "canonicalName": "AS Roma",
+          "aliases": [
+            "Roma",
+            "Giallorossi"
+          ],
+          "rarityTier": "outside_box",
+          "seedPickCount": 112,
+          "hintCountry": "Italy",
+          "hintEra": "2022/23"
+        },
+        {
+          "canonicalName": "Lazio",
+          "aliases": [
+            "SS Lazio"
+          ],
+          "rarityTier": "outside_box",
+          "seedPickCount": 95,
+          "hintCountry": "Italy",
+          "hintEra": "2022/23"
+        },
+        {
+          "canonicalName": "Atalanta",
+          "aliases": [
+            "Atalanta BC",
+            "La Dea"
+          ],
+          "rarityTier": "screamer",
+          "seedPickCount": 39,
+          "hintCountry": "Italy",
+          "hintEra": "2022/23"
+        },
+        {
+          "canonicalName": "Fiorentina",
+          "aliases": [
+            "ACF Fiorentina",
+            "Viola"
+          ],
+          "rarityTier": "screamer",
+          "seedPickCount": 27,
+          "hintCountry": "Italy",
+          "hintEra": "2022/23"
+        },
+        {
+          "canonicalName": "Torino",
+          "aliases": [
+            "Torino FC"
+          ],
+          "rarityTier": "half_field",
+          "seedPickCount": 8,
+          "hintCountry": "Italy",
+          "hintEra": "2022/23"
+        },
+        {
+          "canonicalName": "Bologna",
+          "aliases": [],
+          "rarityTier": "half_field",
+          "seedPickCount": 3,
+          "hintCountry": "Italy",
+          "hintEra": "2022/23"
+        }
+      ]
+    },
+    {
+      "batchLine": 8,
+      "status": "draft",
+      "auditStatus": "pass",
+      "auditedBy": "claude-opus-5-5",
+      "auditedAt": "2026-12-18",
+      "id": "prompt-bundesliga-2011-12-top-ten",
+      "questionText": "Name a club that finished in the top ten of the 2011/12 men's Bundesliga.",
+      "cutoffNote": "Use the organizer’s final table for the completed 2011/12 season, after sanctions and official tiebreaks. Count ranks 1 through 10 only.",
+      "category": "club",
+      "answerEntityType": "club",
+      "modePools": [
+        "daily",
+        "casual",
+        "ranked"
+      ],
+      "evidence": [
+        {
+          "url": "https://www.bundesliga.com/en/bundesliga/table/2011-2012",
+          "title": "Bundesliga — 2011/12 table",
+          "accessedAt": "2026-12-18",
+          "proves": "The completed table shows 34 matches played. Positions 1–10 qualify. Its official order resolves the points tie at ninth and tenth."
+        }
+      ],
+      "answers": [
+        {
+          "canonicalName": "Borussia Dortmund",
+          "aliases": [
+            "Dortmund",
+            "BVB"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 584,
+          "hintCountry": "Germany",
+          "hintEra": "2011/12"
+        },
+        {
+          "canonicalName": "Bayern Munich",
+          "aliases": [
+            "Bayern",
+            "FC Bayern",
+            "Bayern München",
+            "FC Bayern Munich"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 512,
+          "hintCountry": "Germany",
+          "hintEra": "2011/12"
+        },
+        {
+          "canonicalName": "Schalke 04",
+          "aliases": [
+            "Schalke"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 248,
+          "hintCountry": "Germany",
+          "hintEra": "2011/12"
+        },
+        {
+          "canonicalName": "Bayer Leverkusen",
+          "aliases": [
+            "Leverkusen",
+            "Bayer 04"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 215,
+          "hintCountry": "Germany",
+          "hintEra": "2011/12"
+        },
+        {
+          "canonicalName": "Borussia Mönchengladbach",
+          "aliases": [
+            "Gladbach",
+            "Die Fohlen"
+          ],
+          "rarityTier": "outside_box",
+          "seedPickCount": 112,
+          "hintCountry": "Germany",
+          "hintEra": "2011/12"
+        },
+        {
+          "canonicalName": "VfB Stuttgart",
+          "aliases": [
+            "Stuttgart"
+          ],
+          "rarityTier": "outside_box",
+          "seedPickCount": 95,
+          "hintCountry": "Germany",
+          "hintEra": "2011/12"
+        },
+        {
+          "canonicalName": "VfL Wolfsburg",
+          "aliases": [
+            "Wolfsburg"
+          ],
+          "rarityTier": "screamer",
+          "seedPickCount": 39,
+          "hintCountry": "Germany",
+          "hintEra": "2011/12"
+        },
+        {
+          "canonicalName": "Werder Bremen",
+          "aliases": [
+            "Bremen",
+            "SV Werder Bremen"
+          ],
+          "rarityTier": "screamer",
+          "seedPickCount": 27,
+          "hintCountry": "Germany",
+          "hintEra": "2011/12"
+        },
+        {
+          "canonicalName": "Hannover 96",
+          "aliases": [],
+          "rarityTier": "half_field",
+          "seedPickCount": 8,
+          "hintCountry": "Germany",
+          "hintEra": "2011/12"
+        },
+        {
+          "canonicalName": "1. FC Nürnberg",
+          "aliases": [
+            "Nuremberg",
+            "FC Nürnberg",
+            "FC Nuremberg",
+            "Der Club"
+          ],
+          "rarityTier": "half_field",
+          "seedPickCount": 3,
+          "hintCountry": "Germany",
+          "hintEra": "2011/12"
+        }
+      ]
+    },
+    {
+      "batchLine": 9,
+      "status": "draft",
+      "auditStatus": "pass",
+      "auditedBy": "claude-opus-5-5",
+      "auditedAt": "2026-12-18",
+      "id": "prompt-ligue-1-2020-21-top-ten",
+      "questionText": "Name a club that finished in the top ten of the 2020/21 men's Ligue 1.",
+      "cutoffNote": "Use the organizer’s final table for the completed 2020/21 season, after sanctions and official tiebreaks. Count ranks 1 through 10 only.",
+      "category": "club",
+      "answerEntityType": "club",
+      "modePools": [
+        "daily",
+        "casual",
+        "ranked"
+      ],
+      "evidence": [
+        {
+          "url": "https://www.lfp.fr/assets/rapport_francais_dncg_rvb_final_83db3db107.pdf#page=35",
+          "title": "LFP / DNCG — Rapport financier du football professionnel français, 2020/2021",
+          "accessedAt": "2026-12-18",
+          "proves": "Page 35, Les résultats sportifs, shows the final Ligue 1 sporting standings. Read ranks 1–10, with Metz in 10th ahead of Saint-Étienne."
+        }
+      ],
+      "answers": [
+        {
+          "canonicalName": "Lille",
+          "aliases": [
+            "LOSC",
+            "Lille OSC"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 584,
+          "hintCountry": "France",
+          "hintEra": "2020/21"
+        },
+        {
+          "canonicalName": "Paris Saint-Germain",
+          "aliases": [
+            "PSG",
+            "Paris SG"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 512,
+          "hintCountry": "France",
+          "hintEra": "2020/21"
+        },
+        {
+          "canonicalName": "Marseille",
+          "aliases": [
+            "Olympique de Marseille",
+            "OM",
+            "Olympique Marseille"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 248,
+          "hintCountry": "France",
+          "hintEra": "2020/21"
+        },
+        {
+          "canonicalName": "Olympique Lyonnais",
+          "aliases": [
+            "Lyon",
+            "OL"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 215,
+          "hintCountry": "France",
+          "hintEra": "2020/21"
+        },
+        {
+          "canonicalName": "AS Monaco",
+          "aliases": [
+            "Monaco"
+          ],
+          "rarityTier": "outside_box",
+          "seedPickCount": 112,
+          "hintCountry": "France",
+          "hintEra": "2020/21"
+        },
+        {
+          "canonicalName": "Stade Rennais",
+          "aliases": [
+            "Rennes",
+            "Stade Rennais FC"
+          ],
+          "rarityTier": "outside_box",
+          "seedPickCount": 95,
+          "hintCountry": "France",
+          "hintEra": "2020/21"
+        },
+        {
+          "canonicalName": "RC Lens",
+          "aliases": [
+            "Lens"
+          ],
+          "rarityTier": "screamer",
+          "seedPickCount": 39,
+          "hintCountry": "France",
+          "hintEra": "2020/21"
+        },
+        {
+          "canonicalName": "OGC Nice",
+          "aliases": [
+            "Nice"
+          ],
+          "rarityTier": "screamer",
+          "seedPickCount": 27,
+          "hintCountry": "France",
+          "hintEra": "2020/21"
+        },
+        {
+          "canonicalName": "Montpellier",
+          "aliases": [
+            "Montpellier HSC"
+          ],
+          "rarityTier": "half_field",
+          "seedPickCount": 8,
+          "hintCountry": "France",
+          "hintEra": "2020/21"
+        },
+        {
+          "canonicalName": "FC Metz",
+          "aliases": [
+            "Metz"
+          ],
+          "rarityTier": "half_field",
+          "seedPickCount": 3,
+          "hintCountry": "France",
+          "hintEra": "2020/21"
+        }
+      ]
+    },
+    {
+      "batchLine": 10,
+      "status": "draft",
+      "auditStatus": "pass",
+      "auditedBy": "codex/gpt-6.3-astra",
+      "auditedAt": "2026-12-18",
+      "drafter": "claude-opus-5-5",
+      "id": "prompt-eredivisie-2018-19-top-ten",
+      "questionText": "Name a club that finished in the top ten of the 2018/19 men's Eredivisie.",
+      "cutoffNote": "Use the organizer’s final table for the completed 2018/19 season, after sanctions and official tiebreaks. Count ranks 1 through 10 only.",
+      "category": "club",
+      "answerEntityType": "club",
+      "modePools": [
+        "daily",
+        "casual",
+        "ranked"
+      ],
+      "evidence": [
+        {
+          "url": "https://web.archive.org/web/20190704105957id_/https://www.eredivisie.nl/DesktopModules/DotControl/DCEredivisieLive/API/Standing/GetStandings?moduleId=450&tabId=91&_=1562237983592",
+          "title": "Eredivisie (eredivisie.nl) standings API, Wayback Machine capture of 4 July 2019",
+          "accessedAt": "2026-12-18",
+          "proves": "This is the organizer's own published table after the season ended (round 38, 34 played per club). table1 gives positions 1–9 and table2 positions 10–18. 10th is Willem II on 44, ahead of 11th sc Heerenveen on 41, so there is no tie at the boundary. FC Groningen and ADO Den Haag are both on 45 at 8th/9th, inside the set."
+        },
+        {
+          "url": "https://www.rsssf.org/tablesn/ned2019.html",
+          "title": "RSSSF — Netherlands 2018/19, Eredivisie Final Table",
+          "accessedAt": "2026-12-18",
+          "proves": "Independent cross-check: the same ranks 1–10 and points, with Heracles, Groningen, ADO and Willem II in places 7–10."
+        }
+      ],
+      "answers": [
+        {
+          "canonicalName": "Ajax",
+          "aliases": [
+            "AFC Ajax",
+            "Ajax Amsterdam"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 584,
+          "hintCountry": "Netherlands",
+          "hintEra": "2018/19"
+        },
+        {
+          "canonicalName": "PSV Eindhoven",
+          "aliases": [
+            "PSV"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 512,
+          "hintCountry": "Netherlands",
+          "hintEra": "2018/19"
+        },
+        {
+          "canonicalName": "Feyenoord",
+          "aliases": [
+            "Feyenoord Rotterdam"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 248,
+          "hintCountry": "Netherlands",
+          "hintEra": "2018/19"
+        },
+        {
+          "canonicalName": "AZ Alkmaar",
+          "aliases": [
+            "AZ"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 215,
+          "hintCountry": "Netherlands",
+          "hintEra": "2018/19"
+        },
+        {
+          "canonicalName": "FC Utrecht",
+          "aliases": [
+            "Utrecht"
+          ],
+          "rarityTier": "outside_box",
+          "seedPickCount": 112,
+          "hintCountry": "Netherlands",
+          "hintEra": "2018/19"
+        },
+        {
+          "canonicalName": "Vitesse",
+          "aliases": [
+            "Vitesse Arnhem"
+          ],
+          "rarityTier": "outside_box",
+          "seedPickCount": 95,
+          "hintCountry": "Netherlands",
+          "hintEra": "2018/19"
+        },
+        {
+          "canonicalName": "FC Groningen",
+          "aliases": [
+            "Groningen"
+          ],
+          "rarityTier": "screamer",
+          "seedPickCount": 39,
+          "hintCountry": "Netherlands",
+          "hintEra": "2018/19"
+        },
+        {
+          "canonicalName": "ADO Den Haag",
+          "aliases": [
+            "ADO"
+          ],
+          "rarityTier": "screamer",
+          "seedPickCount": 27,
+          "hintCountry": "Netherlands",
+          "hintEra": "2018/19"
+        },
+        {
+          "canonicalName": "Heracles Almelo",
+          "aliases": [
+            "Heracles"
+          ],
+          "rarityTier": "half_field",
+          "seedPickCount": 8,
+          "hintCountry": "Netherlands",
+          "hintEra": "2018/19"
+        },
+        {
+          "canonicalName": "Willem II",
+          "aliases": [],
+          "rarityTier": "half_field",
+          "seedPickCount": 3,
+          "hintCountry": "Netherlands",
+          "hintEra": "2018/19"
+        }
+      ]
+    }
+  ],
+  "newEntities": [
+    {
+      "id": "club-ado-den-haag",
+      "canonicalName": "ADO Den Haag",
+      "aliases": [
+        "ADO"
+      ],
+      "subtitle": "Netherlands · Club",
+      "category": "club"
+    },
+    {
+      "id": "club-bari",
+      "canonicalName": "Bari",
+      "aliases": [],
+      "subtitle": "Italy · Club",
+      "category": "club"
+    },
+    {
+      "id": "club-birmingham-city",
+      "canonicalName": "Birmingham City",
+      "aliases": [],
+      "subtitle": "England · Club",
+      "category": "club"
+    },
+    {
+      "id": "club-bologna",
+      "canonicalName": "Bologna",
+      "aliases": [],
+      "subtitle": "Italy · Club",
+      "category": "club"
+    },
+    {
+      "id": "club-bolton-wanderers",
+      "canonicalName": "Bolton Wanderers",
+      "aliases": [
+        "Bolton"
+      ],
+      "subtitle": "England · Club",
+      "category": "club"
+    },
+    {
+      "id": "club-charlton-athletic",
+      "canonicalName": "Charlton Athletic",
+      "aliases": [
+        "Charlton"
+      ],
+      "subtitle": "England · Club",
+      "category": "club"
+    },
+    {
+      "id": "club-fc-groningen",
+      "canonicalName": "FC Groningen",
+      "aliases": [
+        "Groningen"
+      ],
+      "subtitle": "Netherlands · Club",
+      "category": "club"
+    },
+    {
+      "id": "club-fc-metz",
+      "canonicalName": "FC Metz",
+      "aliases": [
+        "Metz"
+      ],
+      "subtitle": "France · Club",
+      "category": "club"
+    },
+    {
+      "id": "club-fc-utrecht",
+      "canonicalName": "FC Utrecht",
+      "aliases": [
+        "Utrecht"
+      ],
+      "subtitle": "Netherlands · Club",
+      "category": "club"
+    },
+    {
+      "id": "club-genoa",
+      "canonicalName": "Genoa",
+      "aliases": [],
+      "subtitle": "Italy · Club",
+      "category": "club"
+    },
+    {
+      "id": "club-hannover-96",
+      "canonicalName": "Hannover 96",
+      "aliases": [],
+      "subtitle": "Germany · Club",
+      "category": "club"
+    },
+    {
+      "id": "club-heracles-almelo",
+      "canonicalName": "Heracles Almelo",
+      "aliases": [
+        "Heracles"
+      ],
+      "subtitle": "Netherlands · Club",
+      "category": "club"
+    },
+    {
+      "id": "club-levante",
+      "canonicalName": "Levante",
+      "aliases": [
+        "Levante UD"
+      ],
+      "subtitle": "Spain · Club",
+      "category": "club"
+    },
+    {
+      "id": "club-malaga",
+      "canonicalName": "Málaga",
+      "aliases": [
+        "Málaga CF"
+      ],
+      "subtitle": "Spain · Club",
+      "category": "club"
+    },
+    {
+      "id": "club-montpellier",
+      "canonicalName": "Montpellier",
+      "aliases": [
+        "Montpellier HSC"
+      ],
+      "subtitle": "France · Club",
+      "category": "club"
+    },
+    {
+      "id": "club-ogc-nice",
+      "canonicalName": "OGC Nice",
+      "aliases": [
+        "Nice"
+      ],
+      "subtitle": "France · Club",
+      "category": "club"
+    },
+    {
+      "id": "club-palermo",
+      "canonicalName": "Palermo",
+      "aliases": [],
+      "subtitle": "Italy · Club",
+      "category": "club"
+    },
+    {
+      "id": "club-parma",
+      "canonicalName": "Parma",
+      "aliases": [],
+      "subtitle": "Italy · Club",
+      "category": "club"
+    },
+    {
+      "id": "club-rc-lens",
+      "canonicalName": "RC Lens",
+      "aliases": [
+        "Lens"
+      ],
+      "subtitle": "France · Club",
+      "category": "club"
+    },
+    {
+      "id": "club-stade-rennais",
+      "canonicalName": "Stade Rennais",
+      "aliases": [
+        "Rennes",
+        "Stade Rennais FC"
+      ],
+      "subtitle": "France · Club",
+      "category": "club"
+    },
+    {
+      "id": "club-stoke-city",
+      "canonicalName": "Stoke City",
+      "aliases": [
+        "Stoke"
+      ],
+      "subtitle": "England · Club",
+      "category": "club"
+    },
+    {
+      "id": "club-vitesse",
+      "canonicalName": "Vitesse",
+      "aliases": [
+        "Vitesse Arnhem"
+      ],
+      "subtitle": "Netherlands · Club",
+      "category": "club"
+    },
+    {
+      "id": "club-willem-ii",
+      "canonicalName": "Willem II",
+      "aliases": [],
+      "subtitle": "Netherlands · Club",
+      "category": "club"
+    }
+  ]
+}

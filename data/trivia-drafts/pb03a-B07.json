@@ -1,0 +1,2258 @@
+{
+  "batch": "B07",
+  "drafter": "codex/gpt-6.3-astra",
+  "draftedAt": "2026-12-18",
+  "prompts": [
+    {
+      "batchLine": 1,
+      "status": "draft",
+      "id": "prompt-league-cup-winners-1980-2024",
+      "questionText": "Name a club that won the men’s English League Cup in a final played in 1980–2024.",
+      "cutoffNote": "Use the deciding match date, inclusive, in England. Count each club once across name changes. Include sponsored editions.",
+      "category": "trophy",
+      "answerEntityType": "club",
+      "modePools": [
+        "daily",
+        "casual",
+        "ranked"
+      ],
+      "evidence": [
+        {
+          "url": "https://www.efl.com/competitions/carabao-cup/roll-of-honour/",
+          "title": "EFL Roll of Honour",
+          "accessedAt": "2026-12-18",
+          "proves": "Club entries and winning years in the page’s embedded content. Include every sponsor name."
+        },
+        {
+          "url": "https://www.rsssf.org/tablese/engleagcuphist.html",
+          "title": "RSSSF · England - Football League Cup Finals",
+          "accessedAt": "2026-12-18",
+          "proves": "Finals table for 1980–2024. Read winners after penalties and replays and collapse repeat wins."
+        }
+      ],
+      "answers": [
+        {
+          "canonicalName": "Liverpool",
+          "aliases": [
+            "Liverpool FC",
+            "LFC"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 566,
+          "hintCountry": "England"
+        },
+        {
+          "canonicalName": "Manchester City",
+          "aliases": [
+            "Man City",
+            "Manchester City FC"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 533,
+          "hintCountry": "England"
+        },
+        {
+          "canonicalName": "Manchester United",
+          "aliases": [
+            "Man United",
+            "Man Utd",
+            "MU",
+            "Man U",
+            "Red Devils"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 500,
+          "hintCountry": "England"
+        },
+        {
+          "canonicalName": "Chelsea",
+          "aliases": [
+            "Chelsea FC"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 467,
+          "hintCountry": "England"
+        },
+        {
+          "canonicalName": "Arsenal",
+          "aliases": [
+            "Arsenal FC",
+            "Gunners"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 248,
+          "hintCountry": "England"
+        },
+        {
+          "canonicalName": "Tottenham Hotspur",
+          "aliases": [
+            "Spurs",
+            "Tottenham",
+            "THFC"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 239,
+          "hintCountry": "England"
+        },
+        {
+          "canonicalName": "Aston Villa",
+          "aliases": [
+            "Villa",
+            "AVFC"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 230,
+          "hintCountry": "England"
+        },
+        {
+          "canonicalName": "Leicester City",
+          "aliases": [
+            "Leicester",
+            "Foxes"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 221,
+          "hintCountry": "England"
+        },
+        {
+          "canonicalName": "Nottingham Forest",
+          "aliases": [
+            "Forest",
+            "NFFC",
+            "Nottingham Forest FC"
+          ],
+          "rarityTier": "outside_box",
+          "seedPickCount": 109,
+          "hintCountry": "England"
+        },
+        {
+          "canonicalName": "Blackburn Rovers",
+          "aliases": [
+            "Blackburn"
+          ],
+          "rarityTier": "outside_box",
+          "seedPickCount": 106,
+          "hintCountry": "England"
+        },
+        {
+          "canonicalName": "Wolverhampton Wanderers",
+          "aliases": [
+            "Wolves"
+          ],
+          "rarityTier": "outside_box",
+          "seedPickCount": 103,
+          "hintCountry": "England"
+        },
+        {
+          "canonicalName": "Middlesbrough",
+          "aliases": [
+            "Boro"
+          ],
+          "rarityTier": "screamer",
+          "seedPickCount": 40,
+          "hintCountry": "England"
+        },
+        {
+          "canonicalName": "Birmingham City",
+          "aliases": [
+            "Birmingham"
+          ],
+          "rarityTier": "screamer",
+          "seedPickCount": 39,
+          "hintCountry": "England"
+        },
+        {
+          "canonicalName": "Swansea City",
+          "aliases": [
+            "Swansea"
+          ],
+          "rarityTier": "screamer",
+          "seedPickCount": 38,
+          "hintCountry": "Wales"
+        },
+        {
+          "canonicalName": "Norwich City",
+          "aliases": [
+            "Norwich"
+          ],
+          "rarityTier": "screamer",
+          "seedPickCount": 37,
+          "hintCountry": "England"
+        },
+        {
+          "canonicalName": "Sheffield Wednesday",
+          "aliases": [
+            "Wednesday"
+          ],
+          "rarityTier": "half_field",
+          "seedPickCount": 9,
+          "hintCountry": "England"
+        },
+        {
+          "canonicalName": "Luton Town",
+          "aliases": [
+            "Luton"
+          ],
+          "rarityTier": "half_field",
+          "seedPickCount": 8,
+          "hintCountry": "England"
+        },
+        {
+          "canonicalName": "Oxford United",
+          "aliases": [],
+          "rarityTier": "half_field",
+          "seedPickCount": 7,
+          "hintCountry": "England"
+        }
+      ],
+      "auditStatus": "PASS-WITH-CORRECTIONS",
+      "auditedBy": "claude-opus-5-5",
+      "auditedAt": "2026-12-18",
+      "correctionReaudit": "pass",
+      "correctionReauditBy": "codex/gpt-6.3-astra",
+      "correctionReauditAt": "2026-12-18"
+    },
+    {
+      "batchLine": 2,
+      "status": "draft",
+      "id": "prompt-copa-del-rey-winners-1980-2024",
+      "questionText": "Name a club that won the men’s Copa del Rey in a final played in 1980–2024.",
+      "cutoffNote": "Use the deciding match date, inclusive, in Spain. Count each club once across name changes. Both finals played in 2021 count.",
+      "category": "trophy",
+      "answerEntityType": "club",
+      "modePools": [
+        "daily",
+        "casual",
+        "ranked"
+      ],
+      "evidence": [
+        {
+          "url": "https://rfef.es/es/noticias/palmares-24o-trofeo-para-los-leones-primero-del-siglo-xxi",
+          "title": "RFEF · Palmarés del Campeonato de España",
+          "accessedAt": "2026-12-18",
+          "proves": "Filter Último campeonato to seasons ending in 1980–2024. The delayed 2019/20 final and the 2020/21 final both took place in 2021."
+        },
+        {
+          "url": "https://www.rsssf.org/tabless/spancuphist.html",
+          "title": "RSSSF · Spain - List of Cup Finals",
+          "accessedAt": "2026-12-18",
+          "proves": "Finals table for 1980–2024. Read winners after penalties and replays and collapse repeat wins."
+        }
+      ],
+      "answers": [
+        {
+          "canonicalName": "Barcelona",
+          "aliases": [
+            "FC Barcelona",
+            "Barca",
+            "Blaugrana"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 566,
+          "hintCountry": "Spain"
+        },
+        {
+          "canonicalName": "Real Madrid",
+          "aliases": [
+            "Los Blancos",
+            "Real Madrid CF"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 533,
+          "hintCountry": "Spain"
+        },
+        {
+          "canonicalName": "Athletic Club",
+          "aliases": [
+            "Athletic Bilbao",
+            "Athletic",
+            "Bilbao"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 500,
+          "hintCountry": "Spain"
+        },
+        {
+          "canonicalName": "Atlético Madrid",
+          "aliases": [
+            "Atletico",
+            "Atleti",
+            "Club Atlético de Madrid"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 248,
+          "hintCountry": "Spain"
+        },
+        {
+          "canonicalName": "Valencia",
+          "aliases": [
+            "Valencia CF",
+            "Los Che"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 239,
+          "hintCountry": "Spain"
+        },
+        {
+          "canonicalName": "Sevilla",
+          "aliases": [
+            "Sevilla FC"
+          ],
+          "rarityTier": "outside_box",
+          "seedPickCount": 109,
+          "hintCountry": "Spain"
+        },
+        {
+          "canonicalName": "Real Betis",
+          "aliases": [
+            "Betis"
+          ],
+          "rarityTier": "outside_box",
+          "seedPickCount": 106,
+          "hintCountry": "Spain"
+        },
+        {
+          "canonicalName": "Real Sociedad",
+          "aliases": [
+            "Sociedad",
+            "La Real"
+          ],
+          "rarityTier": "outside_box",
+          "seedPickCount": 103,
+          "hintCountry": "Spain"
+        },
+        {
+          "canonicalName": "Deportivo La Coruña",
+          "aliases": [
+            "Deportivo",
+            "Depor"
+          ],
+          "rarityTier": "screamer",
+          "seedPickCount": 40,
+          "hintCountry": "Spain"
+        },
+        {
+          "canonicalName": "Espanyol",
+          "aliases": [
+            "RCD Espanyol"
+          ],
+          "rarityTier": "screamer",
+          "seedPickCount": 39,
+          "hintCountry": "Spain"
+        },
+        {
+          "canonicalName": "Real Zaragoza",
+          "aliases": [
+            "Zaragoza"
+          ],
+          "rarityTier": "half_field",
+          "seedPickCount": 9,
+          "hintCountry": "Spain"
+        },
+        {
+          "canonicalName": "RCD Mallorca",
+          "aliases": [
+            "Mallorca"
+          ],
+          "rarityTier": "half_field",
+          "seedPickCount": 8,
+          "hintCountry": "Spain"
+        }
+      ],
+      "auditStatus": "PASS",
+      "auditedBy": "claude-opus-5-5",
+      "auditedAt": "2026-12-18"
+    },
+    {
+      "batchLine": 3,
+      "status": "draft",
+      "id": "prompt-coppa-italia-winners-1980-2024",
+      "questionText": "Name a club that won the men’s Coppa Italia in a final played in 1980–2024.",
+      "cutoffNote": "Use the deciding match date, inclusive, in Italy. Count each club once across name changes. Use the aggregate result for two legs.",
+      "category": "trophy",
+      "answerEntityType": "club",
+      "modePools": [
+        "daily",
+        "casual",
+        "ranked"
+      ],
+      "evidence": [
+        {
+          "url": "https://www.legaseriea.it/coppa-italia/albo",
+          "title": "Lega Serie A · Coppa Italia Albo",
+          "accessedAt": "2026-12-18",
+          "proves": "Winner badge alt text paired with seasons 1979-80 through 2023-24. Use the aggregate winner for two-legged finals."
+        },
+        {
+          "url": "https://www.rsssf.org/tablesi/italcuphist.html",
+          "title": "RSSSF · Italy - List of Cup Finals",
+          "accessedAt": "2026-12-18",
+          "proves": "Finals table for 1980–2024. Read winners after penalties and replays and collapse repeat wins."
+        }
+      ],
+      "answers": [
+        {
+          "canonicalName": "Juventus",
+          "aliases": [
+            "Juve",
+            "Bianconeri"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 566,
+          "hintCountry": "Italy"
+        },
+        {
+          "canonicalName": "Inter Milan",
+          "aliases": [
+            "Inter",
+            "Internazionale",
+            "Nerazzurri"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 533,
+          "hintCountry": "Italy"
+        },
+        {
+          "canonicalName": "AC Milan",
+          "aliases": [
+            "Milan",
+            "Rossoneri"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 500,
+          "hintCountry": "Italy"
+        },
+        {
+          "canonicalName": "AS Roma",
+          "aliases": [
+            "Roma",
+            "Giallorossi"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 248,
+          "hintCountry": "Italy"
+        },
+        {
+          "canonicalName": "Napoli",
+          "aliases": [
+            "SSC Napoli"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 239,
+          "hintCountry": "Italy"
+        },
+        {
+          "canonicalName": "Lazio",
+          "aliases": [
+            "SS Lazio"
+          ],
+          "rarityTier": "outside_box",
+          "seedPickCount": 109,
+          "hintCountry": "Italy"
+        },
+        {
+          "canonicalName": "Fiorentina",
+          "aliases": [
+            "ACF Fiorentina",
+            "Viola"
+          ],
+          "rarityTier": "outside_box",
+          "seedPickCount": 106,
+          "hintCountry": "Italy"
+        },
+        {
+          "canonicalName": "Parma",
+          "aliases": [
+            "Parma Calcio"
+          ],
+          "rarityTier": "screamer",
+          "seedPickCount": 40,
+          "hintCountry": "Italy"
+        },
+        {
+          "canonicalName": "Sampdoria",
+          "aliases": [
+            "UC Sampdoria"
+          ],
+          "rarityTier": "screamer",
+          "seedPickCount": 39,
+          "hintCountry": "Italy"
+        },
+        {
+          "canonicalName": "Torino",
+          "aliases": [
+            "Torino FC"
+          ],
+          "rarityTier": "half_field",
+          "seedPickCount": 9,
+          "hintCountry": "Italy"
+        },
+        {
+          "canonicalName": "Vicenza",
+          "aliases": [
+            "Vicenza Calcio"
+          ],
+          "rarityTier": "half_field",
+          "seedPickCount": 8,
+          "hintCountry": "Italy"
+        }
+      ],
+      "auditStatus": "PASS",
+      "auditedBy": "claude-opus-5-5",
+      "auditedAt": "2026-12-18"
+    },
+    {
+      "batchLine": 4,
+      "status": "draft",
+      "id": "prompt-dfb-pokal-winners-1980-2024",
+      "questionText": "Name a club that won the men’s DFB-Pokal in a final played in 1980–2024.",
+      "cutoffNote": "Use the deciding match date, inclusive, in Germany. Count each club once across name changes.",
+      "category": "trophy",
+      "answerEntityType": "club",
+      "modePools": [
+        "daily",
+        "casual",
+        "ranked"
+      ],
+      "evidence": [
+        {
+          "url": "https://www.dfb.de/maenner/wettbewerbe/dfb-pokal/statistik/bisherige-sieger",
+          "title": "DFB · Bisherige Sieger",
+          "accessedAt": "2026-12-18",
+          "proves": "Winner column from 1979/80 through 2023/24. The 1985 winner was Bayer 05 Uerdingen, distinct from Bayer Leverkusen."
+        },
+        {
+          "url": "https://www.rsssf.org/tablesd/duitcuphist.html",
+          "title": "RSSSF · (West) Germany - List of Cup Finals",
+          "accessedAt": "2026-12-18",
+          "proves": "Finals table for 1980–2024. Read winners after penalties and replays and collapse repeat wins."
+        }
+      ],
+      "answers": [
+        {
+          "canonicalName": "Bayern Munich",
+          "aliases": [
+            "Bayern",
+            "FC Bayern",
+            "Bayern München",
+            "FC Bayern Munich"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 566,
+          "hintCountry": "Germany"
+        },
+        {
+          "canonicalName": "Borussia Dortmund",
+          "aliases": [
+            "Dortmund",
+            "BVB"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 533,
+          "hintCountry": "Germany"
+        },
+        {
+          "canonicalName": "Bayer Leverkusen",
+          "aliases": [
+            "Leverkusen",
+            "Bayer 04"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 500,
+          "hintCountry": "Germany"
+        },
+        {
+          "canonicalName": "RB Leipzig",
+          "aliases": [
+            "Leipzig"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 467,
+          "hintCountry": "Germany"
+        },
+        {
+          "canonicalName": "Schalke 04",
+          "aliases": [
+            "Schalke"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 248,
+          "hintCountry": "Germany"
+        },
+        {
+          "canonicalName": "Werder Bremen",
+          "aliases": [
+            "Bremen",
+            "SV Werder Bremen"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 239,
+          "hintCountry": "Germany"
+        },
+        {
+          "canonicalName": "Eintracht Frankfurt",
+          "aliases": [
+            "Frankfurt",
+            "SGE"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 230,
+          "hintCountry": "Germany"
+        },
+        {
+          "canonicalName": "VfB Stuttgart",
+          "aliases": [
+            "Stuttgart"
+          ],
+          "rarityTier": "outside_box",
+          "seedPickCount": 109,
+          "hintCountry": "Germany"
+        },
+        {
+          "canonicalName": "VfL Wolfsburg",
+          "aliases": [
+            "Wolfsburg"
+          ],
+          "rarityTier": "outside_box",
+          "seedPickCount": 106,
+          "hintCountry": "Germany"
+        },
+        {
+          "canonicalName": "Borussia Mönchengladbach",
+          "aliases": [
+            "Gladbach",
+            "Die Fohlen"
+          ],
+          "rarityTier": "outside_box",
+          "seedPickCount": 103,
+          "hintCountry": "Germany"
+        },
+        {
+          "canonicalName": "Hamburger SV",
+          "aliases": [
+            "Hamburg",
+            "HSV"
+          ],
+          "rarityTier": "outside_box",
+          "seedPickCount": 100,
+          "hintCountry": "Germany"
+        },
+        {
+          "canonicalName": "1. FC Köln",
+          "aliases": [
+            "FC Köln",
+            "Cologne",
+            "1. FC Cologne"
+          ],
+          "rarityTier": "screamer",
+          "seedPickCount": 40,
+          "hintCountry": "Germany"
+        },
+        {
+          "canonicalName": "1. FC Kaiserslautern",
+          "aliases": [
+            "Kaiserslautern",
+            "FCK"
+          ],
+          "rarityTier": "screamer",
+          "seedPickCount": 39,
+          "hintCountry": "Germany"
+        },
+        {
+          "canonicalName": "1. FC Nürnberg",
+          "aliases": [
+            "Nuremberg",
+            "FC Nürnberg",
+            "FC Nuremberg",
+            "Der Club"
+          ],
+          "rarityTier": "screamer",
+          "seedPickCount": 38,
+          "hintCountry": "Germany"
+        },
+        {
+          "canonicalName": "Fortuna Düsseldorf",
+          "aliases": [],
+          "rarityTier": "half_field",
+          "seedPickCount": 9,
+          "hintCountry": "Germany"
+        },
+        {
+          "canonicalName": "Hannover 96",
+          "aliases": [
+            "Hannoverscher SV 96"
+          ],
+          "rarityTier": "half_field",
+          "seedPickCount": 8,
+          "hintCountry": "Germany"
+        },
+        {
+          "canonicalName": "Bayer 05 Uerdingen",
+          "aliases": [
+            "KFC Uerdingen 05",
+            "Uerdingen"
+          ],
+          "rarityTier": "half_field",
+          "seedPickCount": 7,
+          "hintCountry": "Germany"
+        }
+      ],
+      "auditStatus": "PASS",
+      "auditedBy": "claude-opus-5-5",
+      "auditedAt": "2026-12-18"
+    },
+    {
+      "batchLine": 5,
+      "status": "draft",
+      "id": "prompt-coupe-de-france-winners-1980-2024",
+      "questionText": "Name a club that won the men’s Coupe de France in a final played in 1980–2024.",
+      "cutoffNote": "Use the deciding match date, inclusive, in France. Count each club once across name changes. No winner in 1992.",
+      "category": "trophy",
+      "answerEntityType": "club",
+      "modePools": [
+        "daily",
+        "casual",
+        "ranked"
+      ],
+      "evidence": [
+        {
+          "url": "https://www.fff.fr/473-palmares-de-la-coupe-de-france.html",
+          "title": "FFF · Palmarès de la Coupe de France",
+          "accessedAt": "2026-12-18",
+          "proves": "1979–80 to 2023–24 winners before ‘bat’. No 1992 final was played."
+        },
+        {
+          "url": "https://www.rsssf.org/tablesf/francuphist.html",
+          "title": "RSSSF · France - List of Cup Finals",
+          "accessedAt": "2026-12-18",
+          "proves": "Finals table for 1980–2024. Read winners after penalties and replays and collapse repeat wins."
+        }
+      ],
+      "answers": [
+        {
+          "canonicalName": "Paris Saint-Germain",
+          "aliases": [
+            "PSG",
+            "Paris SG"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 566,
+          "hintCountry": "France"
+        },
+        {
+          "canonicalName": "Marseille",
+          "aliases": [
+            "Olympique de Marseille",
+            "OM",
+            "Olympique Marseille"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 533,
+          "hintCountry": "France"
+        },
+        {
+          "canonicalName": "AS Monaco",
+          "aliases": [
+            "Monaco"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 500,
+          "hintCountry": "France"
+        },
+        {
+          "canonicalName": "Olympique Lyonnais",
+          "aliases": [
+            "Lyon",
+            "OL"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 467,
+          "hintCountry": "France"
+        },
+        {
+          "canonicalName": "Lille",
+          "aliases": [
+            "LOSC",
+            "Lille OSC"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 248,
+          "hintCountry": "France"
+        },
+        {
+          "canonicalName": "FC Nantes",
+          "aliases": [
+            "Nantes"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 239,
+          "hintCountry": "France"
+        },
+        {
+          "canonicalName": "Bordeaux",
+          "aliases": [
+            "Girondins de Bordeaux"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 230,
+          "hintCountry": "France"
+        },
+        {
+          "canonicalName": "Stade Rennais",
+          "aliases": [
+            "Rennes"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 221,
+          "hintCountry": "France"
+        },
+        {
+          "canonicalName": "OGC Nice",
+          "aliases": [
+            "Nice"
+          ],
+          "rarityTier": "outside_box",
+          "seedPickCount": 109,
+          "hintCountry": "France"
+        },
+        {
+          "canonicalName": "Toulouse FC",
+          "aliases": [
+            "Toulouse"
+          ],
+          "rarityTier": "outside_box",
+          "seedPickCount": 106,
+          "hintCountry": "France"
+        },
+        {
+          "canonicalName": "AJ Auxerre",
+          "aliases": [
+            "Auxerre"
+          ],
+          "rarityTier": "outside_box",
+          "seedPickCount": 103,
+          "hintCountry": "France"
+        },
+        {
+          "canonicalName": "RC Strasbourg",
+          "aliases": [
+            "Strasbourg"
+          ],
+          "rarityTier": "screamer",
+          "seedPickCount": 40,
+          "hintCountry": "France"
+        },
+        {
+          "canonicalName": "Montpellier HSC",
+          "aliases": [
+            "Montpellier"
+          ],
+          "rarityTier": "screamer",
+          "seedPickCount": 39,
+          "hintCountry": "France"
+        },
+        {
+          "canonicalName": "FC Metz",
+          "aliases": [
+            "Metz"
+          ],
+          "rarityTier": "screamer",
+          "seedPickCount": 38,
+          "hintCountry": "France"
+        },
+        {
+          "canonicalName": "EA Guingamp",
+          "aliases": [
+            "Guingamp"
+          ],
+          "rarityTier": "screamer",
+          "seedPickCount": 37,
+          "hintCountry": "France"
+        },
+        {
+          "canonicalName": "FC Sochaux-Montbéliard",
+          "aliases": [
+            "Sochaux"
+          ],
+          "rarityTier": "half_field",
+          "seedPickCount": 9,
+          "hintCountry": "France"
+        },
+        {
+          "canonicalName": "FC Lorient",
+          "aliases": [
+            "Lorient"
+          ],
+          "rarityTier": "half_field",
+          "seedPickCount": 8,
+          "hintCountry": "France"
+        },
+        {
+          "canonicalName": "SC Bastia",
+          "aliases": [
+            "SEC Bastia",
+            "Bastia"
+          ],
+          "rarityTier": "half_field",
+          "seedPickCount": 7,
+          "hintCountry": "France"
+        }
+      ],
+      "auditStatus": "PASS",
+      "auditedBy": "claude-opus-5-5",
+      "auditedAt": "2026-12-18"
+    },
+    {
+      "batchLine": 6,
+      "status": "draft",
+      "id": "prompt-knvb-cup-winners-1980-2024",
+      "questionText": "Name a club that won the men’s KNVB Cup in a final played in 1980–2024.",
+      "cutoffNote": "Use the deciding match date, inclusive, in Netherlands. Count each club once across name changes. No winner in 2020.",
+      "category": "trophy",
+      "answerEntityType": "club",
+      "modePools": [
+        "daily",
+        "casual",
+        "ranked"
+      ],
+      "evidence": [
+        {
+          "url": "https://www.knvb.nl/node/180",
+          "title": "KNVB · Erelijst",
+          "accessedAt": "2026-12-18",
+          "proves": "1980–2019 winner rows include all distinct winners. RSSSF adds no new winner in 2020–24. The 2020 competition was abandoned."
+        },
+        {
+          "url": "https://www.rsssf.org/tablesn/nedcuphist.html",
+          "title": "RSSSF · Netherlands Cup Finals",
+          "accessedAt": "2026-12-18",
+          "proves": "Finals table for 1980–2024. Read winners after penalties and replays and collapse repeat wins.",
+          "discrepancy": "The KNVB roll ends at 2019. All later RSSSF winners already appear in the earlier KNVB rows."
+        }
+      ],
+      "answers": [
+        {
+          "canonicalName": "Ajax",
+          "aliases": [
+            "AFC Ajax",
+            "Ajax Amsterdam"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 566,
+          "hintCountry": "Netherlands"
+        },
+        {
+          "canonicalName": "PSV Eindhoven",
+          "aliases": [
+            "PSV"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 533,
+          "hintCountry": "Netherlands"
+        },
+        {
+          "canonicalName": "Feyenoord",
+          "aliases": [
+            "Feyenoord Rotterdam"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 500,
+          "hintCountry": "Netherlands"
+        },
+        {
+          "canonicalName": "AZ Alkmaar",
+          "aliases": [
+            "AZ"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 248,
+          "hintCountry": "Netherlands"
+        },
+        {
+          "canonicalName": "FC Twente",
+          "aliases": [
+            "Twente"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 239,
+          "hintCountry": "Netherlands"
+        },
+        {
+          "canonicalName": "FC Utrecht",
+          "aliases": [
+            "Utrecht"
+          ],
+          "rarityTier": "outside_box",
+          "seedPickCount": 109,
+          "hintCountry": "Netherlands"
+        },
+        {
+          "canonicalName": "Vitesse",
+          "aliases": [
+            "Vitesse Arnhem"
+          ],
+          "rarityTier": "outside_box",
+          "seedPickCount": 106,
+          "hintCountry": "Netherlands"
+        },
+        {
+          "canonicalName": "SC Heerenveen",
+          "aliases": [
+            "Heerenveen"
+          ],
+          "rarityTier": "screamer",
+          "seedPickCount": 40,
+          "hintCountry": "Netherlands"
+        },
+        {
+          "canonicalName": "FC Groningen",
+          "aliases": [
+            "Groningen"
+          ],
+          "rarityTier": "screamer",
+          "seedPickCount": 39,
+          "hintCountry": "Netherlands"
+        },
+        {
+          "canonicalName": "PEC Zwolle",
+          "aliases": [
+            "Zwolle"
+          ],
+          "rarityTier": "half_field",
+          "seedPickCount": 9,
+          "hintCountry": "Netherlands"
+        },
+        {
+          "canonicalName": "Roda JC",
+          "aliases": [
+            "Roda JC Kerkrade"
+          ],
+          "rarityTier": "half_field",
+          "seedPickCount": 8,
+          "hintCountry": "Netherlands"
+        }
+      ],
+      "auditStatus": "PASS",
+      "auditedBy": "claude-opus-5-5",
+      "auditedAt": "2026-12-18"
+    },
+    {
+      "batchLine": 7,
+      "status": "draft",
+      "id": "prompt-scottish-cup-winners-1980-2024",
+      "questionText": "Name a club that won the men’s Scottish Cup in a final played in 1980–2024.",
+      "cutoffNote": "Use the deciding match date, inclusive, in Scotland. Count each club once across name changes. Replays settle the original tie.",
+      "category": "trophy",
+      "answerEntityType": "club",
+      "modePools": [
+        "daily",
+        "casual",
+        "ranked"
+      ],
+      "evidence": [
+        {
+          "url": "https://www.scottishfa.co.uk/en/scottish-cup-winners",
+          "title": "Scottish FA · Scottish Cup past winners",
+          "accessedAt": "2026-12-18",
+          "proves": "1979–80 through 2023–24. Count the winner after replays and penalties, including Rangers in the 1981 replay."
+        },
+        {
+          "url": "https://www.rsssf.org/tabless/scotcuphist.html",
+          "title": "RSSSF · Scotland - List of Cup Finals",
+          "accessedAt": "2026-12-18",
+          "proves": "Finals table for 1980–2024. Read winners after penalties and replays and collapse repeat wins."
+        }
+      ],
+      "answers": [
+        {
+          "canonicalName": "Celtic",
+          "aliases": [
+            "Celtic FC",
+            "The Bhoys"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 566,
+          "hintCountry": "Scotland"
+        },
+        {
+          "canonicalName": "Rangers",
+          "aliases": [
+            "Glasgow Rangers",
+            "Rangers FC"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 533,
+          "hintCountry": "Scotland"
+        },
+        {
+          "canonicalName": "Aberdeen",
+          "aliases": [],
+          "rarityTier": "tap_in",
+          "seedPickCount": 500,
+          "hintCountry": "Scotland"
+        },
+        {
+          "canonicalName": "Heart of Midlothian",
+          "aliases": [
+            "Hearts"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 248,
+          "hintCountry": "Scotland"
+        },
+        {
+          "canonicalName": "Hibernian",
+          "aliases": [
+            "Hibs"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 239,
+          "hintCountry": "Scotland"
+        },
+        {
+          "canonicalName": "Dundee United",
+          "aliases": [],
+          "rarityTier": "outside_box",
+          "seedPickCount": 109,
+          "hintCountry": "Scotland"
+        },
+        {
+          "canonicalName": "Motherwell",
+          "aliases": [],
+          "rarityTier": "outside_box",
+          "seedPickCount": 106,
+          "hintCountry": "Scotland"
+        },
+        {
+          "canonicalName": "Kilmarnock",
+          "aliases": [],
+          "rarityTier": "screamer",
+          "seedPickCount": 40,
+          "hintCountry": "Scotland"
+        },
+        {
+          "canonicalName": "St Johnstone",
+          "aliases": [],
+          "rarityTier": "screamer",
+          "seedPickCount": 39,
+          "hintCountry": "Scotland"
+        },
+        {
+          "canonicalName": "St Mirren",
+          "aliases": [],
+          "rarityTier": "half_field",
+          "seedPickCount": 9,
+          "hintCountry": "Scotland"
+        },
+        {
+          "canonicalName": "Inverness Caledonian Thistle",
+          "aliases": [
+            "Inverness CT"
+          ],
+          "rarityTier": "half_field",
+          "seedPickCount": 8,
+          "hintCountry": "Scotland"
+        }
+      ],
+      "auditStatus": "PASS",
+      "auditedBy": "claude-opus-5-5",
+      "auditedAt": "2026-12-18"
+    },
+    {
+      "batchLine": 8,
+      "status": "draft",
+      "id": "prompt-taca-portugal-winners-1980-2024",
+      "questionText": "Name a club that won the men’s Taça de Portugal in a final played in 1980–2024.",
+      "cutoffNote": "Use the deciding match date, inclusive, in Portugal. Count each club once across name changes.",
+      "category": "trophy",
+      "answerEntityType": "club",
+      "modePools": [
+        "daily",
+        "casual",
+        "ranked"
+      ],
+      "evidence": [
+        {
+          "url": "https://portugalstore.fpf.pt/en/editorial/the-portuguese-cup-placard-season-has-arrived",
+          "title": "FPF · Portuguese Cup",
+          "accessedAt": "2026-12-18",
+          "proves": "Winners of the Taça de Portugal Placard section lists all 13 winners through 2021. RSSSF excludes Leixões before 1980 and shows only repeat winners in 2022–24."
+        },
+        {
+          "url": "https://www.rsssf.org/tablesp/portcuphist.html",
+          "title": "RSSSF · Portugal - List of Cup Winners",
+          "accessedAt": "2026-12-18",
+          "proves": "Finals table for 1980–2024. Read winners after penalties and replays and collapse repeat wins."
+        }
+      ],
+      "answers": [
+        {
+          "canonicalName": "Porto",
+          "aliases": [
+            "FC Porto"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 566,
+          "hintCountry": "Portugal"
+        },
+        {
+          "canonicalName": "Benfica",
+          "aliases": [
+            "SL Benfica",
+            "Os Encarnados"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 533,
+          "hintCountry": "Portugal"
+        },
+        {
+          "canonicalName": "Sporting CP",
+          "aliases": [
+            "Sporting Lisbon"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 500,
+          "hintCountry": "Portugal"
+        },
+        {
+          "canonicalName": "SC Braga",
+          "aliases": [
+            "Braga"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 248,
+          "hintCountry": "Portugal"
+        },
+        {
+          "canonicalName": "Boavista",
+          "aliases": [
+            "Boavista FC"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 239,
+          "hintCountry": "Portugal"
+        },
+        {
+          "canonicalName": "Vitória de Guimarães",
+          "aliases": [
+            "Vitória SC"
+          ],
+          "rarityTier": "outside_box",
+          "seedPickCount": 109,
+          "hintCountry": "Portugal"
+        },
+        {
+          "canonicalName": "Vitória de Setúbal",
+          "aliases": [
+            "Vitória FC Setúbal"
+          ],
+          "rarityTier": "outside_box",
+          "seedPickCount": 106,
+          "hintCountry": "Portugal"
+        },
+        {
+          "canonicalName": "Académica de Coimbra",
+          "aliases": [
+            "Académica"
+          ],
+          "rarityTier": "outside_box",
+          "seedPickCount": 103,
+          "hintCountry": "Portugal"
+        },
+        {
+          "canonicalName": "Belenenses",
+          "aliases": [
+            "CF Os Belenenses"
+          ],
+          "rarityTier": "screamer",
+          "seedPickCount": 40,
+          "hintCountry": "Portugal"
+        },
+        {
+          "canonicalName": "CD Aves",
+          "aliases": [
+            "Desportivo Aves"
+          ],
+          "rarityTier": "screamer",
+          "seedPickCount": 39,
+          "hintCountry": "Portugal"
+        },
+        {
+          "canonicalName": "SC Beira-Mar",
+          "aliases": [
+            "Beira-Mar"
+          ],
+          "rarityTier": "half_field",
+          "seedPickCount": 9,
+          "hintCountry": "Portugal"
+        },
+        {
+          "canonicalName": "CF Estrela da Amadora",
+          "aliases": [
+            "Estrela Amadora"
+          ],
+          "rarityTier": "half_field",
+          "seedPickCount": 8,
+          "hintCountry": "Portugal"
+        }
+      ],
+      "auditStatus": "PASS",
+      "auditedBy": "claude-opus-5-5",
+      "auditedAt": "2026-12-18"
+    },
+    {
+      "batchLine": 9,
+      "status": "draft",
+      "id": "prompt-copa-do-brasil-winners-1989-2024",
+      "questionText": "Name a club that won the men’s Copa do Brasil in a final played in 1989–2024.",
+      "cutoffNote": "Use the deciding match date, inclusive, in Brazil. Count each club once across name changes. Include the delayed 2020 edition.",
+      "category": "trophy",
+      "answerEntityType": "club",
+      "modePools": [
+        "daily",
+        "casual",
+        "ranked"
+      ],
+      "evidence": [
+        {
+          "url": "https://www.cbf.com.br/futebol-brasileiro/noticias/copa-brasil-masculino/a/gremio-iguala-flamengo-como-o-clube-com-mais-finais-de-copa-do-brasil",
+          "title": "CBF · Clubes que mais chegaram à final da Copa do Brasil",
+          "accessedAt": "2026-12-18",
+          "proves": "Count starred years only, 1989–2024. The 2020 edition ended in March 2021. Later editions are outside scope."
+        },
+        {
+          "url": "https://www.rsssf.org/tablesb/brazcuphist.html",
+          "title": "RSSSF · Brazil Cup History",
+          "accessedAt": "2026-12-18",
+          "proves": "Finals table for 1989–2024. Read winners after penalties and replays and collapse repeat wins."
+        }
+      ],
+      "answers": [
+        {
+          "canonicalName": "Flamengo",
+          "aliases": [
+            "CR Flamengo",
+            "Mengão"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 566,
+          "hintCountry": "Brazil"
+        },
+        {
+          "canonicalName": "Palmeiras",
+          "aliases": [
+            "SE Palmeiras"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 533,
+          "hintCountry": "Brazil"
+        },
+        {
+          "canonicalName": "Corinthians",
+          "aliases": [
+            "SC Corinthians",
+            "Timão"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 500,
+          "hintCountry": "Brazil"
+        },
+        {
+          "canonicalName": "Grêmio",
+          "aliases": [
+            "Grêmio FBPA"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 467,
+          "hintCountry": "Brazil"
+        },
+        {
+          "canonicalName": "Cruzeiro",
+          "aliases": [],
+          "rarityTier": "inside_box",
+          "seedPickCount": 248,
+          "hintCountry": "Brazil"
+        },
+        {
+          "canonicalName": "São Paulo",
+          "aliases": [
+            "São Paulo FC"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 239,
+          "hintCountry": "Brazil"
+        },
+        {
+          "canonicalName": "Santos",
+          "aliases": [
+            "Santos FC"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 230,
+          "hintCountry": "Brazil"
+        },
+        {
+          "canonicalName": "Fluminense",
+          "aliases": [
+            "Flu",
+            "Fluminense FC"
+          ],
+          "rarityTier": "outside_box",
+          "seedPickCount": 109,
+          "hintCountry": "Brazil"
+        },
+        {
+          "canonicalName": "Atlético Mineiro",
+          "aliases": [
+            "Galo",
+            "Atlético-MG"
+          ],
+          "rarityTier": "outside_box",
+          "seedPickCount": 106,
+          "hintCountry": "Brazil"
+        },
+        {
+          "canonicalName": "Internacional",
+          "aliases": [
+            "SC Internacional",
+            "Colorado"
+          ],
+          "rarityTier": "outside_box",
+          "seedPickCount": 103,
+          "hintCountry": "Brazil"
+        },
+        {
+          "canonicalName": "Vasco da Gama",
+          "aliases": [
+            "Vasco"
+          ],
+          "rarityTier": "outside_box",
+          "seedPickCount": 100,
+          "hintCountry": "Brazil"
+        },
+        {
+          "canonicalName": "Athletico Paranaense",
+          "aliases": [
+            "Athletico PR"
+          ],
+          "rarityTier": "screamer",
+          "seedPickCount": 40,
+          "hintCountry": "Brazil"
+        },
+        {
+          "canonicalName": "Sport Recife",
+          "aliases": [
+            "Sport Club do Recife"
+          ],
+          "rarityTier": "screamer",
+          "seedPickCount": 39,
+          "hintCountry": "Brazil"
+        },
+        {
+          "canonicalName": "Juventude",
+          "aliases": [
+            "EC Juventude"
+          ],
+          "rarityTier": "screamer",
+          "seedPickCount": 38,
+          "hintCountry": "Brazil"
+        },
+        {
+          "canonicalName": "Criciúma",
+          "aliases": [
+            "Criciúma EC"
+          ],
+          "rarityTier": "half_field",
+          "seedPickCount": 9,
+          "hintCountry": "Brazil"
+        },
+        {
+          "canonicalName": "Santo André",
+          "aliases": [
+            "EC Santo André"
+          ],
+          "rarityTier": "half_field",
+          "seedPickCount": 8,
+          "hintCountry": "Brazil"
+        },
+        {
+          "canonicalName": "Paulista FC",
+          "aliases": [
+            "Paulista de Jundiaí"
+          ],
+          "rarityTier": "half_field",
+          "seedPickCount": 7,
+          "hintCountry": "Brazil"
+        }
+      ],
+      "auditStatus": "PASS",
+      "auditedBy": "claude-opus-5-5",
+      "auditedAt": "2026-12-18"
+    },
+    {
+      "batchLine": 10,
+      "status": "draft",
+      "id": "prompt-emperors-cup-winners-1980-2024",
+      "questionText": "Name a club that won the men’s Emperor’s Cup in any edition from 1980 to 2024.",
+      "cutoffNote": "Japanese editions 60–104 inclusive, regardless of final date. Exclude the 1979 edition. Count renamed clubs once, including Mitsubishi as Urawa, Yamaha as Júbilo, Nissan as Yokohama F. Marinos, Yomiuri as Tokyo Verdy and Matsushita as Gamba Osaka. Keep Yokohama Flügels separate.",
+      "category": "trophy",
+      "answerEntityType": "club",
+      "modePools": [
+        "daily",
+        "casual",
+        "ranked"
+      ],
+      "evidence": [
+        {
+          "url": "https://www.jfa.jp/match/emperorscup_2026/history.html",
+          "title": "JFA · 歴代優勝チーム一覧",
+          "accessedAt": "2026-12-18",
+          "proves": "Winner column for editions 60 (1980) through 104 (2024), Mitsubishi through Vissel Kobe. Edition 59 is outside the range."
+        },
+        {
+          "url": "https://www.rsssf.org/tablesj/japcuphist.html",
+          "title": "RSSSF · Japan - List of Emperor's Cup Finals",
+          "accessedAt": "2026-12-18",
+          "proves": "1980–2024 edition rows including shoot-out winners. Number of Wins groups predecessor names. The 45 editions yield 18 clubs."
+        }
+      ],
+      "answers": [
+        {
+          "canonicalName": "Urawa Red Diamonds",
+          "aliases": [
+            "Urawa Reds",
+            "Mitsubishi Heavy Industries"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 566,
+          "hintCountry": "Japan"
+        },
+        {
+          "canonicalName": "Kashima Antlers",
+          "aliases": [],
+          "rarityTier": "tap_in",
+          "seedPickCount": 533,
+          "hintCountry": "Japan"
+        },
+        {
+          "canonicalName": "Gamba Osaka",
+          "aliases": [
+            "Matsushita Electric"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 500,
+          "hintCountry": "Japan"
+        },
+        {
+          "canonicalName": "Yokohama F. Marinos",
+          "aliases": [
+            "Yokohama Marinos",
+            "Nissan"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 467,
+          "hintCountry": "Japan"
+        },
+        {
+          "canonicalName": "Vissel Kobe",
+          "aliases": [],
+          "rarityTier": "inside_box",
+          "seedPickCount": 248,
+          "hintCountry": "Japan"
+        },
+        {
+          "canonicalName": "Kawasaki Frontale",
+          "aliases": [],
+          "rarityTier": "inside_box",
+          "seedPickCount": 239,
+          "hintCountry": "Japan"
+        },
+        {
+          "canonicalName": "FC Tokyo",
+          "aliases": [],
+          "rarityTier": "inside_box",
+          "seedPickCount": 230,
+          "hintCountry": "Japan"
+        },
+        {
+          "canonicalName": "Tokyo Verdy",
+          "aliases": [
+            "Yomiuri Club",
+            "Verdy Kawasaki",
+            "Tokyo Verdy 1969"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 221,
+          "hintCountry": "Japan"
+        },
+        {
+          "canonicalName": "Júbilo Iwata",
+          "aliases": [
+            "Yamaha"
+          ],
+          "rarityTier": "outside_box",
+          "seedPickCount": 109,
+          "hintCountry": "Japan"
+        },
+        {
+          "canonicalName": "Nagoya Grampus",
+          "aliases": [
+            "Nagoya Grampus Eight"
+          ],
+          "rarityTier": "outside_box",
+          "seedPickCount": 106,
+          "hintCountry": "Japan"
+        },
+        {
+          "canonicalName": "Cerezo Osaka",
+          "aliases": [],
+          "rarityTier": "outside_box",
+          "seedPickCount": 103,
+          "hintCountry": "Japan"
+        },
+        {
+          "canonicalName": "Kashiwa Reysol",
+          "aliases": [],
+          "rarityTier": "screamer",
+          "seedPickCount": 40,
+          "hintCountry": "Japan"
+        },
+        {
+          "canonicalName": "Shimizu S-Pulse",
+          "aliases": [],
+          "rarityTier": "screamer",
+          "seedPickCount": 39,
+          "hintCountry": "Japan"
+        },
+        {
+          "canonicalName": "Kyoto Sanga",
+          "aliases": [
+            "Kyoto Purple Sanga"
+          ],
+          "rarityTier": "screamer",
+          "seedPickCount": 38,
+          "hintCountry": "Japan"
+        },
+        {
+          "canonicalName": "Yokohama Flügels",
+          "aliases": [],
+          "rarityTier": "screamer",
+          "seedPickCount": 37,
+          "hintCountry": "Japan"
+        },
+        {
+          "canonicalName": "Bellmare Hiratsuka",
+          "aliases": [
+            "Shonan Bellmare"
+          ],
+          "rarityTier": "half_field",
+          "seedPickCount": 9,
+          "hintCountry": "Japan"
+        },
+        {
+          "canonicalName": "Ventforet Kofu",
+          "aliases": [],
+          "rarityTier": "half_field",
+          "seedPickCount": 8,
+          "hintCountry": "Japan"
+        },
+        {
+          "canonicalName": "Nippon Kokan",
+          "aliases": [],
+          "rarityTier": "half_field",
+          "seedPickCount": 7,
+          "hintCountry": "Japan"
+        }
+      ],
+      "redraftedBy": "codex/gpt-6.3-astra",
+      "auditStatus": "PASS",
+      "auditedBy": "claude-opus-5-5",
+      "auditedAt": "2026-12-19"
+    }
+  ],
+  "newEntities": [
+    {
+      "id": "club-birmingham-city",
+      "canonicalName": "Birmingham City",
+      "aliases": [
+        "Birmingham"
+      ],
+      "category": "club"
+    },
+    {
+      "id": "club-swansea-city",
+      "canonicalName": "Swansea City",
+      "aliases": [
+        "Swansea"
+      ],
+      "category": "club"
+    },
+    {
+      "id": "club-norwich-city",
+      "canonicalName": "Norwich City",
+      "aliases": [
+        "Norwich"
+      ],
+      "category": "club"
+    },
+    {
+      "id": "club-luton-town",
+      "canonicalName": "Luton Town",
+      "aliases": [
+        "Luton"
+      ],
+      "category": "club"
+    },
+    {
+      "id": "club-oxford-united",
+      "canonicalName": "Oxford United",
+      "aliases": [],
+      "category": "club"
+    },
+    {
+      "id": "club-real-zaragoza",
+      "canonicalName": "Real Zaragoza",
+      "aliases": [
+        "Zaragoza"
+      ],
+      "category": "club"
+    },
+    {
+      "id": "club-rcd-mallorca",
+      "canonicalName": "RCD Mallorca",
+      "aliases": [
+        "Mallorca"
+      ],
+      "category": "club"
+    },
+    {
+      "id": "club-parma",
+      "canonicalName": "Parma",
+      "aliases": [
+        "Parma Calcio"
+      ],
+      "category": "club"
+    },
+    {
+      "id": "club-vicenza",
+      "canonicalName": "Vicenza",
+      "aliases": [
+        "Vicenza Calcio"
+      ],
+      "category": "club"
+    },
+    {
+      "id": "club-fortuna-dusseldorf",
+      "canonicalName": "Fortuna Düsseldorf",
+      "aliases": [],
+      "category": "club"
+    },
+    {
+      "id": "club-hannover-96",
+      "canonicalName": "Hannover 96",
+      "aliases": [
+        "Hannoverscher SV 96"
+      ],
+      "category": "club"
+    },
+    {
+      "id": "club-bayer-05-uerdingen",
+      "canonicalName": "Bayer 05 Uerdingen",
+      "aliases": [
+        "KFC Uerdingen 05",
+        "Uerdingen"
+      ],
+      "category": "club"
+    },
+    {
+      "id": "club-fc-nantes",
+      "canonicalName": "FC Nantes",
+      "aliases": [
+        "Nantes"
+      ],
+      "category": "club"
+    },
+    {
+      "id": "club-bordeaux",
+      "canonicalName": "Bordeaux",
+      "aliases": [
+        "Girondins de Bordeaux"
+      ],
+      "category": "club"
+    },
+    {
+      "id": "club-stade-rennais",
+      "canonicalName": "Stade Rennais",
+      "aliases": [
+        "Rennes"
+      ],
+      "category": "club"
+    },
+    {
+      "id": "club-ogc-nice",
+      "canonicalName": "OGC Nice",
+      "aliases": [
+        "Nice"
+      ],
+      "category": "club"
+    },
+    {
+      "id": "club-toulouse-fc",
+      "canonicalName": "Toulouse FC",
+      "aliases": [
+        "Toulouse"
+      ],
+      "category": "club"
+    },
+    {
+      "id": "club-aj-auxerre",
+      "canonicalName": "AJ Auxerre",
+      "aliases": [
+        "Auxerre"
+      ],
+      "category": "club"
+    },
+    {
+      "id": "club-rc-strasbourg",
+      "canonicalName": "RC Strasbourg",
+      "aliases": [
+        "Strasbourg"
+      ],
+      "category": "club"
+    },
+    {
+      "id": "club-montpellier-hsc",
+      "canonicalName": "Montpellier HSC",
+      "aliases": [
+        "Montpellier"
+      ],
+      "category": "club"
+    },
+    {
+      "id": "club-fc-metz",
+      "canonicalName": "FC Metz",
+      "aliases": [
+        "Metz"
+      ],
+      "category": "club"
+    },
+    {
+      "id": "club-ea-guingamp",
+      "canonicalName": "EA Guingamp",
+      "aliases": [
+        "Guingamp"
+      ],
+      "category": "club"
+    },
+    {
+      "id": "club-fc-sochaux-montbeliard",
+      "canonicalName": "FC Sochaux-Montbéliard",
+      "aliases": [
+        "Sochaux"
+      ],
+      "category": "club"
+    },
+    {
+      "id": "club-fc-lorient",
+      "canonicalName": "FC Lorient",
+      "aliases": [
+        "Lorient"
+      ],
+      "category": "club"
+    },
+    {
+      "id": "club-sc-bastia",
+      "canonicalName": "SC Bastia",
+      "aliases": [
+        "SEC Bastia",
+        "Bastia"
+      ],
+      "category": "club"
+    },
+    {
+      "id": "club-fc-twente",
+      "canonicalName": "FC Twente",
+      "aliases": [
+        "Twente"
+      ],
+      "category": "club"
+    },
+    {
+      "id": "club-fc-utrecht",
+      "canonicalName": "FC Utrecht",
+      "aliases": [
+        "Utrecht"
+      ],
+      "category": "club"
+    },
+    {
+      "id": "club-vitesse",
+      "canonicalName": "Vitesse",
+      "aliases": [
+        "Vitesse Arnhem"
+      ],
+      "category": "club"
+    },
+    {
+      "id": "club-sc-heerenveen",
+      "canonicalName": "SC Heerenveen",
+      "aliases": [
+        "Heerenveen"
+      ],
+      "category": "club"
+    },
+    {
+      "id": "club-fc-groningen",
+      "canonicalName": "FC Groningen",
+      "aliases": [
+        "Groningen"
+      ],
+      "category": "club"
+    },
+    {
+      "id": "club-pec-zwolle",
+      "canonicalName": "PEC Zwolle",
+      "aliases": [
+        "Zwolle"
+      ],
+      "category": "club"
+    },
+    {
+      "id": "club-roda-jc",
+      "canonicalName": "Roda JC",
+      "aliases": [
+        "Roda JC Kerkrade"
+      ],
+      "category": "club"
+    },
+    {
+      "id": "club-aberdeen",
+      "canonicalName": "Aberdeen",
+      "aliases": [],
+      "category": "club"
+    },
+    {
+      "id": "club-heart-of-midlothian",
+      "canonicalName": "Heart of Midlothian",
+      "aliases": [
+        "Hearts"
+      ],
+      "category": "club"
+    },
+    {
+      "id": "club-hibernian",
+      "canonicalName": "Hibernian",
+      "aliases": [
+        "Hibs"
+      ],
+      "category": "club"
+    },
+    {
+      "id": "club-dundee-united",
+      "canonicalName": "Dundee United",
+      "aliases": [],
+      "category": "club"
+    },
+    {
+      "id": "club-motherwell",
+      "canonicalName": "Motherwell",
+      "aliases": [],
+      "category": "club"
+    },
+    {
+      "id": "club-kilmarnock",
+      "canonicalName": "Kilmarnock",
+      "aliases": [],
+      "category": "club"
+    },
+    {
+      "id": "club-st-johnstone",
+      "canonicalName": "St Johnstone",
+      "aliases": [],
+      "category": "club"
+    },
+    {
+      "id": "club-st-mirren",
+      "canonicalName": "St Mirren",
+      "aliases": [],
+      "category": "club"
+    },
+    {
+      "id": "club-inverness-caledonian-thistle",
+      "canonicalName": "Inverness Caledonian Thistle",
+      "aliases": [
+        "Inverness CT"
+      ],
+      "category": "club"
+    },
+    {
+      "id": "club-sc-braga",
+      "canonicalName": "SC Braga",
+      "aliases": [
+        "Braga"
+      ],
+      "category": "club"
+    },
+    {
+      "id": "club-boavista",
+      "canonicalName": "Boavista",
+      "aliases": [
+        "Boavista FC"
+      ],
+      "category": "club"
+    },
+    {
+      "id": "club-vitoria-de-guimaraes",
+      "canonicalName": "Vitória de Guimarães",
+      "aliases": [
+        "Vitória SC"
+      ],
+      "category": "club"
+    },
+    {
+      "id": "club-vitoria-de-setubal",
+      "canonicalName": "Vitória de Setúbal",
+      "aliases": [
+        "Vitória FC Setúbal"
+      ],
+      "category": "club"
+    },
+    {
+      "id": "club-academica-de-coimbra",
+      "canonicalName": "Académica de Coimbra",
+      "aliases": [
+        "Académica"
+      ],
+      "category": "club"
+    },
+    {
+      "id": "club-belenenses",
+      "canonicalName": "Belenenses",
+      "aliases": [
+        "CF Os Belenenses"
+      ],
+      "category": "club"
+    },
+    {
+      "id": "club-cd-aves",
+      "canonicalName": "CD Aves",
+      "aliases": [
+        "Desportivo Aves"
+      ],
+      "category": "club"
+    },
+    {
+      "id": "club-sc-beira-mar",
+      "canonicalName": "SC Beira-Mar",
+      "aliases": [
+        "Beira-Mar"
+      ],
+      "category": "club"
+    },
+    {
+      "id": "club-cf-estrela-da-amadora",
+      "canonicalName": "CF Estrela da Amadora",
+      "aliases": [
+        "Estrela Amadora"
+      ],
+      "category": "club"
+    },
+    {
+      "id": "club-cruzeiro",
+      "canonicalName": "Cruzeiro",
+      "aliases": [],
+      "category": "club"
+    },
+    {
+      "id": "club-vasco-da-gama",
+      "canonicalName": "Vasco da Gama",
+      "aliases": [
+        "Vasco"
+      ],
+      "category": "club"
+    },
+    {
+      "id": "club-athletico-paranaense",
+      "canonicalName": "Athletico Paranaense",
+      "aliases": [
+        "Athletico PR"
+      ],
+      "category": "club"
+    },
+    {
+      "id": "club-sport-recife",
+      "canonicalName": "Sport Recife",
+      "aliases": [
+        "Sport Club do Recife"
+      ],
+      "category": "club"
+    },
+    {
+      "id": "club-juventude",
+      "canonicalName": "Juventude",
+      "aliases": [
+        "EC Juventude"
+      ],
+      "category": "club"
+    },
+    {
+      "id": "club-criciuma",
+      "canonicalName": "Criciúma",
+      "aliases": [
+        "Criciúma EC"
+      ],
+      "category": "club"
+    },
+    {
+      "id": "club-santo-andre",
+      "canonicalName": "Santo André",
+      "aliases": [
+        "EC Santo André"
+      ],
+      "category": "club"
+    },
+    {
+      "id": "club-paulista-fc",
+      "canonicalName": "Paulista FC",
+      "aliases": [
+        "Paulista de Jundiaí"
+      ],
+      "category": "club"
+    },
+    {
+      "id": "club-urawa-red-diamonds",
+      "canonicalName": "Urawa Red Diamonds",
+      "aliases": [
+        "Urawa Reds",
+        "Mitsubishi Heavy Industries"
+      ],
+      "category": "club"
+    },
+    {
+      "id": "club-kashima-antlers",
+      "canonicalName": "Kashima Antlers",
+      "aliases": [],
+      "category": "club"
+    },
+    {
+      "id": "club-gamba-osaka",
+      "canonicalName": "Gamba Osaka",
+      "aliases": [
+        "Matsushita Electric"
+      ],
+      "category": "club"
+    },
+    {
+      "id": "club-yokohama-f-marinos",
+      "canonicalName": "Yokohama F. Marinos",
+      "aliases": [
+        "Yokohama Marinos",
+        "Nissan"
+      ],
+      "category": "club"
+    },
+    {
+      "id": "club-vissel-kobe",
+      "canonicalName": "Vissel Kobe",
+      "aliases": [],
+      "category": "club"
+    },
+    {
+      "id": "club-kawasaki-frontale",
+      "canonicalName": "Kawasaki Frontale",
+      "aliases": [],
+      "category": "club"
+    },
+    {
+      "id": "club-fc-tokyo",
+      "canonicalName": "FC Tokyo",
+      "aliases": [],
+      "category": "club"
+    },
+    {
+      "id": "club-tokyo-verdy",
+      "canonicalName": "Tokyo Verdy",
+      "aliases": [
+        "Yomiuri Club",
+        "Verdy Kawasaki",
+        "Tokyo Verdy 1969"
+      ],
+      "category": "club"
+    },
+    {
+      "id": "club-jubilo-iwata",
+      "canonicalName": "Júbilo Iwata",
+      "aliases": [
+        "Yamaha"
+      ],
+      "category": "club"
+    },
+    {
+      "id": "club-nagoya-grampus",
+      "canonicalName": "Nagoya Grampus",
+      "aliases": [
+        "Nagoya Grampus Eight"
+      ],
+      "category": "club"
+    },
+    {
+      "id": "club-cerezo-osaka",
+      "canonicalName": "Cerezo Osaka",
+      "aliases": [],
+      "category": "club"
+    },
+    {
+      "id": "club-kashiwa-reysol",
+      "canonicalName": "Kashiwa Reysol",
+      "aliases": [],
+      "category": "club"
+    },
+    {
+      "id": "club-shimizu-s-pulse",
+      "canonicalName": "Shimizu S-Pulse",
+      "aliases": [],
+      "category": "club"
+    },
+    {
+      "id": "club-kyoto-sanga",
+      "canonicalName": "Kyoto Sanga",
+      "aliases": [
+        "Kyoto Purple Sanga"
+      ],
+      "category": "club"
+    },
+    {
+      "id": "club-yokohama-flugels",
+      "canonicalName": "Yokohama Flügels",
+      "aliases": [],
+      "category": "club"
+    },
+    {
+      "id": "club-bellmare-hiratsuka",
+      "canonicalName": "Bellmare Hiratsuka",
+      "aliases": [
+        "Shonan Bellmare"
+      ],
+      "category": "club"
+    },
+    {
+      "id": "club-ventforet-kofu",
+      "canonicalName": "Ventforet Kofu",
+      "aliases": [],
+      "category": "club"
+    },
+    {
+      "id": "club-nippon-kokan",
+      "canonicalName": "Nippon Kokan",
+      "aliases": [],
+      "category": "club"
+    }
+  ],
+  "replacementProposals": [
+    {
+      "batchLine": 10,
+      "topic": "Winning clubs in Emperor’s Cup editions 85–104, by edition number.",
+      "source": "https://www.jfa.jp/match/emperorscup_2026/history.html"
+    }
+  ]
+}

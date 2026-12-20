@@ -27,6 +27,7 @@ import {
   type StageCoverFitResult,
   type StagePlayback,
 } from "@/engine/stage";
+import { resolveHybridDebugFlags } from "@/engine/stage/hybrid/hybridRollout";
 
 export interface PixelStadiumStageHandle {
   dispatch(command: StageCommand): void;
@@ -187,7 +188,14 @@ export const PixelStadiumStage = forwardRef<
     let cancelled = false;
     isBootingRef.current = true;
     const initSnapshot = initialPropsRef.current;
+    // PB05c QA only: `/?debug=1&hybrid=all` (or `hybrid=<ids>`) routes clips to the hybrid
+    // director; ignored without `debug=1`. The rollout set `HYBRID_CLIPS` is empty.
+    const hybridFlags = resolveHybridDebugFlags(
+      typeof window === "undefined" ? "" : window.location.search
+    );
     const controller = new StadiumStageController({
+      hybridClips: hybridFlags.override,
+      hybridDebugOverlay: hybridFlags.overlay,
       theme: initSnapshot.theme,
       reducedMotion: initSnapshot.reducedMotion,
       equippedSkinId: initSnapshot.equippedSkinId,

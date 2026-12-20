@@ -18,6 +18,13 @@ export type PromptCategory =
   | "stadium"
   | "christmas_special";
 
+/** Public competition scope only, independent of answer membership. */
+export interface TriviaPromptContext {
+  readonly gender: "men" | "women";
+  readonly eraFrom: number;
+  readonly eraTo: number;
+}
+
 /**
  * Client-safe trivia prompt shape.
  * Security invariant: MUST NEVER include valid answer lists, aliases,
@@ -28,6 +35,7 @@ export interface TriviaPromptPublic {
   readonly promptText: string;
   readonly category: PromptCategory;
   readonly answerEntityType?: PromptCategory;
+  readonly context?: TriviaPromptContext;
   readonly eraConstraint: string | null;
   readonly packId: string;
   readonly packLabel: string;

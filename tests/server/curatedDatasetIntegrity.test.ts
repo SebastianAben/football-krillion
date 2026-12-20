@@ -12,8 +12,11 @@ import { POST as createMatchRoute } from "@/app/api/matches/route";
 import { POST as advanceMatchRoute } from "@/app/api/matches/[matchId]/advance/route";
 import { POST as answerMatchRoute } from "@/app/api/matches/[matchId]/answer/route";
 import { POST as completeMatchRoute } from "@/app/api/matches/[matchId]/complete/route";
-import { rankAutocompleteSuggestions } from "@/engine/match/normalize";
+import { prompts, verifiedAt as promptsVerifiedAt } from "@/data/trivia/prompts.json";
+import { entities, verifiedAt as entitiesVerifiedAt } from "@/data/trivia/entities.json";
+import { normalizeFootballText, rankAutocompleteSuggestions } from "@/engine/match/normalize";
 import {
+  VALID_PROMPT_CATEGORIES,
   clearDatasetCache,
   createLocalServerStore,
   createServerTriviaService,
@@ -62,6 +65,52 @@ const FORBIDDEN_PUBLIC_PROMPT_KEYS = [
 ] as const;
 const CLIENT_ID = "14f8422c-53e9-4734-9b39-033bd511f232";
 
+// Enable with the last independently audited PB03a Stage 1 batch.
+const ENFORCE_PB03A_STAGE_ONE = true;
+const minimum = ENFORCE_PB03A_STAGE_ONE
+  ? { perMode: 120, perCategory: 8 }
+  : { perMode: 35, perCategory: 2 };
+
+function expectVerificationDate(value: string) {
+  expect(value).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  expect(new Date(value).toISOString().slice(0, 10)).toBe(value);
+}
+
+describe("PB03a production source files", () => {
+  it("requires explicit unique IDs before loader defaults are applied", () => {
+    for (const rows of [prompts, entities]) {
+      const ids = rows.map(({ id }) => id.trim());
+      expect(ids).not.toContain("");
+      expect(new Set(ids).size).toBe(ids.length);
+    }
+  });
+
+  it("admits only dated, sourced, verified prompts and positive editorial seeds", () => {
+    expectVerificationDate(promptsVerifiedAt);
+    expectVerificationDate(entitiesVerifiedAt);
+    for (const prompt of prompts) {
+      expectVerificationDate(prompt.verifiedAt);
+      expect(prompt.cutoffNote.trim(), prompt.id).not.toBe("");
+      const prefix = `Verified ${prompt.verifiedAt} against `;
+      expect(prompt.sourceNote.startsWith(prefix), prompt.id).toBe(true);
+      expect(prompt.sourceNote, prompt.id).toMatch(/https?:\/\/\S+/);
+      // Editorial weights are placeholders even after the facts pass audit.
+      const evidence = prompt.sourceNote.replace(
+        "The rarityTier and seedPickCount values are editorial placeholders.", ""
+      );
+      expect([prompt.id, prompt.questionText, prompt.cutoffNote, evidence].join(" "), prompt.id)
+        .not.toMatch(/\b(draft|unverified|placeholders?|synthetic_fixture|tbd)\b/i);
+      for (const key of Object.keys(prompt)) {
+        expect(key, prompt.id).not.toMatch(/draft|status|unverified|placeholder/i);
+      }
+      for (const answer of prompt.answers) {
+        expect(Number.isInteger(answer.seedPickCount), prompt.id).toBe(true);
+        expect(answer.seedPickCount, prompt.id).toBeGreaterThan(0);
+      }
+    }
+  });
+});
+
 describe("PB03 Real Curated Dataset Integrity & End-to-End API Routes", () => {
   let clockMs = Date.parse("2026-12-10T12:00:00.000Z");
   let realDataset: LoadedTriviaDataset;
@@ -85,9 +134,9 @@ describe("PB03 Real Curated Dataset Integrity & End-to-End API Routes", () => {
     clearDatasetCache();
   });
 
-  it("loads the real 35-prompt / 400+ entity curated dataset with zero validation errors", () => {
+  it("loads the real curated dataset with zero validation errors", () => {
     expect(realDataset.isSyntheticFallback).toBe(false);
-    expect(realDataset.prompts).toHaveLength(35);
+    expect(realDataset.prompts).toHaveLength(prompts.length);
     expect(realDataset.entities.length).toBeGreaterThanOrEqual(400);
 
     const validation = validateCuratedDataset(
@@ -96,7 +145,7 @@ describe("PB03 Real Curated Dataset Integrity & End-to-End API Routes", () => {
     );
     expect(validation.errors).toEqual([]);
     expect(validation.valid).toBe(true);
-    expect(validation.stats.promptCount).toBe(35);
+    expect(validation.stats.promptCount).toBe(prompts.length);
     expect(validation.stats.entityCount).toBe(realDataset.entities.length);
 
     // Verify field mapping from prompts.json (seedPickCount -> pickCount, basePoints, deterministic id)
@@ -114,7 +163,54 @@ describe("PB03 Real Curated Dataset Integrity & End-to-End API Routes", () => {
     }
   });
 
-  it("matches every prompt's answerEntityType to real catalog entities and returns autocomplete suggestions for all 35 prompts", () => {
+  it.each(["daily", "casual", "ranked"] as const)(
+    "maintains core coverage in %s across all nine categories",
+    (mode) => {
+      const pool = realDataset.prompts.filter(
+        (p) => p.category !== "christmas_special" && p.modePools.includes(mode)
+      );
+      expect(pool.length).toBeGreaterThanOrEqual(minimum.perMode);
+      for (const category of VALID_PROMPT_CATEGORIES) {
+        if (category === "christmas_special") continue;
+        expect(pool.filter((p) => p.category === category).length, category)
+          .toBeGreaterThanOrEqual(minimum.perCategory);
+      }
+    }
+  );
+
+  it("resolves every answer to one typed entity and prevents conflicting aliases", () => {
+    const owners = new Map<string, string>();
+    const answerIds = new Set<string>();
+    function claim(category: string, name: string, id: string) {
+      const norm = normalizeFootballText(name);
+      expect(norm, id).not.toBe("");
+      const key = `${category}:${norm}`;
+      expect(owners.get(key) ?? id, key).toBe(id);
+      owners.set(key, id);
+    }
+
+    for (const entity of realDataset.entities) {
+      expect(entity.isSyntheticFixture).not.toBe(true);
+      for (const name of [entity.canonicalName, ...entity.aliases]) {
+        claim(entity.category, name, entity.id);
+      }
+    }
+    for (const prompt of realDataset.prompts) {
+      for (const answer of prompt.answers) {
+        expect(answerIds.has(answer.id), answer.id).toBe(false);
+        answerIds.add(answer.id);
+        const entity = realDataset.entities.find(
+          (e) => e.category === prompt.answerEntityType && e.canonicalName === answer.canonicalName
+        );
+        expect(entity, answer.id).toBeDefined();
+        for (const alias of answer.aliases) {
+          claim(prompt.answerEntityType, alias, entity!.id);
+        }
+      }
+    }
+  });
+
+  it("matches every prompt's answerEntityType to real catalog entities and returns autocomplete suggestions for every prompt", () => {
     const entityCategoriesPresent = new Set<PromptCategory>(
       realDataset.entities.map((e) => e.category)
     );

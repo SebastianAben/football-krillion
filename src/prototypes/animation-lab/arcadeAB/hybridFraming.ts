@@ -5,16 +5,31 @@ import {
   GOAL_HALF_WIDTH_M,
   GOAL_HEIGHT_M,
   projectPitch,
-  selectBallSizePx,
 } from "@/engine/stage/pitchProjection";
-import { STAGE_PROTECTED_RECT } from "@/engine/stage/fitStage";
+import { clamp01, easeInOutCubic } from "@/engine/stage/hybrid/easing";
+import { HYBRID_PAR } from "@/engine/stage/hybrid/framingCheck";
+import { HYBRID_NPC_BALL_CLEARANCE_M } from "@/engine/stage/hybrid/npcBodyVolumes";
+import {
+  HYBRID_ACTOR_HEIGHT_M,
+  HYBRID_UPRIGHT_REFERENCE_PX,
+  hybridDrawScale,
+  hybridNpcHalfWidthPx,
+  hybridNpcRenderedHeightPx,
+  selectHybridArtBucket,
+  selectHybridBallSizePx,
+  shouldCullHybridActor,
+  type HybridArtBucket,
+} from "@/engine/stage/hybrid/perspectiveLod";
 import { AB_TICK_MS, getClipBeats } from "./abClock";
 import { HYBRID_THUNDER_GAP_EDGES_M, solveHybridClip } from "./abSolver";
 import { computeHybridSquadBallClearances } from "./hybridSquad";
-import { HYBRID_NPC_BALL_CLEARANCE_M, HYBRID_T4_LANE, hybridNpcBody } from "./hybridSquadLayout";
+import { HYBRID_T4_LANE } from "./hybridSquadLayout";
 import type { AbClipId, AbSampleHybrid, AbSkinId, HybridCameraState } from "./abTypes";
-import { clamp01, easeInOutCubic } from "./easing";
 import { sampleHybrid } from "./hybridChoreography";
+
+// PB05c S1: the clip-agnostic perspective LOD, depth key, PAR and field-actor box moved to
+// src/engine/stage/hybrid/ (perspectiveLod, depthOrder, framingCheck, npcBodyVolumes). This file
+// keeps the two lab clips' cameras, world layout, keeper atlas helpers and checkHybridFraming.
 
 // Back-View lenses, chosen so the hero striker (1:1 art, ~110 px tall) is ALSO perspective-true
 // at its plant point (1.85 m * f / depth ~= 110 px) and every actor follows one projection.
@@ -37,70 +52,6 @@ const ground = (xM: number, zM: number) => ({ xM, yM: 0, zM });
 /** IFAB penalty area, shared with the projector so the painted box matches the world. */
 export const HYBRID_PENALTY_BOX = { halfWidthM: BOX_HALF_W_M, depthM: BOX_Z_M } as const;
 
-// ---------------------------------------------------------------------------------------------
-// Perspective-true sprite scaling
-// ---------------------------------------------------------------------------------------------
-
-/** Every actor is drawn as a 1.85 m tall figure: upright screen height = 1.85 * proj.scale. */
-export const HYBRID_ACTOR_HEIGHT_M = 1.85;
-export type HybridArtBucket = 30 | 44 | 68 | 96;
-type NpcArtBucket = 30 | 44 | 68 | 96;
-export type HybridSpriteFamily = "keeper" | "npc";
-/**
- * LOD art per family. Both families use atlas b30 (27 px upright, every frame present) so far
- * figures (T4 keeper ~22-32 px, box players ~24-32 px) are drawn near native size instead of a
- * 0.55-0.8x nearest-neighbour downscale of b44 that drops outline rows.
- * Atlas b20 is skipped: it lacks ready_1 / save_stretch_*. NPC faces start at b44.
- */
-const HYBRID_ART_BUCKETS: Readonly<Record<HybridSpriteFamily, readonly HybridArtBucket[]>> = {
-  keeper: [30, 44, 68, 96],
-  npc: [30, 44, 68, 96],
-};
-
-/**
- * Measured opaque upright heights (px) per LOD bucket: keeper `ready_0` atlas bbox and the
- * NPC `def_ready` buffer. The bucket only picks which art to cache; the draw scale is
- * `1.85 * proj.scale / reference`, so the on-screen size is perspective-true for any bucket.
- */
-export const HYBRID_UPRIGHT_REFERENCE_PX: {
-  readonly keeper: Readonly<Record<HybridArtBucket, number>>;
-  readonly npc: Readonly<Record<NpcArtBucket, number>>;
-} = {
-  keeper: { 30: 27, 44: 39, 68: 60, 96: 84 },
-  npc: { 30: 27, 44: 39, 68: 60, 96: 84 },
-};
-
-function uprightReference(family: HybridSpriteFamily, bucket: HybridArtBucket): number {
-  return family === "keeper"
-    ? HYBRID_UPRIGHT_REFERENCE_PX.keeper[bucket]
-    : HYBRID_UPRIGHT_REFERENCE_PX.npc[bucket as NpcArtBucket];
-}
-
-/**
- * Measured opaque heights of the NPC poses (cropped buffers built by npcSpriteFactory from the
- * shipped keeper sheet; verified against the real art by the "squad NPC art" test).
- */
-export const NPC_POSE_HEIGHT_PX: Readonly<Record<string, Readonly<Record<NpcArtBucket, number>>>> = {
-  def_ready: { 30: 27, 44: 39, 68: 60, 96: 84 },
-  def_linked: { 30: 29, 44: 41, 68: 63, 96: 88 },
-  def_recoil: { 30: 31, 44: 43, 68: 66, 96: 93 },
-  def_hop_load: { 30: 24, 44: 35, 68: 53, 96: 74 },
-  def_hop_air: { 30: 32, 44: 45, 68: 70, 96: 97 },
-  def_look_back: { 30: 29, 44: 42, 68: 64, 96: 90 },
-  def_hands_hips: { 30: 29, 44: 42, 68: 64, 96: 90 },
-  def_close_run_0: { 30: 26, 44: 38, 68: 57, 96: 80 },
-  def_close_run_1: { 30: 26, 44: 38, 68: 57, 96: 80 },
-  def_block: { 30: 29, 44: 41, 68: 63, 96: 88 },
-  mgr_hands_head_0: { 30: 29, 44: 41, 68: 65, 96: 89 },
-  mgr_hands_head_1: { 30: 30, 44: 42, 68: 66, 96: 90 },
-  // hop_load base slumped by the renderer's [4, -8] seated squash.
-  def_sit_dazed: { 30: 16, 44: 27, 68: 45, 96: 66 },
-  exc_lie: { 30: 12, 44: 16, 68: 25, 96: 33 },
-  ref_duck: { 30: 24, 44: 35, 68: 53, 96: 74 },
-};
-/** Torso half-width (px) through the waist band, measured on def_ready / def_linked. */
-const NPC_TORSO_HALF_WIDTH_PX: Readonly<Record<NpcArtBucket, number>> = { 30: 4, 44: 5, 68: 8, 96: 10 };
-
 interface KeeperBucketMeta {
   readonly ax: number;
   readonly bboxes: Readonly<Record<string, readonly number[]>>;
@@ -119,70 +70,6 @@ export function hybridKeeperBbox(frameId: string, bucket: HybridArtBucket): read
  */
 export function hybridKeeperAnchor(bucket: HybridArtBucket): { readonly ax: number; readonly ay: number } {
   return { ax: keeperBuckets[String(bucket)]!.ax, ay: hybridKeeperBbox("ready_0", bucket)[3] + 1 };
-}
-
-/** LOD art bucket for the true projected height: nearest (log) for NPCs, no-upscale for the keeper. */
-export function selectHybridArtBucket(
-  family: HybridSpriteFamily,
-  scale: number,
-  previous?: HybridArtBucket,
-): HybridArtBucket {
-  const target = Math.max(1e-3, HYBRID_ACTOR_HEIGHT_M * scale);
-  const buckets = HYBRID_ART_BUCKETS[family];
-  const error = (bucket: HybridArtBucket) => Math.abs(Math.log(target / uprightReference(family, bucket)));
-  let nearest: HybridArtBucket = 68;
-  if (family === "keeper") {
-    // Keeper: never upscale its atlas art by more than 10 % (no chunky mixels) -> the smallest
-    // bucket at least as tall as the target. Far T4 keeper ~22 px -> b30 x0.80; dolly-end
-    // impact keeper ~32 px -> b44 x0.82, which also carries the stamped face (b30 has none).
-    nearest = buckets.find((bucket) => uprightReference(family, bucket) * 1.1 >= target) ?? buckets.at(-1)!;
-  } else {
-    for (const bucket of buckets) if (error(bucket) < error(nearest)) nearest = bucket;
-  }
-  if (previous !== undefined && buckets.includes(previous) && error(previous) - error(nearest) < 0.08) return previous;
-  return nearest;
-}
-
-/** Uniform draw scale applied to sprite width, height and foot pivot. */
-export function hybridDrawScale(family: HybridSpriteFamily, bucket: HybridArtBucket, scale: number): number {
-  return (HYBRID_ACTOR_HEIGHT_M * scale) / uprightReference(family, bucket);
-}
-
-export interface HybridDrawRect {
-  readonly x: number;
-  readonly y: number;
-  readonly w: number;
-  readonly h: number;
-}
-
-/** Destination rect for a sprite scaled about its foot pivot; each edge is rounded exactly once. */
-export function hybridSpriteRect(
-  footX: number,
-  footY: number,
-  anchorX: number,
-  anchorY: number,
-  width: number,
-  height: number,
-  drawScale: number,
-): HybridDrawRect {
-  const left = Math.round(footX - anchorX * drawScale);
-  const top = Math.round(footY - anchorY * drawScale);
-  const right = Math.round(footX + (width - anchorX) * drawScale);
-  const bottom = Math.round(footY + (height - anchorY) * drawScale);
-  return { x: left, y: top, w: Math.max(1, right - left), h: Math.max(1, bottom - top) };
-}
-
-/** Rendered opaque height (px) of an NPC pose, including its integer squash. */
-export function hybridNpcRenderedHeightPx(pose: string, scale: number, squashH = 0, previous?: HybridArtBucket): number {
-  const bucket = selectHybridArtBucket("npc", scale, previous) as NpcArtBucket;
-  const native = (NPC_POSE_HEIGHT_PX[pose] ?? NPC_POSE_HEIGHT_PX.def_ready!)[bucket] + squashH;
-  return Math.round(native * hybridDrawScale("npc", bucket, scale));
-}
-
-/** Rendered torso half-width (px) of an NPC at this scale. */
-export function hybridNpcHalfWidthPx(scale: number, previous?: HybridArtBucket): number {
-  const bucket = selectHybridArtBucket("npc", scale, previous) as NpcArtBucket;
-  return NPC_TORSO_HALF_WIDTH_PX[bucket] * hybridDrawScale("npc", bucket, scale);
 }
 
 /** Rendered keeper bbox relative to the foot point, including its integer squash. */
@@ -268,70 +155,6 @@ export function hybridStrikerPlantScreen(clip: AbClipId): { readonly x: number; 
   const p = projectPitch(HYBRID_WORLD_LAYOUT[clip].strikerPlant, wideCameras[clip]);
   return { x: p.screenX, y: p.screenY };
 }
-
-/**
- * Ball sprite size. Both lenses put the boot at the same ~59 px/m, so a fixed 0.81 gain maps the
- * shared thresholds onto a 12 px ball at the boot in both clips; from there the size follows the
- * projection: T3 12 -> 9 (wall) -> 5 (goal), T4 12 -> 7 (wall) -> 5 (goal) on its wide lens.
- */
-export const HYBRID_BALL_SCALE_GAIN = 0.81;
-export function selectHybridBallSizePx(scale: number) {
-  return selectBallSizePx(scale * HYBRID_BALL_SCALE_GAIN);
-}
-
-export function shouldCullHybridActor(depthM: number, headTopY: number, trueHeightPx: number): boolean {
-  return headTopY >= 356 || depthM < 0.5 || trueHeightPx > 144;
-}
-
-/** Drawn height of the 1:1 striker art. Used for culling: it is never resampled, so it never exceeds 144 px. */
-export const HYBRID_STRIKER_DRAWN_HEIGHT_PX = 116;
-
-/** Canvas-space box of a squad NPC exactly as the renderer sizes it, plus its cull state. */
-export interface HybridFieldActorBox {
-  readonly left: number;
-  readonly right: number;
-  readonly top: number;
-  readonly bottom: number;
-  readonly bucket: HybridArtBucket;
-  readonly trueHeightPx: number;
-  readonly depthM: number;
-  /** Culled by the near-plane / bottom-edge / 144 px rule (not drawn). */
-  readonly culled: boolean;
-  /** Entirely outside the 640x360 canvas (drawn or not, nobody can see it). */
-  readonly offCanvas: boolean;
-}
-
-export function hybridFieldActorBox(
-  actor: Pick<AbSampleHybrid["fieldActors"][number], "xM" | "zM" | "pose" | "squash" | "liftPx">,
-  camera: HybridCameraState,
-  wideCamera: HybridCameraState,
-): HybridFieldActorBox {
-  const proj = projectPitch(ground(actor.xM, actor.zM), camera);
-  const wideBucket = selectHybridArtBucket("npc", projectPitch(ground(actor.xM, actor.zM), wideCamera).scale);
-  const bucket = selectHybridArtBucket("npc", proj.scale, wideBucket);
-  const trueHeightPx = proj.scale * HYBRID_ACTOR_HEIGHT_M;
-  const heightPx = hybridNpcRenderedHeightPx(actor.pose, proj.scale, actor.squash[1], wideBucket);
-  const halfWidthPx = hybridNpcBody(actor.pose).halfWidthM * proj.scale;
-  const bottom = proj.screenY - actor.liftPx;
-  const box = { left: proj.screenX - halfWidthPx, right: proj.screenX + halfWidthPx, top: bottom - heightPx, bottom };
-  return {
-    ...box, bucket, trueHeightPx, depthM: proj.depthM,
-    culled: !proj.visible || shouldCullHybridActor(proj.depthM, proj.screenY - trueHeightPx, trueHeightPx),
-    offCanvas: box.right < 0 || box.left > 640 || box.top > 360 || box.bottom < 0,
-  };
-}
-
-/**
- * Painter's-order key shared by every depth-sorted draw (ball, keeper, striker, wall, squad,
- * goal frame): world z in cm, so nearer (larger z, closer to the camera) draws later. The ball
- * gets +10 (0.1 m) so it never vanishes behind a figure standing on exactly its depth.
- */
-export function hybridDepthKey(zM: number, kind: "actor" | "ball" | "icon" = "actor"): number {
-  return Math.round(zM * 100) + (kind === "ball" ? 10 : kind === "icon" ? 15 : 0);
-}
-
-/** Production Protected Action Rect (fitStage `STAGE_PROTECTED_RECT`): always visible on phones. */
-export const HYBRID_PAR = STAGE_PROTECTED_RECT;
 
 interface Box {
   left: number;

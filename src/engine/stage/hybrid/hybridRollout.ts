@@ -1,0 +1,42 @@
+/**
+ * PB05c §1.5 rollout switch (pure). `HYBRID_CLIPS` lists the clips whose `PLAY_ANIMATION` runs on
+ * the hybrid director in the live game. It stays EMPTY until a wave is approved by the owner in the
+ * lab (S6-S9 add ids); while it is empty every clip plays on the legacy director, unchanged.
+ *
+ * Debug override: `/?debug=1&hybrid=all` sends every clip through the hybrid director (QA only).
+ * The override is ignored without `debug=1`, so a shared link can never switch a player's stage.
+ */
+import { GOAL_ANIMATIONS, type GoalAnimationId } from "@/contracts/game";
+
+export const HYBRID_CLIPS: ReadonlySet<GoalAnimationId> = new Set<GoalAnimationId>();
+
+/** `"all"` = every clip; a set = exactly those clips (lab / tests); null = rollout set only. */
+export type HybridClipOverride = "all" | ReadonlySet<GoalAnimationId> | null;
+
+export interface HybridDebugFlags {
+  readonly override: HybridClipOverride;
+  /** `&hybridOverlay=1`: draw the PAR guides, phone crop and actor boxes (debug overlay). */
+  readonly overlay: boolean;
+}
+
+/** Parses `location.search`. Unknown clip ids in `hybrid=a,b` are dropped. */
+export function resolveHybridDebugFlags(search: string): HybridDebugFlags {
+  const params = new URLSearchParams(search);
+  if (params.get("debug") !== "1") return { override: null, overlay: false };
+  const raw = params.get("hybrid");
+  const overlay = params.get("hybridOverlay") === "1";
+  if (raw === null || raw === "") return { override: null, overlay };
+  if (raw === "all") return { override: "all", overlay };
+  const ids = raw.split(",").filter((id): id is GoalAnimationId => id in GOAL_ANIMATIONS);
+  return { override: ids.length > 0 ? new Set(ids) : null, overlay };
+}
+
+export function isHybridClip(
+  id: GoalAnimationId,
+  override: HybridClipOverride = null,
+  rollout: ReadonlySet<GoalAnimationId> = HYBRID_CLIPS,
+): boolean {
+  if (override === "all") return true;
+  if (override && override.has(id)) return true;
+  return rollout.has(id);
+}

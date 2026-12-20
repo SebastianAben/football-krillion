@@ -9,8 +9,9 @@ import type {
   HybridSolverResult,
   FlightPoint3D,
 } from "./abTypes";
-import { clamp01, easeOutPow, invertEaseOutPow } from "./easing";
-import { HYBRID_BALL_RADIUS_M, HYBRID_T4_LANE } from "./hybridSquadLayout";
+import { clamp01, easeOutPow, invertEaseOutPow } from "@/engine/stage/hybrid/easing";
+import { HYBRID_BALL_RADIUS_M } from "@/engine/stage/hybrid/npcBodyVolumes";
+import { HYBRID_T4_LANE } from "./hybridSquadLayout";
 
 const PROTO_B_EASE_POW: Readonly<Record<AbClipId, number>> = {
   ab_curler_wall: 1.5,

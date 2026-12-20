@@ -276,12 +276,61 @@ describe("generic celebration samples", () => {
     return out;
   }
 
+  it("turns backward through inversion once and recoils upright on the original cue", () => {
+    const id = "screamer_30_yard_thunderbastard";
+    const frames = Array.from({ length: 61 }, (_, i) => sample(id, i * 1000 / 60));
+    const angles = frames.map((s) => s.backflipDegrees);
+    expect(angles[0]).toBe(0);
+    expect(angles).toEqual([...angles].sort((a, b) => a - b));
+    expect(new Set(angles).size).toBeGreaterThanOrEqual(11);
+    expect(angles.slice(16, 18)).toEqual([180, 180]);
+    expect(sample(id, 449).cueKey).toBeNull();
+    expect(sample(id, 450)).toMatchObject({
+      backflipDegrees: 360, liftM: 0, emitLandingDust: true, cueKey: "celeb_cheer", cueId: "cheer_swell",
+    });
+    expect(sample(id, 533)).toMatchObject({ frameId: "celebrate_jump", smashZoom: true, backflipDegrees: 360 });
+    for (const ms of [0, 117, 283, 450, 533, 1000]) {
+      expect(sample(id, ms, 320, true)).toMatchObject({
+        backflipFrame: null, backflipDegrees: 0, smashZoom: false, emitLandingDust: false,
+      });
+    }
+  });
+
   it("loads, hops, and lands the fist pump", () => {
     const id = "tap_in_back_post";
     expect(sample(id, 0)).toMatchObject({ celebrationId: "fist_pump", cueId: "cheer_swell", envelope: "c3" });
     expect(sample(id, 166).liftM).toBeCloseTo(0.12);
     expect(sample(id, 250).emitLandingDust).toBe(true);
     expect(sample(id, 416).liftM).toBeCloseTo(0.12);
+  });
+
+  it.each([
+    "outside_box_top_bins_curler",
+    "outside_box_dipping_knuckleball",
+    "outside_box_edge_half_volley",
+  ] as const)("%s drops onto both knees, brakes and rises on the original cues", (id) => {
+    for (const x of [280, 360]) {
+      const at = (ms: number) => sample(id, ms, x);
+      expect([at(0).frameId, at(83).frameId]).toEqual(["run_0", "run_1"]);
+      expect(at(165).cueKey).toBeNull();
+      expect(at(166)).toMatchObject({ kneeSlideFrame: "load", cueKey: "celeb_slide", cueId: "turf_slide" });
+      const slide = Array.from({ length: 22 }, (_, i) => at(250 + i * 20));
+      expect(slide[0]!.kneeSlideFrame).toBe("touch");
+      expect(new Set(slide.slice(0, -1).map(s => s.kneeSlideFrame))).toEqual(new Set(["touch", "lean_a", "lean_b"]));
+      const distance = slide.map(s => Math.abs(s.lateralOffsetM));
+      const steps = distance.slice(1).map((d, i) => d - distance[i]!);
+      expect(steps.every(d => d > 0)).toBe(true);
+      expect(steps).toEqual([...steps].sort((a, b) => b - a));
+      expect(at(669).cueKey).toBeNull();
+      expect(at(670)).toMatchObject({ kneeSlideFrame: "stop", emitSlideSpray: false, cueKey: "celeb_cheer", cueId: "cheer_swell" });
+      expect(at(750).kneeSlideFrame).toBe("plant");
+      expect(at(805).kneeSlideFrame).toBe("rise");
+      expect(at(970)).toMatchObject({ kneeSlideFrame: "arms_up", liftM: 0, lateralOffsetM: at(670).lateralOffsetM });
+      for (let ms = 0; ms <= 970; ms += 10) {
+        expect(at(ms).frameId).not.toBe("bicycle_land");
+        expect(sample(id, ms, x, true)).toMatchObject({ lateralOffsetM: 0, liftM: 0, emitSlideSpray: false, envelope: null });
+      }
+    }
   });
 
   it.each([214, 280, 320, 360, 426])("keeps the knee slide in the PAR from x=%i", (x) => {

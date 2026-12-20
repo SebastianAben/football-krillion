@@ -51,26 +51,28 @@ import {
 import { sampleHybrid } from "./hybridChoreography";
 import {
   evaluateHybridCamera,
-  HYBRID_ACTOR_HEIGHT_M,
-  HYBRID_STRIKER_DRAWN_HEIGHT_PX,
-  hybridDepthKey,
-  hybridDrawScale,
   hybridParOverflowPx,
   hybridKeeperAnchor,
+} from "./hybridFraming";
+import { hybridDepthKey } from "@/engine/stage/hybrid/depthOrder";
+import {
+  HYBRID_ACTOR_HEIGHT_M,
+  HYBRID_STRIKER_DRAWN_HEIGHT_PX,
+  hybridDrawScale,
   hybridSpriteRect,
   selectHybridArtBucket,
   selectHybridBallSizePx,
   shouldCullHybridActor,
   type HybridArtBucket,
   type HybridDrawRect,
-} from "./hybridFraming";
+} from "@/engine/stage/hybrid/perspectiveLod";
 import {
   computeHybridMarkingSegments,
   computeHybridPenaltySpot,
   computeHybridTurfBands,
   type ScreenSegment,
-} from "./hybridPitchMarkings";
-import { computeScreenVelocityOctant } from "./obliqueProjection";
+} from "@/engine/stage/hybrid/pitchMarkings";
+import { computeScreenVelocityOctant } from "@/engine/stage/hybrid/screenMath";
 import { hybridWallUsesRearView, sampleHybridSquad } from "./hybridSquad";
 import { HYBRID_SQUADS, HYBRID_STRIKER_RIGS, HYBRID_T3_WALL_SHIRT_NUMBERS, hybridTeamKit } from "./hybridSquadLayout";
 

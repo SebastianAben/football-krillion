@@ -1,0 +1,2933 @@
+{
+  "batch": "B08",
+  "drafter": "codex/gpt-6.3-astra",
+  "draftedAt": "2026-12-18",
+  "prompts": [
+    {
+      "batchLine": 1,
+      "status": "draft",
+      "id": "prompt-pl-goals-top-ten-2024",
+      "questionText": "Name a player in the Premier League’s top ten for goals through 2023/24, including ties.",
+      "cutoffNote": "Men’s Premier League only, 1992/93–2023/24. Include everyone tied for tenth.",
+      "category": "record",
+      "answerEntityType": "player",
+      "modePools": [
+        "daily",
+        "casual",
+        "ranked"
+      ],
+      "evidence": [
+        {
+          "url": "https://www.premierleague.com/en/news/4154033/salahs-incredible-stats-as-he-goes-ninth-for-all-time-goals",
+          "title": "Premier League · Salah goes ninth",
+          "accessedAt": "2026-12-18",
+          "proves": "All-time goals table. Same ten names as the season totals, with Owen next on 150.",
+          "discrepancy": "Later table has Salah on 162. His season sum at the cutoff is 157."
+        },
+        {
+          "url": "https://footballapi.pulselive.com/football/competitions/1/compseasons?page=0&pageSize=100",
+          "title": "Premier League · Competition seasons",
+          "accessedAt": "2026-12-18",
+          "proves": "Map 1992/93 to 2023/24 to the 32 season IDs."
+        },
+        {
+          "url": "https://footballapi.pulselive.com/football/stats/ranked/players/goals?comps=1&compSeasons=578&page=0&pageSize=1000",
+          "title": "Premier League · Player season totals for goals",
+          "accessedAt": "2026-12-18",
+          "proves": "Sum value by player across each listed season, including only league fixtures. Hints span seasons with a positive value. Salah 157, Owen 150.",
+          "recordUrls": [
+            "https://footballapi.pulselive.com/football/stats/ranked/players/goals?comps=1&compSeasons=489&page=0&pageSize=1000",
+            "https://footballapi.pulselive.com/football/stats/ranked/players/goals?comps=1&compSeasons=418&page=0&pageSize=1000",
+            "https://footballapi.pulselive.com/football/stats/ranked/players/goals?comps=1&compSeasons=363&page=0&pageSize=1000",
+            "https://footballapi.pulselive.com/football/stats/ranked/players/goals?comps=1&compSeasons=274&page=0&pageSize=1000",
+            "https://footballapi.pulselive.com/football/stats/ranked/players/goals?comps=1&compSeasons=210&page=0&pageSize=1000",
+            "https://footballapi.pulselive.com/football/stats/ranked/players/goals?comps=1&compSeasons=79&page=0&pageSize=1000",
+            "https://footballapi.pulselive.com/football/stats/ranked/players/goals?comps=1&compSeasons=54&page=0&pageSize=1000",
+            "https://footballapi.pulselive.com/football/stats/ranked/players/goals?comps=1&compSeasons=42&page=0&pageSize=1000",
+            "https://footballapi.pulselive.com/football/stats/ranked/players/goals?comps=1&compSeasons=27&page=0&pageSize=1000",
+            "https://footballapi.pulselive.com/football/stats/ranked/players/goals?comps=1&compSeasons=22&page=0&pageSize=1000",
+            "https://footballapi.pulselive.com/football/stats/ranked/players/goals?comps=1&compSeasons=21&page=0&pageSize=1000",
+            "https://footballapi.pulselive.com/football/stats/ranked/players/goals?comps=1&compSeasons=20&page=0&pageSize=1000",
+            "https://footballapi.pulselive.com/football/stats/ranked/players/goals?comps=1&compSeasons=19&page=0&pageSize=1000",
+            "https://footballapi.pulselive.com/football/stats/ranked/players/goals?comps=1&compSeasons=18&page=0&pageSize=1000",
+            "https://footballapi.pulselive.com/football/stats/ranked/players/goals?comps=1&compSeasons=17&page=0&pageSize=1000",
+            "https://footballapi.pulselive.com/football/stats/ranked/players/goals?comps=1&compSeasons=16&page=0&pageSize=1000",
+            "https://footballapi.pulselive.com/football/stats/ranked/players/goals?comps=1&compSeasons=15&page=0&pageSize=1000",
+            "https://footballapi.pulselive.com/football/stats/ranked/players/goals?comps=1&compSeasons=14&page=0&pageSize=1000",
+            "https://footballapi.pulselive.com/football/stats/ranked/players/goals?comps=1&compSeasons=13&page=0&pageSize=1000",
+            "https://footballapi.pulselive.com/football/stats/ranked/players/goals?comps=1&compSeasons=12&page=0&pageSize=1000",
+            "https://footballapi.pulselive.com/football/stats/ranked/players/goals?comps=1&compSeasons=11&page=0&pageSize=1000",
+            "https://footballapi.pulselive.com/football/stats/ranked/players/goals?comps=1&compSeasons=10&page=0&pageSize=1000",
+            "https://footballapi.pulselive.com/football/stats/ranked/players/goals?comps=1&compSeasons=9&page=0&pageSize=1000",
+            "https://footballapi.pulselive.com/football/stats/ranked/players/goals?comps=1&compSeasons=8&page=0&pageSize=1000",
+            "https://footballapi.pulselive.com/football/stats/ranked/players/goals?comps=1&compSeasons=7&page=0&pageSize=1000",
+            "https://footballapi.pulselive.com/football/stats/ranked/players/goals?comps=1&compSeasons=6&page=0&pageSize=1000",
+            "https://footballapi.pulselive.com/football/stats/ranked/players/goals?comps=1&compSeasons=5&page=0&pageSize=1000",
+            "https://footballapi.pulselive.com/football/stats/ranked/players/goals?comps=1&compSeasons=4&page=0&pageSize=1000",
+            "https://footballapi.pulselive.com/football/stats/ranked/players/goals?comps=1&compSeasons=3&page=0&pageSize=1000",
+            "https://footballapi.pulselive.com/football/stats/ranked/players/goals?comps=1&compSeasons=2&page=0&pageSize=1000",
+            "https://footballapi.pulselive.com/football/stats/ranked/players/goals?comps=1&compSeasons=1&page=0&pageSize=1000"
+          ]
+        }
+      ],
+      "answers": [
+        {
+          "canonicalName": "Alan Shearer",
+          "aliases": [
+            "Shearer"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 566,
+          "hintEra": "1992–2006"
+        },
+        {
+          "canonicalName": "Wayne Rooney",
+          "aliases": [
+            "Rooney"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 533,
+          "hintEra": "2002–2018"
+        },
+        {
+          "canonicalName": "Harry Kane",
+          "aliases": [
+            "Hurricane Kane"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 248,
+          "hintEra": "2013–2023"
+        },
+        {
+          "canonicalName": "Thierry Henry",
+          "aliases": [
+            "Titi Henry"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 239,
+          "hintEra": "1999–2012"
+        },
+        {
+          "canonicalName": "Mohamed Salah",
+          "aliases": [
+            "Mo Salah",
+            "Salah"
+          ],
+          "rarityTier": "outside_box",
+          "seedPickCount": 109,
+          "hintEra": "2013–2024"
+        },
+        {
+          "canonicalName": "Sergio Agüero",
+          "aliases": [
+            "Aguero",
+            "Kun Agüero"
+          ],
+          "rarityTier": "outside_box",
+          "seedPickCount": 106,
+          "hintEra": "2011–2021"
+        },
+        {
+          "canonicalName": "Frank Lampard",
+          "aliases": [
+            "Lampard"
+          ],
+          "rarityTier": "screamer",
+          "seedPickCount": 40,
+          "hintEra": "1997–2015"
+        },
+        {
+          "canonicalName": "Andrew Cole",
+          "aliases": [
+            "Andy Cole"
+          ],
+          "rarityTier": "screamer",
+          "seedPickCount": 39,
+          "hintEra": "1993–2007"
+        },
+        {
+          "canonicalName": "Robbie Fowler",
+          "aliases": [],
+          "rarityTier": "half_field",
+          "seedPickCount": 9,
+          "hintEra": "1993–2007"
+        },
+        {
+          "canonicalName": "Jermain Defoe",
+          "aliases": [],
+          "rarityTier": "half_field",
+          "seedPickCount": 8,
+          "hintEra": "2001–2018"
+        }
+      ],
+      "auditStatus": "PASS",
+      "auditedBy": "claude-opus-5-5",
+      "auditedAt": "2026-12-18"
+    },
+    {
+      "batchLine": 2,
+      "status": "draft",
+      "id": "prompt-pl-appearances-top-ten-2024",
+      "questionText": "Name a player in the Premier League’s top ten for appearances through 2023/24, including ties.",
+      "cutoffNote": "Men’s Premier League only, 1992/93–2023/24. Include everyone tied for tenth.",
+      "category": "record",
+      "answerEntityType": "player",
+      "modePools": [
+        "daily",
+        "casual",
+        "ranked"
+      ],
+      "evidence": [
+        {
+          "url": "https://www.premierleague.com/en/news/4324342/could-milner-break-appearance-record-after-signing-new-deal",
+          "title": "Premier League · Could Milner break the appearance record?",
+          "accessedAt": "2026-12-18",
+          "proves": "All-time appearances table. Same ten names as the season totals.",
+          "discrepancy": "Later table has Milner on 638. The 2023/24 report confirms 634."
+        },
+        {
+          "url": "https://footballapi.pulselive.com/football/competitions/1/compseasons?page=0&pageSize=100",
+          "title": "Premier League · Competition seasons",
+          "accessedAt": "2026-12-18",
+          "proves": "Map 1992/93 to 2023/24 to the 32 season IDs."
+        },
+        {
+          "url": "https://footballapi.pulselive.com/football/stats/ranked/players/appearances?comps=1&compSeasons=578&page=0&pageSize=1000",
+          "title": "Premier League · Player season totals for appearances",
+          "accessedAt": "2026-12-18",
+          "proves": "Sum value by player across each listed season, including only league fixtures. Hints span seasons with a positive value. Neville 505, Gerrard and Ferdinand 504.",
+          "recordUrls": [
+            "https://footballapi.pulselive.com/football/stats/ranked/players/appearances?comps=1&compSeasons=489&page=0&pageSize=1000",
+            "https://footballapi.pulselive.com/football/stats/ranked/players/appearances?comps=1&compSeasons=418&page=0&pageSize=1000",
+            "https://footballapi.pulselive.com/football/stats/ranked/players/appearances?comps=1&compSeasons=363&page=0&pageSize=1000",
+            "https://footballapi.pulselive.com/football/stats/ranked/players/appearances?comps=1&compSeasons=274&page=0&pageSize=1000",
+            "https://footballapi.pulselive.com/football/stats/ranked/players/appearances?comps=1&compSeasons=210&page=0&pageSize=1000",
+            "https://footballapi.pulselive.com/football/stats/ranked/players/appearances?comps=1&compSeasons=79&page=0&pageSize=1000",
+            "https://footballapi.pulselive.com/football/stats/ranked/players/appearances?comps=1&compSeasons=54&page=0&pageSize=1000",
+            "https://footballapi.pulselive.com/football/stats/ranked/players/appearances?comps=1&compSeasons=42&page=0&pageSize=1000",
+            "https://footballapi.pulselive.com/football/stats/ranked/players/appearances?comps=1&compSeasons=27&page=0&pageSize=1000",
+            "https://footballapi.pulselive.com/football/stats/ranked/players/appearances?comps=1&compSeasons=22&page=0&pageSize=1000",
+            "https://footballapi.pulselive.com/football/stats/ranked/players/appearances?comps=1&compSeasons=21&page=0&pageSize=1000",
+            "https://footballapi.pulselive.com/football/stats/ranked/players/appearances?comps=1&compSeasons=20&page=0&pageSize=1000",
+            "https://footballapi.pulselive.com/football/stats/ranked/players/appearances?comps=1&compSeasons=19&page=0&pageSize=1000",
+            "https://footballapi.pulselive.com/football/stats/ranked/players/appearances?comps=1&compSeasons=18&page=0&pageSize=1000",
+            "https://footballapi.pulselive.com/football/stats/ranked/players/appearances?comps=1&compSeasons=17&page=0&pageSize=1000",
+            "https://footballapi.pulselive.com/football/stats/ranked/players/appearances?comps=1&compSeasons=16&page=0&pageSize=1000",
+            "https://footballapi.pulselive.com/football/stats/ranked/players/appearances?comps=1&compSeasons=15&page=0&pageSize=1000",
+            "https://footballapi.pulselive.com/football/stats/ranked/players/appearances?comps=1&compSeasons=14&page=0&pageSize=1000",
+            "https://footballapi.pulselive.com/football/stats/ranked/players/appearances?comps=1&compSeasons=13&page=0&pageSize=1000",
+            "https://footballapi.pulselive.com/football/stats/ranked/players/appearances?comps=1&compSeasons=12&page=0&pageSize=1000",
+            "https://footballapi.pulselive.com/football/stats/ranked/players/appearances?comps=1&compSeasons=11&page=0&pageSize=1000",
+            "https://footballapi.pulselive.com/football/stats/ranked/players/appearances?comps=1&compSeasons=10&page=0&pageSize=1000",
+            "https://footballapi.pulselive.com/football/stats/ranked/players/appearances?comps=1&compSeasons=9&page=0&pageSize=1000",
+            "https://footballapi.pulselive.com/football/stats/ranked/players/appearances?comps=1&compSeasons=8&page=0&pageSize=1000",
+            "https://footballapi.pulselive.com/football/stats/ranked/players/appearances?comps=1&compSeasons=7&page=0&pageSize=1000",
+            "https://footballapi.pulselive.com/football/stats/ranked/players/appearances?comps=1&compSeasons=6&page=0&pageSize=1000",
+            "https://footballapi.pulselive.com/football/stats/ranked/players/appearances?comps=1&compSeasons=5&page=0&pageSize=1000",
+            "https://footballapi.pulselive.com/football/stats/ranked/players/appearances?comps=1&compSeasons=4&page=0&pageSize=1000",
+            "https://footballapi.pulselive.com/football/stats/ranked/players/appearances?comps=1&compSeasons=3&page=0&pageSize=1000",
+            "https://footballapi.pulselive.com/football/stats/ranked/players/appearances?comps=1&compSeasons=2&page=0&pageSize=1000",
+            "https://footballapi.pulselive.com/football/stats/ranked/players/appearances?comps=1&compSeasons=1&page=0&pageSize=1000"
+          ]
+        },
+        {
+          "url": "https://www.premierleague.com/en/news/4030088",
+          "title": "Premier League · Standout stats from 2023/24",
+          "accessedAt": "2026-12-18",
+          "proves": "Milner finished the season on 634."
+        }
+      ],
+      "answers": [
+        {
+          "canonicalName": "Ryan Giggs",
+          "aliases": [
+            "Giggs"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 566,
+          "hintEra": "1992–2014"
+        },
+        {
+          "canonicalName": "James Milner",
+          "aliases": [],
+          "rarityTier": "tap_in",
+          "seedPickCount": 533,
+          "hintEra": "2002–2024"
+        },
+        {
+          "canonicalName": "Gareth Barry",
+          "aliases": [],
+          "rarityTier": "inside_box",
+          "seedPickCount": 248,
+          "hintEra": "1997–2018"
+        },
+        {
+          "canonicalName": "Frank Lampard",
+          "aliases": [
+            "Lampard"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 239,
+          "hintEra": "1995–2015"
+        },
+        {
+          "canonicalName": "Jamie Carragher",
+          "aliases": [],
+          "rarityTier": "outside_box",
+          "seedPickCount": 109,
+          "hintEra": "1996–2013"
+        },
+        {
+          "canonicalName": "David James",
+          "aliases": [],
+          "rarityTier": "outside_box",
+          "seedPickCount": 106,
+          "hintEra": "1992–2010"
+        },
+        {
+          "canonicalName": "Gary Speed",
+          "aliases": [],
+          "rarityTier": "screamer",
+          "seedPickCount": 40,
+          "hintEra": "1992–2008"
+        },
+        {
+          "canonicalName": "Phil Neville",
+          "aliases": [],
+          "rarityTier": "screamer",
+          "seedPickCount": 39,
+          "hintEra": "1994–2013"
+        },
+        {
+          "canonicalName": "Mark Schwarzer",
+          "aliases": [],
+          "rarityTier": "half_field",
+          "seedPickCount": 9,
+          "hintEra": "1996–2015"
+        },
+        {
+          "canonicalName": "Emile Heskey",
+          "aliases": [],
+          "rarityTier": "half_field",
+          "seedPickCount": 8,
+          "hintEra": "1994–2012"
+        }
+      ],
+      "auditStatus": "PASS",
+      "auditedBy": "claude-opus-5-5",
+      "auditedAt": "2026-12-18"
+    },
+    {
+      "batchLine": 3,
+      "status": "draft",
+      "id": "prompt-pl-clean-sheet-top-ten-2024",
+      "questionText": "Name a goalkeeper in the Premier League’s top ten for goalkeeper clean sheets through 2023/24, including ties.",
+      "cutoffNote": "Men’s Premier League only, 1992/93–2023/24. Include everyone tied for tenth.",
+      "category": "record",
+      "answerEntityType": "player",
+      "modePools": [
+        "daily",
+        "casual",
+        "ranked"
+      ],
+      "evidence": [
+        {
+          "url": "https://footballapi.pulselive.com/football/stats/ranked/players/clean_sheet?comps=1&page=0&pageSize=500",
+          "title": "Premier League · All-time player clean sheets",
+          "accessedAt": "2026-12-18",
+          "proves": "Keep position G only. Three players on 132 precede Schmeichel on 128.",
+          "discrepancy": "All-time totals include later seasons. Seasonal calculation confirms the same top ten."
+        },
+        {
+          "url": "https://footballapi.pulselive.com/football/competitions/1/compseasons?page=0&pageSize=100",
+          "title": "Premier League · Competition seasons",
+          "accessedAt": "2026-12-18",
+          "proves": "Map 1992/93 to 2023/24 to the 32 season IDs."
+        },
+        {
+          "url": "https://footballapi.pulselive.com/football/stats/ranked/players/clean_sheet?comps=1&compSeasons=578&page=0&pageSize=1000",
+          "title": "Premier League · Player season totals for goalkeeper clean sheets",
+          "accessedAt": "2026-12-18",
+          "proves": "Sum value by player across each listed season, including only goalkeepers (owner.info.position G). Hints span seasons with a positive value. Howard, Friedel and Van der Sar 132, Schmeichel 128.",
+          "recordUrls": [
+            "https://footballapi.pulselive.com/football/stats/ranked/players/clean_sheet?comps=1&compSeasons=489&page=0&pageSize=1000",
+            "https://footballapi.pulselive.com/football/stats/ranked/players/clean_sheet?comps=1&compSeasons=418&page=0&pageSize=1000",
+            "https://footballapi.pulselive.com/football/stats/ranked/players/clean_sheet?comps=1&compSeasons=363&page=0&pageSize=1000",
+            "https://footballapi.pulselive.com/football/stats/ranked/players/clean_sheet?comps=1&compSeasons=274&page=0&pageSize=1000",
+            "https://footballapi.pulselive.com/football/stats/ranked/players/clean_sheet?comps=1&compSeasons=210&page=0&pageSize=1000",
+            "https://footballapi.pulselive.com/football/stats/ranked/players/clean_sheet?comps=1&compSeasons=79&page=0&pageSize=1000",
+            "https://footballapi.pulselive.com/football/stats/ranked/players/clean_sheet?comps=1&compSeasons=54&page=0&pageSize=1000",
+            "https://footballapi.pulselive.com/football/stats/ranked/players/clean_sheet?comps=1&compSeasons=42&page=0&pageSize=1000",
+            "https://footballapi.pulselive.com/football/stats/ranked/players/clean_sheet?comps=1&compSeasons=27&page=0&pageSize=1000",
+            "https://footballapi.pulselive.com/football/stats/ranked/players/clean_sheet?comps=1&compSeasons=22&page=0&pageSize=1000",
+            "https://footballapi.pulselive.com/football/stats/ranked/players/clean_sheet?comps=1&compSeasons=21&page=0&pageSize=1000",
+            "https://footballapi.pulselive.com/football/stats/ranked/players/clean_sheet?comps=1&compSeasons=20&page=0&pageSize=1000",
+            "https://footballapi.pulselive.com/football/stats/ranked/players/clean_sheet?comps=1&compSeasons=19&page=0&pageSize=1000",
+            "https://footballapi.pulselive.com/football/stats/ranked/players/clean_sheet?comps=1&compSeasons=18&page=0&pageSize=1000",
+            "https://footballapi.pulselive.com/football/stats/ranked/players/clean_sheet?comps=1&compSeasons=17&page=0&pageSize=1000",
+            "https://footballapi.pulselive.com/football/stats/ranked/players/clean_sheet?comps=1&compSeasons=16&page=0&pageSize=1000",
+            "https://footballapi.pulselive.com/football/stats/ranked/players/clean_sheet?comps=1&compSeasons=15&page=0&pageSize=1000",
+            "https://footballapi.pulselive.com/football/stats/ranked/players/clean_sheet?comps=1&compSeasons=14&page=0&pageSize=1000",
+            "https://footballapi.pulselive.com/football/stats/ranked/players/clean_sheet?comps=1&compSeasons=13&page=0&pageSize=1000",
+            "https://footballapi.pulselive.com/football/stats/ranked/players/clean_sheet?comps=1&compSeasons=12&page=0&pageSize=1000",
+            "https://footballapi.pulselive.com/football/stats/ranked/players/clean_sheet?comps=1&compSeasons=11&page=0&pageSize=1000",
+            "https://footballapi.pulselive.com/football/stats/ranked/players/clean_sheet?comps=1&compSeasons=10&page=0&pageSize=1000",
+            "https://footballapi.pulselive.com/football/stats/ranked/players/clean_sheet?comps=1&compSeasons=9&page=0&pageSize=1000",
+            "https://footballapi.pulselive.com/football/stats/ranked/players/clean_sheet?comps=1&compSeasons=8&page=0&pageSize=1000",
+            "https://footballapi.pulselive.com/football/stats/ranked/players/clean_sheet?comps=1&compSeasons=7&page=0&pageSize=1000",
+            "https://footballapi.pulselive.com/football/stats/ranked/players/clean_sheet?comps=1&compSeasons=6&page=0&pageSize=1000",
+            "https://footballapi.pulselive.com/football/stats/ranked/players/clean_sheet?comps=1&compSeasons=5&page=0&pageSize=1000",
+            "https://footballapi.pulselive.com/football/stats/ranked/players/clean_sheet?comps=1&compSeasons=4&page=0&pageSize=1000",
+            "https://footballapi.pulselive.com/football/stats/ranked/players/clean_sheet?comps=1&compSeasons=3&page=0&pageSize=1000",
+            "https://footballapi.pulselive.com/football/stats/ranked/players/clean_sheet?comps=1&compSeasons=2&page=0&pageSize=1000",
+            "https://footballapi.pulselive.com/football/stats/ranked/players/clean_sheet?comps=1&compSeasons=1&page=0&pageSize=1000"
+          ]
+        }
+      ],
+      "answers": [
+        {
+          "canonicalName": "Petr Čech",
+          "aliases": [],
+          "rarityTier": "tap_in",
+          "seedPickCount": 566,
+          "hintEra": "2004–2019"
+        },
+        {
+          "canonicalName": "David de Gea",
+          "aliases": [],
+          "rarityTier": "tap_in",
+          "seedPickCount": 533,
+          "hintEra": "2011–2023"
+        },
+        {
+          "canonicalName": "Edwin van der Sar",
+          "aliases": [],
+          "rarityTier": "inside_box",
+          "seedPickCount": 248,
+          "hintEra": "2001–2011"
+        },
+        {
+          "canonicalName": "David Seaman",
+          "aliases": [],
+          "rarityTier": "inside_box",
+          "seedPickCount": 239,
+          "hintEra": "1992–2004"
+        },
+        {
+          "canonicalName": "Pepe Reina",
+          "aliases": [],
+          "rarityTier": "outside_box",
+          "seedPickCount": 109,
+          "hintEra": "2005–2020"
+        },
+        {
+          "canonicalName": "David James",
+          "aliases": [],
+          "rarityTier": "outside_box",
+          "seedPickCount": 106,
+          "hintEra": "1992–2010"
+        },
+        {
+          "canonicalName": "Tim Howard",
+          "aliases": [],
+          "rarityTier": "screamer",
+          "seedPickCount": 40,
+          "hintEra": "2003–2016"
+        },
+        {
+          "canonicalName": "Mark Schwarzer",
+          "aliases": [],
+          "rarityTier": "screamer",
+          "seedPickCount": 39,
+          "hintEra": "1996–2015"
+        },
+        {
+          "canonicalName": "Brad Friedel",
+          "aliases": [],
+          "rarityTier": "half_field",
+          "seedPickCount": 9,
+          "hintEra": "1997–2012"
+        },
+        {
+          "canonicalName": "Nigel Martyn",
+          "aliases": [],
+          "rarityTier": "half_field",
+          "seedPickCount": 8,
+          "hintEra": "1992–2006"
+        }
+      ],
+      "auditStatus": "PASS",
+      "auditedBy": "claude-opus-5-5",
+      "auditedAt": "2026-12-18"
+    },
+    {
+      "batchLine": 4,
+      "status": "draft",
+      "id": "prompt-ucl-goals-top-ten-2024",
+      "questionText": "Name a player in the men’s UEFA Champions League top ten for goals (1992/93–2023/24), including ties.",
+      "cutoffNote": "1992/93–2023/24 inclusive. Main competition only, as UEFA counts it: the first and second rounds in 1992/93–1993/94, then the group stage onward from 1994/95, through the final. The set is the same if the 1992–94 pre-group rounds are left out. Exclude qualifying, own goals and shoot-out kicks. Include everyone level with tenth.",
+      "category": "record",
+      "answerEntityType": "player",
+      "modePools": [
+        "daily",
+        "casual",
+        "ranked"
+      ],
+      "evidence": [
+        {
+          "url": "https://www.uefa.com/uefachampionsleague/news/0257-0e910cf2494a-5185150de9d4-1000--all-time-top-scorers/?iv=true",
+          "title": "UEFA · Champions League all-time top scorers",
+          "accessedAt": "2026-12-18",
+          "proves": "Use excluding qualifying. Shevchenko and Ibrahimović have 48 and Inzaghi has 46.",
+          "discrepancy": "Later totals include post-cutoff goals. Recounted group stage onward at the cutoff."
+        },
+        {
+          "url": "https://match.uefa.com/v5/matches?competitionId=1&seasonYear=1992&phase=TOURNAMENT&offset=0&limit=200",
+          "title": "UEFA · Champions League match scoring logs",
+          "accessedAt": "2026-12-18",
+          "proves": "Count scorers from the group stage onward, excluding own goals and shoot-outs. Season keys 1992–2006 then 2008–2024 cover the 32 seasons. Mbappé, Shevchenko and Ibrahimović tie on 48.",
+          "recordUrls": [
+            "https://match.uefa.com/v5/matches?competitionId=1&seasonYear=1993&phase=TOURNAMENT&offset=0&limit=200",
+            "https://match.uefa.com/v5/matches?competitionId=1&seasonYear=1994&phase=TOURNAMENT&offset=0&limit=200",
+            "https://match.uefa.com/v5/matches?competitionId=1&seasonYear=1995&phase=TOURNAMENT&offset=0&limit=200",
+            "https://match.uefa.com/v5/matches?competitionId=1&seasonYear=1996&phase=TOURNAMENT&offset=0&limit=200",
+            "https://match.uefa.com/v5/matches?competitionId=1&seasonYear=1997&phase=TOURNAMENT&offset=0&limit=200",
+            "https://match.uefa.com/v5/matches?competitionId=1&seasonYear=1998&phase=TOURNAMENT&offset=0&limit=200",
+            "https://match.uefa.com/v5/matches?competitionId=1&seasonYear=1999&phase=TOURNAMENT&offset=0&limit=200",
+            "https://match.uefa.com/v5/matches?competitionId=1&seasonYear=2000&phase=TOURNAMENT&offset=0&limit=200",
+            "https://match.uefa.com/v5/matches?competitionId=1&seasonYear=2001&phase=TOURNAMENT&offset=0&limit=200",
+            "https://match.uefa.com/v5/matches?competitionId=1&seasonYear=2002&phase=TOURNAMENT&offset=0&limit=200",
+            "https://match.uefa.com/v5/matches?competitionId=1&seasonYear=2003&phase=TOURNAMENT&offset=0&limit=200",
+            "https://match.uefa.com/v5/matches?competitionId=1&seasonYear=2004&phase=TOURNAMENT&offset=0&limit=200",
+            "https://match.uefa.com/v5/matches?competitionId=1&seasonYear=2005&phase=TOURNAMENT&offset=0&limit=200",
+            "https://match.uefa.com/v5/matches?competitionId=1&seasonYear=2006&phase=TOURNAMENT&offset=0&limit=200",
+            "https://match.uefa.com/v5/matches?competitionId=1&seasonYear=2007&phase=TOURNAMENT&offset=0&limit=200",
+            "https://match.uefa.com/v5/matches?competitionId=1&seasonYear=2008&phase=TOURNAMENT&offset=0&limit=200",
+            "https://match.uefa.com/v5/matches?competitionId=1&seasonYear=2009&phase=TOURNAMENT&offset=0&limit=200",
+            "https://match.uefa.com/v5/matches?competitionId=1&seasonYear=2010&phase=TOURNAMENT&offset=0&limit=200",
+            "https://match.uefa.com/v5/matches?competitionId=1&seasonYear=2011&phase=TOURNAMENT&offset=0&limit=200",
+            "https://match.uefa.com/v5/matches?competitionId=1&seasonYear=2012&phase=TOURNAMENT&offset=0&limit=200",
+            "https://match.uefa.com/v5/matches?competitionId=1&seasonYear=2013&phase=TOURNAMENT&offset=0&limit=200",
+            "https://match.uefa.com/v5/matches?competitionId=1&seasonYear=2014&phase=TOURNAMENT&offset=0&limit=200",
+            "https://match.uefa.com/v5/matches?competitionId=1&seasonYear=2015&phase=TOURNAMENT&offset=0&limit=200",
+            "https://match.uefa.com/v5/matches?competitionId=1&seasonYear=2016&phase=TOURNAMENT&offset=0&limit=200",
+            "https://match.uefa.com/v5/matches?competitionId=1&seasonYear=2017&phase=TOURNAMENT&offset=0&limit=200",
+            "https://match.uefa.com/v5/matches?competitionId=1&seasonYear=2018&phase=TOURNAMENT&offset=0&limit=200",
+            "https://match.uefa.com/v5/matches?competitionId=1&seasonYear=2019&phase=TOURNAMENT&offset=0&limit=200",
+            "https://match.uefa.com/v5/matches?competitionId=1&seasonYear=2020&phase=TOURNAMENT&offset=0&limit=200",
+            "https://match.uefa.com/v5/matches?competitionId=1&seasonYear=2021&phase=TOURNAMENT&offset=0&limit=200",
+            "https://match.uefa.com/v5/matches?competitionId=1&seasonYear=2022&phase=TOURNAMENT&offset=0&limit=200",
+            "https://match.uefa.com/v5/matches?competitionId=1&seasonYear=2023&phase=TOURNAMENT&offset=0&limit=200",
+            "https://match.uefa.com/v5/matches?competitionId=1&seasonYear=2024&phase=TOURNAMENT&offset=0&limit=200"
+          ],
+          "discrepancy": "The 2007 key returns no matches because the archive switches to season end years. Three scores require the separate reports below."
+        },
+        {
+          "url": "https://www.uefa.com/uefachampionsleague/news/01a8-0ea7a759a004-05640cf0faf9-1000--derby-abandoned-in-milan/",
+          "title": "UEFA · Derby abandoned in Milan",
+          "accessedAt": "2026-12-18",
+          "proves": "Shevchenko scored before abandonment. Count the one recorded goal, not a three-goal allocation."
+        },
+        {
+          "url": "https://www.uefa.com/uefachampionsleague/news/018a-0e6a510c769a-990e04ae32c3-1000--draw-not-enough-for-genk/",
+          "title": "UEFA · Draw not enough for Genk",
+          "accessedAt": "2026-12-18",
+          "proves": "The missing 1–1 scorer rows are Sonck and Lakis. Neither approaches 48."
+        },
+        {
+          "url": "https://www.uefa.com/uefachampionsleague/news/01a1-0e6b16a30c56-e755b7f91769-1000--dynamo-handed-victory/",
+          "title": "UEFA · Dynamo handed victory",
+          "accessedAt": "2026-12-18",
+          "proves": "The 0–3 award adds no personal goals."
+        }
+      ],
+      "answers": [
+        {
+          "canonicalName": "Cristiano Ronaldo",
+          "aliases": [
+            "CR7"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 566,
+          "hintEra": "2007–2022"
+        },
+        {
+          "canonicalName": "Lionel Messi",
+          "aliases": [
+            "Leo Messi",
+            "La Pulga",
+            "Messi"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 533,
+          "hintEra": "2006–2023"
+        },
+        {
+          "canonicalName": "Robert Lewandowski",
+          "aliases": [
+            "Lewandowski",
+            "Lewy"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 500,
+          "hintEra": "2012–2024"
+        },
+        {
+          "canonicalName": "Karim Benzema",
+          "aliases": [
+            "Benzema",
+            "KB9"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 248,
+          "hintEra": "2006–2023"
+        },
+        {
+          "canonicalName": "Kylian Mbappé",
+          "aliases": [
+            "Mbappe"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 239,
+          "hintEra": "2017–2024"
+        },
+        {
+          "canonicalName": "Raúl",
+          "aliases": [
+            "Raúl González"
+          ],
+          "rarityTier": "outside_box",
+          "seedPickCount": 109,
+          "hintEra": "1996–2011"
+        },
+        {
+          "canonicalName": "Thierry Henry",
+          "aliases": [
+            "Titi Henry"
+          ],
+          "rarityTier": "outside_box",
+          "seedPickCount": 106,
+          "hintEra": "1998–2009"
+        },
+        {
+          "canonicalName": "Thomas Müller",
+          "aliases": [],
+          "rarityTier": "screamer",
+          "seedPickCount": 40,
+          "hintEra": "2009–2024"
+        },
+        {
+          "canonicalName": "Zlatan Ibrahimović",
+          "aliases": [
+            "Zlatan",
+            "Ibrahimovic"
+          ],
+          "rarityTier": "screamer",
+          "seedPickCount": 39,
+          "hintEra": "2003–2016"
+        },
+        {
+          "canonicalName": "Ruud van Nistelrooy",
+          "aliases": [
+            "Van Nistelrooy",
+            "Ruud"
+          ],
+          "rarityTier": "half_field",
+          "seedPickCount": 9,
+          "hintEra": "1999–2009"
+        },
+        {
+          "canonicalName": "Andriy Shevchenko",
+          "aliases": [
+            "Shevchenko",
+            "Sheva"
+          ],
+          "rarityTier": "half_field",
+          "seedPickCount": 8,
+          "hintEra": "1995–2010"
+        }
+      ],
+      "auditStatus": "PASS-WITH-CORRECTIONS",
+      "auditedBy": "claude-opus-5-5",
+      "auditedAt": "2026-12-18",
+      "correctionReaudit": "pass",
+      "correctionReauditBy": "codex/gpt-6.3-astra",
+      "correctionReauditAt": "2026-12-18"
+    },
+    {
+      "batchLine": 5,
+      "status": "draft",
+      "id": "prompt-ucl-appearances-top-ten-2024",
+      "questionText": "Name a player in the men’s UEFA Champions League top ten for appearances (1992/93–2023/24), including ties.",
+      "cutoffNote": "1992/93–2023/24 inclusive. Main competition only, as UEFA counts it: the first and second rounds in 1992/93–1993/94, then the group stage onward from 1994/95, through the final. The set is the same if the 1992–94 pre-group rounds are left out (Giggs 145 or 141, Neuer 140). Exclude qualifying. Count starts and substitute appearances; unused substitutes do not count. Include everyone level with tenth.",
+      "category": "record",
+      "answerEntityType": "player",
+      "modePools": [
+        "daily",
+        "casual",
+        "ranked"
+      ],
+      "evidence": [
+        {
+          "url": "https://www.uefa.com/uefachampionsleague/news/025a-0e9f8a3d1e40-d534e8b4a897-1000--who-has-played-most-champions-league-games/",
+          "title": "UEFA · All-time Champions League appearances",
+          "accessedAt": "2026-12-18",
+          "proves": "Top 13 as of 25 November 2026. Recheck the players who moved across the cutoff against later line-ups.",
+          "discrepancy": "Neuer 164 less 24 = 140, Lewandowski 144 less 24 = 120, Modrić 142 less 14 = 128, Müller 163 less 12 = 151. Giggs is tenth on 141."
+        },
+        {
+          "url": "https://match.uefa.com/v5/matches?competitionId=1&seasonYear=2024&phase=TOURNAMENT&offset=0&limit=200",
+          "title": "UEFA · Champions League line-ups and substitution logs",
+          "accessedAt": "2026-12-18",
+          "proves": "Use the four season indexes for Bayern, Madrid, Barcelona and Milan, ending 25 November 2026. Count each starter and actual substitute once. Remove post-2023/24 appearances from the later leaderboard.",
+          "recordUrls": [
+            "https://match.uefa.com/v5/matches?competitionId=1&seasonYear=2025&phase=TOURNAMENT&offset=0&limit=200",
+            "https://match.uefa.com/v5/matches?competitionId=1&seasonYear=2026&phase=TOURNAMENT&offset=0&limit=200",
+            "https://match.uefa.com/v5/matches?competitionId=1&seasonYear=2027&phase=TOURNAMENT&offset=0&limit=200",
+            "https://match.uefa.com/v5/matches/2039970/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2039970/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2040503/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2040503/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2040500/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2040500/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2040498/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2040498/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2040496/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2040496/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2040497/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2040497/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2040495/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2040495/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2040494/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2040494/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2040492/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2040492/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2039927/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2039927/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2039924/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2039924/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2039922/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2039922/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2039921/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2039921/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2039916/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2039916/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2039914/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2039914/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2039177/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2039177/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2039175/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2039175/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2039167/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2039167/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2039164/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2039164/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2039158/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2039158/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2039156/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2039156/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2039153/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2039153/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2039150/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2039150/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2039144/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2039144/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2039140/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2039140/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2039134/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2039134/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2039131/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2039131/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2039125/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2039125/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2039123/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2039123/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2039119/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2039119/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2039114/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2039114/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2039113/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2039113/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2039109/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2039109/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2039104/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2039104/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2039101/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2039101/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2039178/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2039178/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2039183/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2039183/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2039192/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2039192/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2039189/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2039189/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2044859/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2044859/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2044856/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2044856/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2044855/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2044855/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2044850/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2044850/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2044853/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2044853/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2044851/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2044851/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2044852/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2044852/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2044849/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2044849/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2044778/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2044778/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2044781/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2044781/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2044783/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2044783/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2044823/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2044823/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2044821/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2044821/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2044818/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2044818/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2044482/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2044482/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2044485/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2044485/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2044484/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2044484/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2044477/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2044477/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2044476/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2044476/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2044474/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2044474/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2042078/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2042078/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2042073/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2042073/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2042070/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2042070/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2042067/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2042067/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2042065/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2042065/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2042064/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2042064/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2041953/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2041953/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2042059/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2042059/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2042021/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2042021/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2042016/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2042016/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2042011/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2042011/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2042009/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2042009/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2041998/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2041998/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2041992/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2041992/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2041990/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2041990/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2041996/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2041996/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2041980/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2041980/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2041986/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2041986/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2041971/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2041971/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2041964/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2041964/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2042043/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2042043/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2041957/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2041957/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2041950/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2041950/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2041949/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2041949/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2041938/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2041938/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2041937/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2041937/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2042033/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2042033/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2042038/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2042038/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2042036/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2042036/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2042032/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2042032/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2048073/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2048073/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2048072/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2048072/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2048070/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2048070/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2048067/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2048067/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2048065/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2048065/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2048064/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2048064/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2048058/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2048058/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2048059/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2048059/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2048057/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2048057/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2048049/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2048049/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2048051/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2048051/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2048050/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2048050/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2047771/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2047771/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2047763/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2047763/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2046040/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2046040/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2046037/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2046037/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2046033/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2046033/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2046028/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2046028/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2046023/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2046023/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2046011/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2046011/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2046010/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2046010/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2045995/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2045995/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2045993/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2045993/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2045990/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2045990/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2045986/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2045986/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2045976/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2045976/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2045969/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2045969/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2045958/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2045958/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2045957/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2045957/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2045956/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2045956/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2045955/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2045955/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2045939/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2045939/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2045938/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2045938/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2045928/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2045928/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2045929/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2045929/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2045920/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2045920/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2045910/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2045910/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2045903/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2045903/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2049639/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2049639/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2049642/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2049642/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2049625/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2049625/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2049622/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2049622/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2049608/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2049608/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2049607/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2049607/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2049599/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2049599/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2049598/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2049598/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2049589/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2049589/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2049581/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2049581/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2049578/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2049578/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2049576/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2049576/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2049565/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2049565/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2049561/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2049561/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2049553/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2049553/events?filter=LINEUP&language=EN&offset=0&limit=100"
+          ]
+        }
+      ],
+      "answers": [
+        {
+          "canonicalName": "Cristiano Ronaldo",
+          "aliases": [
+            "CR7"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 566,
+          "hintEra": "Champions League through 2023/24"
+        },
+        {
+          "canonicalName": "Lionel Messi",
+          "aliases": [
+            "Leo Messi",
+            "La Pulga",
+            "Messi"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 533,
+          "hintEra": "Champions League through 2023/24"
+        },
+        {
+          "canonicalName": "Iker Casillas",
+          "aliases": [
+            "Casillas",
+            "San Iker"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 248,
+          "hintEra": "Champions League through 2023/24"
+        },
+        {
+          "canonicalName": "Karim Benzema",
+          "aliases": [
+            "Benzema",
+            "KB9"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 239,
+          "hintEra": "Champions League through 2023/24"
+        },
+        {
+          "canonicalName": "Sergio Ramos",
+          "aliases": [
+            "Ramos"
+          ],
+          "rarityTier": "outside_box",
+          "seedPickCount": 109,
+          "hintEra": "Champions League through 2023/24"
+        },
+        {
+          "canonicalName": "Thomas Müller",
+          "aliases": [],
+          "rarityTier": "outside_box",
+          "seedPickCount": 106,
+          "hintEra": "Champions League through 2023/24"
+        },
+        {
+          "canonicalName": "Xavi",
+          "aliases": [
+            "Xavi Hernández"
+          ],
+          "rarityTier": "screamer",
+          "seedPickCount": 40,
+          "hintEra": "Champions League through 2023/24"
+        },
+        {
+          "canonicalName": "Toni Kroos",
+          "aliases": [],
+          "rarityTier": "screamer",
+          "seedPickCount": 39,
+          "hintEra": "Champions League through 2023/24"
+        },
+        {
+          "canonicalName": "Raúl",
+          "aliases": [
+            "Raúl González"
+          ],
+          "rarityTier": "half_field",
+          "seedPickCount": 9,
+          "hintEra": "Champions League through 2023/24"
+        },
+        {
+          "canonicalName": "Ryan Giggs",
+          "aliases": [
+            "Giggs"
+          ],
+          "rarityTier": "half_field",
+          "seedPickCount": 8,
+          "hintEra": "Champions League through 2023/24"
+        }
+      ],
+      "auditStatus": "PASS-WITH-CORRECTIONS",
+      "auditedBy": "claude-opus-5-5",
+      "auditedAt": "2026-12-18",
+      "correctionReaudit": "pass",
+      "correctionReauditBy": "codex/gpt-6.3-astra",
+      "correctionReauditAt": "2026-12-18"
+    },
+    {
+      "batchLine": 6,
+      "status": "draft",
+      "id": "prompt-euro-goals-top-ten-2024",
+      "questionText": "Name a player in the men’s UEFA EURO finals top ten for goals (1960–2024), including ties.",
+      "cutoffNote": "1960–2024 inclusive. Final tournament only: for 1960–1976 that means only the four-team finals (semi-finals, third-place match and final, including replays); the earlier knockout rounds are excluded even though UEFA's history rankings count them (e.g. Ole Madsen's 7 goals in the 1964 rounds, none in the finals). Exclude qualifying, own goals and shoot-out kicks. Include everyone level with tenth.",
+      "category": "record",
+      "answerEntityType": "player",
+      "modePools": [
+        "daily",
+        "casual",
+        "ranked"
+      ],
+      "evidence": [
+        {
+          "url": "https://www.uefa.com/uefaeuro/history/rankings/players/goals_scored/",
+          "title": "UEFA · EURO top goalscorers",
+          "accessedAt": "2026-12-18",
+          "proves": "First page of the historic leaderboard. The six-goal tie extends beyond the displayed ten.",
+          "discrepancy": "Ole Madsen appears on seven here. The edition report explicitly gives him zero goals in the finals."
+        },
+        {
+          "url": "https://www.uefa.com/uefaeuro/history/news/025a-0eb1003d659d-f9d6903fa836-1000--euro-1964-all-you-need-to-know/",
+          "title": "UEFA · EURO 1964 tournament guide",
+          "accessedAt": "2026-12-18",
+          "proves": "Top scorer section separates Madsen’s qualifying goals from finals goals."
+        },
+        {
+          "url": "https://www.uefa.com/uefaeuro/history/news/0257-0e0605d428b4-25e24d26a092-1000--euro-records-most-appearances-top-scorers-key-stats/",
+          "title": "UEFA · EURO records",
+          "accessedAt": "2026-12-18",
+          "proves": "Most goals in finals lists six players above six goals."
+        },
+        {
+          "url": "https://match.uefa.com/v5/matches?competitionId=3&seasonYear=1960&phase=TOURNAMENT&offset=0&limit=200",
+          "title": "UEFA · EURO match scoring logs",
+          "accessedAt": "2026-12-18",
+          "proves": "Sum scoring events excluding own goals and shoot-outs. Before 1980 keep only semi-finals, third-place matches and finals, including replays. Nine players have six goals. Next highest is five.",
+          "recordUrls": [
+            "https://match.uefa.com/v5/matches?competitionId=3&seasonYear=1964&phase=TOURNAMENT&offset=0&limit=200",
+            "https://match.uefa.com/v5/matches?competitionId=3&seasonYear=1968&phase=TOURNAMENT&offset=0&limit=200",
+            "https://match.uefa.com/v5/matches?competitionId=3&seasonYear=1972&phase=TOURNAMENT&offset=0&limit=200",
+            "https://match.uefa.com/v5/matches?competitionId=3&seasonYear=1976&phase=TOURNAMENT&offset=0&limit=200",
+            "https://match.uefa.com/v5/matches?competitionId=3&seasonYear=1980&phase=TOURNAMENT&offset=0&limit=200",
+            "https://match.uefa.com/v5/matches?competitionId=3&seasonYear=1984&phase=TOURNAMENT&offset=0&limit=200",
+            "https://match.uefa.com/v5/matches?competitionId=3&seasonYear=1988&phase=TOURNAMENT&offset=0&limit=200",
+            "https://match.uefa.com/v5/matches?competitionId=3&seasonYear=1992&phase=TOURNAMENT&offset=0&limit=200",
+            "https://match.uefa.com/v5/matches?competitionId=3&seasonYear=1996&phase=TOURNAMENT&offset=0&limit=200",
+            "https://match.uefa.com/v5/matches?competitionId=3&seasonYear=2000&phase=TOURNAMENT&offset=0&limit=200",
+            "https://match.uefa.com/v5/matches?competitionId=3&seasonYear=2004&phase=TOURNAMENT&offset=0&limit=200",
+            "https://match.uefa.com/v5/matches?competitionId=3&seasonYear=2008&phase=TOURNAMENT&offset=0&limit=200",
+            "https://match.uefa.com/v5/matches?competitionId=3&seasonYear=2012&phase=TOURNAMENT&offset=0&limit=200",
+            "https://match.uefa.com/v5/matches?competitionId=3&seasonYear=2016&phase=TOURNAMENT&offset=0&limit=200",
+            "https://match.uefa.com/v5/matches?competitionId=3&seasonYear=2020&phase=TOURNAMENT&offset=0&limit=200",
+            "https://match.uefa.com/v5/matches?competitionId=3&seasonYear=2024&phase=TOURNAMENT&offset=0&limit=200"
+          ],
+          "discrepancy": "Early data tagged TOURNAMENT includes preliminary rounds. Excluding them removes Madsen and Ponedelnik from the six-goal group."
+        }
+      ],
+      "answers": [
+        {
+          "canonicalName": "Cristiano Ronaldo",
+          "aliases": [
+            "CR7"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 566,
+          "hintEra": "2004–2020"
+        },
+        {
+          "canonicalName": "Harry Kane",
+          "aliases": [
+            "Hurricane Kane"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 533,
+          "hintEra": "2020–2024"
+        },
+        {
+          "canonicalName": "Wayne Rooney",
+          "aliases": [
+            "Rooney"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 500,
+          "hintEra": "2004–2016"
+        },
+        {
+          "canonicalName": "Thierry Henry",
+          "aliases": [
+            "Titi Henry"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 248,
+          "hintEra": "2000–2008"
+        },
+        {
+          "canonicalName": "Antoine Griezmann",
+          "aliases": [
+            "Griezmann"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 239,
+          "hintEra": "2016–2020"
+        },
+        {
+          "canonicalName": "Zlatan Ibrahimović",
+          "aliases": [
+            "Zlatan",
+            "Ibrahimovic"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 230,
+          "hintEra": "2004–2012"
+        },
+        {
+          "canonicalName": "Robert Lewandowski",
+          "aliases": [
+            "Lewandowski",
+            "Lewy"
+          ],
+          "rarityTier": "outside_box",
+          "seedPickCount": 109,
+          "hintEra": "2012–2024"
+        },
+        {
+          "canonicalName": "Michel Platini",
+          "aliases": [],
+          "rarityTier": "outside_box",
+          "seedPickCount": 106,
+          "hintEra": "1984"
+        },
+        {
+          "canonicalName": "Álvaro Morata",
+          "aliases": [],
+          "rarityTier": "outside_box",
+          "seedPickCount": 103,
+          "hintEra": "2016–2024"
+        },
+        {
+          "canonicalName": "Alan Shearer",
+          "aliases": [
+            "Shearer"
+          ],
+          "rarityTier": "screamer",
+          "seedPickCount": 40,
+          "hintEra": "1996–2000"
+        },
+        {
+          "canonicalName": "Romelu Lukaku",
+          "aliases": [],
+          "rarityTier": "screamer",
+          "seedPickCount": 39,
+          "hintEra": "2016–2020"
+        },
+        {
+          "canonicalName": "Ruud van Nistelrooy",
+          "aliases": [
+            "Van Nistelrooy",
+            "Ruud"
+          ],
+          "rarityTier": "screamer",
+          "seedPickCount": 38,
+          "hintEra": "2004–2008"
+        },
+        {
+          "canonicalName": "Patrick Kluivert",
+          "aliases": [
+            "Kluivert"
+          ],
+          "rarityTier": "half_field",
+          "seedPickCount": 9,
+          "hintEra": "1996–2000"
+        },
+        {
+          "canonicalName": "Patrik Schick",
+          "aliases": [],
+          "rarityTier": "half_field",
+          "seedPickCount": 8,
+          "hintEra": "2020–2024"
+        },
+        {
+          "canonicalName": "Nuno Gomes",
+          "aliases": [],
+          "rarityTier": "half_field",
+          "seedPickCount": 7,
+          "hintEra": "2000–2008"
+        }
+      ],
+      "auditStatus": "PASS-WITH-CORRECTIONS",
+      "auditedBy": "claude-opus-5-5",
+      "auditedAt": "2026-12-18",
+      "correctionReaudit": "pass",
+      "correctionReauditBy": "codex/gpt-6.3-astra",
+      "correctionReauditAt": "2026-12-18"
+    },
+    {
+      "batchLine": 7,
+      "status": "draft",
+      "id": "prompt-euro-appearances-top-ten-2024",
+      "questionText": "Name a player in the men’s UEFA EURO finals top ten for appearances (1960–2024), including ties.",
+      "cutoffNote": "1960–2024 inclusive. Final tournament only (for 1960–1976, the four-team finals). Exclude qualifying. Count starts and substitute appearances; unused substitutes do not count. Include everyone level with tenth.",
+      "category": "record",
+      "answerEntityType": "player",
+      "modePools": [
+        "daily",
+        "casual",
+        "ranked"
+      ],
+      "evidence": [
+        {
+          "url": "https://www.uefa.com/uefaeuro/history/news/0257-0e0605d428b4-25e24d26a092-1000--euro-records-most-appearances-top-scorers-key-stats/",
+          "title": "UEFA · EURO records",
+          "accessedAt": "2026-12-18",
+          "proves": "Players, most appearances. Five players on 17 share ninth place."
+        },
+        {
+          "url": "https://www.uefa.com/uefaeuro/history/rankings/players/matches_played/",
+          "title": "UEFA · EURO all-time player matches",
+          "accessedAt": "2026-12-18",
+          "proves": "The first ten displayed rows stop during the 17-match tie."
+        },
+        {
+          "url": "https://match.uefa.com/v5/matches?competitionId=3&seasonYear=1996&phase=TOURNAMENT&offset=0&limit=200",
+          "title": "UEFA · EURO line-ups and substitutions",
+          "accessedAt": "2026-12-18",
+          "proves": "1996–2024 editions covering all listed players. Count starters and substitute appearances only. Twelve players reach 17 directly. The Italy match report supplies Buffon’s 17th.",
+          "recordUrls": [
+            "https://match.uefa.com/v5/matches?competitionId=3&seasonYear=2000&phase=TOURNAMENT&offset=0&limit=200",
+            "https://match.uefa.com/v5/matches?competitionId=3&seasonYear=2004&phase=TOURNAMENT&offset=0&limit=200",
+            "https://match.uefa.com/v5/matches?competitionId=3&seasonYear=2008&phase=TOURNAMENT&offset=0&limit=200",
+            "https://match.uefa.com/v5/matches?competitionId=3&seasonYear=2012&phase=TOURNAMENT&offset=0&limit=200",
+            "https://match.uefa.com/v5/matches?competitionId=3&seasonYear=2016&phase=TOURNAMENT&offset=0&limit=200",
+            "https://match.uefa.com/v5/matches?competitionId=3&seasonYear=2020&phase=TOURNAMENT&offset=0&limit=200",
+            "https://match.uefa.com/v5/matches?competitionId=3&seasonYear=2024&phase=TOURNAMENT&offset=0&limit=200",
+            "https://match.uefa.com/v5/matches/52917/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/52917/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/52916/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/52916/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/52915/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/52915/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/52914/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/52914/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/52913/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/52913/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/52912/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/52912/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/52911/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/52911/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/52511/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/52511/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/52510/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/52510/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/52517/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/52517/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/52516/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/52516/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/52487/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/52487/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/52486/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/52486/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/52505/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/52505/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/52504/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/52504/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/52515/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/52515/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/52509/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/52509/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/52503/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/52503/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/52485/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/52485/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/52508/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/52508/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/52514/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/52514/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/52484/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/52484/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/52502/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/52502/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/52513/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/52513/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/52507/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/52507/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/52501/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/52501/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/52483/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/52483/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/52512/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/52512/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/52506/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/52506/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/52500/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/52500/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/52482/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/52482/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/65299/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/65299/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/65184/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/65184/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/65183/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/65183/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/65182/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/65182/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/65181/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/65181/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/65180/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/65180/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/65179/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/65179/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/64868/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/64868/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/64867/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/64867/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/64862/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/64862/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/64861/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/64861/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/64850/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/64850/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/64849/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/64849/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/64856/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/64856/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/64855/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/64855/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/64859/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/64859/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/64860/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/64860/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/64847/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/64847/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/64848/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/64848/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/64866/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/64866/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/64865/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/64865/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/64854/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/64854/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/64853/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/64853/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/64857/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/64857/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/64858/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/64858/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/64846/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/64846/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/64845/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/64845/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/64864/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/64864/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/64863/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/64863/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/64852/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/64852/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/64851/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/64851/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/79185/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/79185/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/79108/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/79108/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/79107/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/79107/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/79000/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/79000/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/78999/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/78999/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/78989/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/78989/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/78988/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/78988/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/73759/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/73759/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/73758/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/73758/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/73753/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/73753/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/73752/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/73752/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/73917/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/73917/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/73916/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/73916/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/73741/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/73741/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/73740/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/73740/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/73757/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/73757/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/73756/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/73756/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/73751/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/73751/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/73750/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/73750/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/73745/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/73745/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/73744/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/73744/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/73739/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/73739/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/73738/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/73738/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/73755/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/73755/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/73754/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/73754/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/73749/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/73749/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/73748/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/73748/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/73743/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/73743/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/73742/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/73742/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/73737/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/73737/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/73736/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/73736/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/301696/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/301696/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/301698/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/301698/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/301697/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/301697/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/301702/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/301702/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/301701/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/301701/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/301700/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/301700/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/301699/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/301699/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/300705/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/300705/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/300704/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/300704/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/300703/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/300703/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/300702/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/300702/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/300700/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/300700/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/300701/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/300701/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/300699/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/300699/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/300698/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/300698/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/300696/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/300696/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/300697/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/300697/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/300694/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/300694/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/300695/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/300695/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/300692/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/300692/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/300693/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/300693/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/300690/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/300690/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/300691/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/300691/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/300688/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/300688/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/300689/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/300689/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/300686/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/300686/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/300687/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/300687/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/300685/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/300685/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/300684/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/300684/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/300683/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/300683/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/300682/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/300682/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2003351/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2003351/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2003379/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2003379/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2003378/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2003378/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2003346/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2003346/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2003345/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2003345/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2003344/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2003344/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2003343/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2003343/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2003341/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2003341/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2003342/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2003342/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2003340/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2003340/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2003339/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2003339/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2003338/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2003338/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2003337/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2003337/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2003335/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2003335/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2003336/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2003336/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2003333/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2003333/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2003334/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2003334/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2003332/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2003332/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2003331/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2003331/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2003329/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2003329/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2003330/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2003330/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2003327/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2003327/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2003328/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2003328/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2003325/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2003325/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2003326/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2003326/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2003324/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2003324/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2003323/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2003323/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2003322/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2003322/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2003321/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2003321/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2003320/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2003320/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2003319/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2003319/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2017907/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2017907/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2017906/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2017906/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2017905/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2017905/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2017904/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2017904/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2017903/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2017903/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2017902/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2017902/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2017901/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2017901/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2018003/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2018003/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2018002/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2018002/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2018001/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2018001/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2018000/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2018000/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2017999/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2017999/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2017998/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2017998/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2017997/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2017997/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2017996/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2017996/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2017957/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2017957/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2017958/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2017958/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2017964/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2017964/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2017963/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2017963/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2017899/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2017899/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2017900/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2017900/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2017897/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2017897/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2017898/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2017898/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2017895/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2017895/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2017896/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2017896/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2017893/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2017893/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2017894/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2017894/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2017961/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2017961/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2017962/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2017962/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2017955/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2017955/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2017891/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2017891/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2017892/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2017892/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2017956/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2017956/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2017889/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2017889/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2017890/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2017890/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2017887/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2017887/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2017885/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2017885/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2017886/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2017886/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2017888/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2017888/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2017959/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2017959/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2017960/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2017960/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2017953/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2017953/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2017954/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2017954/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2017883/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2017883/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2017881/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2017881/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2017882/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2017882/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2017884/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2017884/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2017879/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2017879/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2017880/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2017880/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2017878/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2017878/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2017877/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2017877/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2024491/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2024491/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2024490/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2024490/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2024489/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2024489/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2024487/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2024487/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2024488/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2024488/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2024486/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2024486/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2024485/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2024485/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2024483/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2024483/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2024484/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2024484/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2024481/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2024481/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2024482/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2024482/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2024479/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2024479/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2024480/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2024480/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2024477/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2024477/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2024478/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2024478/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2024475/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2024475/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2024476/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2024476/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2024474/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2024474/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2024473/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2024473/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2024471/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2024471/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2024472/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2024472/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2024470/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2024470/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2024469/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2024469/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2024446/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2024446/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2024445/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2024445/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2024468/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2024468/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2024467/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2024467/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2024463/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2024463/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2024466/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2024466/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2024465/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2024465/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2024461/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2024461/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2024462/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2024462/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2024464/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2024464/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2024443/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2024443/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2024459/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2024459/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2024444/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2024444/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2024458/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2024458/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2024457/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2024457/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2024460/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2024460/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2024456/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2024456/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2024455/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2024455/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2024453/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2024453/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2024454/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2024454/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2024452/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2024452/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2024441/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2024441/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2024442/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2024442/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2024451/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2024451/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2024450/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2024450/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2024449/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2024449/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2024448/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2024448/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2024447/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2024447/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2036211/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2036211/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2036210/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2036210/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2036209/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2036209/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2036207/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2036207/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2036208/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2036208/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2036206/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2036206/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2036205/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2036205/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2036204/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2036204/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2036203/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2036203/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2036201/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2036201/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2036202/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2036202/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2036199/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2036199/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2036200/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2036200/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2036197/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2036197/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2036198/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2036198/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2036195/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2036195/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2036196/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2036196/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2036193/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2036193/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2036194/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2036194/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2036190/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2036190/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2036189/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2036189/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2036191/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2036191/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2036192/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2036192/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2036188/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2036188/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2036187/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2036187/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2036186/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2036186/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2036185/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2036185/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2036181/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2036181/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2036183/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2036183/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2036184/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2036184/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2036180/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2036180/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2036179/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2036179/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2036182/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2036182/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2036175/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2036175/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2036178/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2036178/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2036177/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2036177/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2036174/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2036174/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2036173/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2036173/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2036176/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2036176/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2036172/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2036172/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2036171/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2036171/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2036168/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2036168/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2036169/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2036169/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2036170/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2036170/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2036166/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2036166/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2036165/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2036165/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2036167/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2036167/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2036164/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2036164/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2036163/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2036163/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2036162/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2036162/events?filter=LINEUP&language=EN&offset=0&limit=100",
+            "https://match.uefa.com/v5/matches/2036161/lineups?language=EN",
+            "https://match.uefa.com/v5/matches/2036161/events?filter=LINEUP&language=EN&offset=0&limit=100"
+          ],
+          "discrepancy": "Line-up extraction incomplete for seven Netherlands fixtures in 1996 and 2008. The 1996 matches predate the listed players’ finals appearances. Only Italy in 2008 affects this group. Use the full UEFA leaderboard for all ties."
+        },
+        {
+          "url": "https://www.uefa.com/uefaeuro/history/news/0253-0d7bf93097ad-0b302a685aa5-1000--slick-netherlands-stun-world-champions-italy-in-euro-2008-gr/",
+          "title": "UEFA · Netherlands v Italy, EURO 2008",
+          "accessedAt": "2026-12-18",
+          "proves": "Match account confirms Buffon played in match 300686."
+        }
+      ],
+      "answers": [
+        {
+          "canonicalName": "Cristiano Ronaldo",
+          "aliases": [
+            "CR7"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 566,
+          "hintEra": "EURO finals through 2024"
+        },
+        {
+          "canonicalName": "Pepe",
+          "aliases": [],
+          "rarityTier": "tap_in",
+          "seedPickCount": 533,
+          "hintEra": "EURO finals through 2024"
+        },
+        {
+          "canonicalName": "Harry Kane",
+          "aliases": [
+            "Hurricane Kane"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 500,
+          "hintEra": "EURO finals through 2024"
+        },
+        {
+          "canonicalName": "Manuel Neuer",
+          "aliases": [
+            "Neuer"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 248,
+          "hintEra": "EURO finals through 2024"
+        },
+        {
+          "canonicalName": "Toni Kroos",
+          "aliases": [],
+          "rarityTier": "inside_box",
+          "seedPickCount": 239,
+          "hintEra": "EURO finals through 2024"
+        },
+        {
+          "canonicalName": "Gianluigi Buffon",
+          "aliases": [
+            "Buffon",
+            "Gigi Buffon"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 230,
+          "hintEra": "EURO finals through 2024"
+        },
+        {
+          "canonicalName": "Antoine Griezmann",
+          "aliases": [
+            "Griezmann"
+          ],
+          "rarityTier": "outside_box",
+          "seedPickCount": 109,
+          "hintEra": "EURO finals through 2024"
+        },
+        {
+          "canonicalName": "Thomas Müller",
+          "aliases": [],
+          "rarityTier": "outside_box",
+          "seedPickCount": 106,
+          "hintEra": "EURO finals through 2024"
+        },
+        {
+          "canonicalName": "Álvaro Morata",
+          "aliases": [],
+          "rarityTier": "screamer",
+          "seedPickCount": 40,
+          "hintEra": "EURO finals through 2024"
+        },
+        {
+          "canonicalName": "Bastian Schweinsteiger",
+          "aliases": [],
+          "rarityTier": "screamer",
+          "seedPickCount": 39,
+          "hintEra": "EURO finals through 2024"
+        },
+        {
+          "canonicalName": "Giorgio Chiellini",
+          "aliases": [],
+          "rarityTier": "screamer",
+          "seedPickCount": 38,
+          "hintEra": "EURO finals through 2024"
+        },
+        {
+          "canonicalName": "Leonardo Bonucci",
+          "aliases": [],
+          "rarityTier": "half_field",
+          "seedPickCount": 9,
+          "hintEra": "EURO finals through 2024"
+        },
+        {
+          "canonicalName": "João Moutinho",
+          "aliases": [],
+          "rarityTier": "half_field",
+          "seedPickCount": 8,
+          "hintEra": "EURO finals through 2024"
+        }
+      ],
+      "auditStatus": "PASS-WITH-CORRECTIONS",
+      "auditedBy": "claude-opus-5-5",
+      "auditedAt": "2026-12-18",
+      "correctionReaudit": "pass",
+      "correctionReauditBy": "codex/gpt-6.3-astra",
+      "correctionReauditAt": "2026-12-18"
+    },
+    {
+      "batchLine": 8,
+      "status": "draft",
+      "id": "prompt-wc-goals-top-ten-2022",
+      "questionText": "Name a player in the men’s FIFA World Cup top ten for goals through 2022, including ties.",
+      "cutoffNote": "1930–2022 final tournaments only. Exclude qualifiers, own goals and shoot-out kicks. Include all six players tied on ten goals.",
+      "category": "record",
+      "answerEntityType": "player",
+      "modePools": [
+        "daily",
+        "casual",
+        "ranked"
+      ],
+      "evidence": [
+        {
+          "url": "https://en.wikipedia.org/w/index.php?oldid=1260827682",
+          "title": "List of FIFA World Cup top goalscorers · 2 December 2024 snapshot",
+          "accessedAt": "2026-12-18",
+          "proves": "Career table from Klose through all six on ten, followed by nine. Cross-check all 15 against RSSSF."
+        },
+        {
+          "url": "https://www.rsssf.org/tables/30all-scor.html",
+          "title": "RSSSF · World Cup final tournaments top 100 scorers",
+          "accessedAt": "2026-12-18",
+          "proves": "Rows down to nine goals. Six players are level on ten before the 2026 edition.",
+          "discrepancy": "The live table includes 2026. Summing only finals goals through 2022 in the individual logs gives Messi 13, Mbappé 12, Kane 8 and Cristiano Ronaldo 8. The latter two fall below ten."
+        },
+        {
+          "url": "https://inside.fifa.com/fr/tournaments/mens/worldcup/2014brazil/news/l-allemagne-dans-l-histoire-klose-dans-les-annales-2861981",
+          "title": "FIFA · Klose and the records",
+          "accessedAt": "2026-12-18",
+          "proves": "The report credits Klose with 16 goals."
+        },
+        {
+          "url": "https://publications.fifa.com/en/annual-report-2022/tournaments-and-events/fifa-world-cup-quatar-2022/fifa-world-cup-qatar-2022-in-numbers/",
+          "title": "FIFA · Qatar 2022 in numbers",
+          "accessedAt": "2026-12-18",
+          "proves": "Mbappé scored eight in Qatar."
+        },
+        {
+          "url": "https://www.rsssf.org/tables/2022f.html",
+          "title": "RSSSF · World Cup 2022",
+          "accessedAt": "2026-12-18",
+          "proves": "Final scorers and Golden Boot, excluding shoot-out kicks."
+        },
+        {
+          "url": "https://www.rsssf.org/miscellaneous/messi-intlg.html",
+          "title": "RSSSF · Messi international log",
+          "accessedAt": "2026-12-18",
+          "proves": "World Cup rows through 2022. Exclude qualifiers and 2026."
+        },
+        {
+          "url": "https://rsssf.org/miscellaneous/fran-mbappe-intlg.html",
+          "title": "RSSSF · Mbappé international log",
+          "accessedAt": "2026-12-18",
+          "proves": "World Cup rows through 2022. Exclude qualifiers and 2026."
+        },
+        {
+          "url": "https://www.rsssf.org/miscellaneous/kane-intlg.html",
+          "title": "RSSSF · Kane international log",
+          "accessedAt": "2026-12-18",
+          "proves": "World Cup rows through 2022. Exclude qualifiers and 2026."
+        },
+        {
+          "url": "https://www.rsssf.org/miscellaneous/cronaldo-intlg.html",
+          "title": "RSSSF · Cristiano Ronaldo international log",
+          "accessedAt": "2026-12-18",
+          "proves": "World Cup rows through 2022. Exclude qualifiers and 2026."
+        }
+      ],
+      "answers": [
+        {
+          "canonicalName": "Lionel Messi",
+          "aliases": [
+            "Leo Messi",
+            "La Pulga",
+            "Messi"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 566,
+          "hintEra": "World Cup through 2022"
+        },
+        {
+          "canonicalName": "Pelé",
+          "aliases": [],
+          "rarityTier": "tap_in",
+          "seedPickCount": 533,
+          "hintEra": "World Cup through 2022"
+        },
+        {
+          "canonicalName": "Ronaldo Nazário",
+          "aliases": [
+            "R9",
+            "O Fenômeno",
+            "Il Fenomeno"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 500,
+          "hintEra": "World Cup through 2022"
+        },
+        {
+          "canonicalName": "Miroslav Klose",
+          "aliases": [
+            "Klose"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 248,
+          "hintEra": "World Cup through 2022"
+        },
+        {
+          "canonicalName": "Kylian Mbappé",
+          "aliases": [
+            "Mbappe"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 239,
+          "hintEra": "World Cup through 2022"
+        },
+        {
+          "canonicalName": "Gerd Müller",
+          "aliases": [
+            "Der Bomber"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 230,
+          "hintEra": "World Cup through 2022"
+        },
+        {
+          "canonicalName": "Thomas Müller",
+          "aliases": [],
+          "rarityTier": "outside_box",
+          "seedPickCount": 109,
+          "hintEra": "World Cup through 2022"
+        },
+        {
+          "canonicalName": "Gary Lineker",
+          "aliases": [
+            "Lineker"
+          ],
+          "rarityTier": "outside_box",
+          "seedPickCount": 106,
+          "hintEra": "World Cup through 2022"
+        },
+        {
+          "canonicalName": "Gabriel Batistuta",
+          "aliases": [
+            "Batistuta",
+            "Batigol"
+          ],
+          "rarityTier": "outside_box",
+          "seedPickCount": 103,
+          "hintEra": "World Cup through 2022"
+        },
+        {
+          "canonicalName": "Jürgen Klinsmann",
+          "aliases": [],
+          "rarityTier": "screamer",
+          "seedPickCount": 40,
+          "hintEra": "World Cup through 2022"
+        },
+        {
+          "canonicalName": "Just Fontaine",
+          "aliases": [],
+          "rarityTier": "screamer",
+          "seedPickCount": 39,
+          "hintEra": "World Cup through 2022"
+        },
+        {
+          "canonicalName": "Grzegorz Lato",
+          "aliases": [
+            "Lato"
+          ],
+          "rarityTier": "screamer",
+          "seedPickCount": 38,
+          "hintEra": "World Cup through 2022"
+        },
+        {
+          "canonicalName": "Sándor Kocsis",
+          "aliases": [],
+          "rarityTier": "half_field",
+          "seedPickCount": 9,
+          "hintEra": "World Cup through 2022"
+        },
+        {
+          "canonicalName": "Teófilo Cubillas",
+          "aliases": [],
+          "rarityTier": "half_field",
+          "seedPickCount": 8,
+          "hintEra": "World Cup through 2022"
+        },
+        {
+          "canonicalName": "Helmut Rahn",
+          "aliases": [],
+          "rarityTier": "half_field",
+          "seedPickCount": 7,
+          "hintEra": "World Cup through 2022"
+        }
+      ],
+      "redraftedBy": "codex/gpt-6.3-astra",
+      "auditStatus": "PASS",
+      "auditedBy": "claude-opus-5-5",
+      "auditedAt": "2026-12-19"
+    },
+    {
+      "batchLine": 9,
+      "status": "draft",
+      "id": "prompt-wc-appearances-top-ten-2022",
+      "questionText": "Name a player in the men’s FIFA World Cup top ten for appearances through 2022, including ties.",
+      "cutoffNote": "1930–2022 final tournaments only. Count starts and substitute appearances. Exclude qualifiers and unused substitutes. Include all six players tied on 20 matches.",
+      "category": "record",
+      "answerEntityType": "player",
+      "modePools": [
+        "daily",
+        "casual",
+        "ranked"
+      ],
+      "evidence": [
+        {
+          "url": "https://en.wikipedia.org/w/index.php?oldid=1261005513",
+          "title": "List of players who have appeared in the most FIFA World Cups · 3 December 2024 snapshot",
+          "accessedAt": "2026-12-18",
+          "proves": "Most matches table through the six tied in ninth on 20, from Cafu to Schweinsteiger. Eight players above them. Check the 14 against RSSSF."
+        },
+        {
+          "url": "https://publications.fifa.com/en/annual-report-2022/tournaments-and-events/fifa-world-cup-quatar-2022/fifa-world-cup-qatar-2022-in-numbers/",
+          "title": "FIFA · Qatar 2022 in numbers",
+          "accessedAt": "2026-12-18",
+          "proves": "Messi reached 26 appearances."
+        },
+        {
+          "url": "https://inside.fifa.com/es/tournaments/mens/worldcup/1974germany/news/la-republica-federal-de-alemania-en-cifras-2837511",
+          "title": "FIFA · Germany 1974 in numbers",
+          "accessedAt": "2026-12-18",
+          "proves": "Seeler played 21 matches."
+        },
+        {
+          "url": "https://www.rsssf.org/miscellaneous/ital-players-wc.html",
+          "title": "RSSSF · Italian players in World Cups",
+          "accessedAt": "2026-12-18",
+          "proves": "Maldini 23."
+        },
+        {
+          "url": "https://www.rsssf.org/miscellaneous/messi-intlg.html",
+          "title": "RSSSF · Messi international matches",
+          "accessedAt": "2026-12-18",
+          "proves": "Count World Cup matches through December 2022 only."
+        },
+        {
+          "url": "https://rsssf.org/miscellaneous/matthaeus-intl.html",
+          "title": "RSSSF · Lothar Matthäus",
+          "accessedAt": "2026-12-18",
+          "proves": "World Cup appearance rows, excluding qualifiers."
+        },
+        {
+          "url": "https://www.rsssf.org/miscellaneous/klose-intlg.html",
+          "title": "RSSSF · Miroslav Klose",
+          "accessedAt": "2026-12-18",
+          "proves": "World Cup appearance rows, excluding qualifiers."
+        },
+        {
+          "url": "https://www.rsssf.org/miscellaneous/maradona-intl.html",
+          "title": "RSSSF · Diego Armando Maradona",
+          "accessedAt": "2026-12-18",
+          "proves": "World Cup appearance rows, excluding qualifiers."
+        },
+        {
+          "url": "https://rsssf.org/tablest/trivia.html",
+          "title": "RSSSF · World Cup Trivia Most games in World Cup Most ",
+          "accessedAt": "2026-12-18",
+          "proves": "Historical Seeler and Lato totals only. Later editions are outside this table."
+        },
+        {
+          "url": "https://www.rsssf.org/miscellaneous/zmuda-intl.html",
+          "title": "RSSSF · Wladyslaw Zmuda",
+          "accessedAt": "2026-12-18",
+          "proves": "World Cup appearance rows, excluding qualifiers."
+        },
+        {
+          "url": "https://www.rsssf.org/miscellaneous/cronaldo-intlg.html",
+          "title": "RSSSF · Cristiano Ronaldo dos Santos Aveiro",
+          "accessedAt": "2026-12-18",
+          "proves": "Count only the 22 World Cup rows up to the Morocco match of 2022."
+        },
+        {
+          "url": "https://www.rsssf.org/miscellaneous/cafu-intl.html",
+          "title": "RSSSF · Marcos Evangelista de Morais \"CAFU\"",
+          "accessedAt": "2026-12-18",
+          "proves": "World Cup appearance rows, excluding qualifiers."
+        },
+        {
+          "url": "https://www.rsssf.org/miscellaneous/lahm-intl.html",
+          "title": "RSSSF · Philipp Lahm",
+          "accessedAt": "2026-12-18",
+          "proves": "World Cup appearance rows, excluding qualifiers."
+        },
+        {
+          "url": "https://www.rsssf.org/miscellaneous/schweinsteiger-intlg.html",
+          "title": "RSSSF · Bastian Schweinsteiger",
+          "accessedAt": "2026-12-18",
+          "proves": "World Cup appearance rows, excluding qualifiers."
+        },
+        {
+          "url": "https://www.rsssf.org/miscellaneous/lloris-intl.html",
+          "title": "RSSSF · Hugo Lloris",
+          "accessedAt": "2026-12-18",
+          "proves": "World Cup appearance rows, excluding qualifiers."
+        },
+        {
+          "url": "https://www.rsssf.org/miscellaneous/mascherano-intl.html",
+          "title": "RSSSF · Javier Alejandro Mascherano",
+          "accessedAt": "2026-12-18",
+          "proves": "Caps 16–20, 58–61, 99–105 and 144–147 total 20 finals appearances. The summary counts only 19 because cap 16 lacks its competition label."
+        },
+        {
+          "url": "https://www.rsssf.org/tables/2006full.html",
+          "title": "RSSSF · World Cup 2006 – Match Details",
+          "accessedAt": "2026-12-18",
+          "proves": "Group C, Argentina v Ivory Coast, 10 June. Mascherano started as number 8. This supplies the missing competition for cap 16."
+        },
+        {
+          "url": "https://www.fifa.com/en/tournaments/mens/worldcup/articles/players-most-appearances-games-matches-history",
+          "title": "FIFA · Players with the most World Cup appearances",
+          "accessedAt": "2026-12-18",
+          "proves": "The six players on 20 include Mascherano. Use the 2024 snapshot for the ranking because this article includes 2026."
+        }
+      ],
+      "answers": [
+        {
+          "canonicalName": "Lionel Messi",
+          "aliases": [
+            "Leo Messi",
+            "La Pulga",
+            "Messi"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 566,
+          "hintEra": "World Cup through 2022"
+        },
+        {
+          "canonicalName": "Cristiano Ronaldo",
+          "aliases": [
+            "CR7"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 533,
+          "hintEra": "World Cup through 2022"
+        },
+        {
+          "canonicalName": "Diego Maradona",
+          "aliases": [
+            "Maradona",
+            "El Pibe de Oro"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 500,
+          "hintEra": "World Cup through 2022"
+        },
+        {
+          "canonicalName": "Miroslav Klose",
+          "aliases": [
+            "Klose"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 248,
+          "hintEra": "World Cup through 2022"
+        },
+        {
+          "canonicalName": "Paolo Maldini",
+          "aliases": [
+            "Maldini"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 239,
+          "hintEra": "World Cup through 2022"
+        },
+        {
+          "canonicalName": "Lothar Matthäus",
+          "aliases": [
+            "Matthaus"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 230,
+          "hintEra": "World Cup through 2022"
+        },
+        {
+          "canonicalName": "Cafu",
+          "aliases": [],
+          "rarityTier": "outside_box",
+          "seedPickCount": 109,
+          "hintEra": "World Cup through 2022"
+        },
+        {
+          "canonicalName": "Philipp Lahm",
+          "aliases": [
+            "Lahm"
+          ],
+          "rarityTier": "outside_box",
+          "seedPickCount": 106,
+          "hintEra": "World Cup through 2022"
+        },
+        {
+          "canonicalName": "Hugo Lloris",
+          "aliases": [],
+          "rarityTier": "screamer",
+          "seedPickCount": 40,
+          "hintEra": "World Cup through 2022"
+        },
+        {
+          "canonicalName": "Bastian Schweinsteiger",
+          "aliases": [],
+          "rarityTier": "screamer",
+          "seedPickCount": 39,
+          "hintEra": "World Cup through 2022"
+        },
+        {
+          "canonicalName": "Uwe Seeler",
+          "aliases": [],
+          "rarityTier": "screamer",
+          "seedPickCount": 38,
+          "hintEra": "World Cup through 2022"
+        },
+        {
+          "canonicalName": "Grzegorz Lato",
+          "aliases": [
+            "Lato"
+          ],
+          "rarityTier": "half_field",
+          "seedPickCount": 9,
+          "hintEra": "World Cup through 2022"
+        },
+        {
+          "canonicalName": "Władysław Żmuda",
+          "aliases": [],
+          "rarityTier": "half_field",
+          "seedPickCount": 8,
+          "hintEra": "World Cup through 2022"
+        },
+        {
+          "canonicalName": "Javier Mascherano",
+          "aliases": [],
+          "rarityTier": "outside_box",
+          "seedPickCount": 103,
+          "hintEra": "World Cup through 2022"
+        }
+      ],
+      "redraftedBy": "codex/gpt-6.3-astra",
+      "auditStatus": "PASS",
+      "auditedBy": "claude-opus-5-5",
+      "auditedAt": "2026-12-19"
+    },
+    {
+      "batchLine": 10,
+      "status": "draft",
+      "id": "prompt-wwc-goals-top-ten-2023",
+      "questionText": "Name a player in the women’s FIFA World Cup top ten for goals through 2023, including ties.",
+      "cutoffNote": "1991–2023 final tournaments only. Exclude qualifiers, own goals and shoot-out kicks. Include all four players tied on ten goals.",
+      "category": "record",
+      "answerEntityType": "player",
+      "modePools": [
+        "daily",
+        "casual",
+        "ranked"
+      ],
+      "evidence": [
+        {
+          "url": "https://www.fifa.com/en/tournaments/womens/womensworldcup/articles/womens-world-cup-all-time-leading-scorers-goal-top-list",
+          "title": "FIFA · Women’s World Cup all-time leading scorers, 9 December 2023",
+          "accessedAt": "2026-12-18",
+          "proves": "Per-edition goal breakdowns from Marta through Lloyd. Eleven players scored at least ten. The next group scored nine."
+        },
+        {
+          "url": "https://datencenter.dfb.de/en/competitions/1110/record_scorers",
+          "title": "DFB · Record scorers FIFA Women’s World Cup",
+          "accessedAt": "2026-12-18",
+          "proves": "Ranks 1–12. Three on 11, four on 10 and the next group on 9. Wen Sun and Carli Lloyd Hollins correspond to FIFA’s Sun Wen and Carli Lloyd."
+        }
+      ],
+      "answers": [
+        {
+          "canonicalName": "Marta",
+          "aliases": [],
+          "rarityTier": "tap_in",
+          "seedPickCount": 566,
+          "hintEra": "2003–2023"
+        },
+        {
+          "canonicalName": "Abby Wambach",
+          "aliases": [],
+          "rarityTier": "inside_box",
+          "seedPickCount": 248,
+          "hintEra": "2003–2015"
+        },
+        {
+          "canonicalName": "Birgit Prinz",
+          "aliases": [],
+          "rarityTier": "outside_box",
+          "seedPickCount": 109,
+          "hintEra": "1995–2011"
+        },
+        {
+          "canonicalName": "Michelle Akers",
+          "aliases": [],
+          "rarityTier": "screamer",
+          "seedPickCount": 40,
+          "hintEra": "1991–1999"
+        },
+        {
+          "canonicalName": "Sun Wen",
+          "aliases": [
+            "Wen Sun"
+          ],
+          "rarityTier": "outside_box",
+          "seedPickCount": 106,
+          "hintEra": "1991–2003"
+        },
+        {
+          "canonicalName": "Cristiane",
+          "aliases": [],
+          "rarityTier": "outside_box",
+          "seedPickCount": 103,
+          "hintEra": "2003–2019"
+        },
+        {
+          "canonicalName": "Bettina Wiegmann",
+          "aliases": [],
+          "rarityTier": "screamer",
+          "seedPickCount": 39,
+          "hintEra": "1991–2003"
+        },
+        {
+          "canonicalName": "Ann Kristin Aarønes",
+          "aliases": [],
+          "rarityTier": "half_field",
+          "seedPickCount": 9,
+          "hintEra": "1995–1999"
+        },
+        {
+          "canonicalName": "Heidi Mohr",
+          "aliases": [],
+          "rarityTier": "half_field",
+          "seedPickCount": 8,
+          "hintEra": "1991–1995"
+        },
+        {
+          "canonicalName": "Christine Sinclair",
+          "aliases": [],
+          "rarityTier": "inside_box",
+          "seedPickCount": 239,
+          "hintEra": "2003–2023"
+        },
+        {
+          "canonicalName": "Carli Lloyd",
+          "aliases": [
+            "Carli Lloyd Hollins"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 533,
+          "hintEra": "2007–2019"
+        }
+      ],
+      "redraftedBy": "codex/gpt-6.3-astra",
+      "auditStatus": "PASS-WITH-CORRECTIONS",
+      "auditedBy": "claude-opus-5-5",
+      "auditedAt": "2026-12-19",
+      "correctionReaudit": "pass",
+      "correctionReauditBy": "codex/gpt-6.3-astra",
+      "correctionReauditAt": "2026-12-19"
+    }
+  ],
+  "newEntities": [
+    {
+      "id": "player-andrew-cole",
+      "canonicalName": "Andrew Cole",
+      "aliases": [
+        "Andy Cole"
+      ],
+      "category": "player"
+    },
+    {
+      "id": "player-robbie-fowler",
+      "canonicalName": "Robbie Fowler",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-jermain-defoe",
+      "canonicalName": "Jermain Defoe",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-james-milner",
+      "canonicalName": "James Milner",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-gareth-barry",
+      "canonicalName": "Gareth Barry",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-jamie-carragher",
+      "canonicalName": "Jamie Carragher",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-david-james",
+      "canonicalName": "David James",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-gary-speed",
+      "canonicalName": "Gary Speed",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-phil-neville",
+      "canonicalName": "Phil Neville",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-mark-schwarzer",
+      "canonicalName": "Mark Schwarzer",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-emile-heskey",
+      "canonicalName": "Emile Heskey",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-petr-cech",
+      "canonicalName": "Petr Čech",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-david-de-gea",
+      "canonicalName": "David de Gea",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-edwin-van-der-sar",
+      "canonicalName": "Edwin van der Sar",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-david-seaman",
+      "canonicalName": "David Seaman",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-pepe-reina",
+      "canonicalName": "Pepe Reina",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-tim-howard",
+      "canonicalName": "Tim Howard",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-brad-friedel",
+      "canonicalName": "Brad Friedel",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-nigel-martyn",
+      "canonicalName": "Nigel Martyn",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-toni-kroos",
+      "canonicalName": "Toni Kroos",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-michel-platini",
+      "canonicalName": "Michel Platini",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-alvaro-morata",
+      "canonicalName": "Álvaro Morata",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-romelu-lukaku",
+      "canonicalName": "Romelu Lukaku",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-patrik-schick",
+      "canonicalName": "Patrik Schick",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-nuno-gomes",
+      "canonicalName": "Nuno Gomes",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-pepe",
+      "canonicalName": "Pepe",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-bastian-schweinsteiger",
+      "canonicalName": "Bastian Schweinsteiger",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-giorgio-chiellini",
+      "canonicalName": "Giorgio Chiellini",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-leonardo-bonucci",
+      "canonicalName": "Leonardo Bonucci",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-joao-moutinho",
+      "canonicalName": "João Moutinho",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-jurgen-klinsmann",
+      "canonicalName": "Jürgen Klinsmann",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-just-fontaine",
+      "canonicalName": "Just Fontaine",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-sandor-kocsis",
+      "canonicalName": "Sándor Kocsis",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-teofilo-cubillas",
+      "canonicalName": "Teófilo Cubillas",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-helmut-rahn",
+      "canonicalName": "Helmut Rahn",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-hugo-lloris",
+      "canonicalName": "Hugo Lloris",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-uwe-seeler",
+      "canonicalName": "Uwe Seeler",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-wladyslaw-zmuda",
+      "canonicalName": "Władysław Żmuda",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-marta",
+      "canonicalName": "Marta",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-abby-wambach",
+      "canonicalName": "Abby Wambach",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-birgit-prinz",
+      "canonicalName": "Birgit Prinz",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-michelle-akers",
+      "canonicalName": "Michelle Akers",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-sun-wen",
+      "canonicalName": "Sun Wen",
+      "aliases": [
+        "Wen Sun"
+      ],
+      "category": "player"
+    },
+    {
+      "id": "player-cristiane",
+      "canonicalName": "Cristiane",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-bettina-wiegmann",
+      "canonicalName": "Bettina Wiegmann",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-ann-kristin-aarones",
+      "canonicalName": "Ann Kristin Aarønes",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-heidi-mohr",
+      "canonicalName": "Heidi Mohr",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-christine-sinclair",
+      "canonicalName": "Christine Sinclair",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-carli-lloyd",
+      "canonicalName": "Carli Lloyd",
+      "aliases": [
+        "Carli Lloyd Hollins"
+      ],
+      "category": "player"
+    }
+  ],
+  "replacementProposals": [
+    {
+      "batchLine": 8,
+      "topic": "Players appearing in the scoring log of the 2022 men’s World Cup final, including shoot-out conversions.",
+      "source": "https://www.rsssf.org/tables/2022f.html"
+    },
+    {
+      "batchLine": 9,
+      "topic": "Players with at least 16 appearances for Italy at the men’s World Cup through 2022.",
+      "source": "https://www.rsssf.org/miscellaneous/ital-players-wc.html"
+    },
+    {
+      "batchLine": 10,
+      "topic": "Players scoring in the first seven Women’s World Cup finals, 1991–2015.",
+      "source": "https://inside.fifa.com/tournaments/womens/womensworldcup/france2019/news/highlights-heroines-and-stats-from-the-first-seven-finals"
+    }
+  ]
+}

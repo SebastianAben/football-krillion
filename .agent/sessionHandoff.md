@@ -2,12 +2,49 @@
 
 | Atribut | Nilai |
 | --- | --- |
-| Terakhir diperbarui | 18 Desember 2026 |
+| Terakhir diperbarui | 19 Desember 2026 |
 | Branch aktif | `main` dengan implementasi Opsi A, PB05, perbaikan audit Phase 1, dan prototipe **`Hybrid Back-View PoC`** di `/animation-lab` |
 | Fase saat ini | Phase 1 — `PB01`–`PB04`, `PB05a`, `PB05b`, dan **`Hybrid Back-View PoC`** di `/animation-lab` selesai & lulus regresi penuh (42 file, 872/872 tes + Browser QA `codex/gpt-6.2-sol` 0 error); menunggu approval visual pengguna pada `/animation-lab` sebelum migrasi 18 klip produksi |
 | PBI berikutnya | Approval visual `Hybrid Back-View PoC` di `/animation-lab` → migrasi 18 klip produksi (termasuk perbaikan bug bucket NPC di produksi & penyesuaian PAR PB05a bila framing `camY 4.2` diadopsi), uji perangkat fisik (`PB05`), lalu masuk Phase 2 (`PB06`) |
 
 ---
+
+## PB03a Tahap 1 — Persiapan kurasi (18 Desember 2026)
+
+- Pengguna mengonfirmasi ≥120 soal English dan ≥8 per kategori untuk setiap mode inti. Tahap 2 (200) masih usulan. Status di `.agent/implementationPhases.md` menjadi `in_progress`.
+- `docs/trivia-curation-guide.md` dan `docs/pb03a-batch-plan.md` berisi alur audit serta 9 batch × 10 topik DRAFT. Belum ada jawaban baru. JSON, loader, dan seed tetap v1.0.0 untuk bank 35 soal, 434 jawaban dan 449 entitas.
+- `tests/server/curatedDatasetIntegrity.test.ts` memeriksa sumber, tanggal, penanda draft, ID, seed, entitas, alias per kategori jawaban dan cakupan per mode. Batas aktif 35/2. Aktifkan `ENFORCE_PB03A_STAGE_ONE` (120/8) saat batch terakhir masuk.
+- Regresi awal 938/939. Tes Natal di `tests/server/serverTriviaService.test.ts` gagal terpisah karena pengecualian Daily tanggal berjalan. Fixture kini menyisihkan tiga soal Natal untuk Casual dan Ranked. Hasil akhir `pnpm typecheck && pnpm lint && pnpm test` lulus (43 file, 940/940). Build, seed DB dan uji tiga match belum dijalankan dalam tahap persiapan.
+- Berikutnya kumpulkan sumber per topik, audit independen dengan model berbeda, catat hasil per soal, lalu masukkan hanya yang lulus dan naikkan versi dataset.
+
+## 0r. PB05c S5 & Audit Transfer B09 (19 Desember 2026, sore)
+
+- **PB05c S5 selesai** (Opus). Pipeline produksi hybrid PixiJS ada di `src/engine/stage/hybridPixi/` (renderer, director, pitch variable-horizon, FX, debug overlay, hook nomor punggung placeholder untuk PB06), plus `hybrid/clipDirector.ts` & `hybrid/hybridRollout.ts`. Controller produksi punya seam `ClipDirector`; `HYBRID_CLIPS` masih kosong sehingga game tidak berubah. `/?debug=1&hybrid=all` memaksa semua klip ke jalur hybrid. Tab lab keempat "Hybrid Production" (`src/prototypes/animation-lab/HybridProductionTab.tsx`).
+- Verifikasi PM: typecheck/lint PASS, 54 file / 1156 tes. Golden/hash tidak diregenerasi. Screenshot: `/private/tmp/fk-pb05c-s5/` (59 file). Tabel per-klip S4: `/private/tmp/fk-pb05c-s4/per-clip-table.md`.
+- **Belum dikerjakan:** atlas tekstur, prewarm GPU, eviksi cache per klip (S11; sementara cap 128 key + LRU). Belum di-QA: beruang lewat Locker Room (S10), reduced motion in-game, profil CPU throttle 4×.
+- **Ketidaksesuaian spec:** bentuk `ClipDirector` = `sample()` + `apply()` (host memancarkan event, skip lewat `end()`); modul Pixi di `hybridPixi/` bukan `hybrid/`; idle frame tidak memakai marking hybrid (aturan produksi tidak berubah menang atas §2.4); turf dari scanline produksi; baseline 940 tes di §0 basi.
+- **Yang perlu direview pemilik di tab lab:** #7 kedalaman tembok & framing striker (margin striker 0 px pada #7/#8-beruang belum ditelusuri); #10 dolly & near miss (skala badan 1,24 vs cap 1,25 — cek shimmer); klip tanpa squad (T5/miss, keeper T5 kecil di wide; #9/#14/#15 hanya figur gimmick); margin tipis (keeper header-chip 0,6 px, keeper banana 0,4 px saat RM, #3 headroom gawang 0 px); toggle Q10 potong vs blend 200 ms, RM, Natal.
+- **Audit B09:** Newcastle & Tottenham PASS; Chelsea PASS setelah re-audit koreksi (codex/gpt-6.3-astra); Everton HOLD (status Hewelt/Virgínia: U23 atau kiper senior?); Liverpool (Awoniyi) & Brighton (Sima, Adingra) HOLD — semuanya menunggu keputusan pemilik soal pemain berstatus ambigu; Man City & West Ham masih hold lama. Jika 3 yang bersih digabung: 120 soal, transfer 7 (gate butuh ≥8). Belum digabung.
+- **20 Desember 2026 — keputusan pemilik:** framing selebrasi #10 dibiarkan; **D2a** lintasan curl khusus hybrid untuk #7 (override di `hybrid/ballTrack.ts` `sampleHybridBallFlight`; tinggi/kedalaman/waktu tidak berubah, golden aman; versi pertama (lewat kiri tembok, tekuk ke kanan) DITOLAK pemilik karena terlihat seperti trivela; versi kedua = curl kaki-dalam kaki kanan: meluncur ke kanan melebar di luar tiang jauh (839–1071 ms), hook-back 1,46 m ke kiri masuk pojok kanan atas, lewat sisi kanan tembok; ada tes regresi anti-trivela; #12 tetap jalur produksi). Bukti: `/private/tmp/fk-pb05c-curl2/`. Verifikasi PM: 55 file / 1167 tes. **Keterbacaan bola jauh (hybrid saja):** trail tidak lagi digambar di atas bola; sprite bola jauh baru (outline gelap, inti putih, highlight, footprint sama 6×6/8×8); trail makin tipis/pucat dengan jarak dan hilang di ukuran terjauh (`HYBRID_TRAIL_POINTS_BY_SIZE[5]` bisa diaktifkan lagi). File baru `src/engine/stage/hybridBallLook.ts` (di root stage, belum tercakup tes boundary modul murni — pertimbangkan pindah ke `hybrid/`). Verifikasi PM: 56 file / 1197 tes. Bukti: `/private/tmp/fk-pb05c-ballread/`. **Lanjutan 20 Des (codex/gpt-6.3-astra):** trail 5 titik pucat 1 px saat bola melengkung (#7, #12); backflip #10 jadi salto penuh 360° monotonik (16 pose baru per skin, legacy + hybrid, durasi/cue sama); banner tipe gol (`StageBanner`) dipindah ke tengah atas, ringkas, 8 px di bawah HUD. Verifikasi PM: 56 file / 1204 tes, golden & hash legacy tidak berubah. Bukti: `/private/tmp/fk-pb05c-trail-flip/`. **Knee slide T3 (#7/#8/#9, opsi A pemilik, codex/gpt-6.3-astra):** 10 pose baru per skin (lari → jatuh ke lutut → seluncur condong ke belakang tangan terbuka → berhenti → berdiri → tangan ke atas), percikan rumput/salju dari lutut, laju melambat; `bicycle_land` tidak dipakai lagi; LED #8 kini lewat di belakang striker. Hanya literal `legacyFingerprint` berubah (spray #7/#8), golden C12 tetap. Verifikasi PM: 56 file / 1211 tes. Bukti: `/private/tmp/fk-pb05c-kneeslide/`. Menunggu review pemilik sebelum commit. **Menunggu review pemilik di lab sebelum commit.**
+- QA Playwright S5 (codex/gpt-6.2-sol): 54 kasus, 0 error console, 0 WebGL hilang; laporan `/private/tmp/fk-pb05c-s5-qa/report.md`. Laci debug mobile menutupi tombol Play Casual (hanya `?debug=1`).
+- Trivia: aturan pemilik baru — pemain berstatus ambigu skuad muda/senior DIHITUNG (dicatat di curation guide). Everton (+Virgínia) & Brighton (+Sima, +Adingra) dikoreksi dan lolos re-audit Astra. **Merge v1.1.2:** 122 soal / 1468 jawaban / 945 entitas, transfer 9; `ENFORCE_PB03A_STAGE_ONE = true` dan lulus (diverifikasi PM, 1166 tes). Masih HOLD: Liverpool (jam registrasi Allan 1 Sep 2015 tidak diketahui), Man City, West Ham.
+- Belum ada commit sejak e2a826d.
+
+## 0q. PB03a Merge & PB05c S2/S3 (19 Desember 2026)
+
+- **PB03a:** 82 soal teraudit digabung ke dataset **v1.1.0** (117 soal, 1.386 jawaban, 870 entitas; per kategori player 18, country 17, club 15, manager 14, stadium 13, tournament 12, trophy 12, record 12, **transfer 4**). Montpellier kanonis "Montpellier" (alias "Montpellier HSC"). `ENFORCE_PB03A_STAGE_ONE` masih nonaktif: butuh ≥4 soal transfer lagi dari 8 hold B09 yang menunggu keputusan aturan pengguna (pemain akademi/U23; pemain dibeli lalu langsung dipinjamkan). Diverifikasi PM (hitungan dataset + tes server 60/60).
+- **Isu alias terbuka:** julukan tim putra (USMNT, Three Lions, Socceroos) & "West Germany" diterima di konteks yang salah; evaluator server sudah mendukung restriksi alias per-jawaban, tetapi autocomplete mengirim nama kanonis. Usulan: hapus alias tak sesuai per baris jawaban + filter alias autocomplete berdasarkan konteks prompt. Menunggu keputusan pengguna.
+- **PB05c:** S2 (fix LOD NPC produksi) & S3 (clip spec + harness C1–C12 hijau #7/#10) selesai; 49 file, 1079/1079 tes. Menunggu keputusan pinned deviation tembok #7 (±31 % cakupan kiper) sebelum S4.
+
+## 0p. Status Kerja Paralel saat Kuota Habis (18 Desember 2026, ±18:00 WIB)
+
+- **Commit checkpoint:** `e2a826d` (semua kerja sampai §0o). Kerja setelahnya belum di-commit.
+- **Routing model sementara (pengguna):** hindari antigravity; codex/gpt-6.3-astra untuk backend/frontend/planning, claude-opus-5-5 untuk desain/frontend, codex/gpt-6.2-sol untuk kerja ringan setelah diplanning astra medium. Kuota Codex habis s.d. ±21:57 WIB, Claude 5-jam habis s.d. ±21:30 WIB.
+- **PB05c (spec `docs/pb05c-hybrid-production-migration-spec.md`, keputusan §0a):** S0 + S1 selesai & diverifikasi PM (46 file, 978/978 tes; lab identik piksel). **S2 (fix LOD NPC produksi) & S3 (squad spec + ball track + harness C1–C12) gagal karena limit sebelum mengubah file** — mulai ulang dari tree sekarang. Q10 (transisi lensa) masih menunggu jawaban pengguna; default potong langsung.
+- **PB03a Tahap 1:** draft 90 soal di `data/trivia-drafts/pb03a-B01..B09.json` (belum di-track git).
+  - Audit Opus selesai: B01–B03 (28 PASS + 1 koreksi; B03#10 Eredivisie 2018/19 di-draft ulang oleh Opus → perlu audit non-Claude), B05–B06 (20/20 PASS, 8 dengan koreksi), B04 (6 PASS, 4 hold), B07 (9 PASS, 1 hold).
+  - **Belum diaudit:** B08 (7 draft) & B09 (2 draft) — run audit terputus; log parsial di `audit-B04-B07-B08-B09.md`. Hold yang mungkin bisa diselesaikan dicatat di log tsb.
+  - **Blocker merge:** Montpellier terdefinisi terbalik di B03 vs B07; 19 entitas duplikat lintas batch perlu digabung; 5 alias stadion ditambahkan ke entitas produksi; julukan tim putra (mis. "Three Lions", "West Germany") ikut diterima di soal putri/era modern lewat entitas negara bersama — perlu keputusan solusi saat merge.
 
 ## 0o. Keputusan Nomor Punggung & Penghapusan Toggle Oblique (18 Desember 2026)
 

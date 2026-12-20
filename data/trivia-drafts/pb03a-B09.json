@@ -1,0 +1,3486 @@
+{
+  "batch": "B09",
+  "drafter": "codex/gpt-6.3-astra",
+  "draftedAt": "2026-12-18",
+  "prompts": [
+    {
+      "batchLine": 1,
+      "status": "draft",
+      "id": "prompt-arsenal-summer-signings-2021-2023",
+      "questionText": "Name a permanent signing for Arsenal’s men’s first team in the 2021–2023 summer windows.",
+      "cutoffNote": "English summer registrations only (2021 9 Jun–31 Aug, 2022 10 Jun–1 Sep, 2023 14 Jun–1 Sep). Include free agents and permanent conversions effective in-window. Exclude loans, returns, academy promotions, youth signings assigned to the academy/under-23 squad (e.g. Mika Biereth, 2021) and later registrations.",
+      "category": "transfer",
+      "answerEntityType": "player",
+      "modePools": [
+        "daily",
+        "casual",
+        "ranked"
+      ],
+      "evidence": [
+        {
+          "url": "https://www.premierleague.com/en/news/2147146",
+          "title": "Premier League · Summer 2021 transfers",
+          "accessedAt": "2026-12-18",
+          "proves": "Arsenal, In rows including free transfers. Check loan labels separately.",
+          "discrepancy": "Biereth’s first professional contract followed U18 football. Exclude him as a development signing. Arsenal explicitly includes Marquinhos in its five 2022 senior arrivals. Raya was on loan in 2023."
+        },
+        {
+          "url": "https://www.premierleague.com/en/news/2129519",
+          "title": "Dates for Summer 2021 transfer window confirmed",
+          "accessedAt": "2026-12-18",
+          "proves": "English window, 2021 9 Jun–31 Aug."
+        },
+        {
+          "url": "https://www.premierleague.com/en/news/2602004",
+          "title": "Premier League · Summer 2022 transfers",
+          "accessedAt": "2026-12-18",
+          "proves": "Arsenal, In rows including free transfers. Check loan labels separately."
+        },
+        {
+          "url": "https://www.premierleague.com/en/news/2634952/1000",
+          "title": "Key dates for summer 2022",
+          "accessedAt": "2026-12-18",
+          "proves": "English window, 2022 10 Jun–1 Sep."
+        },
+        {
+          "url": "https://www.premierleague.com/en/news/3157037",
+          "title": "Premier League · Summer 2023 transfers",
+          "accessedAt": "2026-12-18",
+          "proves": "Arsenal, Transfer In rows including free transfers. Check loan labels separately."
+        },
+        {
+          "url": "https://www.premierleague.com/en/news/3485999",
+          "title": "Dates for summer 2023 and winter 2024 transfer windows confirmed",
+          "accessedAt": "2026-12-18",
+          "proves": "English window, 2023 14 Jun–1 Sep."
+        },
+        {
+          "url": "https://www.premierleague.com/en/news/2187117",
+          "title": "Arsenal sign defender Tavares from Benfica",
+          "accessedAt": "2026-12-18",
+          "proves": "Tavares was Arsenal’s first signing of summer 2021."
+        },
+        {
+          "url": "https://www.bolognafc.it/en/tomiyasu-signs-for-arsenal/",
+          "title": "Tomiyasu signs for Arsenal – BolognaFC",
+          "accessedAt": "2026-12-18",
+          "proves": "Bologna confirms Tomiyasu’s permanent move."
+        },
+        {
+          "url": "https://www.brightonandhovealbion.com/media-article/White-completes-Arsenal-move",
+          "title": "White completes Arsenal move",
+          "accessedAt": "2026-12-18",
+          "proves": "Brighton confirms White’s departure."
+        },
+        {
+          "url": "https://www.mancity.com/news/mens/gabriel-jesus-arsenal-manchester-city-transfer-63792515",
+          "title": "Gabriel Jesus completes Arsenal switch",
+          "accessedAt": "2026-12-18",
+          "proves": "Manchester City confirms Jesus’s transfer."
+        },
+        {
+          "url": "https://www.premierleague.com/en/news/2642305",
+          "title": "FPL new signings: Vieira and Perisic require watching brief",
+          "accessedAt": "2026-12-18",
+          "proves": "The league confirms Vieira joined Arsenal."
+        },
+        {
+          "url": "https://www.arsenal.com/news/pictures-lokonga-arsenal-colours",
+          "title": "Pictures: Lokonga in Arsenal colours",
+          "accessedAt": "2026-12-18",
+          "proves": "19 Jul 2021 Albert Sambi Lokonga club announcement. "
+        },
+        {
+          "url": "https://www.arsenal.com/news/mika-biereth-joins-club",
+          "title": "Mika Biereth joins the club",
+          "accessedAt": "2026-12-18",
+          "proves": "30 Jul 2021 Mika Biereth club announcement. First professional deal following Fulham U18 football."
+        },
+        {
+          "url": "https://www.arsenal.com/news/welcome-ben-white-signs-long-term-contract",
+          "title": "Welcome, Ben!",
+          "accessedAt": "2026-12-18",
+          "proves": "30 Jul 2021 Ben White club announcement. "
+        },
+        {
+          "url": "https://www.arsenal.com/news/welcome-martin-odegaard-joins-real-madrid",
+          "title": "Welcome, Martin!",
+          "accessedAt": "2026-12-18",
+          "proves": "20 Aug 2021 Martin Odegaard club announcement. "
+        },
+        {
+          "url": "https://www.arsenal.com/news/aaron-ramsdale-joins-permanent-deal",
+          "title": "Aaron Ramsdale joins in permanent deal",
+          "accessedAt": "2026-12-18",
+          "proves": "20 Aug 2021 Aaron Ramsdale club announcement. "
+        },
+        {
+          "url": "https://www.arsenal.com/marquinhos-arsenal-signs-sao-paulo-brazil",
+          "title": "Marquinhos joins from Sao Paulo",
+          "accessedAt": "2026-12-18",
+          "proves": "10 Jun 2022 Marquinhos club announcement. "
+        },
+        {
+          "url": "https://www.arsenal.com/news/matt-turner-joins-new-england-revolution",
+          "title": "Matt Turner joins from New England Revolution",
+          "accessedAt": "2026-12-18",
+          "proves": "27 Jun 2022 Matt Turner club announcement. "
+        },
+        {
+          "url": "https://www.arsenal.com/news/arsenal-complete-gabriel-jesus-signing",
+          "title": "Arsenal complete Gabriel Jesus signing",
+          "accessedAt": "2026-12-18",
+          "proves": "04 Jul 2022 Gabriel Jesus club announcement. "
+        },
+        {
+          "url": "https://www.arsenal.com/oleksandr-zinchenko-joins-arsenal-manchester-city-transfer",
+          "title": "Oleksandr Zinchenko joins from Manchester City",
+          "accessedAt": "2026-12-18",
+          "proves": "22 Jul 2022 Oleksandr Zinchenko club announcement. Names all five summer first-team signings."
+        },
+        {
+          "url": "https://www.arsenal.com/kai-havertz-transfer-premier-league-chelsea-mikel-arteta-edu",
+          "title": "Kai Havertz joins on long-term contract",
+          "accessedAt": "2026-12-18",
+          "proves": "28 Jun 2023 Kai Havertz club announcement. "
+        },
+        {
+          "url": "https://www.arsenal.com/news/jurrien-timber-signs-arsenal",
+          "title": "Jurrien Timber signs for Arsenal",
+          "accessedAt": "2026-12-18",
+          "proves": "14 Jul 2023 Jurrien Timber club announcement. "
+        },
+        {
+          "url": "https://www.arsenal.com/news/declan-rice-completes-transfer-arsenal",
+          "title": "Declan Rice completes transfer to Arsenal",
+          "accessedAt": "2026-12-18",
+          "proves": "15 Jul 2023 Declan Rice club announcement. "
+        }
+      ],
+      "answers": [
+        {
+          "canonicalName": "Declan Rice",
+          "aliases": [],
+          "rarityTier": "tap_in",
+          "seedPickCount": 566,
+          "hintEra": "Summer 2023"
+        },
+        {
+          "canonicalName": "Gabriel Jesus",
+          "aliases": [],
+          "rarityTier": "tap_in",
+          "seedPickCount": 533,
+          "hintEra": "Summer 2022"
+        },
+        {
+          "canonicalName": "Martin Ødegaard",
+          "aliases": [],
+          "rarityTier": "tap_in",
+          "seedPickCount": 500,
+          "hintEra": "Summer 2021"
+        },
+        {
+          "canonicalName": "Kai Havertz",
+          "aliases": [],
+          "rarityTier": "inside_box",
+          "seedPickCount": 248,
+          "hintEra": "Summer 2023"
+        },
+        {
+          "canonicalName": "Ben White",
+          "aliases": [],
+          "rarityTier": "inside_box",
+          "seedPickCount": 239,
+          "hintEra": "Summer 2021"
+        },
+        {
+          "canonicalName": "Oleksandr Zinchenko",
+          "aliases": [],
+          "rarityTier": "inside_box",
+          "seedPickCount": 230,
+          "hintEra": "Summer 2022"
+        },
+        {
+          "canonicalName": "Aaron Ramsdale",
+          "aliases": [],
+          "rarityTier": "outside_box",
+          "seedPickCount": 109,
+          "hintEra": "Summer 2021"
+        },
+        {
+          "canonicalName": "Jurriën Timber",
+          "aliases": [],
+          "rarityTier": "outside_box",
+          "seedPickCount": 106,
+          "hintEra": "Summer 2023"
+        },
+        {
+          "canonicalName": "Takehiro Tomiyasu",
+          "aliases": [],
+          "rarityTier": "outside_box",
+          "seedPickCount": 103,
+          "hintEra": "Summer 2021"
+        },
+        {
+          "canonicalName": "Fábio Vieira",
+          "aliases": [],
+          "rarityTier": "screamer",
+          "seedPickCount": 40,
+          "hintEra": "Summer 2022"
+        },
+        {
+          "canonicalName": "Nuno Tavares",
+          "aliases": [],
+          "rarityTier": "screamer",
+          "seedPickCount": 39,
+          "hintEra": "Summer 2021"
+        },
+        {
+          "canonicalName": "Albert Sambi Lokonga",
+          "aliases": [
+            "Sambi Lokonga"
+          ],
+          "rarityTier": "screamer",
+          "seedPickCount": 38,
+          "hintEra": "Summer 2021"
+        },
+        {
+          "canonicalName": "Matt Turner",
+          "aliases": [],
+          "rarityTier": "half_field",
+          "seedPickCount": 9,
+          "hintEra": "Summer 2022"
+        },
+        {
+          "canonicalName": "Marquinhos (Arsenal)",
+          "aliases": [
+            "Marcus Vinicius Oliveira Alencar"
+          ],
+          "rarityTier": "half_field",
+          "seedPickCount": 8,
+          "hintEra": "Summer 2022"
+        }
+      ],
+      "auditStatus": "PASS-WITH-CORRECTIONS",
+      "auditedBy": "claude-opus-5-5",
+      "auditedAt": "2026-12-18",
+      "correctionReaudit": "pass",
+      "correctionReauditBy": "codex/gpt-6.3-astra",
+      "correctionReauditAt": "2026-12-18"
+    },
+    {
+      "batchLine": 2,
+      "status": "hold",
+      "id": "prompt-liverpool-summer-signings-2015-2017",
+      "auditStatus": "HOLD",
+      "auditedBy": "claude-opus-5-5",
+      "auditedAt": "2026-12-19",
+      "questionText": "Name a permanent signing for Liverpool’s men’s first team in the 2015–2017 summer windows.",
+      "cutoffNote": "English summer registrations only (2015 10 Jun–1 Sep, 2016 9 Jun–31 Aug, 2017 9 Jun–31 Aug). Include free transfers and permanent conversions effective in-window. Count senior permanent signings even if immediately loaned out. Exclude signings the club announced for the academy or under-23 squad (including U21s), academy promotions, incoming loans, loan returns and later registrations. Origi signed in 2014 and Grujić in January 2016. Their summer loan returns do not count. Count Awoniyi (31 Aug 2015, loaned to FSV Frankfurt). Lennon and Adekanye joined the academy. Allan is pending: PLACEHOLDER until his registration time on 1–2 Sep 2015 is confirmed.",
+      "category": "transfer",
+      "answerEntityType": "player",
+      "modePools": [
+        "daily",
+        "casual",
+        "ranked"
+      ],
+      "evidence": [
+        {
+          "url": "https://www.premierleague.com/en/news/61463",
+          "title": "Premier League · Summer 2016 transfers",
+          "accessedAt": "2026-12-19",
+          "proves": "Liverpool, In rows including free transfers. Check loan labels separately.",
+          "discrepancy": "Origi signed in 2014 and Grujić in January 2016. Their summer loan returns do not count. Awoniyi added under the owner rule of 20 Dec 2026. Allan pending on his registration time."
+        },
+        {
+          "url": "https://www.premierleague.com/en/news/397434",
+          "title": "Premier League · Summer 2017 transfers",
+          "accessedAt": "2026-12-19",
+          "proves": "Liverpool, In rows including free transfers. Check loan labels separately."
+        },
+        {
+          "url": "https://www.premierleague.com/en/news/464696",
+          "title": "When does summer 2017 transfer window shut?",
+          "accessedAt": "2026-12-18",
+          "proves": "English window, 2017 closing date 31 Aug."
+        },
+        {
+          "url": "https://www.liverpoolfc.com/news/first-team/187860-profile-clyne-s-journey-to-anfield",
+          "title": "Profile: Clyne's journey to Anfield - Liverpool FC",
+          "accessedAt": "2026-12-18",
+          "proves": "Liverpool confirms Clyne, 1 July 2015, as summer signing number six."
+        },
+        {
+          "url": "https://www.premierleague.com/en/news/422514",
+          "title": "Liverpool seal Salah signing",
+          "accessedAt": "2026-12-18",
+          "proves": "League announcement of Salah’s 2017 move."
+        },
+        {
+          "url": "https://en.wikipedia.org/wiki/2015%E2%80%9316_Liverpool_F.C._season",
+          "title": "Wikipedia · 2015–16 Liverpool F.C. season",
+          "accessedAt": "2026-12-19",
+          "proves": "Permanent transfers in. Seven summer entries through Benteke. Grujić signed in January."
+        },
+        {
+          "url": "https://en.wikipedia.org/wiki/2016%E2%80%9317_Liverpool_F.C._season",
+          "title": "Wikipedia · 2016–17 Liverpool F.C. season",
+          "accessedAt": "2026-12-19",
+          "proves": "Permanent transfers in. Six summer entries from Matip through Wijnaldum."
+        },
+        {
+          "url": "https://en.wikipedia.org/wiki/2017%E2%80%9318_Liverpool_F.C._season",
+          "title": "Wikipedia · 2017–18 Liverpool F.C. season",
+          "accessedAt": "2026-12-19",
+          "proves": "Permanent transfers in. Four summer entries from Salah through Oxlade-Chamberlain. Van Dijk joined in January."
+        },
+        {
+          "url": "https://www.lfchistory.net/transfers/by-season/125",
+          "title": "Transfers - 2015-2016 season - LFChistory.net",
+          "accessedAt": "2026-12-19",
+          "proves": "In, Gomez through Benteke. The archive dates Allan to 2 September, which conflicts with Sky's report of deadline-day paperwork (1 September). Grujić is dated 6 January."
+        },
+        {
+          "url": "https://www.skysports.com/football/news/9893206/premier-league-ins-and-outs-all-the-moves-in-the-summer-transfer-window",
+          "title": "Premier League ins and outs: All the top-flight moves in the 2015 summer transfer window | Football News | Sky Sports",
+          "accessedAt": "2026-12-19",
+          "proves": "Liverpool, In. Lists Awoniyi alongside the seven senior arrivals. Also lists Allan, but this is the same outlet as the 2 Sep report and does not settle his registration time."
+        },
+        {
+          "url": "https://www.liverpoolfc.com/news/first-team/193023-reds-complete-allan-rodrigues-de-souza-deal",
+          "title": "Reds complete Allan Rodrigues de Souza deal - Liverpool FC",
+          "accessedAt": "2026-12-19",
+          "proves": "Club completion notice, header dated 2 Sep 2015 (the same page's trending list shows 01 Sep 2015). Immediate loan to SJK. Names no academy or U21 assignment: three U21 friendlies and the first-team Helsinki trip. Does not establish the registration time."
+        },
+        {
+          "url": "https://www.foxsports.com/stories/soccer/liverpool-sign-allan-rodrigues-de-souza-from-internacional",
+          "title": "Liverpool sign Allan Rodrigues de Souza from Internacional",
+          "accessedAt": "2026-12-19",
+          "proves": "Fox Sports reports an academy assignment for Allan. A single non-club report does not exclude him under the owner rule of 20 Dec 2026."
+        },
+        {
+          "url": "https://www.liverpoolfc.com/news/first-team/167369-reds-complete-origi-deal",
+          "title": "Reds complete Origi deal - Liverpool FC",
+          "accessedAt": "2026-12-19",
+          "proves": "July 2014 signing followed by a loan back to Lille."
+        },
+        {
+          "url": "https://www.skysports.com/football/news/30964/9880218/summer-2015-transfer-window-open-for-business",
+          "title": "Summer 2015 transfer window open for business | Football News | Sky Sports",
+          "accessedAt": "2026-12-19",
+          "proves": "Sky Sports reports the English window open on 10 June 2015."
+        },
+        {
+          "url": "https://www.skysports.com/football/news/9875050/premier-league-brings-forward-close-of-transfer-window-to-6pm",
+          "title": "Premier League brings forward close of transfer window to 5pm | Football News | Sky Sports",
+          "accessedAt": "2026-12-19",
+          "proves": "English deadline on 1 September 2015."
+        },
+        {
+          "url": "https://www.skysports.com/football/news/10280331/when-does-the-transfer-window-open",
+          "title": "When does the transfer window open?  | Football News | Sky Sports",
+          "accessedAt": "2026-12-19",
+          "proves": "2016 English window, 9 June through 31 August."
+        },
+        {
+          "url": "https://www.premierleague.com/en/news/60258",
+          "title": "The origins of the transfer window system",
+          "accessedAt": "2026-12-19",
+          "proves": "League history gives the 9 June opening and the traditional 31 August deadline before the 2018 change."
+        },
+        {
+          "url": "https://web.archive.org/web/20150901140234/http://www.liverpoolfc.com:80/news/first-team/192974-reds-complete-signing-of-taiwo-awoniyi",
+          "title": "Reds complete signing of Taiwo Awoniyi - Liverpool FC (archived 1 Sep 2015)",
+          "accessedAt": "2026-12-20",
+          "proves": "Club announcement dated 31 Aug 2015: Awoniyi signed and immediately joined FSV Frankfurt on loan. No academy or U21 assignment named."
+        },
+        {
+          "url": "https://web.archive.org/web/2015/https://www.theguardian.com/football/2015/aug/31/liverpool-nigeria-taiwo-awoniyi-frankfurt",
+          "title": "Liverpool sign 18-year-old Nigeria forward Taiwo Awoniyi | The Guardian (PA, 31 Aug 2015; archived, live page returns 403)",
+          "accessedAt": "2026-12-20",
+          "proves": "'Liverpool have announced the signing of the Nigerian forward Taiwo Awoniyi, who will immediately head out on loan with FSV Frankfurt.' Fee around £400,000."
+        },
+        {
+          "url": "https://www.skysports.com/football/news/11669/9976749/liverpool-sign-allan-rodrigues-de-souza-and-immediately-send-him-on-loan",
+          "title": "Liverpool sign Allan Rodrigues de Souza and immediately send him on loan | Sky Sports (2 Sep 2015)",
+          "accessedAt": "2026-12-20",
+          "proves": "'Liverpool submitted the paperwork to complete the deal on Tuesday' (1 Sep 2015, deadline day). No time is given against the 18:00 deadline, so the window remains unproven."
+        },
+        {
+          "url": "https://web.archive.org/web/20160305014131/http://www.liverpoolfc.com:80/team/academy/player/brooks-lennon",
+          "title": "Brooks Lennon - Liverpool FC academy profile (archived 5 Mar 2016)",
+          "accessedAt": "2026-12-20",
+          "proves": "Joined in summer 2015; 'features for the U18s and U21s and is based at the Academy'. Excluded as a club-recorded academy signing."
+        },
+        {
+          "url": "https://web.archive.org/web/20151222222147/http://www.liverpoolfc.com:80/team/academy/player/bobby-adekanye",
+          "title": "Bobby Adekanye - Liverpool FC academy profile (archived 22 Dec 2015)",
+          "accessedAt": "2026-12-20",
+          "proves": "Signed from Barcelona in summer 2015; 'he will start life at the Academy in the U18s squad'. Excluded as a club-confirmed academy signing."
+        }
+      ],
+      "answers": [
+        {
+          "canonicalName": "Mohamed Salah",
+          "aliases": [
+            "Mo Salah",
+            "Salah"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 566,
+          "hintEra": "Summer 2017"
+        },
+        {
+          "canonicalName": "Sadio Mané",
+          "aliases": [
+            "Mane"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 533,
+          "hintEra": "Summer 2016"
+        },
+        {
+          "canonicalName": "Georginio Wijnaldum",
+          "aliases": [],
+          "rarityTier": "tap_in",
+          "seedPickCount": 500,
+          "hintEra": "Summer 2016"
+        },
+        {
+          "canonicalName": "Andrew Robertson",
+          "aliases": [
+            "Andy Robertson"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 248,
+          "hintEra": "Summer 2017"
+        },
+        {
+          "canonicalName": "Joël Matip",
+          "aliases": [],
+          "rarityTier": "inside_box",
+          "seedPickCount": 239,
+          "hintEra": "Summer 2016"
+        },
+        {
+          "canonicalName": "Alex Oxlade-Chamberlain",
+          "aliases": [],
+          "rarityTier": "outside_box",
+          "seedPickCount": 109,
+          "hintEra": "Summer 2017"
+        },
+        {
+          "canonicalName": "Loris Karius",
+          "aliases": [],
+          "rarityTier": "outside_box",
+          "seedPickCount": 106,
+          "hintEra": "Summer 2016"
+        },
+        {
+          "canonicalName": "Nathaniel Clyne",
+          "aliases": [],
+          "rarityTier": "screamer",
+          "seedPickCount": 40,
+          "hintEra": "Summer 2015"
+        },
+        {
+          "canonicalName": "Dominic Solanke",
+          "aliases": [],
+          "rarityTier": "screamer",
+          "seedPickCount": 39,
+          "hintEra": "Summer 2017"
+        },
+        {
+          "canonicalName": "Ragnar Klavan",
+          "aliases": [],
+          "rarityTier": "half_field",
+          "seedPickCount": 9,
+          "hintEra": "Summer 2016"
+        },
+        {
+          "canonicalName": "Alex Manninger",
+          "aliases": [],
+          "rarityTier": "half_field",
+          "seedPickCount": 8,
+          "hintEra": "Summer 2016"
+        },
+        {
+          "canonicalName": "Roberto Firmino",
+          "aliases": [],
+          "rarityTier": "tap_in",
+          "seedPickCount": 490,
+          "hintEra": "Summer 2015"
+        },
+        {
+          "canonicalName": "James Milner",
+          "aliases": [],
+          "rarityTier": "inside_box",
+          "seedPickCount": 231,
+          "hintEra": "Summer 2015"
+        },
+        {
+          "canonicalName": "Joe Gomez",
+          "aliases": [],
+          "rarityTier": "inside_box",
+          "seedPickCount": 190,
+          "hintEra": "Summer 2015"
+        },
+        {
+          "canonicalName": "Christian Benteke",
+          "aliases": [],
+          "rarityTier": "outside_box",
+          "seedPickCount": 91,
+          "hintEra": "Summer 2015"
+        },
+        {
+          "canonicalName": "Danny Ings",
+          "aliases": [],
+          "rarityTier": "outside_box",
+          "seedPickCount": 77,
+          "hintEra": "Summer 2015"
+        },
+        {
+          "canonicalName": "Ádám Bogdán",
+          "aliases": [],
+          "rarityTier": "half_field",
+          "seedPickCount": 5,
+          "hintEra": "Summer 2015"
+        },
+        {
+          "canonicalName": "Taiwo Awoniyi",
+          "aliases": [
+            "Awoniyi"
+          ],
+          "rarityTier": "half_field",
+          "seedPickCount": 6,
+          "hintEra": "Summer 2015"
+        }
+      ],
+      "redraftedBy": "codex/gpt-6.3-astra",
+      "needsCorrectionReaudit": true,
+      "correctedBy": "claude-opus-5-5",
+      "correctedAt": "2026-12-20",
+      "holdReason": "PLACEHOLDER — Owner-rule correction HOLD (2026-12-20). Awoniyi was appended as answer 18 under the owner rule of 20 Dec 2026. Allan Rodrigues de Souza is now ambiguous on squad (three U21 friendlies plus the first-team Helsinki trip), so he counts if his registration fell inside the 2015 window. The window is unproven: Sky Sports (2 Sep 2015) says Liverpool submitted the paperwork on Tuesday 1 Sep, deadline day, but gives no time against the 18:00 deadline; lfchistory and the club notice header date the deal 2 Sep; the Wikipedia 2015–16 table omits him. Sky's 2015 ins-and-outs list is the same outlet and not independent. A Premier League registration record (or an equivalent league transfer list) placing his registration by 18:00 on 1 Sep 2015 is needed. If found, append him as answer 19; if it shows a later registration, exclude him on the window."
+    },
+    {
+      "batchLine": 3,
+      "status": "hold",
+      "holdReason": "PLACEHOLDER — The 2016 and 2017 “EDS, Academy and other” tables do not distinguish development contracts from senior purchases sent on loan. Resolve Mooy, Rulli, Marí, Luiz, Antuna, Ilić and Kayode individually before treating the first-team rows as complete.",
+      "id": "prompt-manchester-city-summer-signings-2016-2018",
+      "questionText": "Name a permanent signing for Manchester City’s men’s first team in the 2016–2018 summer windows.",
+      "cutoffNote": "English summer registrations only (2016 9 Jun–31 Aug, 2017 9 Jun–31 Aug, 2018 17 May–9 Aug). Include free transfers and permanent conversions effective in-window. Count senior permanent signings even if immediately loaned out. Exclude signings assigned to the academy or under-23 squad (including U21s), academy promotions, incoming loans, loan returns and later registrations. Count Moreno despite the Deportivo loan and Sandler as a senior arrival. Exclude Gabriel Jesus (January 2017), Gomes and Arzani (academy).",
+      "category": "transfer",
+      "answerEntityType": "player",
+      "modePools": [
+        "daily",
+        "casual",
+        "ranked"
+      ],
+      "evidence": [
+        {
+          "url": "https://www.premierleague.com/en/news/61463",
+          "title": "Premier League · Summer 2016 transfers",
+          "accessedAt": "2026-12-19",
+          "proves": "Manchester City, In rows including free transfers. Check loan labels separately.",
+          "discrepancy": "PLACEHOLDER — The 2016 and 2017 “EDS, Academy and other” tables do not distinguish development contracts from senior purchases sent on loan. Resolve Mooy, Rulli, Marí, Luiz, Antuna, Ilić and Kayode individually before treating the first-team rows as complete."
+        },
+        {
+          "url": "https://www.premierleague.com/en/news/397434",
+          "title": "Premier League · Summer 2017 transfers",
+          "accessedAt": "2026-12-19",
+          "proves": "Manchester City, In rows including free transfers. Check loan labels separately."
+        },
+        {
+          "url": "https://www.premierleague.com/en/news/464696",
+          "title": "When does summer 2017 transfer window shut?",
+          "accessedAt": "2026-12-18",
+          "proves": "English window, 2017 closing date 31 Aug."
+        },
+        {
+          "url": "https://www.premierleague.com/en/news/667700",
+          "title": "Premier League · Summer 2018 transfers",
+          "accessedAt": "2026-12-19",
+          "proves": "Manchester City, In rows including free transfers. Check loan labels separately."
+        },
+        {
+          "url": "https://www.premierleague.com/en/news/690895",
+          "title": "Dates revealed for summer transfer window",
+          "accessedAt": "2026-12-18",
+          "proves": "English window, 2018 17 May–9 Aug."
+        },
+        {
+          "url": "https://www.mancity.com/news/first-team/first-team-news/2016/august/city-sign-marlos-moreno",
+          "title": "City sign Marlos Moreno",
+          "accessedAt": "2026-12-18",
+          "proves": "Moreno signed a five-year contract."
+        },
+        {
+          "url": "https://www.mancity.com/news/first-team/first-team-news/2016/august/city-sign-john-stones",
+          "title": "City sign John Stones",
+          "accessedAt": "2026-12-18",
+          "proves": "City’s Stones announcement names the first eight deals. It includes the deferred Jesus move."
+        },
+        {
+          "url": "https://www.mancity.com/news/mens/riyad-mahrez-joins-al-ahli-manchester-city-63826097",
+          "title": "Mahrez joins Al-Ahli",
+          "accessedAt": "2026-12-18",
+          "proves": "Club confirms Mahrez signed from Leicester in 2018."
+        },
+        {
+          "url": "https://en.wikipedia.org/wiki/2016%E2%80%9317_Manchester_City_F.C._season",
+          "title": "Wikipedia · 2016–17 Manchester City F.C. season",
+          "accessedAt": "2026-12-19",
+          "proves": "Permanent transfers in. First Team includes Moreno. EDS, Academy and other combines Mooy, Rulli and Marí without individual assignments."
+        },
+        {
+          "url": "https://en.wikipedia.org/wiki/2017%E2%80%9318_Manchester_City_F.C._season",
+          "title": "Wikipedia · 2017–18 Manchester City F.C. season",
+          "accessedAt": "2026-12-19",
+          "proves": "Permanent transfers in. Five summer First Team entries. The mixed second table includes Luiz, Antuna, Ilić and Kayode."
+        },
+        {
+          "url": "https://en.wikipedia.org/wiki/2018%E2%80%9319_Manchester_City_F.C._season",
+          "title": "Wikipedia · 2018–19 Manchester City F.C. season",
+          "accessedAt": "2026-12-19",
+          "proves": "Permanent transfers in. Joining squad lists Mahrez and Sandler as first team, Gomes and Arzani as academy."
+        },
+        {
+          "url": "https://www.mancity.com/news/mens/ilkay-gundogan-leaving-manchester-city-63823361",
+          "title": "Gundogan to leave Manchester City",
+          "accessedAt": "2026-12-19",
+          "proves": "City dates Gündoğan’s arrival to July 2016 despite the June announcement."
+        },
+        {
+          "url": "https://www.mancity.com/news/first-team/first-team-news/2017/july/man-city-douglas-luiz-girona-loan",
+          "title": "Douglas Luiz joins Girona on loan",
+          "accessedAt": "2026-12-19",
+          "proves": "Girona loan confirmed. This does not establish which City squad signed Luiz."
+        },
+        {
+          "url": "https://www.mancity.com/news/first-team/first-team-news/2018/august/man-city-sign-daniel-arzani",
+          "title": "City sign Daniel Arzani from Melbourne",
+          "accessedAt": "2026-12-19",
+          "proves": "The Celtic loan followed the transfer. See the season table for the academy assignment."
+        },
+        {
+          "url": "https://www.skysports.com/football/news/10280331/when-does-the-transfer-window-open",
+          "title": "When does the transfer window open?  | Football News | Sky Sports",
+          "accessedAt": "2026-12-19",
+          "proves": "2016 English window, 9 June through 31 August."
+        },
+        {
+          "url": "https://www.premierleague.com/en/news/60258",
+          "title": "The origins of the transfer window system",
+          "accessedAt": "2026-12-19",
+          "proves": "League history gives the 9 June opening and the traditional 31 August deadline before the 2018 change."
+        }
+      ],
+      "answers": [
+        {
+          "canonicalName": "Bernardo Silva",
+          "aliases": [],
+          "rarityTier": "tap_in",
+          "seedPickCount": 566,
+          "hintEra": "Summer 2017"
+        },
+        {
+          "canonicalName": "Ederson",
+          "aliases": [],
+          "rarityTier": "tap_in",
+          "seedPickCount": 533,
+          "hintEra": "Summer 2017"
+        },
+        {
+          "canonicalName": "Kyle Walker",
+          "aliases": [],
+          "rarityTier": "tap_in",
+          "seedPickCount": 500,
+          "hintEra": "Summer 2017"
+        },
+        {
+          "canonicalName": "Riyad Mahrez",
+          "aliases": [],
+          "rarityTier": "inside_box",
+          "seedPickCount": 248,
+          "hintEra": "Summer 2018"
+        },
+        {
+          "canonicalName": "Leroy Sané",
+          "aliases": [],
+          "rarityTier": "inside_box",
+          "seedPickCount": 239,
+          "hintEra": "Summer 2016"
+        },
+        {
+          "canonicalName": "İlkay Gündoğan",
+          "aliases": [],
+          "rarityTier": "outside_box",
+          "seedPickCount": 109,
+          "hintEra": "Summer 2016"
+        },
+        {
+          "canonicalName": "John Stones",
+          "aliases": [],
+          "rarityTier": "outside_box",
+          "seedPickCount": 106,
+          "hintEra": "Summer 2016"
+        },
+        {
+          "canonicalName": "Oleksandr Zinchenko",
+          "aliases": [],
+          "rarityTier": "outside_box",
+          "seedPickCount": 103,
+          "hintEra": "Summer 2016"
+        },
+        {
+          "canonicalName": "Claudio Bravo",
+          "aliases": [],
+          "rarityTier": "screamer",
+          "seedPickCount": 40,
+          "hintEra": "Summer 2016"
+        },
+        {
+          "canonicalName": "Benjamin Mendy",
+          "aliases": [],
+          "rarityTier": "screamer",
+          "seedPickCount": 39,
+          "hintEra": "Summer 2017"
+        },
+        {
+          "canonicalName": "Danilo",
+          "aliases": [],
+          "rarityTier": "half_field",
+          "seedPickCount": 9,
+          "hintEra": "Summer 2017"
+        },
+        {
+          "canonicalName": "Nolito",
+          "aliases": [],
+          "rarityTier": "half_field",
+          "seedPickCount": 8,
+          "hintEra": "Summer 2016"
+        },
+        {
+          "canonicalName": "Marlos Moreno",
+          "aliases": [],
+          "rarityTier": "half_field",
+          "seedPickCount": 6,
+          "hintEra": "Summer 2016"
+        },
+        {
+          "canonicalName": "Philippe Sandler",
+          "aliases": [],
+          "rarityTier": "half_field",
+          "seedPickCount": 4,
+          "hintEra": "Summer 2018"
+        }
+      ]
+    },
+    {
+      "batchLine": 4,
+      "status": "draft",
+      "id": "prompt-manchester-united-summer-signings-2019-2021",
+      "questionText": "Name a permanent signing for Manchester United’s men’s first team in the 2019–2021 summer windows.",
+      "cutoffNote": "English summer registrations only (2019 16 May–8 Aug, 2020 27 Jul–5 Oct, EFL deals through 16 Oct, 2021 9 Jun–31 Aug). Include free agents and permanent conversions effective in-window. Exclude loans, returns, academy promotions, signings assigned to the academy/under-23 squad (e.g. player-coach Paul McShane, 2021) and deals completed in a later window (Amad Diallo, agreed October 2020, registered January 2021).",
+      "category": "transfer",
+      "answerEntityType": "player",
+      "modePools": [
+        "daily",
+        "casual",
+        "ranked"
+      ],
+      "evidence": [
+        {
+          "url": "https://www.premierleague.com/en/news/1213395",
+          "title": "Premier League · Summer 2019 transfers",
+          "accessedAt": "2026-12-18",
+          "proves": "Manchester United, In rows including free transfers. Check loan labels separately.",
+          "discrepancy": "Exclude the Ighalo loan and the January arrival of Diallo. Include Cavani and Heaton."
+        },
+        {
+          "url": "https://www.premierleague.com/en/news/1220224?sf212655549=1%2F1000",
+          "title": "Dates revealed for summer 2019 transfer window",
+          "accessedAt": "2026-12-18",
+          "proves": "English window, 2019 16 May–8 Aug."
+        },
+        {
+          "url": "https://www.premierleague.com/en/news/1674059",
+          "title": "Premier League · Summer 2020 transfers",
+          "accessedAt": "2026-12-18",
+          "proves": "Manchester United, In rows including free transfers. Check loan labels separately."
+        },
+        {
+          "url": "https://www.premierleague.com/es/news/1725887",
+          "title": "Dates for summer 2020 transfer window agreed",
+          "accessedAt": "2026-12-18",
+          "proves": "English window, 2020 27 Jul–5 Oct, EFL deals through 16 Oct."
+        },
+        {
+          "url": "https://www.premierleague.com/en/news/2147146",
+          "title": "Premier League · Summer 2021 transfers",
+          "accessedAt": "2026-12-18",
+          "proves": "Manchester United, In rows including free transfers. Check loan labels separately."
+        },
+        {
+          "url": "https://www.premierleague.com/en/news/2129519",
+          "title": "Dates for Summer 2021 transfer window confirmed",
+          "accessedAt": "2026-12-18",
+          "proves": "English window, 2021 9 Jun–31 Aug."
+        },
+        {
+          "url": "https://www.cpfc.co.uk/news/club/aaron-wan-bissaka-departs-crystal-palace-joining-manchester-united/",
+          "title": "www.cpfc.co.uk",
+          "accessedAt": "2026-12-18",
+          "proves": "Palace confirms Wan-Bissaka’s destination."
+        },
+        {
+          "url": "https://www.ajax.nl/artikelen/ajax-en-manchester-united-bereiken-akkoord-over-donny-van-de-beek",
+          "title": "Ajax en Manchester United bereiken akkoord over Donny van de Beek",
+          "accessedAt": "2026-12-18",
+          "proves": "Ajax confirms Van de Beek."
+        },
+        {
+          "url": "https://www.bvb.de/de/en/news/news-overview/news.html/eng/News/Overview/Final-details-clarified-Jadon-Sancho-completes-transfer-to-Manchester-United.html",
+          "title": "Final details clarified: Jadon Sancho completes transfer to Manchester United",
+          "accessedAt": "2026-12-18",
+          "proves": "Dortmund confirms Sancho."
+        },
+        {
+          "url": "https://www.realmadrid.com/es-ES/noticias/club/comunicados/comunicado-oficial-raphael-varane-27-07-2021",
+          "title": "Comunicado Oficial: Raphaël Varane| Real Madrid C.F.",
+          "accessedAt": "2026-12-18",
+          "proves": "Real Madrid confirms agreement for Varane."
+        },
+        {
+          "url": "https://www.juventus.com/images/image/upload/dev/akcmbvpyjsqtgs7qf5ef.pdf#page=1",
+          "title": "Juventus · Ronaldo transfer",
+          "accessedAt": "2026-12-18",
+          "proves": "Page 1, Juventus confirms Ronaldo’s move on 31 August 2021."
+        },
+        {
+          "url": "https://www.manutd.com/en/news/daniel-james-completes-transfer-to-man-utd-subject-to-international-clearance",
+          "title": "Daniel James signs for Manchester United",
+          "accessedAt": "2026-12-18",
+          "proves": "Club NewsArticle description and publication date confirm the signing on 2019-06-12."
+        },
+        {
+          "url": "https://www.manutd.com/en/news/aaron-wan-bissaka-signs-for-manchester-united",
+          "title": "Wan-Bissaka signs for United",
+          "accessedAt": "2026-12-18",
+          "proves": "Club NewsArticle description and publication date confirm the signing on 2019-06-29."
+        },
+        {
+          "url": "https://www.manutd.com/en/news/harry-maguire-confirmed-as-man-utd-third-summer-signing",
+          "title": "Maguire signs for United",
+          "accessedAt": "2026-12-18",
+          "proves": "Club NewsArticle description and publication date confirm the signing on 2019-08-05."
+        },
+        {
+          "url": "https://www.manutd.com/en/news/manchester-united-officially-announces-donny-van-de-beek-signing",
+          "title": "Confirmed: Van de Beek signs for United",
+          "accessedAt": "2026-12-18",
+          "proves": "Club NewsArticle description and publication date confirm the signing on 2020-09-02."
+        },
+        {
+          "url": "https://www.manutd.com/en/news/porto-and-brazil-defender-alex-telles-signs-for-united",
+          "title": "Telles signs for United",
+          "accessedAt": "2026-12-18",
+          "proves": "Club NewsArticle description and publication date confirm the signing on 2020-10-05."
+        },
+        {
+          "url": "https://www.manutd.com/en/news/man-utd-confirms-the-signing-of-former-psg-striker-edinson-cavani",
+          "title": "Edinson Cavani signs for Manchester United",
+          "accessedAt": "2026-12-18",
+          "proves": "Club NewsArticle description and publication date confirm the signing on 2020-10-05."
+        },
+        {
+          "url": "https://www.manutd.com/en/news/man-utd-sign-facundo-pellistri-from-club-atletico-penarol",
+          "title": "Pellistri becomes a Red",
+          "accessedAt": "2026-12-18",
+          "proves": "Club NewsArticle description and publication date confirm the signing on 2020-10-05."
+        },
+        {
+          "url": "https://www.manutd.com/en/news/statement-man-utd-complete-transfer-of-jadon-sancho-from-borussia-dortmund",
+          "title": "United complete the transfer of Sancho",
+          "accessedAt": "2026-12-18",
+          "proves": "Club NewsArticle description and publication date confirm the signing on 2021-07-23."
+        },
+        {
+          "url": "https://www.manutd.com/en/news/man-utd-sign-goalkeeper-tom-heaton-on-two-year-contract",
+          "title": "Heaton rejoins Manchester United",
+          "accessedAt": "2026-12-18",
+          "proves": "Club NewsArticle description and publication date confirm the signing on 2021-07-02."
+        },
+        {
+          "url": "https://www.manutd.com/en/news/raphael-varane-completes-transfer-from-real-madrid-to-manchester-united",
+          "title": "United announce Varane signing",
+          "accessedAt": "2026-12-18",
+          "proves": "Club NewsArticle description and publication date confirm the signing on 2021-08-14."
+        },
+        {
+          "url": "https://www.manutd.com/en/news/cristiano-ronaldo-completes-transfer-to-man-utd-from-juventus",
+          "title": "Ronaldo is coming home",
+          "accessedAt": "2026-12-18",
+          "proves": "Club NewsArticle description and publication date confirm the signing on 2021-08-31."
+        }
+      ],
+      "answers": [
+        {
+          "canonicalName": "Cristiano Ronaldo",
+          "aliases": [
+            "CR7"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 566,
+          "hintEra": "Summer 2021"
+        },
+        {
+          "canonicalName": "Harry Maguire",
+          "aliases": [],
+          "rarityTier": "tap_in",
+          "seedPickCount": 533,
+          "hintEra": "Summer 2019"
+        },
+        {
+          "canonicalName": "Jadon Sancho",
+          "aliases": [],
+          "rarityTier": "tap_in",
+          "seedPickCount": 500,
+          "hintEra": "Summer 2021"
+        },
+        {
+          "canonicalName": "Raphaël Varane",
+          "aliases": [],
+          "rarityTier": "inside_box",
+          "seedPickCount": 248,
+          "hintEra": "Summer 2021"
+        },
+        {
+          "canonicalName": "Edinson Cavani",
+          "aliases": [],
+          "rarityTier": "inside_box",
+          "seedPickCount": 239,
+          "hintEra": "Summer 2020"
+        },
+        {
+          "canonicalName": "Aaron Wan-Bissaka",
+          "aliases": [],
+          "rarityTier": "outside_box",
+          "seedPickCount": 109,
+          "hintEra": "Summer 2019"
+        },
+        {
+          "canonicalName": "Donny van de Beek",
+          "aliases": [],
+          "rarityTier": "outside_box",
+          "seedPickCount": 106,
+          "hintEra": "Summer 2020"
+        },
+        {
+          "canonicalName": "Daniel James",
+          "aliases": [
+            "Dan James"
+          ],
+          "rarityTier": "screamer",
+          "seedPickCount": 40,
+          "hintEra": "Summer 2019"
+        },
+        {
+          "canonicalName": "Alex Telles",
+          "aliases": [],
+          "rarityTier": "screamer",
+          "seedPickCount": 39,
+          "hintEra": "Summer 2020"
+        },
+        {
+          "canonicalName": "Tom Heaton",
+          "aliases": [],
+          "rarityTier": "half_field",
+          "seedPickCount": 9,
+          "hintEra": "Summer 2021"
+        },
+        {
+          "canonicalName": "Facundo Pellistri",
+          "aliases": [],
+          "rarityTier": "half_field",
+          "seedPickCount": 8,
+          "hintEra": "Summer 2020"
+        }
+      ],
+      "auditStatus": "PASS-WITH-CORRECTIONS",
+      "auditedBy": "claude-opus-5-5",
+      "auditedAt": "2026-12-18",
+      "correctionReaudit": "pass",
+      "correctionReauditBy": "codex/gpt-6.3-astra",
+      "correctionReauditAt": "2026-12-18"
+    },
+    {
+      "batchLine": 5,
+      "status": "merged",
+      "id": "prompt-chelsea-summer-signings-2014-2016",
+      "auditStatus": "PASS-WITH-CORRECTIONS",
+      "auditedBy": "claude-opus-5-5",
+      "auditedAt": "2026-12-19",
+      "needsCorrectionReaudit": false,
+      "correctionReaudit": "pass",
+      "correctionReauditBy": "codex/gpt-6.3-astra",
+      "correctionReauditAt": "2026-12-19",
+      "questionText": "Name a permanent signing for Chelsea’s men’s first team in the 2014–2016 summer windows.",
+      "cutoffNote": "English summer registrations only (2014 after the final domestic fixture through 1 Sep, 2015 10 Jun–1 Sep, 2016 9 Jun–31 Aug). Include free transfers and permanent conversions effective in-window. Count senior permanent signings even if immediately loaned out. Exclude signings assigned to the academy or under-23 squad (including U21s), academy promotions, incoming loans, loan returns and later registrations. Count Pašalić, Nathan, Pantić and Hector despite outgoing loans. Exclude academy signings Muheim and Adamczyk (2014), Colley (2015) and the 2016 scholars Castillo, Brown and Bułka, the Falcao loan and Amelia’s October contract.",
+      "category": "transfer",
+      "answerEntityType": "player",
+      "modePools": [
+        "daily",
+        "casual",
+        "ranked"
+      ],
+      "evidence": [
+        {
+          "url": "https://www.premierleague.com/en/news/61463",
+          "title": "Premier League · Summer 2016 transfers",
+          "accessedAt": "2026-12-19",
+          "proves": "Chelsea, In rows including free transfers. Check loan labels separately.",
+          "discrepancy": "Count Pašalić, Nathan, Pantić and Hector despite outgoing loans. Exclude the Falcao loan and Amelia’s October contract."
+        },
+        {
+          "url": "https://www.premierleague.com/en/news/4362290",
+          "title": "VOTE: Which club have had the best transfer window ever?",
+          "accessedAt": "2026-12-18",
+          "proves": "Chelsea 2014/15 section lists five notable arrivals."
+        },
+        {
+          "url": "https://www.chelseafc.com/en/news/article/every-spanish-player-to-represent-chelsea",
+          "title": "Every Spanish player to represent Chelsea | News | Official Site | Chelsea Football Club",
+          "accessedAt": "2026-12-18",
+          "proves": "Chelsea confirms Costa and Fàbregas joined in 2014."
+        },
+        {
+          "url": "https://www.chelseafc.com/en/news/article/gallery-ngolo-kante-through-the-years",
+          "title": "Gallery: N'Golo Kante through the years! | News | Official Site | Chelsea Football Club",
+          "accessedAt": "2026-12-18",
+          "proves": "Club retrospective on Kanté’s signing."
+        },
+        {
+          "url": "https://en.wikipedia.org/wiki/2014%E2%80%9315_Chelsea_F.C._season",
+          "title": "Wikipedia · 2014–15 Chelsea F.C. season",
+          "accessedAt": "2026-12-19",
+          "proves": "Permanent transfers in. Summer table includes five senior arrivals plus Muheim and Adamczyk. The Guardian also records Pašalić."
+        },
+        {
+          "url": "https://en.wikipedia.org/wiki/2015%E2%80%9316_Chelsea_F.C._season",
+          "title": "Wikipedia · 2015–16 Chelsea F.C. season",
+          "accessedAt": "2026-12-19",
+          "proves": "Permanent transfers in. Summer entries through Hector. Exclude Colley from the senior list and Amelia after the deadline."
+        },
+        {
+          "url": "https://en.wikipedia.org/wiki/2016%E2%80%9317_Chelsea_F.C._season",
+          "title": "Wikipedia · 2016–17 Chelsea F.C. season",
+          "accessedAt": "2026-12-19",
+          "proves": "Permanent transfers in. Five senior arrivals plus scholarship entries for Castillo, Brown and Bułka."
+        },
+        {
+          "url": "https://en.wikipedia.org/wiki/List_of_English_football_transfers_summer_2014",
+          "title": "List of English football transfers summer 2014",
+          "accessedAt": "2026-12-19",
+          "proves": "Opening paragraph gives the post-season opening rule and 1 September deadline."
+        },
+        {
+          "url": "https://www.theguardian.com/football/2014/sep/02/premier-league-transfer-window-club",
+          "title": "Premier League transfer window: club-by-club ins and outs | Transfer window | The Guardian",
+          "accessedAt": "2026-12-19",
+          "proves": "Chelsea, Players in. Six signings including Pašalić, omitted from the season table."
+        },
+        {
+          "url": "https://www.skysports.com/football/news/9376970/chelsea-announce-signing-of-croatian-midfielder-mario-pasalic-from-hajduk-split",
+          "title": "Transfer news: Chelsea sign Croatian midfielder Mario Pasalic from Hajduk Split | Football News | Sky Sports",
+          "accessedAt": "2026-12-19",
+          "proves": "9 July signing from Hajduk Split."
+        },
+        {
+          "url": "https://www.chelseafc.com/en/news/article/pasalic-joins-atalanta-permanently",
+          "title": "Pasalic joins Atalanta permanently | News | Official Site | Chelsea Football Club",
+          "accessedAt": "2026-12-19",
+          "proves": "First loan after signing was to Elche."
+        },
+        {
+          "url": "https://www.skysports.com/football/news/9893206/premier-league-ins-and-outs-all-the-moves-in-the-summer-transfer-window",
+          "title": "Premier League ins and outs: All the top-flight moves in the 2015 summer transfer window | Football News | Sky Sports",
+          "accessedAt": "2026-12-19",
+          "proves": "Chelsea, In and Out. Eight permanent arrivals including Nathan, Pantić and Hector. Falcao arrived on loan."
+        },
+        {
+          "url": "https://www.skysports.com/football/news/10309090/chelsea-youngster-nathan-will-spend-another-season-with-vitesse",
+          "title": "Chelsea youngster Nathan will spend another season with Vitesse | Football News | Sky Sports",
+          "accessedAt": "2026-12-19",
+          "proves": "Chelsea confirms July 2015 move followed by Vitesse loan."
+        },
+        {
+          "url": "https://www.chelseafc.com/en/news/article/pantic-departs",
+          "title": "Pantic departs | News | Official Site | Chelsea Football Club",
+          "accessedAt": "2026-12-19",
+          "proves": "Partizan transfer in summer 2015 and subsequent Vitesse loan."
+        },
+        {
+          "url": "https://www.chelseafc.com/en/news/article/the-royals-connection",
+          "title": "The Royals connection | News | Official Site | Chelsea Football Club",
+          "accessedAt": "2026-12-19",
+          "proves": "2015 purchase from Reading and loan back."
+        },
+        {
+          "url": "https://www.skysports.com/football/news/30964/9880218/summer-2015-transfer-window-open-for-business",
+          "title": "Summer 2015 transfer window open for business | Football News | Sky Sports",
+          "accessedAt": "2026-12-19",
+          "proves": "Sky Sports reports the English window open on 10 June 2015."
+        },
+        {
+          "url": "https://www.skysports.com/football/news/9875050/premier-league-brings-forward-close-of-transfer-window-to-6pm",
+          "title": "Premier League brings forward close of transfer window to 5pm | Football News | Sky Sports",
+          "accessedAt": "2026-12-19",
+          "proves": "English deadline on 1 September 2015."
+        },
+        {
+          "url": "https://www.skysports.com/football/news/10280331/when-does-the-transfer-window-open",
+          "title": "When does the transfer window open?  | Football News | Sky Sports",
+          "accessedAt": "2026-12-19",
+          "proves": "2016 English window, 9 June through 31 August."
+        }
+      ],
+      "answers": [
+        {
+          "canonicalName": "N'Golo Kanté",
+          "aliases": [
+            "Kante"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 566,
+          "hintEra": "Summer 2016"
+        },
+        {
+          "canonicalName": "Diego Costa",
+          "aliases": [],
+          "rarityTier": "tap_in",
+          "seedPickCount": 533,
+          "hintEra": "Summer 2014"
+        },
+        {
+          "canonicalName": "Cesc Fàbregas",
+          "aliases": [],
+          "rarityTier": "inside_box",
+          "seedPickCount": 248,
+          "hintEra": "Summer 2014"
+        },
+        {
+          "canonicalName": "Didier Drogba",
+          "aliases": [
+            "Drogba"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 239,
+          "hintEra": "Summer 2014"
+        },
+        {
+          "canonicalName": "David Luiz",
+          "aliases": [],
+          "rarityTier": "outside_box",
+          "seedPickCount": 109,
+          "hintEra": "Summer 2016"
+        },
+        {
+          "canonicalName": "Marcos Alonso",
+          "aliases": [],
+          "rarityTier": "outside_box",
+          "seedPickCount": 106,
+          "hintEra": "Summer 2016"
+        },
+        {
+          "canonicalName": "Michy Batshuayi",
+          "aliases": [],
+          "rarityTier": "screamer",
+          "seedPickCount": 40,
+          "hintEra": "Summer 2016"
+        },
+        {
+          "canonicalName": "Filipe Luís",
+          "aliases": [],
+          "rarityTier": "screamer",
+          "seedPickCount": 39,
+          "hintEra": "Summer 2014"
+        },
+        {
+          "canonicalName": "Loïc Rémy",
+          "aliases": [],
+          "rarityTier": "half_field",
+          "seedPickCount": 9,
+          "hintEra": "Summer 2014"
+        },
+        {
+          "canonicalName": "Eduardo (Chelsea)",
+          "aliases": [],
+          "rarityTier": "half_field",
+          "seedPickCount": 8,
+          "hintEra": "Summer 2016"
+        },
+        {
+          "canonicalName": "Mario Pašalić",
+          "aliases": [],
+          "rarityTier": "screamer",
+          "seedPickCount": 32,
+          "hintEra": "Summer 2014"
+        },
+        {
+          "canonicalName": "Pedro Rodríguez",
+          "aliases": [
+            "Pedro"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 211,
+          "hintEra": "Summer 2015"
+        },
+        {
+          "canonicalName": "Asmir Begović",
+          "aliases": [],
+          "rarityTier": "outside_box",
+          "seedPickCount": 95,
+          "hintEra": "Summer 2015"
+        },
+        {
+          "canonicalName": "Baba Rahman",
+          "aliases": [],
+          "rarityTier": "outside_box",
+          "seedPickCount": 74,
+          "hintEra": "Summer 2015"
+        },
+        {
+          "canonicalName": "Kenedy",
+          "aliases": [],
+          "rarityTier": "screamer",
+          "seedPickCount": 27,
+          "hintEra": "Summer 2015"
+        },
+        {
+          "canonicalName": "Papy Djilobodji",
+          "aliases": [],
+          "rarityTier": "half_field",
+          "seedPickCount": 7,
+          "hintEra": "Summer 2015"
+        },
+        {
+          "canonicalName": "Michael Hector",
+          "aliases": [],
+          "rarityTier": "half_field",
+          "seedPickCount": 6,
+          "hintEra": "Summer 2015"
+        },
+        {
+          "canonicalName": "Danilo Pantić",
+          "aliases": [],
+          "rarityTier": "half_field",
+          "seedPickCount": 4,
+          "hintEra": "Summer 2015"
+        },
+        {
+          "canonicalName": "Nathan (Chelsea)",
+          "aliases": [
+            "Nathan"
+          ],
+          "rarityTier": "half_field",
+          "seedPickCount": 3,
+          "hintEra": "Summer 2015"
+        }
+      ],
+      "redraftedBy": "codex/gpt-6.3-astra"
+    },
+    {
+      "batchLine": 6,
+      "status": "merged",
+      "id": "prompt-tottenham-hotspur-summer-signings-2020-2022",
+      "auditStatus": "PASS",
+      "auditedBy": "claude-opus-5-5",
+      "auditedAt": "2026-12-19",
+      "questionText": "Name a permanent signing for Tottenham Hotspur’s men’s first team in the 2020–2022 summer windows.",
+      "cutoffNote": "English summer registrations only (2020 27 Jul–5 Oct, EFL deals through 16 Oct, 2021 9 Jun–31 Aug, 2022 10 Jun–1 Sep). Include free transfers and permanent conversions effective in-window. Count senior permanent signings even if immediately loaned out. Exclude signings assigned to the academy or under-23 squad (including U21s), academy promotions, incoming loans, loan returns and later registrations. Count Sarr (Metz, 2021) and Udogie (Udinese, 2022) despite loan-backs. Count Romero only in 2022 and Rodon in the 2020 domestic extension.",
+      "category": "transfer",
+      "answerEntityType": "player",
+      "modePools": [
+        "daily",
+        "casual",
+        "ranked"
+      ],
+      "evidence": [
+        {
+          "url": "https://www.premierleague.com/en/news/1674059",
+          "title": "Premier League · Summer 2020 transfers",
+          "accessedAt": "2026-12-19",
+          "proves": "Tottenham Hotspur, In rows including free transfers. Check loan labels separately.",
+          "discrepancy": "Count Sarr (Metz, 2021) and Udogie (Udinese, 2022) despite loan-backs. Count Romero only in 2022 and Rodon in the 2020 domestic extension."
+        },
+        {
+          "url": "https://www.premierleague.com/es/news/1725887",
+          "title": "Dates for summer 2020 transfer window agreed",
+          "accessedAt": "2026-12-18",
+          "proves": "English window, 2020 27 Jul–5 Oct, EFL deals through 16 Oct."
+        },
+        {
+          "url": "https://www.premierleague.com/en/news/2147146",
+          "title": "Premier League · Summer 2021 transfers",
+          "accessedAt": "2026-12-19",
+          "proves": "Tottenham Hotspur, In rows including free transfers. Check loan labels separately."
+        },
+        {
+          "url": "https://www.premierleague.com/en/news/2129519",
+          "title": "Dates for Summer 2021 transfer window confirmed",
+          "accessedAt": "2026-12-18",
+          "proves": "English window, 2021 9 Jun–31 Aug."
+        },
+        {
+          "url": "https://www.premierleague.com/en/news/2602004",
+          "title": "Premier League · Summer 2022 transfers",
+          "accessedAt": "2026-12-19",
+          "proves": "Tottenham Hotspur, In rows including free transfers. Check loan labels separately."
+        },
+        {
+          "url": "https://www.premierleague.com/en/news/2634952/1000",
+          "title": "Key dates for summer 2022",
+          "accessedAt": "2026-12-18",
+          "proves": "English window, 2022 10 Jun–1 Sep."
+        },
+        {
+          "url": "https://www.tottenhamhotspur.com/news/989862/romero-completes-permanent-move",
+          "title": "Romero completes permanent move",
+          "accessedAt": "2026-12-18",
+          "proves": "30 August 2022, confirms Romero converted from loan."
+        },
+        {
+          "url": "https://www.tottenhamhotspur.com/news/990193/perisic-completes-move",
+          "title": "Perisic completes move",
+          "accessedAt": "2026-12-18",
+          "proves": "Perišić joining the club."
+        },
+        {
+          "url": "https://www.tottenhamhotspur.com/news/2020/august/hart-completes-move/",
+          "title": "Hart completes move",
+          "accessedAt": "2026-12-18",
+          "proves": "18 Aug 2020 Joe Hart club announcement. "
+        },
+        {
+          "url": "https://www.tottenhamhotspur.com/news/2020/august/doherty-deal-complete/",
+          "title": "Doherty deal complete",
+          "accessedAt": "2026-12-18",
+          "proves": "30 Aug 2020 Matt Doherty club announcement. "
+        },
+        {
+          "url": "https://www.tottenhamhotspur.com/news/2020/september/reguilon-completes-transfer/",
+          "title": "Reguilón completes transfer",
+          "accessedAt": "2026-12-18",
+          "proves": "19 Sep 2020 Sergio Reguilon club announcement. "
+        },
+        {
+          "url": "https://www.tottenhamhotspur.com/news/2020/october/rodon-signs-from-swansea/",
+          "title": "Rodon signs from Swansea",
+          "accessedAt": "2026-12-18",
+          "proves": "16 Oct 2020 Joe Rodon club announcement. "
+        },
+        {
+          "url": "https://www.tottenhamhotspur.com/news/2021/july/bryan-gil-joins-lamela-to-sevilla/",
+          "title": "Bryan Gil joins, Lamela to Sevilla",
+          "accessedAt": "2026-12-18",
+          "proves": "26 Jul 2021 Bryan Gil club announcement. "
+        },
+        {
+          "url": "https://www.tottenhamhotspur.com/news/2021/august/romero-signs-from-atalanta/",
+          "title": "Romero signs from Atalanta",
+          "accessedAt": "2026-12-18",
+          "proves": "06 Aug 2021 Cristian Romero club announcement. "
+        },
+        {
+          "url": "https://en.wikipedia.org/wiki/2020%E2%80%9321_Tottenham_Hotspur_F.C._season",
+          "title": "Wikipedia · 2020–21 Tottenham Hotspur F.C. season",
+          "accessedAt": "2026-12-19",
+          "proves": "Permanent transfers in. Five senior arrivals through Rodon after removing development recruits."
+        },
+        {
+          "url": "https://en.wikipedia.org/wiki/2021%E2%80%9322_Tottenham_Hotspur_F.C._season",
+          "title": "Wikipedia · 2021–22 Tottenham Hotspur F.C. season",
+          "accessedAt": "2026-12-19",
+          "proves": "Permanent transfers in. Gil, Sarr and Emerson Royal. Bentancur joined in January."
+        },
+        {
+          "url": "https://en.wikipedia.org/wiki/2022%E2%80%9323_Tottenham_Hotspur_F.C._season",
+          "title": "Wikipedia · 2022–23 Tottenham Hotspur F.C. season",
+          "accessedAt": "2026-12-19",
+          "proves": "Permanent transfers in. Seven senior arrivals including Romero’s conversion. Exclude Ashcroft, Keeley and Lankshear."
+        },
+        {
+          "url": "https://www.tottenhamhotspur.com/player/482442/pape-matar-sarr",
+          "title": "Pape Matar Sarr | Tottenham Hotspur",
+          "accessedAt": "2026-12-19",
+          "proves": "Metz loan-back for 2021/22 after signing."
+        },
+        {
+          "url": "https://www.tottenhamhotspur.com/news/989871/udogie-signs-from-udinese",
+          "title": "Udogie signs from Udinese",
+          "accessedAt": "2026-12-19",
+          "proves": "16 August 2022 permanent signing and loan back to Udinese."
+        },
+        {
+          "url": "https://www.tottenhamhotspur.com/news/1010201/ashcroft-and-keeley-join-academy",
+          "title": "Ashcroft and Keeley join Academy",
+          "accessedAt": "2026-12-19",
+          "proves": "Both joined the academy."
+        },
+        {
+          "url": "https://www.tottenhamhotspur.com/news/1079320/lankshear-on-the-move-to-boro",
+          "title": "Lankshear on the move to Boro",
+          "accessedAt": "2026-12-19",
+          "proves": "Lankshear joined the academy in August 2022."
+        }
+      ],
+      "answers": [
+        {
+          "canonicalName": "Richarlison",
+          "aliases": [],
+          "rarityTier": "tap_in",
+          "seedPickCount": 566,
+          "hintEra": "Summer 2022"
+        },
+        {
+          "canonicalName": "Cristian Romero",
+          "aliases": [],
+          "rarityTier": "tap_in",
+          "seedPickCount": 533,
+          "hintEra": "Summer 2022"
+        },
+        {
+          "canonicalName": "Ivan Perišić",
+          "aliases": [],
+          "rarityTier": "tap_in",
+          "seedPickCount": 500,
+          "hintEra": "Summer 2022"
+        },
+        {
+          "canonicalName": "Joe Hart",
+          "aliases": [],
+          "rarityTier": "inside_box",
+          "seedPickCount": 248,
+          "hintEra": "Summer 2020"
+        },
+        {
+          "canonicalName": "Pierre-Emile Højbjerg",
+          "aliases": [],
+          "rarityTier": "inside_box",
+          "seedPickCount": 239,
+          "hintEra": "Summer 2020"
+        },
+        {
+          "canonicalName": "Yves Bissouma",
+          "aliases": [],
+          "rarityTier": "inside_box",
+          "seedPickCount": 230,
+          "hintEra": "Summer 2022"
+        },
+        {
+          "canonicalName": "Sergio Reguilón",
+          "aliases": [],
+          "rarityTier": "outside_box",
+          "seedPickCount": 109,
+          "hintEra": "Summer 2020"
+        },
+        {
+          "canonicalName": "Emerson Royal",
+          "aliases": [],
+          "rarityTier": "outside_box",
+          "seedPickCount": 106,
+          "hintEra": "Summer 2021"
+        },
+        {
+          "canonicalName": "Matt Doherty",
+          "aliases": [],
+          "rarityTier": "screamer",
+          "seedPickCount": 40,
+          "hintEra": "Summer 2020"
+        },
+        {
+          "canonicalName": "Bryan Gil",
+          "aliases": [],
+          "rarityTier": "screamer",
+          "seedPickCount": 39,
+          "hintEra": "Summer 2021"
+        },
+        {
+          "canonicalName": "Fraser Forster",
+          "aliases": [],
+          "rarityTier": "screamer",
+          "seedPickCount": 38,
+          "hintEra": "Summer 2022"
+        },
+        {
+          "canonicalName": "Djed Spence",
+          "aliases": [],
+          "rarityTier": "half_field",
+          "seedPickCount": 9,
+          "hintEra": "Summer 2022"
+        },
+        {
+          "canonicalName": "Joe Rodon",
+          "aliases": [],
+          "rarityTier": "half_field",
+          "seedPickCount": 8,
+          "hintEra": "Summer 2020"
+        },
+        {
+          "canonicalName": "Pape Matar Sarr",
+          "aliases": [],
+          "rarityTier": "outside_box",
+          "seedPickCount": 86,
+          "hintEra": "Summer 2021"
+        },
+        {
+          "canonicalName": "Destiny Udogie",
+          "aliases": [],
+          "rarityTier": "outside_box",
+          "seedPickCount": 89,
+          "hintEra": "Summer 2022"
+        }
+      ],
+      "redraftedBy": "codex/gpt-6.3-astra"
+    },
+    {
+      "batchLine": 7,
+      "status": "merged",
+      "id": "prompt-everton-summer-signings-2017-2019",
+      "auditStatus": "PASS-WITH-CORRECTIONS",
+      "auditedBy": "claude-opus-5-5",
+      "auditedAt": "2026-12-19",
+      "needsCorrectionReaudit": false,
+      "correctionReaudit": "pass",
+      "correctionReauditBy": "codex/gpt-6.3-astra",
+      "correctionReauditAt": "2026-12-20",
+      "questionText": "Name a permanent signing for Everton’s men’s first team in the 2017–2019 summer windows.",
+      "cutoffNote": "English summer registrations only (2017 9 Jun–31 Aug, 2018 17 May–9 Aug, 2019 16 May–8 Aug). Include free transfers and permanent conversions effective in-window. Count senior permanent signings even if immediately loaned out. Exclude signings the club announced for the academy or under-23 squad (including U21s and U18s), academy promotions, incoming loans, loan returns and later registrations. Count Onyekuru despite the Anderlecht loan, Virgínia (back-up goalkeeper, 2018) and Gomes only on conversion in 2019. Exclude club-announced development signings Markelo, Mathis, Bowler, Gibson and Adeniran (2017) and Kristensen (2019).",
+      "category": "transfer",
+      "answerEntityType": "player",
+      "modePools": [
+        "daily",
+        "casual",
+        "ranked"
+      ],
+      "evidence": [
+        {
+          "url": "https://www.premierleague.com/en/news/397434",
+          "title": "Premier League · Summer 2017 transfers",
+          "accessedAt": "2026-12-19",
+          "proves": "Everton, In rows including free transfers. Check loan labels separately.",
+          "discrepancy": "Count Onyekuru despite the Anderlecht loan and Gomes only on conversion in 2019. The five other 2017 rows (Markelo, Mathis, Bowler, Gibson, Adeniran) are club-announced Under-23 signings."
+        },
+        {
+          "url": "https://www.premierleague.com/en/news/464696",
+          "title": "When does summer 2017 transfer window shut?",
+          "accessedAt": "2026-12-18",
+          "proves": "English window, 2017 closing date 31 Aug."
+        },
+        {
+          "url": "https://www.premierleague.com/en/news/667700",
+          "title": "Premier League · Summer 2018 transfers",
+          "accessedAt": "2026-12-19",
+          "proves": "Everton, In rows including free transfers. Check loan labels separately."
+        },
+        {
+          "url": "https://www.premierleague.com/en/news/690895",
+          "title": "Dates revealed for summer transfer window",
+          "accessedAt": "2026-12-18",
+          "proves": "English window, 2018 17 May–9 Aug."
+        },
+        {
+          "url": "https://www.premierleague.com/en/news/1213395",
+          "title": "Premier League · Summer 2019 transfers",
+          "accessedAt": "2026-12-19",
+          "proves": "Everton, In rows including free transfers. Check loan labels separately."
+        },
+        {
+          "url": "https://www.premierleague.com/en/news/1220224?sf212655549=1%2F1000",
+          "title": "Dates revealed for summer 2019 transfer window",
+          "accessedAt": "2026-12-18",
+          "proves": "English window, 2019 16 May–8 Aug."
+        },
+        {
+          "url": "https://www.premierleague.com/en/news/420331",
+          "title": "Everton sign Pickford in club-record deal",
+          "accessedAt": "2026-12-18",
+          "proves": "Pickford arrived from Sunderland."
+        },
+        {
+          "url": "https://www.premierleague.com/en/news/420424",
+          "title": "Everton announce Klaassen signing",
+          "accessedAt": "2026-12-18",
+          "proves": "Klaassen arrived from Ajax."
+        },
+        {
+          "url": "https://en.wikipedia.org/wiki/2017%E2%80%9318_Everton_F.C._season",
+          "title": "Wikipedia · 2017–18 Everton F.C. season",
+          "accessedAt": "2026-12-19",
+          "proves": "Permanent transfers in. Compare the fourteen summer permanent arrivals with the nine-name senior list in the Echo."
+        },
+        {
+          "url": "https://en.wikipedia.org/wiki/2018%E2%80%9319_Everton_F.C._season",
+          "title": "Wikipedia · 2018–19 Everton F.C. season",
+          "accessedAt": "2026-12-19",
+          "proves": "Permanent transfers in. Five arrivals including Virgínia (3 Aug 2018)."
+        },
+        {
+          "url": "https://en.wikipedia.org/wiki/2019%E2%80%9320_Everton_F.C._season",
+          "title": "Wikipedia · 2019–20 Everton F.C. season",
+          "accessedAt": "2026-12-19",
+          "proves": "Permanent transfers in. Six first-team arrivals including Gomes. Kristensen is listed as academy."
+        },
+        {
+          "url": "https://www.premierleague.com/en/news/425148",
+          "title": "Onyekuru completes move to Everton",
+          "accessedAt": "2026-12-19",
+          "proves": "Five-year deal followed by loan to Anderlecht."
+        },
+        {
+          "url": "https://bluecorrespondent.co.uk/September%202017%20-%20Week%201.htm",
+          "title": "September 2017 - Week 1",
+          "accessedAt": "2026-12-19",
+          "proves": "Archived Liverpool Echo, senior Ins from Pickford to Vlašić includes Onyekuru. The U23 revamp article identifies Gibson, Bowler, Mathis, Markelo and Adeniran plus loanee Donkor. Another report groups Onyekuru with young signings, but the itemised senior list specifically includes him."
+        },
+        {
+          "url": "https://www.toffeeweb.com/season/23-24/news/new-2-year-contract-for-keeper-virginia/",
+          "title": "New 2-year contract for keeper Virginia - ToffeeWeb",
+          "accessedAt": "2026-12-19",
+          "proves": "ToffeeWeb traces Virgínia's early U23 spell. Under the owner rule of 20 Dec 2026 a back-up goalkeeper who covered both squads counts."
+        },
+        {
+          "url": "https://www.premierleague.com/en/news/60258",
+          "title": "The origins of the transfer window system",
+          "accessedAt": "2026-12-19",
+          "proves": "League history gives the 9 June opening and the traditional 31 August deadline before the 2018 change."
+        },
+        {
+          "url": "https://web.archive.org/web/20180807013320/http://www.evertonfc.com:80/news/2018/08/03/joao-virginia",
+          "title": "Goalkeeper Virginia Signs For Everton - Everton FC (3 Aug 2018, archived)",
+          "accessedAt": "2026-12-20",
+          "proves": "Club announcement: three-year deal from Arsenal, tagged 'News, First Team'. Names Pickford and Stekelenburg as the keepers he will learn from; no U23 assignment."
+        },
+        {
+          "url": "https://www.toffeeweb.com/players/profiles/Virginia.php",
+          "title": "João Virgínia - ToffeeWeb player profile",
+          "accessedAt": "2026-12-20",
+          "proves": "Signed 'to compete with Mateusz Hewelt as the third string 'keeper behind Jordan Pickford and Maarten Stekelenburg and for the first-choice slot in David Unsworth's Under-23s team'."
+        },
+        {
+          "url": "https://web.archive.org/web/20170630164626/http://www.evertonfc.com/news/2017/06/19/blues-sign-youngster-markelo",
+          "title": "Blues Sign Youngster Markelo - Everton FC (19 Jun 2017, archived)",
+          "accessedAt": "2026-12-20",
+          "proves": "'will link up with David Unsworth's Under-23s side'. The Mathis (5 Jul), Bowler (7 Jul) and Gibson (27 Jul 2017) notices say the same, and Adeniran's is headed 'Adeniran Joins Under-23s'."
+        },
+        {
+          "url": "https://web.archive.org/web/20190420204954/http://www.evertonfc.com:80/news/2019/04/17/kristensen",
+          "title": "Everton Under-18s Complete Midfielder Transfer - Everton FC (17 Apr 2019, archived)",
+          "accessedAt": "2026-12-20",
+          "proves": "Club announcement assigns Sebastian Kristensen to the Under-18s from July 2019."
+        }
+      ],
+      "answers": [
+        {
+          "canonicalName": "Wayne Rooney",
+          "aliases": [
+            "Rooney"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 566,
+          "hintEra": "Summer 2017"
+        },
+        {
+          "canonicalName": "Jordan Pickford",
+          "aliases": [],
+          "rarityTier": "tap_in",
+          "seedPickCount": 533,
+          "hintEra": "Summer 2017"
+        },
+        {
+          "canonicalName": "Richarlison",
+          "aliases": [],
+          "rarityTier": "tap_in",
+          "seedPickCount": 500,
+          "hintEra": "Summer 2018"
+        },
+        {
+          "canonicalName": "Alex Iwobi",
+          "aliases": [],
+          "rarityTier": "tap_in",
+          "seedPickCount": 467,
+          "hintEra": "Summer 2019"
+        },
+        {
+          "canonicalName": "Lucas Digne",
+          "aliases": [],
+          "rarityTier": "inside_box",
+          "seedPickCount": 248,
+          "hintEra": "Summer 2018"
+        },
+        {
+          "canonicalName": "Moise Kean",
+          "aliases": [],
+          "rarityTier": "inside_box",
+          "seedPickCount": 239,
+          "hintEra": "Summer 2019"
+        },
+        {
+          "canonicalName": "Gylfi Sigurðsson",
+          "aliases": [],
+          "rarityTier": "inside_box",
+          "seedPickCount": 230,
+          "hintEra": "Summer 2017"
+        },
+        {
+          "canonicalName": "Michael Keane",
+          "aliases": [],
+          "rarityTier": "inside_box",
+          "seedPickCount": 221,
+          "hintEra": "Summer 2017"
+        },
+        {
+          "canonicalName": "Yerry Mina",
+          "aliases": [],
+          "rarityTier": "outside_box",
+          "seedPickCount": 109,
+          "hintEra": "Summer 2018"
+        },
+        {
+          "canonicalName": "André Gomes",
+          "aliases": [],
+          "rarityTier": "outside_box",
+          "seedPickCount": 106,
+          "hintEra": "Summer 2019"
+        },
+        {
+          "canonicalName": "Fabian Delph",
+          "aliases": [],
+          "rarityTier": "outside_box",
+          "seedPickCount": 103,
+          "hintEra": "Summer 2019"
+        },
+        {
+          "canonicalName": "Davy Klaassen",
+          "aliases": [],
+          "rarityTier": "screamer",
+          "seedPickCount": 40,
+          "hintEra": "Summer 2017"
+        },
+        {
+          "canonicalName": "Bernard",
+          "aliases": [],
+          "rarityTier": "screamer",
+          "seedPickCount": 39,
+          "hintEra": "Summer 2018"
+        },
+        {
+          "canonicalName": "Nikola Vlašić",
+          "aliases": [],
+          "rarityTier": "screamer",
+          "seedPickCount": 38,
+          "hintEra": "Summer 2017"
+        },
+        {
+          "canonicalName": "Sandro Ramírez",
+          "aliases": [],
+          "rarityTier": "screamer",
+          "seedPickCount": 37,
+          "hintEra": "Summer 2017"
+        },
+        {
+          "canonicalName": "Jean-Philippe Gbamin",
+          "aliases": [],
+          "rarityTier": "half_field",
+          "seedPickCount": 9,
+          "hintEra": "Summer 2019"
+        },
+        {
+          "canonicalName": "Cuco Martina",
+          "aliases": [],
+          "rarityTier": "half_field",
+          "seedPickCount": 8,
+          "hintEra": "Summer 2017"
+        },
+        {
+          "canonicalName": "Jonas Lössl",
+          "aliases": [],
+          "rarityTier": "half_field",
+          "seedPickCount": 7,
+          "hintEra": "Summer 2019"
+        },
+        {
+          "canonicalName": "Henry Onyekuru",
+          "aliases": [],
+          "rarityTier": "half_field",
+          "seedPickCount": 5,
+          "hintEra": "Summer 2017"
+        },
+        {
+          "canonicalName": "João Virgínia",
+          "aliases": [
+            "Virginia"
+          ],
+          "rarityTier": "half_field",
+          "seedPickCount": 4,
+          "hintEra": "Summer 2018"
+        }
+      ],
+      "redraftedBy": "codex/gpt-6.3-astra",
+      "correctedBy": "claude-opus-5-5",
+      "correctedAt": "2026-12-20"
+    },
+    {
+      "batchLine": 8,
+      "status": "hold",
+      "holdReason": "PLACEHOLDER — Souček is provisionally included because the league explicitly counts him in the summer window. The club dates completion to 24 July 2020, before the 27 July opening. Confirm effective registration to settle 16 versus 17 answers.",
+      "id": "prompt-west-ham-united-summer-signings-2018-2020",
+      "questionText": "Name a permanent signing for West Ham United’s men’s first team in the 2018–2020 summer windows.",
+      "cutoffNote": "English summer registrations only (2018 17 May–9 Aug, 2019 16 May–8 Aug, 2020 27 Jul–5 Oct, EFL deals through 16 Oct). Include free transfers and permanent conversions effective in-window. Count senior permanent signings even if immediately loaned out. Exclude signings assigned to the academy or under-23 squad (including U21s), academy promotions, incoming loans, loan returns and later registrations. Count Cardoso. Exclude Silva, Nebyla and Ashley as development recruits and Dawson and Benrahma as incoming loans.",
+      "category": "transfer",
+      "answerEntityType": "player",
+      "modePools": [
+        "daily",
+        "casual",
+        "ranked"
+      ],
+      "evidence": [
+        {
+          "url": "https://www.premierleague.com/en/news/667700",
+          "title": "Premier League · Summer 2018 transfers",
+          "accessedAt": "2026-12-19",
+          "proves": "West Ham United, In rows including free transfers. Check loan labels separately.",
+          "discrepancy": "PLACEHOLDER — Souček is provisionally included because the league explicitly counts him in the summer window. The club dates completion to 24 July 2020, before the 27 July opening. Confirm effective registration to settle 16 versus 17 answers."
+        },
+        {
+          "url": "https://www.premierleague.com/en/news/690895",
+          "title": "Dates revealed for summer transfer window",
+          "accessedAt": "2026-12-18",
+          "proves": "English window, 2018 17 May–9 Aug."
+        },
+        {
+          "url": "https://www.premierleague.com/en/news/1213395",
+          "title": "Premier League · Summer 2019 transfers",
+          "accessedAt": "2026-12-19",
+          "proves": "West Ham United, In rows including free transfers. Check loan labels separately."
+        },
+        {
+          "url": "https://www.premierleague.com/en/news/1220224?sf212655549=1%2F1000",
+          "title": "Dates revealed for summer 2019 transfer window",
+          "accessedAt": "2026-12-18",
+          "proves": "English window, 2019 16 May–8 Aug."
+        },
+        {
+          "url": "https://www.premierleague.com/en/news/1674059",
+          "title": "Premier League · Summer 2020 transfers",
+          "accessedAt": "2026-12-19",
+          "proves": "West Ham United, In rows including free transfers. Check loan labels separately."
+        },
+        {
+          "url": "https://www.premierleague.com/es/news/1725887",
+          "title": "Dates for summer 2020 transfer window agreed",
+          "accessedAt": "2026-12-18",
+          "proves": "English window, 2020 27 Jul–5 Oct, EFL deals through 16 Oct."
+        },
+        {
+          "url": "https://www.premierleague.com/en/news/742558",
+          "title": "Fabianski moves to West Ham from Swansea",
+          "accessedAt": "2026-12-18",
+          "proves": "Fabiański joined from Swansea."
+        },
+        {
+          "url": "https://cdn.whufc.com/en/teams/mens-team/tomas-soucek",
+          "title": "Tomáš Souček - Men's First Team - West Ham United FC",
+          "accessedAt": "2026-12-18",
+          "proves": "Player biography distinguishes January loan from July 2020 conversion."
+        },
+        {
+          "url": "https://en.wikipedia.org/wiki/2018%E2%80%9319_West_Ham_United_F.C._season",
+          "title": "Wikipedia · 2018–19 West Ham United F.C. season",
+          "accessedAt": "2026-12-19",
+          "proves": "Permanent transfers in. Nine senior summer arrivals after excluding Nebyla and Silva. Nasri signed in winter."
+        },
+        {
+          "url": "https://en.wikipedia.org/wiki/2019%E2%80%9320_West_Ham_United_F.C._season",
+          "title": "Wikipedia · 2019–20 West Ham United F.C. season",
+          "accessedAt": "2026-12-19",
+          "proves": "Permanent transfers in. Six first-team entries including Cardoso."
+        },
+        {
+          "url": "https://en.wikipedia.org/wiki/2020%E2%80%9321_West_Ham_United_F.C._season",
+          "title": "Wikipedia · 2020–21 West Ham United F.C. season",
+          "accessedAt": "2026-12-19",
+          "proves": "Permanent transfers in. Team column assigns Ashley to academy and Coufal to first team. Souček is dated 24 July."
+        },
+        {
+          "url": "https://www.skysports.com/football/news/11457806/west-ham-sign-xande-silva-from-vitoria-de-guimaraes",
+          "title": "West Ham sign Xande Silva from Vitoria de Guimaraes | Football News | Sky Sports",
+          "accessedAt": "2026-12-19",
+          "proves": "Academy director confirms Silva joined the U23 group."
+        },
+        {
+          "url": "https://www.premierleague.com/en/news/1301782",
+          "title": "West Ham complete signing of Cardoso",
+          "accessedAt": "2026-12-19",
+          "proves": "Director of football identifies Cardoso as ready for the first-team squad."
+        },
+        {
+          "url": "https://www.whufc.com/en/teams/mens-team/tomas-soucek",
+          "title": "Tomáš Souček - Men's First Team - West Ham United FC",
+          "accessedAt": "2026-12-19",
+          "proves": "2019/20 biography dates conversion to 24 July 2020."
+        },
+        {
+          "url": "https://www.premierleague.com/en/news/1738443",
+          "title": "West Ham sign Soucek on permanent deal",
+          "accessedAt": "2026-12-19",
+          "proves": "24 July announcement expressly counts Souček as the first summer addition."
+        }
+      ],
+      "answers": [
+        {
+          "canonicalName": "Sébastien Haller",
+          "aliases": [],
+          "rarityTier": "tap_in",
+          "seedPickCount": 566,
+          "hintEra": "Summer 2019"
+        },
+        {
+          "canonicalName": "Jack Wilshere",
+          "aliases": [],
+          "rarityTier": "tap_in",
+          "seedPickCount": 533,
+          "hintEra": "Summer 2018"
+        },
+        {
+          "canonicalName": "Tomáš Souček",
+          "aliases": [],
+          "rarityTier": "tap_in",
+          "seedPickCount": 500,
+          "hintEra": "Summer 2020"
+        },
+        {
+          "canonicalName": "Łukasz Fabiański",
+          "aliases": [],
+          "rarityTier": "tap_in",
+          "seedPickCount": 467,
+          "hintEra": "Summer 2018"
+        },
+        {
+          "canonicalName": "Felipe Anderson",
+          "aliases": [],
+          "rarityTier": "inside_box",
+          "seedPickCount": 248,
+          "hintEra": "Summer 2018"
+        },
+        {
+          "canonicalName": "Andriy Yarmolenko",
+          "aliases": [],
+          "rarityTier": "inside_box",
+          "seedPickCount": 239,
+          "hintEra": "Summer 2018"
+        },
+        {
+          "canonicalName": "Vladimír Coufal",
+          "aliases": [],
+          "rarityTier": "inside_box",
+          "seedPickCount": 230,
+          "hintEra": "Summer 2020"
+        },
+        {
+          "canonicalName": "Pablo Fornals",
+          "aliases": [],
+          "rarityTier": "outside_box",
+          "seedPickCount": 109,
+          "hintEra": "Summer 2019"
+        },
+        {
+          "canonicalName": "Issa Diop",
+          "aliases": [],
+          "rarityTier": "outside_box",
+          "seedPickCount": 106,
+          "hintEra": "Summer 2018"
+        },
+        {
+          "canonicalName": "Lucas Pérez",
+          "aliases": [],
+          "rarityTier": "outside_box",
+          "seedPickCount": 103,
+          "hintEra": "Summer 2018"
+        },
+        {
+          "canonicalName": "Ryan Fredericks",
+          "aliases": [],
+          "rarityTier": "screamer",
+          "seedPickCount": 40,
+          "hintEra": "Summer 2018"
+        },
+        {
+          "canonicalName": "Fabián Balbuena",
+          "aliases": [],
+          "rarityTier": "screamer",
+          "seedPickCount": 39,
+          "hintEra": "Summer 2018"
+        },
+        {
+          "canonicalName": "Carlos Sánchez",
+          "aliases": [],
+          "rarityTier": "screamer",
+          "seedPickCount": 38,
+          "hintEra": "Summer 2018"
+        },
+        {
+          "canonicalName": "Albian Ajeti",
+          "aliases": [],
+          "rarityTier": "half_field",
+          "seedPickCount": 9,
+          "hintEra": "Summer 2019"
+        },
+        {
+          "canonicalName": "David Martin",
+          "aliases": [],
+          "rarityTier": "half_field",
+          "seedPickCount": 8,
+          "hintEra": "Summer 2019"
+        },
+        {
+          "canonicalName": "Roberto (West Ham)",
+          "aliases": [],
+          "rarityTier": "half_field",
+          "seedPickCount": 7,
+          "hintEra": "Summer 2019"
+        },
+        {
+          "canonicalName": "Gonçalo Cardoso",
+          "aliases": [],
+          "rarityTier": "half_field",
+          "seedPickCount": 4,
+          "hintEra": "Summer 2019"
+        }
+      ]
+    },
+    {
+      "batchLine": 9,
+      "status": "merged",
+      "id": "prompt-brighton-hove-albion-summer-signings-2021-2023",
+      "auditStatus": "PASS-WITH-CORRECTIONS",
+      "auditedBy": "claude-opus-5-5",
+      "auditedAt": "2026-12-19",
+      "questionText": "Name a permanent signing for Brighton & Hove Albion’s men’s first team in the 2021–2023 summer windows.",
+      "cutoffNote": "English summer registrations only (2021 9 Jun–31 Aug, 2022 10 Jun–1 Sep, 2023 14 Jun–1 Sep). Include free transfers and permanent conversions effective in-window. Count senior permanent signings even if immediately loaned out. Exclude signings the club announced for the academy or under-23 squad (including U21s and U18s), academy promotions, incoming loans, loan returns and later registrations. Count Mitoma, Sima and Adingra despite their loans. Exclude Dicker, Sarmiento, Baker-Boaitey, Samuels, Barrington, Atom and Slater as development signings.",
+      "category": "transfer",
+      "answerEntityType": "player",
+      "modePools": [
+        "daily",
+        "casual",
+        "ranked"
+      ],
+      "evidence": [
+        {
+          "url": "https://www.premierleague.com/en/news/2147146",
+          "title": "Premier League · Summer 2021 transfers",
+          "accessedAt": "2026-12-19",
+          "proves": "Brighton & Hove Albion, In rows including free transfers. Check loan labels separately.",
+          "discrepancy": "Count Mitoma, Sima and Adingra despite their loans. Exclude Dicker, Sarmiento, Baker-Boaitey, Samuels, Barrington, Atom and Slater as club-announced development signings."
+        },
+        {
+          "url": "https://www.premierleague.com/en/news/2129519",
+          "title": "Dates for Summer 2021 transfer window confirmed",
+          "accessedAt": "2026-12-18",
+          "proves": "English window, 2021 9 Jun–31 Aug."
+        },
+        {
+          "url": "https://www.premierleague.com/en/news/2602004",
+          "title": "Premier League · Summer 2022 transfers",
+          "accessedAt": "2026-12-19",
+          "proves": "Brighton & Hove Albion, In rows including free transfers. Check loan labels separately."
+        },
+        {
+          "url": "https://www.premierleague.com/en/news/2634952/1000",
+          "title": "Key dates for summer 2022",
+          "accessedAt": "2026-12-18",
+          "proves": "English window, 2022 10 Jun–1 Sep."
+        },
+        {
+          "url": "https://www.premierleague.com/en/news/3157037",
+          "title": "Premier League · Summer 2023 transfers",
+          "accessedAt": "2026-12-19",
+          "proves": "Brighton & Hove Albion, Transfer In rows including free transfers. Check loan labels separately."
+        },
+        {
+          "url": "https://www.premierleague.com/en/news/3485999",
+          "title": "Dates for summer 2023 and winter 2024 transfer windows confirmed",
+          "accessedAt": "2026-12-18",
+          "proves": "English window, 2023 14 Jun–1 Sep."
+        },
+        {
+          "url": "https://www.brightonandhovealbion.com/media-article/Albion-agree-Joao-Pedro-deal",
+          "title": "Albion agree Joao Pedro deal",
+          "accessedAt": "2026-12-18",
+          "proves": "Brighton confirms João Pedro deal."
+        },
+        {
+          "url": "https://www.brightonandhovealbion.com/media-article/Baleba-achieves-his-Premier-League-dream",
+          "title": "Baleba achieves his Premier League dream",
+          "accessedAt": "2026-12-18",
+          "proves": "Baleba was summer signing number six."
+        },
+        {
+          "url": "https://en.wikipedia.org/wiki/2021%E2%80%9322_Brighton_%26_Hove_Albion_F.C._season",
+          "title": "Wikipedia · 2021–22 Brighton & Hove Albion F.C. season",
+          "accessedAt": "2026-12-19",
+          "proves": "Permanent transfers in. Team column puts Mwepu, Scherpen, Mitoma and Cucurella in the first team and Dicker, Sarmiento and Sima in the U23s. Sima's column entry is the only development record and does not exclude him under the owner rule of 20 Dec 2026."
+        },
+        {
+          "url": "https://en.wikipedia.org/wiki/2022%E2%80%9323_Brighton_%26_Hove_Albion_F.C._season",
+          "title": "Wikipedia · 2022–23 Brighton & Hove Albion F.C. season",
+          "accessedAt": "2026-12-19",
+          "proves": "Permanent transfers in. Team column lists Enciso, Estupiñán and Gilmour as first team, Adingra, Baker-Boaitey and Samuels as U21s and Barrington as U18s. Adingra's column entry alone does not exclude him."
+        },
+        {
+          "url": "https://en.wikipedia.org/wiki/2023%E2%80%9324_Brighton_%26_Hove_Albion_F.C._season",
+          "title": "Wikipedia · 2023–24 Brighton & Hove Albion F.C. season",
+          "accessedAt": "2026-12-19",
+          "proves": "Permanent transfers in. Six first-team entries from João Pedro through Baleba. Atom and Slater are U21s."
+        },
+        {
+          "url": "https://www.brightonandhovealbion.com/media-article/Abdallah-Sima-heads-to-Angers-on-loan",
+          "title": "Abdallah Sima heads to Angers on loan",
+          "accessedAt": "2026-12-19",
+          "proves": "Later loan to Angers after the 2021 signing and Stoke loan."
+        },
+        {
+          "url": "https://www.brightonandhovealbion.com/media-article/Simon-Adingra-joins-Royale-Union-Saint-Gilloise-on-loan",
+          "title": "Simon Adingra joins Royale Union Saint-Gilloise on loan",
+          "accessedAt": "2026-12-19",
+          "proves": "Union SG loan in 2022/23, after the June 2022 signing."
+        },
+        {
+          "url": "https://www.brightonandhovealbion.com/media-article/Toffees-dispatched-as-MU21s-make-it-three-wins-on-the-spin",
+          "title": "Toffees dispatched as MU21s make it three wins on the spin",
+          "accessedAt": "2026-12-19",
+          "proves": "Premier League 2 report identifies Slater and Atom in the U21 lineup. They account for the difference between eight league transfers and six senior signings."
+        },
+        {
+          "url": "https://www.brightonandhovealbion.com/media-article/Abdallah-Sima-joins-from-Slavia-Prague-loaned-to-Stoke-City",
+          "title": "Abdallah Sima joins from Slavia Prague, loaned to Stoke City - Brighton & Hove Albion (31 Aug 2021)",
+          "accessedAt": "2026-12-20",
+          "proves": "Club announcement: contract until 2025, straight out on loan to Stoke City. Names no development squad."
+        },
+        {
+          "url": "https://www.brightonandhovealbion.com/media-article/Simon-Adingra-signs-for-Albion",
+          "title": "Simon Adingra signs for Albion - Brighton & Hove Albion (June 2022)",
+          "accessedAt": "2026-12-20",
+          "proves": "Club announcement: four-year contract from FC Nordsjælland. Names no development squad."
+        },
+        {
+          "url": "https://www.brightonandhovealbion.com/media-article/Benicio-Baker-Boaitey-joins-Albion-in-permanent-move",
+          "title": "Benicio Baker-Boaitey joins Albion in permanent move - Brighton & Hove Albion (20 Jun 2022)",
+          "accessedAt": "2026-12-20",
+          "proves": "'will once again link up with the under-23 squad'. Club-confirmed development signing."
+        },
+        {
+          "url": "https://web.archive.org/web/20220805090300/https://www.brightonandhovealbion.com/news/2719703/albion-add-imari-samuels-to-under-21-squad/",
+          "title": "Albion add Imari Samuels to under-21 squad - Brighton & Hove Albion (5 Aug 2022, archived)",
+          "accessedAt": "2026-12-20",
+          "proves": "Club-confirmed under-21 signing."
+        },
+        {
+          "url": "https://www.brightonandhovealbion.com/media-article/Luca-Barrington-joins-from-Manchester-City",
+          "title": "Luca Barrington joins from Manchester City - Brighton & Hove Albion (Aug 2022)",
+          "accessedAt": "2026-12-20",
+          "proves": "17-year-old from City's U18 title side; the notice quotes only under-21s coach Andrew Crofts and never mentions the first team. The club's own U21 squad profile (brightonandhovealbion.com/teams/u21s-team/players/117451/luca-barrington, Wayback capture 3 Oct 2022) places him in the U21s. Club-recorded development signing, not an ambiguous case."
+        },
+        {
+          "url": "https://www.brightonandhovealbion.com/media-article/Albion-welcome-new-first-year-professionals",
+          "title": "Albion welcome new first-year professionals - Brighton & Hove Albion (7 Jul 2021)",
+          "accessedAt": "2026-12-20",
+          "proves": "Gee, McConville, Smith and Winstanley joined the under-18 squad as first-year scholars."
+        }
+      ],
+      "answers": [
+        {
+          "canonicalName": "Kaoru Mitoma",
+          "aliases": [],
+          "rarityTier": "tap_in",
+          "seedPickCount": 566,
+          "hintEra": "Summer 2021"
+        },
+        {
+          "canonicalName": "James Milner",
+          "aliases": [],
+          "rarityTier": "tap_in",
+          "seedPickCount": 533,
+          "hintEra": "Summer 2023"
+        },
+        {
+          "canonicalName": "Marc Cucurella",
+          "aliases": [],
+          "rarityTier": "tap_in",
+          "seedPickCount": 500,
+          "hintEra": "Summer 2021"
+        },
+        {
+          "canonicalName": "João Pedro",
+          "aliases": [],
+          "rarityTier": "inside_box",
+          "seedPickCount": 248,
+          "hintEra": "Summer 2023"
+        },
+        {
+          "canonicalName": "Billy Gilmour",
+          "aliases": [],
+          "rarityTier": "inside_box",
+          "seedPickCount": 239,
+          "hintEra": "Summer 2022"
+        },
+        {
+          "canonicalName": "Pervis Estupiñán",
+          "aliases": [],
+          "rarityTier": "inside_box",
+          "seedPickCount": 230,
+          "hintEra": "Summer 2022"
+        },
+        {
+          "canonicalName": "Julio Enciso",
+          "aliases": [],
+          "rarityTier": "outside_box",
+          "seedPickCount": 109,
+          "hintEra": "Summer 2022"
+        },
+        {
+          "canonicalName": "Carlos Baleba",
+          "aliases": [],
+          "rarityTier": "outside_box",
+          "seedPickCount": 106,
+          "hintEra": "Summer 2023"
+        },
+        {
+          "canonicalName": "Bart Verbruggen",
+          "aliases": [],
+          "rarityTier": "outside_box",
+          "seedPickCount": 103,
+          "hintEra": "Summer 2023"
+        },
+        {
+          "canonicalName": "Mahmoud Dahoud",
+          "aliases": [],
+          "rarityTier": "screamer",
+          "seedPickCount": 40,
+          "hintEra": "Summer 2023"
+        },
+        {
+          "canonicalName": "Enock Mwepu",
+          "aliases": [],
+          "rarityTier": "screamer",
+          "seedPickCount": 39,
+          "hintEra": "Summer 2021"
+        },
+        {
+          "canonicalName": "Igor Julio",
+          "aliases": [],
+          "rarityTier": "screamer",
+          "seedPickCount": 38,
+          "hintEra": "Summer 2023"
+        },
+        {
+          "canonicalName": "Kjell Scherpen",
+          "aliases": [],
+          "rarityTier": "half_field",
+          "seedPickCount": 9,
+          "hintEra": "Summer 2021"
+        },
+        {
+          "canonicalName": "Abdallah Sima",
+          "aliases": [
+            "Sima"
+          ],
+          "rarityTier": "half_field",
+          "seedPickCount": 7,
+          "hintEra": "Summer 2021"
+        },
+        {
+          "canonicalName": "Simon Adingra",
+          "aliases": [
+            "Adingra"
+          ],
+          "rarityTier": "screamer",
+          "seedPickCount": 36,
+          "hintEra": "Summer 2022"
+        }
+      ],
+      "redraftedBy": "codex/gpt-6.3-astra",
+      "needsCorrectionReaudit": false,
+      "correctionReaudit": "pass",
+      "correctionReauditBy": "codex/gpt-6.3-astra",
+      "correctionReauditAt": "2026-12-20",
+      "correctedBy": "claude-opus-5-5",
+      "correctedAt": "2026-12-20"
+    },
+    {
+      "batchLine": 10,
+      "status": "merged",
+      "id": "prompt-newcastle-united-summer-signings-2022-2024",
+      "auditStatus": "PASS",
+      "auditedBy": "claude-opus-5-5",
+      "auditedAt": "2026-12-19",
+      "questionText": "Name a permanent signing for Newcastle United’s men’s first team in the 2022–2024 summer windows.",
+      "cutoffNote": "English summer registrations only (2022 10 Jun–1 Sep, 2023 14 Jun–1 Sep, 2024 14 Jun–30 Aug). Include free transfers and permanent conversions effective in-window. Count senior permanent signings even if immediately loaned out. Exclude signings assigned to the academy or under-23 squad (including U21s), academy promotions, incoming loans, loan returns and later registrations. Count Minteh despite the Feyenoord loan and Hall on conversion in 2024. Exclude academy signing Pivaš and Karius after the 2022 deadline.",
+      "category": "transfer",
+      "answerEntityType": "player",
+      "modePools": [
+        "daily",
+        "casual",
+        "ranked"
+      ],
+      "evidence": [
+        {
+          "url": "https://www.premierleague.com/en/news/2602004",
+          "title": "Premier League · Summer 2022 transfers",
+          "accessedAt": "2026-12-19",
+          "proves": "Newcastle United, In rows including free transfers. Check loan labels separately.",
+          "discrepancy": "Count Minteh despite the Feyenoord loan and Hall on conversion in 2024. Exclude academy signing Pivaš and Karius after the 2022 deadline."
+        },
+        {
+          "url": "https://www.premierleague.com/en/news/2634952/1000",
+          "title": "Key dates for summer 2022",
+          "accessedAt": "2026-12-18",
+          "proves": "English window, 2022 10 Jun–1 Sep."
+        },
+        {
+          "url": "https://www.premierleague.com/en/news/3157037",
+          "title": "Premier League · Summer 2023 transfers",
+          "accessedAt": "2026-12-19",
+          "proves": "Newcastle United, Transfer In rows including free transfers. Check loan labels separately."
+        },
+        {
+          "url": "https://www.premierleague.com/en/news/3485999",
+          "title": "Dates for summer 2023 and winter 2024 transfer windows confirmed",
+          "accessedAt": "2026-12-18",
+          "proves": "English window, 2023 14 Jun–1 Sep."
+        },
+        {
+          "url": "https://www.premierleague.com/en/news/3999795",
+          "title": "Premier League · Summer 2024 transfers",
+          "accessedAt": "2026-12-19",
+          "proves": "Newcastle United, Transfer In rows including free transfers. Check loan labels separately."
+        },
+        {
+          "url": "https://www.premierleague.com/en/news/4012986",
+          "title": "Dates for summer 2024 and winter 2025 transfer windows confirmed",
+          "accessedAt": "2026-12-18",
+          "proves": "English window, 2024 14 Jun–30 Aug."
+        },
+        {
+          "url": "https://www.premierleague.com/news/4074143",
+          "title": "Newcastle sign striker Osula from Sheffield United",
+          "accessedAt": "2026-12-18",
+          "proves": "League roundup of six 2024 deals includes Pivaš. The season table separates his academy signing from the five first-team entries."
+        },
+        {
+          "url": "https://www.nufc.co.uk/news/latest-news/newcastle-united-agree-deal-for-galways-alex-murphy/",
+          "title": "Newcastle United agree deal for Galway's Alex Murphy",
+          "accessedAt": "2026-12-18",
+          "proves": "Published 28 May 22 Alex Murphy club announcement. "
+        },
+        {
+          "url": "https://www.nufc.co.uk/news/latest-news/england-international-nick-pope-joins-newcastle-united/",
+          "title": "England international Nick Pope joins Newcastle United",
+          "accessedAt": "2026-12-18",
+          "proves": "Published 23 Jun 22 Nick Pope club announcement. "
+        },
+        {
+          "url": "https://www.nufc.co.uk/news/latest-news/magpies-sign-targett-on-permanent-deal/",
+          "title": "Magpies sign Targett on permanent deal",
+          "accessedAt": "2026-12-18",
+          "proves": "Published 08 Jun 22 Matt Targett club announcement. "
+        },
+        {
+          "url": "https://www.nufc.co.uk/news/latest-news/newcastle-united-confirm-sven-botman-signing/",
+          "title": "Newcastle United confirm Sven Botman signing",
+          "accessedAt": "2026-12-18",
+          "proves": "Published 01 Jul 22 Sven Botman club announcement. "
+        },
+        {
+          "url": "https://www.nufc.co.uk/news/latest-news/hey-jude-smith-signs-for-newcastle-united/",
+          "title": "Hey Jude: Smith signs for Newcastle United",
+          "accessedAt": "2026-12-18",
+          "proves": "Published 12 Aug 22 Jude Smith club announcement. "
+        },
+        {
+          "url": "https://www.nufc.co.uk/news/latest-news/newcastle-united-sign-alexander-isak/",
+          "title": "Newcastle United sign Alexander Isak",
+          "accessedAt": "2026-12-18",
+          "proves": "Published 26 Aug 22 Alexander Isak club announcement. Names the first four senior signings."
+        },
+        {
+          "url": "https://www.nufc.co.uk/news/latest-news/newcastle-united-sign-gambia-forward-yankuba-minteh/",
+          "title": "Newcastle United sign Gambia forward Yankuba Minteh",
+          "accessedAt": "2026-12-18",
+          "proves": "Published 12 Jun 23 Yankuba Minteh club announcement. Immediate loan to Feyenoord."
+        },
+        {
+          "url": "https://www.nufc.co.uk/news/latest-news/newcastle-united-sign-sandro-tonali/",
+          "title": "Newcastle United sign Sandro Tonali",
+          "accessedAt": "2026-12-18",
+          "proves": "Published 03 Jul 23 Sandro Tonali club announcement. "
+        },
+        {
+          "url": "https://www.nufc.co.uk/news/latest-news/newcastle-united-sign-harvey-barnes/",
+          "title": "Newcastle United sign Harvey Barnes",
+          "accessedAt": "2026-12-18",
+          "proves": "Published 23 Jul 23 Harvey Barnes club announcement. "
+        },
+        {
+          "url": "https://www.nufc.co.uk/news/latest-news/newcastle-united-sign-valentino-livramento/",
+          "title": "Newcastle United sign Valentino Livramento",
+          "accessedAt": "2026-12-18",
+          "proves": "Published 08 Aug 23 Tino Livramento club announcement. "
+        },
+        {
+          "url": "https://www.nufc.co.uk/news/latest-news/magpies-confirm-signing-of-irish-defender-cathal-heffernan/",
+          "title": "Magpies confirm signing of Irish defender Cathal Heffernan",
+          "accessedAt": "2026-12-18",
+          "proves": "Published 24 Aug 23 Cathal Heffernan club announcement. "
+        },
+        {
+          "url": "https://www.nufc.co.uk/news/latest-news/magpies-sign-shrewsbury-youngster-travis-hernes/",
+          "title": "Magpies sign Shrewsbury youngster Travis Hernes",
+          "accessedAt": "2026-12-18",
+          "proves": "Published 01 Sep 23 Travis Hernes club announcement. "
+        },
+        {
+          "url": "https://en.wikipedia.org/wiki/2022%E2%80%9323_Newcastle_United_F.C._season",
+          "title": "Wikipedia · 2022–23 Newcastle United F.C. season",
+          "accessedAt": "2026-12-19",
+          "proves": "Permanent transfers in. Targett, Pope, Botman and Isak in summer. Karius dated 11 September, after the deadline."
+        },
+        {
+          "url": "https://en.wikipedia.org/wiki/2023%E2%80%9324_Newcastle_United_F.C._season",
+          "title": "Wikipedia · 2023–24 Newcastle United F.C. season",
+          "accessedAt": "2026-12-19",
+          "proves": "Permanent transfers in. Four senior arrivals including Minteh. Heffernan and Hernes joined the development squad."
+        },
+        {
+          "url": "https://en.wikipedia.org/wiki/2024%E2%80%9325_Newcastle_United_F.C._season",
+          "title": "Wikipedia · 2024–25 Newcastle United F.C. season",
+          "accessedAt": "2026-12-19",
+          "proves": "Permanent transfers in. First team lists Vlachodimos, Kelly, Hall, Ruddy and Osula. Pivaš appears under Academy."
+        },
+        {
+          "url": "https://www.newcastleunited.com/en/news/newcastle-united-sign-gambia-forward-yankuba-minteh",
+          "title": "Newcastle United sign Gambia forward Yankuba Minteh | NUFC",
+          "accessedAt": "2026-12-19",
+          "proves": "1 July transfer followed by season-long loan to Feyenoord."
+        },
+        {
+          "url": "https://www.newcastleunited.com/en/news/goalkeeper-karius-joins-united-on-short-term-contract",
+          "title": "Goalkeeper Karius joins United on short-term contract | NUFC",
+          "accessedAt": "2026-12-19",
+          "proves": "12 September 2022 announcement. Both the club and season dates fall after 1 September."
+        },
+        {
+          "url": "https://www.newcastleunited.com/en/news/i-feel-at-home-pivas-on-life-in-newcastle",
+          "title": "\"I feel at home\" - Pivaš on life in Newcastle | NUFC",
+          "accessedAt": "2026-12-19",
+          "proves": "Club confirms July 2024 arrival and later U21 involvement. The season table places him in the academy section at signing."
+        }
+      ],
+      "answers": [
+        {
+          "canonicalName": "Alexander Isak",
+          "aliases": [],
+          "rarityTier": "tap_in",
+          "seedPickCount": 566,
+          "hintEra": "Summer 2022"
+        },
+        {
+          "canonicalName": "Sandro Tonali",
+          "aliases": [],
+          "rarityTier": "tap_in",
+          "seedPickCount": 533,
+          "hintEra": "Summer 2023"
+        },
+        {
+          "canonicalName": "Nick Pope",
+          "aliases": [],
+          "rarityTier": "tap_in",
+          "seedPickCount": 500,
+          "hintEra": "Summer 2022"
+        },
+        {
+          "canonicalName": "Sven Botman",
+          "aliases": [],
+          "rarityTier": "inside_box",
+          "seedPickCount": 248,
+          "hintEra": "Summer 2022"
+        },
+        {
+          "canonicalName": "Harvey Barnes",
+          "aliases": [],
+          "rarityTier": "inside_box",
+          "seedPickCount": 239,
+          "hintEra": "Summer 2023"
+        },
+        {
+          "canonicalName": "Lewis Hall",
+          "aliases": [],
+          "rarityTier": "outside_box",
+          "seedPickCount": 109,
+          "hintEra": "Summer 2024"
+        },
+        {
+          "canonicalName": "Tino Livramento",
+          "aliases": [
+            "Valentino Livramento"
+          ],
+          "rarityTier": "outside_box",
+          "seedPickCount": 106,
+          "hintEra": "Summer 2023"
+        },
+        {
+          "canonicalName": "Matt Targett",
+          "aliases": [],
+          "rarityTier": "outside_box",
+          "seedPickCount": 103,
+          "hintEra": "Summer 2022"
+        },
+        {
+          "canonicalName": "Lloyd Kelly",
+          "aliases": [],
+          "rarityTier": "screamer",
+          "seedPickCount": 40,
+          "hintEra": "Summer 2024"
+        },
+        {
+          "canonicalName": "Odysseas Vlachodimos",
+          "aliases": [],
+          "rarityTier": "screamer",
+          "seedPickCount": 39,
+          "hintEra": "Summer 2024"
+        },
+        {
+          "canonicalName": "William Osula",
+          "aliases": [],
+          "rarityTier": "half_field",
+          "seedPickCount": 9,
+          "hintEra": "Summer 2024"
+        },
+        {
+          "canonicalName": "John Ruddy",
+          "aliases": [],
+          "rarityTier": "half_field",
+          "seedPickCount": 8,
+          "hintEra": "Summer 2024"
+        },
+        {
+          "canonicalName": "Yankuba Minteh",
+          "aliases": [],
+          "rarityTier": "screamer",
+          "seedPickCount": 24,
+          "hintEra": "Summer 2023"
+        }
+      ],
+      "redraftedBy": "codex/gpt-6.3-astra"
+    }
+  ],
+  "newEntities": [
+    {
+      "id": "player-declan-rice",
+      "canonicalName": "Declan Rice",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-gabriel-jesus",
+      "canonicalName": "Gabriel Jesus",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-martin-odegaard",
+      "canonicalName": "Martin Ødegaard",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-kai-havertz",
+      "canonicalName": "Kai Havertz",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-ben-white",
+      "canonicalName": "Ben White",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-oleksandr-zinchenko",
+      "canonicalName": "Oleksandr Zinchenko",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-aaron-ramsdale",
+      "canonicalName": "Aaron Ramsdale",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-jurrien-timber",
+      "canonicalName": "Jurriën Timber",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-takehiro-tomiyasu",
+      "canonicalName": "Takehiro Tomiyasu",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-fabio-vieira",
+      "canonicalName": "Fábio Vieira",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-nuno-tavares",
+      "canonicalName": "Nuno Tavares",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-albert-sambi-lokonga",
+      "canonicalName": "Albert Sambi Lokonga",
+      "aliases": [
+        "Sambi Lokonga"
+      ],
+      "category": "player"
+    },
+    {
+      "id": "player-matt-turner",
+      "canonicalName": "Matt Turner",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-marquinhos-arsenal",
+      "canonicalName": "Marquinhos (Arsenal)",
+      "aliases": [
+        "Marcus Vinicius Oliveira Alencar"
+      ],
+      "category": "player"
+    },
+    {
+      "id": "player-georginio-wijnaldum",
+      "canonicalName": "Georginio Wijnaldum",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-andrew-robertson",
+      "canonicalName": "Andrew Robertson",
+      "aliases": [
+        "Andy Robertson"
+      ],
+      "category": "player"
+    },
+    {
+      "id": "player-joel-matip",
+      "canonicalName": "Joël Matip",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-alex-oxlade-chamberlain",
+      "canonicalName": "Alex Oxlade-Chamberlain",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-loris-karius",
+      "canonicalName": "Loris Karius",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-nathaniel-clyne",
+      "canonicalName": "Nathaniel Clyne",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-dominic-solanke",
+      "canonicalName": "Dominic Solanke",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-ragnar-klavan",
+      "canonicalName": "Ragnar Klavan",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-alex-manninger",
+      "canonicalName": "Alex Manninger",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-bernardo-silva",
+      "canonicalName": "Bernardo Silva",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-ederson",
+      "canonicalName": "Ederson",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-kyle-walker",
+      "canonicalName": "Kyle Walker",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-riyad-mahrez",
+      "canonicalName": "Riyad Mahrez",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-leroy-sane",
+      "canonicalName": "Leroy Sané",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-ilkay-gundogan",
+      "canonicalName": "İlkay Gündoğan",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-john-stones",
+      "canonicalName": "John Stones",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-claudio-bravo",
+      "canonicalName": "Claudio Bravo",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-benjamin-mendy",
+      "canonicalName": "Benjamin Mendy",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-danilo",
+      "canonicalName": "Danilo",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-nolito",
+      "canonicalName": "Nolito",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-harry-maguire",
+      "canonicalName": "Harry Maguire",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-jadon-sancho",
+      "canonicalName": "Jadon Sancho",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-raphael-varane",
+      "canonicalName": "Raphaël Varane",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-edinson-cavani",
+      "canonicalName": "Edinson Cavani",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-aaron-wan-bissaka",
+      "canonicalName": "Aaron Wan-Bissaka",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-donny-van-de-beek",
+      "canonicalName": "Donny van de Beek",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-daniel-james",
+      "canonicalName": "Daniel James",
+      "aliases": [
+        "Dan James"
+      ],
+      "category": "player"
+    },
+    {
+      "id": "player-alex-telles",
+      "canonicalName": "Alex Telles",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-tom-heaton",
+      "canonicalName": "Tom Heaton",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-facundo-pellistri",
+      "canonicalName": "Facundo Pellistri",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-diego-costa",
+      "canonicalName": "Diego Costa",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-cesc-fabregas",
+      "canonicalName": "Cesc Fàbregas",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-david-luiz",
+      "canonicalName": "David Luiz",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-marcos-alonso",
+      "canonicalName": "Marcos Alonso",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-michy-batshuayi",
+      "canonicalName": "Michy Batshuayi",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-filipe-luis",
+      "canonicalName": "Filipe Luís",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-loic-remy",
+      "canonicalName": "Loïc Rémy",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-eduardo-chelsea",
+      "canonicalName": "Eduardo (Chelsea)",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-richarlison",
+      "canonicalName": "Richarlison",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-cristian-romero",
+      "canonicalName": "Cristian Romero",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-ivan-perisic",
+      "canonicalName": "Ivan Perišić",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-joe-hart",
+      "canonicalName": "Joe Hart",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-pierre-emile-hojbjerg",
+      "canonicalName": "Pierre-Emile Højbjerg",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-yves-bissouma",
+      "canonicalName": "Yves Bissouma",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-sergio-reguilon",
+      "canonicalName": "Sergio Reguilón",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-emerson-royal",
+      "canonicalName": "Emerson Royal",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-matt-doherty",
+      "canonicalName": "Matt Doherty",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-bryan-gil",
+      "canonicalName": "Bryan Gil",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-fraser-forster",
+      "canonicalName": "Fraser Forster",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-djed-spence",
+      "canonicalName": "Djed Spence",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-joe-rodon",
+      "canonicalName": "Joe Rodon",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-jordan-pickford",
+      "canonicalName": "Jordan Pickford",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-alex-iwobi",
+      "canonicalName": "Alex Iwobi",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-lucas-digne",
+      "canonicalName": "Lucas Digne",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-moise-kean",
+      "canonicalName": "Moise Kean",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-gylfi-sigurdsson",
+      "canonicalName": "Gylfi Sigurðsson",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-michael-keane",
+      "canonicalName": "Michael Keane",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-yerry-mina",
+      "canonicalName": "Yerry Mina",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-andre-gomes",
+      "canonicalName": "André Gomes",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-fabian-delph",
+      "canonicalName": "Fabian Delph",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-davy-klaassen",
+      "canonicalName": "Davy Klaassen",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-bernard",
+      "canonicalName": "Bernard",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-nikola-vlasic",
+      "canonicalName": "Nikola Vlašić",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-sandro-ramirez",
+      "canonicalName": "Sandro Ramírez",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-jean-philippe-gbamin",
+      "canonicalName": "Jean-Philippe Gbamin",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-cuco-martina",
+      "canonicalName": "Cuco Martina",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-jonas-lossl",
+      "canonicalName": "Jonas Lössl",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-sebastien-haller",
+      "canonicalName": "Sébastien Haller",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-jack-wilshere",
+      "canonicalName": "Jack Wilshere",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-tomas-soucek",
+      "canonicalName": "Tomáš Souček",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-lukasz-fabianski",
+      "canonicalName": "Łukasz Fabiański",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-felipe-anderson",
+      "canonicalName": "Felipe Anderson",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-andriy-yarmolenko",
+      "canonicalName": "Andriy Yarmolenko",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-vladimir-coufal",
+      "canonicalName": "Vladimír Coufal",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-pablo-fornals",
+      "canonicalName": "Pablo Fornals",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-issa-diop",
+      "canonicalName": "Issa Diop",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-lucas-perez",
+      "canonicalName": "Lucas Pérez",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-ryan-fredericks",
+      "canonicalName": "Ryan Fredericks",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-fabian-balbuena",
+      "canonicalName": "Fabián Balbuena",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-carlos-sanchez",
+      "canonicalName": "Carlos Sánchez",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-albian-ajeti",
+      "canonicalName": "Albian Ajeti",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-david-martin",
+      "canonicalName": "David Martin",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-roberto-west-ham",
+      "canonicalName": "Roberto (West Ham)",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-kaoru-mitoma",
+      "canonicalName": "Kaoru Mitoma",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-james-milner",
+      "canonicalName": "James Milner",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-marc-cucurella",
+      "canonicalName": "Marc Cucurella",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-joao-pedro",
+      "canonicalName": "João Pedro",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-billy-gilmour",
+      "canonicalName": "Billy Gilmour",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-pervis-estupinan",
+      "canonicalName": "Pervis Estupiñán",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-julio-enciso",
+      "canonicalName": "Julio Enciso",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-carlos-baleba",
+      "canonicalName": "Carlos Baleba",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-bart-verbruggen",
+      "canonicalName": "Bart Verbruggen",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-mahmoud-dahoud",
+      "canonicalName": "Mahmoud Dahoud",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-enock-mwepu",
+      "canonicalName": "Enock Mwepu",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-igor-julio",
+      "canonicalName": "Igor Julio",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-kjell-scherpen",
+      "canonicalName": "Kjell Scherpen",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-alexander-isak",
+      "canonicalName": "Alexander Isak",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-sandro-tonali",
+      "canonicalName": "Sandro Tonali",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-nick-pope",
+      "canonicalName": "Nick Pope",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-sven-botman",
+      "canonicalName": "Sven Botman",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-harvey-barnes",
+      "canonicalName": "Harvey Barnes",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-lewis-hall",
+      "canonicalName": "Lewis Hall",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-tino-livramento",
+      "canonicalName": "Tino Livramento",
+      "aliases": [
+        "Valentino Livramento"
+      ],
+      "category": "player"
+    },
+    {
+      "id": "player-matt-targett",
+      "canonicalName": "Matt Targett",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-lloyd-kelly",
+      "canonicalName": "Lloyd Kelly",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-odysseas-vlachodimos",
+      "canonicalName": "Odysseas Vlachodimos",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-william-osula",
+      "canonicalName": "William Osula",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-john-ruddy",
+      "canonicalName": "John Ruddy",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-roberto-firmino",
+      "canonicalName": "Roberto Firmino",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-joe-gomez",
+      "canonicalName": "Joe Gomez",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-christian-benteke",
+      "canonicalName": "Christian Benteke",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-danny-ings",
+      "canonicalName": "Danny Ings",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-adam-bogdan",
+      "canonicalName": "Ádám Bogdán",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-marlos-moreno",
+      "canonicalName": "Marlos Moreno",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-philippe-sandler",
+      "canonicalName": "Philippe Sandler",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-mario-pasalic",
+      "canonicalName": "Mario Pašalić",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-asmir-begovic",
+      "canonicalName": "Asmir Begović",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-baba-rahman",
+      "canonicalName": "Baba Rahman",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-kenedy",
+      "canonicalName": "Kenedy",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-papy-djilobodji",
+      "canonicalName": "Papy Djilobodji",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-michael-hector",
+      "canonicalName": "Michael Hector",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-danilo-pantic",
+      "canonicalName": "Danilo Pantić",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-nathan-chelsea",
+      "canonicalName": "Nathan (Chelsea)",
+      "aliases": [
+        "Nathan"
+      ],
+      "category": "player"
+    },
+    {
+      "id": "player-pape-matar-sarr",
+      "canonicalName": "Pape Matar Sarr",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-destiny-udogie",
+      "canonicalName": "Destiny Udogie",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-henry-onyekuru",
+      "canonicalName": "Henry Onyekuru",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-goncalo-cardoso",
+      "canonicalName": "Gonçalo Cardoso",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-yankuba-minteh",
+      "canonicalName": "Yankuba Minteh",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-taiwo-awoniyi",
+      "canonicalName": "Taiwo Awoniyi",
+      "aliases": [
+        "Awoniyi"
+      ],
+      "category": "player"
+    },
+    {
+      "id": "player-joao-virginia",
+      "canonicalName": "João Virgínia",
+      "aliases": [
+        "Virginia"
+      ],
+      "category": "player"
+    },
+    {
+      "id": "player-abdallah-sima",
+      "canonicalName": "Abdallah Sima",
+      "aliases": [
+        "Sima"
+      ],
+      "category": "player"
+    },
+    {
+      "id": "player-simon-adingra",
+      "canonicalName": "Simon Adingra",
+      "aliases": [
+        "Adingra"
+      ],
+      "category": "player"
+    }
+  ]
+}

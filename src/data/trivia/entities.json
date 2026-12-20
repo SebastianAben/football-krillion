@@ -1,6 +1,6 @@
 {
-  "version": "1.0.0",
-  "verifiedAt": "2026-12-10",
+  "version": "1.1.2",
+  "verifiedAt": "2026-12-20",
   "entities": [
     {
       "id": "club-1-fc-kaiserslautern",
@@ -3434,7 +3434,9 @@
       "aliases": [
         "Munich Allianz Arena",
         "Munich Football Arena",
-        "Fußball Arena München"
+        "Fußball Arena München",
+        "FIFA World Cup Stadium Munich",
+        "Football Arena Munich"
       ],
       "subtitle": "Germany · Stadium",
       "category": "stadium"
@@ -3643,7 +3645,8 @@
       "id": "stadium-johan-cruyff-arena",
       "canonicalName": "Johan Cruyff Arena",
       "aliases": [
-        "Amsterdam Arena"
+        "Amsterdam Arena",
+        "Johan Cruijff Arena"
       ],
       "subtitle": "Netherlands · Stadium",
       "category": "stadium"
@@ -3831,7 +3834,8 @@
       "id": "stadium-signal-iduna-park",
       "canonicalName": "Signal Iduna Park",
       "aliases": [
-        "Westfalenstadion"
+        "Westfalenstadion",
+        "FIFA World Cup Stadium Dortmund"
       ],
       "subtitle": "Germany · Stadium",
       "category": "stadium"
@@ -3841,7 +3845,8 @@
       "canonicalName": "Soccer City",
       "aliases": [
         "FNB Stadium",
-        "First National Bank Stadium"
+        "First National Bank Stadium",
+        "Soccer City Stadium"
       ],
       "subtitle": "South Africa · Stadium",
       "category": "stadium"
@@ -4126,6 +4131,3594 @@
       ],
       "subtitle": "Europe · Tournament",
       "category": "tournament"
+    },
+    {
+      "id": "player-abby-dahlkemper",
+      "canonicalName": "Abby Dahlkemper",
+      "aliases": [],
+      "subtitle": "USA · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-adrien-silva",
+      "canonicalName": "Adrien Silva",
+      "aliases": [],
+      "subtitle": "Portugal · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-alex-morgan",
+      "canonicalName": "Alex Morgan",
+      "aliases": [],
+      "subtitle": "USA · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-alexis-mac-allister",
+      "canonicalName": "Alexis Mac Allister",
+      "aliases": [],
+      "subtitle": "Argentina · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-alyssa-naeher",
+      "canonicalName": "Alyssa Naeher",
+      "aliases": [],
+      "subtitle": "USA · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-angel-di-maria",
+      "canonicalName": "Ángel Di María",
+      "aliases": [],
+      "subtitle": "Argentina · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-aya-miyama",
+      "canonicalName": "Aya Miyama",
+      "aliases": [],
+      "subtitle": "Japan · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-aya-sameshima",
+      "canonicalName": "Aya Sameshima",
+      "aliases": [],
+      "subtitle": "Japan · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-ayumi-kaihori",
+      "canonicalName": "Ayumi Kaihori",
+      "aliases": [],
+      "subtitle": "Japan · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-azusa-iwashimizu",
+      "canonicalName": "Azusa Iwashimizu",
+      "aliases": [],
+      "subtitle": "Japan · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-bastian-schweinsteiger",
+      "canonicalName": "Bastian Schweinsteiger",
+      "aliases": [],
+      "subtitle": "Germany · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-becky-sauerbrunn",
+      "canonicalName": "Becky Sauerbrunn",
+      "aliases": [],
+      "subtitle": "USA · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-benedikt-howedes",
+      "canonicalName": "Benedikt Höwedes",
+      "aliases": [],
+      "subtitle": "Germany · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-benjamin-pavard",
+      "canonicalName": "Benjamin Pavard",
+      "aliases": [],
+      "subtitle": "France · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-blaise-matuidi",
+      "canonicalName": "Blaise Matuidi",
+      "aliases": [],
+      "subtitle": "France · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-carles-puyol",
+      "canonicalName": "Carles Puyol",
+      "aliases": [],
+      "subtitle": "Spain · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-cedric-soares",
+      "canonicalName": "Cédric Soares",
+      "aliases": [
+        "Cédric"
+      ],
+      "subtitle": "Portugal · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-christoph-kramer",
+      "canonicalName": "Christoph Kramer",
+      "aliases": [],
+      "subtitle": "Germany · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-ciro-immobile",
+      "canonicalName": "Ciro Immobile",
+      "aliases": [],
+      "subtitle": "Italy · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-cristian-romero",
+      "canonicalName": "Cristian Romero",
+      "aliases": [],
+      "subtitle": "Argentina · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-crystal-dunn",
+      "canonicalName": "Crystal Dunn",
+      "aliases": [],
+      "subtitle": "USA · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-dani-alves",
+      "canonicalName": "Dani Alves",
+      "aliases": [
+        "Daniel Alves"
+      ],
+      "subtitle": "Player",
+      "category": "player"
+    },
+    {
+      "id": "player-djimi-traore",
+      "canonicalName": "Djimi Traoré",
+      "aliases": [],
+      "subtitle": "Player",
+      "category": "player"
+    },
+    {
+      "id": "player-emerson-palmieri",
+      "canonicalName": "Emerson Palmieri",
+      "aliases": [
+        "Emerson"
+      ],
+      "subtitle": "Italy · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-enzo-fernandez",
+      "canonicalName": "Enzo Fernández",
+      "aliases": [],
+      "subtitle": "Argentina · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-eric-abidal",
+      "canonicalName": "Éric Abidal",
+      "aliases": [],
+      "subtitle": "Player",
+      "category": "player"
+    },
+    {
+      "id": "player-federico-chiesa",
+      "canonicalName": "Federico Chiesa",
+      "aliases": [],
+      "subtitle": "Italy · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-gerard-pique",
+      "canonicalName": "Gerard Piqué",
+      "aliases": [],
+      "subtitle": "Spain · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-gianluigi-donnarumma",
+      "canonicalName": "Gianluigi Donnarumma",
+      "aliases": [],
+      "subtitle": "Italy · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-giorgio-chiellini",
+      "canonicalName": "Giorgio Chiellini",
+      "aliases": [],
+      "subtitle": "Italy · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-giovanni-di-lorenzo",
+      "canonicalName": "Giovanni Di Lorenzo",
+      "aliases": [],
+      "subtitle": "Italy · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-harry-kewell",
+      "canonicalName": "Harry Kewell",
+      "aliases": [],
+      "subtitle": "Player",
+      "category": "player"
+    },
+    {
+      "id": "player-homare-sawa",
+      "canonicalName": "Homare Sawa",
+      "aliases": [],
+      "subtitle": "Japan · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-hugo-lloris",
+      "canonicalName": "Hugo Lloris",
+      "aliases": [],
+      "subtitle": "France · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-jamie-carragher",
+      "canonicalName": "Jamie Carragher",
+      "aliases": [],
+      "subtitle": "Player",
+      "category": "player"
+    },
+    {
+      "id": "player-javier-mascherano",
+      "canonicalName": "Javier Mascherano",
+      "aliases": [],
+      "subtitle": "Player",
+      "category": "player"
+    },
+    {
+      "id": "player-jerome-boateng",
+      "canonicalName": "Jérôme Boateng",
+      "aliases": [],
+      "subtitle": "Germany · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-jerzy-dudek",
+      "canonicalName": "Jerzy Dudek",
+      "aliases": [],
+      "subtitle": "Player",
+      "category": "player"
+    },
+    {
+      "id": "player-joan-capdevila",
+      "canonicalName": "Joan Capdevila",
+      "aliases": [],
+      "subtitle": "Spain · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-joao-mario",
+      "canonicalName": "João Mário",
+      "aliases": [],
+      "subtitle": "Portugal · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-john-arne-riise",
+      "canonicalName": "John Arne Riise",
+      "aliases": [],
+      "subtitle": "Player",
+      "category": "player"
+    },
+    {
+      "id": "player-jorginho",
+      "canonicalName": "Jorginho",
+      "aliases": [],
+      "subtitle": "Italy · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-jose-fonte",
+      "canonicalName": "José Fonte",
+      "aliases": [],
+      "subtitle": "Portugal · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-julian-alvarez",
+      "canonicalName": "Julián Álvarez",
+      "aliases": [],
+      "subtitle": "Argentina · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-julie-ertz",
+      "canonicalName": "Julie Ertz",
+      "aliases": [],
+      "subtitle": "USA · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-kelley-ohara",
+      "canonicalName": "Kelley O'Hara",
+      "aliases": [],
+      "subtitle": "USA · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-kozue-ando",
+      "canonicalName": "Kozue Ando",
+      "aliases": [],
+      "subtitle": "Japan · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-leonardo-bonucci",
+      "canonicalName": "Leonardo Bonucci",
+      "aliases": [],
+      "subtitle": "Italy · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-lorenzo-insigne",
+      "canonicalName": "Lorenzo Insigne",
+      "aliases": [],
+      "subtitle": "Italy · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-lucas-hernandez",
+      "canonicalName": "Lucas Hernández",
+      "aliases": [],
+      "subtitle": "France · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-luis-garcia",
+      "canonicalName": "Luis García",
+      "aliases": [],
+      "subtitle": "Player",
+      "category": "player"
+    },
+    {
+      "id": "player-marco-verratti",
+      "canonicalName": "Marco Verratti",
+      "aliases": [],
+      "subtitle": "Italy · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-mats-hummels",
+      "canonicalName": "Mats Hummels",
+      "aliases": [],
+      "subtitle": "Germany · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-megan-rapinoe",
+      "canonicalName": "Megan Rapinoe",
+      "aliases": [],
+      "subtitle": "USA · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-milan-baros",
+      "canonicalName": "Milan Baroš",
+      "aliases": [],
+      "subtitle": "Player",
+      "category": "player"
+    },
+    {
+      "id": "player-mizuho-sakaguchi",
+      "canonicalName": "Mizuho Sakaguchi",
+      "aliases": [],
+      "subtitle": "Japan · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-nahomi-kawasumi",
+      "canonicalName": "Nahomi Kawasumi",
+      "aliases": [],
+      "subtitle": "Japan · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-nahuel-molina",
+      "canonicalName": "Nahuel Molina",
+      "aliases": [],
+      "subtitle": "Argentina · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-nani",
+      "canonicalName": "Nani",
+      "aliases": [],
+      "subtitle": "Portugal · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-nicolas-otamendi",
+      "canonicalName": "Nicolás Otamendi",
+      "aliases": [],
+      "subtitle": "Argentina · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-nicolas-tagliafico",
+      "canonicalName": "Nicolás Tagliafico",
+      "aliases": [],
+      "subtitle": "Argentina · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-nicolo-barella",
+      "canonicalName": "Nicolò Barella",
+      "aliases": [],
+      "subtitle": "Italy · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-olivier-giroud",
+      "canonicalName": "Olivier Giroud",
+      "aliases": [],
+      "subtitle": "France · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-pedro-rodriguez",
+      "canonicalName": "Pedro Rodríguez",
+      "aliases": [
+        "Pedro"
+      ],
+      "subtitle": "Spain · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-pepe",
+      "canonicalName": "Pepe",
+      "aliases": [],
+      "subtitle": "Portugal · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-raphael-guerreiro",
+      "canonicalName": "Raphaël Guerreiro",
+      "aliases": [],
+      "subtitle": "Portugal · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-raphael-varane",
+      "canonicalName": "Raphaël Varane",
+      "aliases": [],
+      "subtitle": "France · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-renato-sanches",
+      "canonicalName": "Renato Sanches",
+      "aliases": [],
+      "subtitle": "Portugal · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-rodrigo-de-paul",
+      "canonicalName": "Rodrigo De Paul",
+      "aliases": [],
+      "subtitle": "Argentina · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-rose-lavelle",
+      "canonicalName": "Rose Lavelle",
+      "aliases": [],
+      "subtitle": "USA · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-rui-patricio",
+      "canonicalName": "Rui Patrício",
+      "aliases": [],
+      "subtitle": "Portugal · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-saki-kumagai",
+      "canonicalName": "Saki Kumagai",
+      "aliases": [],
+      "subtitle": "Japan · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-samantha-mewis",
+      "canonicalName": "Samantha Mewis",
+      "aliases": [
+        "Sam Mewis"
+      ],
+      "subtitle": "USA · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-sami-hyypia",
+      "canonicalName": "Sami Hyypiä",
+      "aliases": [],
+      "subtitle": "Player",
+      "category": "player"
+    },
+    {
+      "id": "player-samuel-umtiti",
+      "canonicalName": "Samuel Umtiti",
+      "aliases": [],
+      "subtitle": "France · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-sergio-busquets",
+      "canonicalName": "Sergio Busquets",
+      "aliases": [],
+      "subtitle": "Spain · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-shinobu-ohno",
+      "canonicalName": "Shinobu Ohno",
+      "aliases": [],
+      "subtitle": "Japan · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-steve-finnan",
+      "canonicalName": "Steve Finnan",
+      "aliases": [
+        "Stephen Finnan"
+      ],
+      "subtitle": "Player",
+      "category": "player"
+    },
+    {
+      "id": "player-tobin-heath",
+      "canonicalName": "Tobin Heath",
+      "aliases": [],
+      "subtitle": "USA · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-toni-kroos",
+      "canonicalName": "Toni Kroos",
+      "aliases": [],
+      "subtitle": "Germany · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-victor-valdes",
+      "canonicalName": "Víctor Valdés",
+      "aliases": [],
+      "subtitle": "Player",
+      "category": "player"
+    },
+    {
+      "id": "player-william-carvalho",
+      "canonicalName": "William Carvalho",
+      "aliases": [],
+      "subtitle": "Portugal · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-xabi-alonso",
+      "canonicalName": "Xabi Alonso",
+      "aliases": [],
+      "subtitle": "Spain · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-yukari-kinga",
+      "canonicalName": "Yukari Kinga",
+      "aliases": [],
+      "subtitle": "Japan · Player",
+      "category": "player"
+    },
+    {
+      "id": "country-angola",
+      "canonicalName": "Angola",
+      "aliases": [],
+      "subtitle": "National Team",
+      "category": "country"
+    },
+    {
+      "id": "country-cape-verde",
+      "canonicalName": "Cape Verde",
+      "aliases": [
+        "Cabo Verde"
+      ],
+      "subtitle": "National Team",
+      "category": "country"
+    },
+    {
+      "id": "country-equatorial-guinea",
+      "canonicalName": "Equatorial Guinea",
+      "aliases": [],
+      "subtitle": "National Team",
+      "category": "country"
+    },
+    {
+      "id": "country-georgia",
+      "canonicalName": "Georgia",
+      "aliases": [],
+      "subtitle": "National Team",
+      "category": "country"
+    },
+    {
+      "id": "country-guinea",
+      "canonicalName": "Guinea",
+      "aliases": [],
+      "subtitle": "National Team",
+      "category": "country"
+    },
+    {
+      "id": "country-jordan",
+      "canonicalName": "Jordan",
+      "aliases": [],
+      "subtitle": "National Team",
+      "category": "country"
+    },
+    {
+      "id": "country-mauritania",
+      "canonicalName": "Mauritania",
+      "aliases": [],
+      "subtitle": "National Team",
+      "category": "country"
+    },
+    {
+      "id": "country-namibia",
+      "canonicalName": "Namibia",
+      "aliases": [],
+      "subtitle": "National Team",
+      "category": "country"
+    },
+    {
+      "id": "country-slovenia",
+      "canonicalName": "Slovenia",
+      "aliases": [],
+      "subtitle": "National Team",
+      "category": "country"
+    },
+    {
+      "id": "country-tajikistan",
+      "canonicalName": "Tajikistan",
+      "aliases": [],
+      "subtitle": "National Team",
+      "category": "country"
+    },
+    {
+      "id": "country-uzbekistan",
+      "canonicalName": "Uzbekistan",
+      "aliases": [],
+      "subtitle": "National Team",
+      "category": "country"
+    },
+    {
+      "id": "club-ado-den-haag",
+      "canonicalName": "ADO Den Haag",
+      "aliases": [
+        "ADO"
+      ],
+      "subtitle": "Netherlands · Club",
+      "category": "club"
+    },
+    {
+      "id": "club-bari",
+      "canonicalName": "Bari",
+      "aliases": [],
+      "subtitle": "Italy · Club",
+      "category": "club"
+    },
+    {
+      "id": "club-birmingham-city",
+      "canonicalName": "Birmingham City",
+      "aliases": [
+        "Birmingham"
+      ],
+      "subtitle": "England · Club",
+      "category": "club"
+    },
+    {
+      "id": "club-bologna",
+      "canonicalName": "Bologna",
+      "aliases": [],
+      "subtitle": "Italy · Club",
+      "category": "club"
+    },
+    {
+      "id": "club-bolton-wanderers",
+      "canonicalName": "Bolton Wanderers",
+      "aliases": [
+        "Bolton"
+      ],
+      "subtitle": "England · Club",
+      "category": "club"
+    },
+    {
+      "id": "club-charlton-athletic",
+      "canonicalName": "Charlton Athletic",
+      "aliases": [
+        "Charlton"
+      ],
+      "subtitle": "England · Club",
+      "category": "club"
+    },
+    {
+      "id": "club-fc-groningen",
+      "canonicalName": "FC Groningen",
+      "aliases": [
+        "Groningen"
+      ],
+      "subtitle": "Netherlands · Club",
+      "category": "club"
+    },
+    {
+      "id": "club-fc-metz",
+      "canonicalName": "FC Metz",
+      "aliases": [
+        "Metz"
+      ],
+      "subtitle": "France · Club",
+      "category": "club"
+    },
+    {
+      "id": "club-fc-utrecht",
+      "canonicalName": "FC Utrecht",
+      "aliases": [
+        "Utrecht"
+      ],
+      "subtitle": "Netherlands · Club",
+      "category": "club"
+    },
+    {
+      "id": "club-genoa",
+      "canonicalName": "Genoa",
+      "aliases": [],
+      "subtitle": "Italy · Club",
+      "category": "club"
+    },
+    {
+      "id": "club-hannover-96",
+      "canonicalName": "Hannover 96",
+      "aliases": [
+        "Hannoverscher SV 96"
+      ],
+      "subtitle": "Germany · Club",
+      "category": "club"
+    },
+    {
+      "id": "club-heracles-almelo",
+      "canonicalName": "Heracles Almelo",
+      "aliases": [
+        "Heracles"
+      ],
+      "subtitle": "Netherlands · Club",
+      "category": "club"
+    },
+    {
+      "id": "club-levante",
+      "canonicalName": "Levante",
+      "aliases": [
+        "Levante UD"
+      ],
+      "subtitle": "Spain · Club",
+      "category": "club"
+    },
+    {
+      "id": "club-malaga",
+      "canonicalName": "Málaga",
+      "aliases": [
+        "Málaga CF"
+      ],
+      "subtitle": "Spain · Club",
+      "category": "club"
+    },
+    {
+      "id": "club-montpellier",
+      "canonicalName": "Montpellier",
+      "aliases": [
+        "Montpellier HSC"
+      ],
+      "subtitle": "France · Club",
+      "category": "club"
+    },
+    {
+      "id": "club-ogc-nice",
+      "canonicalName": "OGC Nice",
+      "aliases": [
+        "Nice"
+      ],
+      "subtitle": "France · Club",
+      "category": "club"
+    },
+    {
+      "id": "club-palermo",
+      "canonicalName": "Palermo",
+      "aliases": [],
+      "subtitle": "Italy · Club",
+      "category": "club"
+    },
+    {
+      "id": "club-parma",
+      "canonicalName": "Parma",
+      "aliases": [
+        "Parma Calcio"
+      ],
+      "subtitle": "Italy · Club",
+      "category": "club"
+    },
+    {
+      "id": "club-rc-lens",
+      "canonicalName": "RC Lens",
+      "aliases": [
+        "Lens"
+      ],
+      "subtitle": "France · Club",
+      "category": "club"
+    },
+    {
+      "id": "club-stade-rennais",
+      "canonicalName": "Stade Rennais",
+      "aliases": [
+        "Rennes",
+        "Stade Rennais FC"
+      ],
+      "subtitle": "France · Club",
+      "category": "club"
+    },
+    {
+      "id": "club-stoke-city",
+      "canonicalName": "Stoke City",
+      "aliases": [
+        "Stoke"
+      ],
+      "subtitle": "England · Club",
+      "category": "club"
+    },
+    {
+      "id": "club-vitesse",
+      "canonicalName": "Vitesse",
+      "aliases": [
+        "Vitesse Arnhem"
+      ],
+      "subtitle": "Netherlands · Club",
+      "category": "club"
+    },
+    {
+      "id": "club-willem-ii",
+      "canonicalName": "Willem II",
+      "aliases": [],
+      "subtitle": "Netherlands · Club",
+      "category": "club"
+    },
+    {
+      "id": "manager-tite",
+      "canonicalName": "Tite",
+      "aliases": [],
+      "category": "manager"
+    },
+    {
+      "id": "manager-walid-regragui",
+      "canonicalName": "Walid Regragui",
+      "aliases": [],
+      "category": "manager"
+    },
+    {
+      "id": "manager-zlatko-dalic",
+      "canonicalName": "Zlatko Dalić",
+      "aliases": [],
+      "category": "manager"
+    },
+    {
+      "id": "manager-gregg-berhalter",
+      "canonicalName": "Gregg Berhalter",
+      "aliases": [],
+      "category": "manager"
+    },
+    {
+      "id": "manager-hajime-moriyasu",
+      "canonicalName": "Hajime Moriyasu",
+      "aliases": [],
+      "category": "manager"
+    },
+    {
+      "id": "manager-paulo-bento",
+      "canonicalName": "Paulo Bento",
+      "aliases": [],
+      "category": "manager"
+    },
+    {
+      "id": "manager-aliou-cisse",
+      "canonicalName": "Aliou Cissé",
+      "aliases": [],
+      "category": "manager"
+    },
+    {
+      "id": "manager-murat-yakin",
+      "canonicalName": "Murat Yakin",
+      "aliases": [],
+      "category": "manager"
+    },
+    {
+      "id": "manager-graham-arnold",
+      "canonicalName": "Graham Arnold",
+      "aliases": [],
+      "category": "manager"
+    },
+    {
+      "id": "manager-czeslaw-michniewicz",
+      "canonicalName": "Czesław Michniewicz",
+      "aliases": [],
+      "category": "manager"
+    },
+    {
+      "id": "manager-diego-maradona",
+      "canonicalName": "Diego Maradona",
+      "aliases": [],
+      "category": "manager"
+    },
+    {
+      "id": "manager-dunga",
+      "canonicalName": "Dunga",
+      "aliases": [],
+      "category": "manager"
+    },
+    {
+      "id": "manager-bert-van-marwijk",
+      "canonicalName": "Bert van Marwijk",
+      "aliases": [],
+      "category": "manager"
+    },
+    {
+      "id": "manager-oscar-tabarez",
+      "canonicalName": "Óscar Tabárez",
+      "aliases": [],
+      "category": "manager"
+    },
+    {
+      "id": "manager-gerardo-martino",
+      "canonicalName": "Gerardo Martino",
+      "aliases": [],
+      "category": "manager"
+    },
+    {
+      "id": "manager-milovan-rajevac",
+      "canonicalName": "Milovan Rajevac",
+      "aliases": [],
+      "category": "manager"
+    },
+    {
+      "id": "manager-guus-hiddink",
+      "canonicalName": "Guus Hiddink",
+      "aliases": [],
+      "category": "manager"
+    },
+    {
+      "id": "manager-rudi-voller",
+      "canonicalName": "Rudi Völler",
+      "aliases": [],
+      "category": "manager"
+    },
+    {
+      "id": "manager-bruce-arena",
+      "canonicalName": "Bruce Arena",
+      "aliases": [],
+      "category": "manager"
+    },
+    {
+      "id": "manager-senol-gunes",
+      "canonicalName": "Şenol Güneş",
+      "aliases": [],
+      "category": "manager"
+    },
+    {
+      "id": "manager-jose-antonio-camacho",
+      "canonicalName": "José Antonio Camacho",
+      "aliases": [
+        "Camacho"
+      ],
+      "category": "manager"
+    },
+    {
+      "id": "manager-bruno-metsu",
+      "canonicalName": "Bruno Metsu",
+      "aliases": [],
+      "category": "manager"
+    },
+    {
+      "id": "manager-sarina-wiegman",
+      "canonicalName": "Sarina Wiegman",
+      "aliases": [],
+      "category": "manager"
+    },
+    {
+      "id": "manager-jorge-vilda",
+      "canonicalName": "Jorge Vilda",
+      "aliases": [],
+      "category": "manager"
+    },
+    {
+      "id": "manager-herve-renard",
+      "canonicalName": "Hervé Renard",
+      "aliases": [],
+      "category": "manager"
+    },
+    {
+      "id": "manager-vlatko-andonovski",
+      "canonicalName": "Vlatko Andonovski",
+      "aliases": [],
+      "category": "manager"
+    },
+    {
+      "id": "manager-tony-gustavsson",
+      "canonicalName": "Tony Gustavsson",
+      "aliases": [],
+      "category": "manager"
+    },
+    {
+      "id": "manager-peter-gerhardsson",
+      "canonicalName": "Peter Gerhardsson",
+      "aliases": [],
+      "category": "manager"
+    },
+    {
+      "id": "manager-futoshi-ikeda",
+      "canonicalName": "Futoshi Ikeda",
+      "aliases": [],
+      "category": "manager"
+    },
+    {
+      "id": "manager-andries-jonker",
+      "canonicalName": "Andries Jonker",
+      "aliases": [],
+      "category": "manager"
+    },
+    {
+      "id": "manager-hege-riise",
+      "canonicalName": "Hege Riise",
+      "aliases": [],
+      "category": "manager"
+    },
+    {
+      "id": "manager-desiree-ellis",
+      "canonicalName": "Desiree Ellis",
+      "aliases": [],
+      "category": "manager"
+    },
+    {
+      "id": "manager-inka-grings",
+      "canonicalName": "Inka Grings",
+      "aliases": [],
+      "category": "manager"
+    },
+    {
+      "id": "manager-randy-waldrum",
+      "canonicalName": "Randy Waldrum",
+      "aliases": [],
+      "category": "manager"
+    },
+    {
+      "id": "manager-reynald-pedros",
+      "canonicalName": "Reynald Pedros",
+      "aliases": [],
+      "category": "manager"
+    },
+    {
+      "id": "manager-lars-sondergaard",
+      "canonicalName": "Lars Søndergaard",
+      "aliases": [],
+      "category": "manager"
+    },
+    {
+      "id": "manager-nelson-abadia",
+      "canonicalName": "Nelson Abadía",
+      "aliases": [],
+      "category": "manager"
+    },
+    {
+      "id": "manager-lorne-donaldson",
+      "canonicalName": "Lorne Donaldson",
+      "aliases": [],
+      "category": "manager"
+    },
+    {
+      "id": "manager-chris-coleman",
+      "canonicalName": "Chris Coleman",
+      "aliases": [],
+      "category": "manager"
+    },
+    {
+      "id": "manager-marc-wilmots",
+      "canonicalName": "Marc Wilmots",
+      "aliases": [],
+      "category": "manager"
+    },
+    {
+      "id": "manager-lars-lagerback",
+      "canonicalName": "Lars Lagerbäck",
+      "aliases": [],
+      "category": "manager"
+    },
+    {
+      "id": "manager-adam-nawalka",
+      "canonicalName": "Adam Nawałka",
+      "aliases": [],
+      "category": "manager"
+    },
+    {
+      "id": "manager-heimir-hallgrimsson",
+      "canonicalName": "Heimir Hallgrímsson",
+      "aliases": [],
+      "category": "manager"
+    },
+    {
+      "id": "manager-ronald-koeman",
+      "canonicalName": "Ronald Koeman",
+      "aliases": [],
+      "category": "manager"
+    },
+    {
+      "id": "manager-roberto-martinez",
+      "canonicalName": "Roberto Martínez",
+      "aliases": [],
+      "category": "manager"
+    },
+    {
+      "id": "manager-vincenzo-montella",
+      "canonicalName": "Vincenzo Montella",
+      "aliases": [],
+      "category": "manager"
+    },
+    {
+      "id": "manager-carlos-queiroz",
+      "canonicalName": "Carlos Queiroz",
+      "aliases": [],
+      "category": "manager"
+    },
+    {
+      "id": "manager-paul-le-guen",
+      "canonicalName": "Paul Le Guen",
+      "aliases": [],
+      "category": "manager"
+    },
+    {
+      "id": "manager-javier-irureta",
+      "canonicalName": "Javier Irureta",
+      "aliases": [],
+      "category": "manager"
+    },
+    {
+      "id": "manager-massimiliano-allegri",
+      "canonicalName": "Massimiliano Allegri",
+      "aliases": [],
+      "category": "manager"
+    },
+    {
+      "id": "manager-jorge-jesus",
+      "canonicalName": "Jorge Jesus",
+      "aliases": [],
+      "category": "manager"
+    },
+    {
+      "id": "manager-ivan-jovanovic",
+      "canonicalName": "Ivan Jovanović",
+      "aliases": [],
+      "category": "manager"
+    },
+    {
+      "id": "manager-gian-piero-gasperini",
+      "canonicalName": "Gian Piero Gasperini",
+      "aliases": [],
+      "category": "manager"
+    },
+    {
+      "id": "manager-quique-setien",
+      "canonicalName": "Quique Setién",
+      "aliases": [],
+      "category": "manager"
+    },
+    {
+      "id": "manager-rudi-garcia",
+      "canonicalName": "Rudi Garcia",
+      "aliases": [],
+      "category": "manager"
+    },
+    {
+      "id": "manager-xabi-alonso",
+      "canonicalName": "Xabi Alonso",
+      "aliases": [],
+      "category": "manager"
+    },
+    {
+      "id": "manager-daniele-de-rossi",
+      "canonicalName": "Daniele De Rossi",
+      "aliases": [],
+      "category": "manager"
+    },
+    {
+      "id": "manager-stefano-pioli",
+      "canonicalName": "Stefano Pioli",
+      "aliases": [],
+      "category": "manager"
+    },
+    {
+      "id": "manager-roger-schmidt",
+      "canonicalName": "Roger Schmidt",
+      "aliases": [],
+      "category": "manager"
+    },
+    {
+      "id": "manager-jean-louis-gasset",
+      "canonicalName": "Jean-Louis Gasset",
+      "aliases": [],
+      "category": "manager"
+    },
+    {
+      "id": "stadium-soldier-field",
+      "canonicalName": "Soldier Field",
+      "aliases": [],
+      "subtitle": "USA · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-giants-stadium",
+      "canonicalName": "Giants Stadium",
+      "aliases": [],
+      "subtitle": "USA · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-cotton-bowl",
+      "canonicalName": "Cotton Bowl",
+      "aliases": [],
+      "subtitle": "USA · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-rfk-stadium",
+      "canonicalName": "RFK Stadium",
+      "aliases": [
+        "Robert F. Kennedy Memorial Stadium"
+      ],
+      "subtitle": "USA · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-citrus-bowl",
+      "canonicalName": "Citrus Bowl",
+      "aliases": [
+        "Camping World Stadium",
+        "Orlando Citrus Bowl"
+      ],
+      "subtitle": "USA · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-pontiac-silverdome",
+      "canonicalName": "Pontiac Silverdome",
+      "aliases": [
+        "Silverdome"
+      ],
+      "subtitle": "USA · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-stanford-stadium",
+      "canonicalName": "Stanford Stadium",
+      "aliases": [],
+      "subtitle": "USA · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-foxboro-stadium",
+      "canonicalName": "Foxboro Stadium",
+      "aliases": [
+        "Foxborough Stadium"
+      ],
+      "subtitle": "USA · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-stade-de-gerland",
+      "canonicalName": "Stade de Gerland",
+      "aliases": [
+        "Gerland"
+      ],
+      "subtitle": "France · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-stade-felix-bollaert",
+      "canonicalName": "Stade Félix Bollaert",
+      "aliases": [
+        "Stade Bollaert-Delelis",
+        "Félix Bollaert"
+      ],
+      "subtitle": "France · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-stade-de-la-beaujoire",
+      "canonicalName": "Stade de la Beaujoire",
+      "aliases": [
+        "La Beaujoire - Louis Fonteneau",
+        "La Beaujoire"
+      ],
+      "subtitle": "France · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-stade-geoffroy-guichard",
+      "canonicalName": "Stade Geoffroy Guichard",
+      "aliases": [
+        "Le Chaudron"
+      ],
+      "subtitle": "France · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-stadium-municipal-toulouse",
+      "canonicalName": "Stadium Municipal (Toulouse)",
+      "aliases": [
+        "Stadium Municipal",
+        "Stadium de Toulouse"
+      ],
+      "subtitle": "France · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-stade-lescure",
+      "canonicalName": "Stade Lescure",
+      "aliases": [
+        "Stade Chaban-Delmas"
+      ],
+      "subtitle": "France · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-stade-de-la-mosson",
+      "canonicalName": "Stade de la Mosson",
+      "aliases": [
+        "La Mosson"
+      ],
+      "subtitle": "France · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-seoul-world-cup-stadium",
+      "canonicalName": "Seoul World Cup Stadium",
+      "aliases": [],
+      "subtitle": "South Korea · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-saitama-stadium-2002",
+      "canonicalName": "Saitama Stadium 2002",
+      "aliases": [
+        "Saitama Stadium"
+      ],
+      "subtitle": "Japan · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-sapporo-dome",
+      "canonicalName": "Sapporo Dome",
+      "aliases": [],
+      "subtitle": "Japan · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-osaka-nagai-stadium",
+      "canonicalName": "Osaka Nagai Stadium",
+      "aliases": [
+        "Nagai Stadium"
+      ],
+      "subtitle": "Japan · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-busan-asiad-main-stadium",
+      "canonicalName": "Busan Asiad Main Stadium",
+      "aliases": [
+        "Busan Asiad Stadium"
+      ],
+      "subtitle": "South Korea · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-kobe-wing-stadium",
+      "canonicalName": "Kobe Wing Stadium",
+      "aliases": [
+        "Kobe Stadium"
+      ],
+      "subtitle": "Japan · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-suwon-world-cup-stadium",
+      "canonicalName": "Suwon World Cup Stadium",
+      "aliases": [],
+      "subtitle": "South Korea · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-daegu-world-cup-stadium",
+      "canonicalName": "Daegu World Cup Stadium",
+      "aliases": [
+        "Daegu Stadium"
+      ],
+      "subtitle": "South Korea · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-gwangju-world-cup-stadium",
+      "canonicalName": "Gwangju World Cup Stadium",
+      "aliases": [],
+      "subtitle": "South Korea · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-shizuoka-stadium-ecopa",
+      "canonicalName": "Shizuoka Stadium Ecopa",
+      "aliases": [
+        "Ecopa Stadium"
+      ],
+      "subtitle": "Japan · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-miyagi-stadium",
+      "canonicalName": "Miyagi Stadium",
+      "aliases": [],
+      "subtitle": "Japan · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-niigata-stadium-big-swan",
+      "canonicalName": "Niigata Stadium Big Swan",
+      "aliases": [
+        "Big Swan Stadium"
+      ],
+      "subtitle": "Japan · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-jeju-world-cup-stadium",
+      "canonicalName": "Jeju World Cup Stadium",
+      "aliases": [
+        "Seogwipo World Cup Stadium"
+      ],
+      "subtitle": "South Korea · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-daejeon-world-cup-stadium",
+      "canonicalName": "Daejeon World Cup Stadium",
+      "aliases": [],
+      "subtitle": "South Korea · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-incheon-munhak-stadium",
+      "canonicalName": "Incheon Munhak Stadium",
+      "aliases": [
+        "Munhak Stadium"
+      ],
+      "subtitle": "South Korea · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-ulsan-munsu-football-stadium",
+      "canonicalName": "Ulsan Munsu Football Stadium",
+      "aliases": [
+        "Munsu Football Stadium"
+      ],
+      "subtitle": "South Korea · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-jeonju-world-cup-stadium",
+      "canonicalName": "Jeonju World Cup Stadium",
+      "aliases": [],
+      "subtitle": "South Korea · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-ibaraki-prefectural-kashima-soccer-stadium",
+      "canonicalName": "Ibaraki Prefectural Kashima Soccer Stadium",
+      "aliases": [
+        "Kashima Soccer Stadium",
+        "Kashima Stadium"
+      ],
+      "subtitle": "Japan · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-oita-stadium-big-eye",
+      "canonicalName": "Oita Stadium Big Eye",
+      "aliases": [
+        "Oita Stadium",
+        "Big Eye"
+      ],
+      "subtitle": "Japan · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-fifa-world-cup-stadium-gelsenkirchen",
+      "canonicalName": "FIFA World Cup Stadium Gelsenkirchen",
+      "aliases": [
+        "Arena AufSchalke",
+        "Veltins-Arena"
+      ],
+      "subtitle": "Germany · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-fifa-world-cup-stadium-hamburg",
+      "canonicalName": "FIFA World Cup Stadium Hamburg",
+      "aliases": [
+        "Volksparkstadion",
+        "AOL Arena"
+      ],
+      "subtitle": "Germany · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-gottlieb-daimler-stadion",
+      "canonicalName": "Gottlieb-Daimler-Stadion",
+      "aliases": [
+        "Neckarstadion",
+        "Mercedes-Benz Arena Stuttgart"
+      ],
+      "subtitle": "Germany · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-fifa-world-cup-stadium-frankfurt",
+      "canonicalName": "FIFA World Cup Stadium Frankfurt",
+      "aliases": [
+        "Waldstadion",
+        "Commerzbank-Arena"
+      ],
+      "subtitle": "Germany · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-fifa-world-cup-stadium-cologne",
+      "canonicalName": "FIFA World Cup Stadium Cologne",
+      "aliases": [
+        "RheinEnergieStadion"
+      ],
+      "subtitle": "Germany · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-zentralstadion-leipzig",
+      "canonicalName": "Zentralstadion (Leipzig)",
+      "aliases": [
+        "Zentralstadion",
+        "Red Bull Arena Leipzig"
+      ],
+      "subtitle": "Germany · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-fritz-walter-stadion",
+      "canonicalName": "Fritz-Walter-Stadion",
+      "aliases": [
+        "Fritz Walter Stadium"
+      ],
+      "subtitle": "Germany · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-franken-stadion",
+      "canonicalName": "Franken-Stadion",
+      "aliases": [
+        "Max-Morlock-Stadion"
+      ],
+      "subtitle": "Germany · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-fifa-world-cup-stadium-hanover",
+      "canonicalName": "FIFA World Cup Stadium Hanover",
+      "aliases": [
+        "FIFA World Cup Stadium Hannover",
+        "Niedersachsenstadion",
+        "AWD-Arena"
+      ],
+      "subtitle": "Germany · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-ellis-park-stadium",
+      "canonicalName": "Ellis Park Stadium",
+      "aliases": [
+        "Ellis Park",
+        "Coca-Cola Park"
+      ],
+      "subtitle": "South Africa · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-green-point-stadium",
+      "canonicalName": "Green Point Stadium",
+      "aliases": [
+        "Cape Town Stadium"
+      ],
+      "subtitle": "South Africa · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-durban-stadium",
+      "canonicalName": "Durban Stadium",
+      "aliases": [
+        "Moses Mabhida Stadium"
+      ],
+      "subtitle": "South Africa · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-loftus-versfeld-stadium",
+      "canonicalName": "Loftus Versfeld Stadium",
+      "aliases": [
+        "Loftus Versfeld"
+      ],
+      "subtitle": "South Africa · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-free-state-stadium",
+      "canonicalName": "Free State Stadium",
+      "aliases": [
+        "Vodacom Park"
+      ],
+      "subtitle": "South Africa · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-port-elizabeth-stadium",
+      "canonicalName": "Port Elizabeth Stadium",
+      "aliases": [
+        "Nelson Mandela Bay Stadium"
+      ],
+      "subtitle": "South Africa · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-royal-bafokeng-stadium",
+      "canonicalName": "Royal Bafokeng Stadium",
+      "aliases": [],
+      "subtitle": "South Africa · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-mbombela-stadium",
+      "canonicalName": "Mbombela Stadium",
+      "aliases": [],
+      "subtitle": "South Africa · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-peter-mokaba-stadium",
+      "canonicalName": "Peter Mokaba Stadium",
+      "aliases": [],
+      "subtitle": "South Africa · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-arena-de-sao-paulo",
+      "canonicalName": "Arena de São Paulo",
+      "aliases": [
+        "Arena Corinthians",
+        "Arena Itaquera"
+      ],
+      "subtitle": "Brazil · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-estadio-mineirao",
+      "canonicalName": "Estádio Mineirão",
+      "aliases": [
+        "Mineirão"
+      ],
+      "subtitle": "Brazil · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-estadio-nacional-brasilia",
+      "canonicalName": "Estádio Nacional (Brasília)",
+      "aliases": [
+        "Estádio Nacional Mané Garrincha",
+        "Mané Garrincha"
+      ],
+      "subtitle": "Brazil · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-arena-da-baixada",
+      "canonicalName": "Arena da Baixada",
+      "aliases": [],
+      "subtitle": "Brazil · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-estadio-beira-rio",
+      "canonicalName": "Estádio Beira-Rio",
+      "aliases": [
+        "Beira-Rio"
+      ],
+      "subtitle": "Brazil · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-estadio-castelao",
+      "canonicalName": "Estádio Castelão",
+      "aliases": [
+        "Castelão"
+      ],
+      "subtitle": "Brazil · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-arena-fonte-nova",
+      "canonicalName": "Arena Fonte Nova",
+      "aliases": [],
+      "subtitle": "Brazil · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-arena-pernambuco",
+      "canonicalName": "Arena Pernambuco",
+      "aliases": [],
+      "subtitle": "Brazil · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-arena-amazonia",
+      "canonicalName": "Arena Amazônia",
+      "aliases": [
+        "Arena da Amazônia"
+      ],
+      "subtitle": "Brazil · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-arena-pantanal",
+      "canonicalName": "Arena Pantanal",
+      "aliases": [],
+      "subtitle": "Brazil · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-estadio-das-dunas",
+      "canonicalName": "Estádio das Dunas",
+      "aliases": [
+        "Arena das Dunas"
+      ],
+      "subtitle": "Brazil · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-saint-petersburg-stadium",
+      "canonicalName": "Saint Petersburg Stadium",
+      "aliases": [
+        "Krestovsky Stadium",
+        "Gazprom Arena",
+        "St Petersburg Stadium"
+      ],
+      "subtitle": "Russia · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-spartak-stadium-moscow",
+      "canonicalName": "Spartak Stadium (Moscow)",
+      "aliases": [
+        "Spartak Stadium",
+        "Otkritie Arena"
+      ],
+      "subtitle": "Russia · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-fisht-stadium",
+      "canonicalName": "Fisht Stadium",
+      "aliases": [
+        "Fisht Olympic Stadium"
+      ],
+      "subtitle": "Russia · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-kazan-arena",
+      "canonicalName": "Kazan Arena",
+      "aliases": [],
+      "subtitle": "Russia · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-ekaterinburg-arena",
+      "canonicalName": "Ekaterinburg Arena",
+      "aliases": [
+        "Yekaterinburg Arena",
+        "Central Stadium Yekaterinburg"
+      ],
+      "subtitle": "Russia · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-nizhny-novgorod-stadium",
+      "canonicalName": "Nizhny Novgorod Stadium",
+      "aliases": [],
+      "subtitle": "Russia · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-samara-arena",
+      "canonicalName": "Samara Arena",
+      "aliases": [],
+      "subtitle": "Russia · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-rostov-arena",
+      "canonicalName": "Rostov Arena",
+      "aliases": [],
+      "subtitle": "Russia · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-volgograd-arena",
+      "canonicalName": "Volgograd Arena",
+      "aliases": [],
+      "subtitle": "Russia · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-kaliningrad-stadium",
+      "canonicalName": "Kaliningrad Stadium",
+      "aliases": [],
+      "subtitle": "Russia · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-mordovia-arena",
+      "canonicalName": "Mordovia Arena",
+      "aliases": [],
+      "subtitle": "Russia · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-stadium-australia",
+      "canonicalName": "Stadium Australia",
+      "aliases": [
+        "Accor Stadium",
+        "Sydney Olympic Stadium"
+      ],
+      "subtitle": "Australia · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-eden-park",
+      "canonicalName": "Eden Park",
+      "aliases": [],
+      "subtitle": "New Zealand · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-brisbane-stadium",
+      "canonicalName": "Brisbane Stadium",
+      "aliases": [
+        "Suncorp Stadium",
+        "Lang Park"
+      ],
+      "subtitle": "Australia · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-sydney-football-stadium-2022",
+      "canonicalName": "Sydney Football Stadium (2022)",
+      "aliases": [
+        "Sydney Football Stadium",
+        "Allianz Stadium Sydney"
+      ],
+      "subtitle": "Australia · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-melbourne-rectangular-stadium",
+      "canonicalName": "Melbourne Rectangular Stadium",
+      "aliases": [
+        "AAMI Park"
+      ],
+      "subtitle": "Australia · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-wellington-regional-stadium",
+      "canonicalName": "Wellington Regional Stadium",
+      "aliases": [
+        "Wellington Stadium",
+        "Sky Stadium"
+      ],
+      "subtitle": "New Zealand · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-dunedin-stadium",
+      "canonicalName": "Dunedin Stadium",
+      "aliases": [
+        "Forsyth Barr Stadium"
+      ],
+      "subtitle": "New Zealand · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-hindmarsh-stadium",
+      "canonicalName": "Hindmarsh Stadium",
+      "aliases": [
+        "Coopers Stadium"
+      ],
+      "subtitle": "Australia · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-waikato-stadium",
+      "canonicalName": "Waikato Stadium",
+      "aliases": [
+        "FMG Stadium Waikato"
+      ],
+      "subtitle": "New Zealand · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-perth-rectangular-stadium",
+      "canonicalName": "Perth Rectangular Stadium",
+      "aliases": [
+        "HBF Park",
+        "Perth Oval"
+      ],
+      "subtitle": "Australia · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-stade-de-lyon",
+      "canonicalName": "Stade de Lyon",
+      "aliases": [
+        "Parc Olympique Lyonnais",
+        "Groupama Stadium",
+        "Grand Stade OL"
+      ],
+      "subtitle": "France · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-stade-pierre-mauroy",
+      "canonicalName": "Stade Pierre Mauroy",
+      "aliases": [
+        "Pierre Mauroy"
+      ],
+      "subtitle": "France · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-stade-de-bordeaux",
+      "canonicalName": "Stade de Bordeaux",
+      "aliases": [
+        "Matmut Atlantique"
+      ],
+      "subtitle": "France · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-stade-de-nice",
+      "canonicalName": "Stade de Nice",
+      "aliases": [
+        "Allianz Riviera"
+      ],
+      "subtitle": "France · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-parken-stadium",
+      "canonicalName": "Parken Stadium",
+      "aliases": [
+        "Parken"
+      ],
+      "subtitle": "Denmark · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-puskas-arena",
+      "canonicalName": "Puskás Aréna",
+      "aliases": [],
+      "subtitle": "Hungary · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-estadio-la-cartuja",
+      "canonicalName": "Estadio La Cartuja",
+      "aliases": [
+        "Stadium La Cartuja Sevilla",
+        "La Cartuja"
+      ],
+      "subtitle": "Spain · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-baku-olympic-stadium",
+      "canonicalName": "Baku Olympic Stadium",
+      "aliases": [
+        "Olympic Stadium Baku"
+      ],
+      "subtitle": "Azerbaijan · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "stadium-arena-nationala",
+      "canonicalName": "Arena Națională",
+      "aliases": [
+        "National Arena Bucharest"
+      ],
+      "subtitle": "Romania · Stadium",
+      "category": "stadium"
+    },
+    {
+      "id": "club-sc-braga",
+      "canonicalName": "SC Braga",
+      "aliases": [
+        "Braga"
+      ],
+      "subtitle": "Portugal · Club",
+      "category": "club"
+    },
+    {
+      "id": "club-fc-twente",
+      "canonicalName": "FC Twente",
+      "aliases": [
+        "Twente"
+      ],
+      "subtitle": "Netherlands · Club",
+      "category": "club"
+    },
+    {
+      "id": "club-dinamo-zagreb",
+      "canonicalName": "Dinamo Zagreb",
+      "aliases": [
+        "GNK Dinamo"
+      ],
+      "subtitle": "Croatia · Club",
+      "category": "club"
+    },
+    {
+      "id": "club-slavia-prague",
+      "canonicalName": "Slavia Prague",
+      "aliases": [
+        "Slavia Praha"
+      ],
+      "subtitle": "Czechia · Club",
+      "category": "club"
+    },
+    {
+      "id": "club-fc-krasnodar",
+      "canonicalName": "FC Krasnodar",
+      "aliases": [
+        "Krasnodar"
+      ],
+      "subtitle": "Russia · Club",
+      "category": "club"
+    },
+    {
+      "id": "club-bodo-glimt",
+      "canonicalName": "Bodø/Glimt",
+      "aliases": [
+        "FK Bodø/Glimt"
+      ],
+      "subtitle": "Norway · Club",
+      "category": "club"
+    },
+    {
+      "id": "club-paok",
+      "canonicalName": "PAOK",
+      "aliases": [
+        "PAOK Thessaloniki"
+      ],
+      "subtitle": "Greece · Club",
+      "category": "club"
+    },
+    {
+      "id": "club-cruzeiro",
+      "canonicalName": "Cruzeiro",
+      "aliases": [
+        "Cruzeiro EC"
+      ],
+      "subtitle": "Brazil · Club",
+      "category": "club"
+    },
+    {
+      "id": "club-athletico-paranaense",
+      "canonicalName": "Athletico Paranaense",
+      "aliases": [
+        "Club Athletico Paranaense",
+        "Atlético Paranaense",
+        "Athletico PR"
+      ],
+      "subtitle": "Brazil · Club",
+      "category": "club"
+    },
+    {
+      "id": "club-nacional-uruguay",
+      "canonicalName": "Nacional (Uruguay)",
+      "aliases": [
+        "Club Nacional de Football",
+        "Nacional"
+      ],
+      "subtitle": "Uruguay · Club",
+      "category": "club"
+    },
+    {
+      "id": "club-san-lorenzo",
+      "canonicalName": "San Lorenzo",
+      "aliases": [
+        "San Lorenzo de Almagro"
+      ],
+      "subtitle": "Argentina · Club",
+      "category": "club"
+    },
+    {
+      "id": "club-ldu-quito",
+      "canonicalName": "LDU Quito",
+      "aliases": [
+        "Liga de Quito"
+      ],
+      "subtitle": "Ecuador · Club",
+      "category": "club"
+    },
+    {
+      "id": "club-cerro-porteno",
+      "canonicalName": "Cerro Porteño",
+      "aliases": [],
+      "subtitle": "Paraguay · Club",
+      "category": "club"
+    },
+    {
+      "id": "club-olimpia-paraguay",
+      "canonicalName": "Olimpia (Paraguay)",
+      "aliases": [
+        "Club Olimpia",
+        "Olimpia"
+      ],
+      "subtitle": "Paraguay · Club",
+      "category": "club"
+    },
+    {
+      "id": "club-emelec",
+      "canonicalName": "Emelec",
+      "aliases": [
+        "CS Emelec"
+      ],
+      "subtitle": "Ecuador · Club",
+      "category": "club"
+    },
+    {
+      "id": "club-godoy-cruz",
+      "canonicalName": "Godoy Cruz",
+      "aliases": [
+        "Godoy Cruz Antonio Tomba"
+      ],
+      "subtitle": "Argentina · Club",
+      "category": "club"
+    },
+    {
+      "id": "club-libertad",
+      "canonicalName": "Libertad",
+      "aliases": [
+        "Club Libertad"
+      ],
+      "subtitle": "Paraguay · Club",
+      "category": "club"
+    },
+    {
+      "id": "club-botafogo",
+      "canonicalName": "Botafogo",
+      "aliases": [
+        "Botafogo FR"
+      ],
+      "subtitle": "Brazil · Club",
+      "category": "club"
+    },
+    {
+      "id": "club-estudiantes-de-la-plata",
+      "canonicalName": "Estudiantes de La Plata",
+      "aliases": [
+        "Estudiantes"
+      ],
+      "subtitle": "Argentina · Club",
+      "category": "club"
+    },
+    {
+      "id": "club-fortaleza",
+      "canonicalName": "Fortaleza",
+      "aliases": [
+        "Fortaleza EC"
+      ],
+      "subtitle": "Brazil · Club",
+      "category": "club"
+    },
+    {
+      "id": "club-defensa-y-justicia",
+      "canonicalName": "Defensa y Justicia",
+      "aliases": [
+        "Defensa"
+      ],
+      "subtitle": "Argentina · Club",
+      "category": "club"
+    },
+    {
+      "id": "club-america-mineiro",
+      "canonicalName": "América Mineiro",
+      "aliases": [
+        "América-MG"
+      ],
+      "subtitle": "Brazil · Club",
+      "category": "club"
+    },
+    {
+      "id": "club-cf-monterrey",
+      "canonicalName": "CF Monterrey",
+      "aliases": [
+        "Monterrey",
+        "Rayados"
+      ],
+      "subtitle": "Mexico · Club",
+      "category": "club"
+    },
+    {
+      "id": "club-swansea-city",
+      "canonicalName": "Swansea City",
+      "aliases": [
+        "Swansea"
+      ],
+      "category": "club"
+    },
+    {
+      "id": "club-norwich-city",
+      "canonicalName": "Norwich City",
+      "aliases": [
+        "Norwich"
+      ],
+      "category": "club"
+    },
+    {
+      "id": "club-luton-town",
+      "canonicalName": "Luton Town",
+      "aliases": [
+        "Luton"
+      ],
+      "category": "club"
+    },
+    {
+      "id": "club-oxford-united",
+      "canonicalName": "Oxford United",
+      "aliases": [],
+      "category": "club"
+    },
+    {
+      "id": "club-real-zaragoza",
+      "canonicalName": "Real Zaragoza",
+      "aliases": [
+        "Zaragoza"
+      ],
+      "category": "club"
+    },
+    {
+      "id": "club-rcd-mallorca",
+      "canonicalName": "RCD Mallorca",
+      "aliases": [
+        "Mallorca"
+      ],
+      "category": "club"
+    },
+    {
+      "id": "club-vicenza",
+      "canonicalName": "Vicenza",
+      "aliases": [
+        "Vicenza Calcio"
+      ],
+      "category": "club"
+    },
+    {
+      "id": "club-fortuna-dusseldorf",
+      "canonicalName": "Fortuna Düsseldorf",
+      "aliases": [],
+      "category": "club"
+    },
+    {
+      "id": "club-bayer-05-uerdingen",
+      "canonicalName": "Bayer 05 Uerdingen",
+      "aliases": [
+        "KFC Uerdingen 05",
+        "Uerdingen"
+      ],
+      "category": "club"
+    },
+    {
+      "id": "club-fc-nantes",
+      "canonicalName": "FC Nantes",
+      "aliases": [
+        "Nantes"
+      ],
+      "category": "club"
+    },
+    {
+      "id": "club-bordeaux",
+      "canonicalName": "Bordeaux",
+      "aliases": [
+        "Girondins de Bordeaux"
+      ],
+      "category": "club"
+    },
+    {
+      "id": "club-toulouse-fc",
+      "canonicalName": "Toulouse FC",
+      "aliases": [
+        "Toulouse"
+      ],
+      "category": "club"
+    },
+    {
+      "id": "club-aj-auxerre",
+      "canonicalName": "AJ Auxerre",
+      "aliases": [
+        "Auxerre"
+      ],
+      "category": "club"
+    },
+    {
+      "id": "club-rc-strasbourg",
+      "canonicalName": "RC Strasbourg",
+      "aliases": [
+        "Strasbourg"
+      ],
+      "category": "club"
+    },
+    {
+      "id": "club-ea-guingamp",
+      "canonicalName": "EA Guingamp",
+      "aliases": [
+        "Guingamp"
+      ],
+      "category": "club"
+    },
+    {
+      "id": "club-fc-sochaux-montbeliard",
+      "canonicalName": "FC Sochaux-Montbéliard",
+      "aliases": [
+        "Sochaux"
+      ],
+      "category": "club"
+    },
+    {
+      "id": "club-fc-lorient",
+      "canonicalName": "FC Lorient",
+      "aliases": [
+        "Lorient"
+      ],
+      "category": "club"
+    },
+    {
+      "id": "club-sc-bastia",
+      "canonicalName": "SC Bastia",
+      "aliases": [
+        "SEC Bastia",
+        "Bastia"
+      ],
+      "category": "club"
+    },
+    {
+      "id": "club-sc-heerenveen",
+      "canonicalName": "SC Heerenveen",
+      "aliases": [
+        "Heerenveen"
+      ],
+      "category": "club"
+    },
+    {
+      "id": "club-pec-zwolle",
+      "canonicalName": "PEC Zwolle",
+      "aliases": [
+        "Zwolle"
+      ],
+      "category": "club"
+    },
+    {
+      "id": "club-roda-jc",
+      "canonicalName": "Roda JC",
+      "aliases": [
+        "Roda JC Kerkrade"
+      ],
+      "category": "club"
+    },
+    {
+      "id": "club-aberdeen",
+      "canonicalName": "Aberdeen",
+      "aliases": [],
+      "category": "club"
+    },
+    {
+      "id": "club-heart-of-midlothian",
+      "canonicalName": "Heart of Midlothian",
+      "aliases": [
+        "Hearts"
+      ],
+      "category": "club"
+    },
+    {
+      "id": "club-hibernian",
+      "canonicalName": "Hibernian",
+      "aliases": [
+        "Hibs"
+      ],
+      "category": "club"
+    },
+    {
+      "id": "club-dundee-united",
+      "canonicalName": "Dundee United",
+      "aliases": [],
+      "category": "club"
+    },
+    {
+      "id": "club-motherwell",
+      "canonicalName": "Motherwell",
+      "aliases": [],
+      "category": "club"
+    },
+    {
+      "id": "club-kilmarnock",
+      "canonicalName": "Kilmarnock",
+      "aliases": [],
+      "category": "club"
+    },
+    {
+      "id": "club-st-johnstone",
+      "canonicalName": "St Johnstone",
+      "aliases": [],
+      "category": "club"
+    },
+    {
+      "id": "club-st-mirren",
+      "canonicalName": "St Mirren",
+      "aliases": [],
+      "category": "club"
+    },
+    {
+      "id": "club-inverness-caledonian-thistle",
+      "canonicalName": "Inverness Caledonian Thistle",
+      "aliases": [
+        "Inverness CT"
+      ],
+      "category": "club"
+    },
+    {
+      "id": "club-boavista",
+      "canonicalName": "Boavista",
+      "aliases": [
+        "Boavista FC"
+      ],
+      "category": "club"
+    },
+    {
+      "id": "club-vitoria-de-guimaraes",
+      "canonicalName": "Vitória de Guimarães",
+      "aliases": [
+        "Vitória SC"
+      ],
+      "category": "club"
+    },
+    {
+      "id": "club-vitoria-de-setubal",
+      "canonicalName": "Vitória de Setúbal",
+      "aliases": [
+        "Vitória FC Setúbal"
+      ],
+      "category": "club"
+    },
+    {
+      "id": "club-academica-de-coimbra",
+      "canonicalName": "Académica de Coimbra",
+      "aliases": [
+        "Académica"
+      ],
+      "category": "club"
+    },
+    {
+      "id": "club-belenenses",
+      "canonicalName": "Belenenses",
+      "aliases": [
+        "CF Os Belenenses"
+      ],
+      "category": "club"
+    },
+    {
+      "id": "club-cd-aves",
+      "canonicalName": "CD Aves",
+      "aliases": [
+        "Desportivo Aves"
+      ],
+      "category": "club"
+    },
+    {
+      "id": "club-sc-beira-mar",
+      "canonicalName": "SC Beira-Mar",
+      "aliases": [
+        "Beira-Mar"
+      ],
+      "category": "club"
+    },
+    {
+      "id": "club-cf-estrela-da-amadora",
+      "canonicalName": "CF Estrela da Amadora",
+      "aliases": [
+        "Estrela Amadora"
+      ],
+      "category": "club"
+    },
+    {
+      "id": "club-vasco-da-gama",
+      "canonicalName": "Vasco da Gama",
+      "aliases": [
+        "Vasco"
+      ],
+      "category": "club"
+    },
+    {
+      "id": "club-sport-recife",
+      "canonicalName": "Sport Recife",
+      "aliases": [
+        "Sport Club do Recife"
+      ],
+      "category": "club"
+    },
+    {
+      "id": "club-juventude",
+      "canonicalName": "Juventude",
+      "aliases": [
+        "EC Juventude"
+      ],
+      "category": "club"
+    },
+    {
+      "id": "club-criciuma",
+      "canonicalName": "Criciúma",
+      "aliases": [
+        "Criciúma EC"
+      ],
+      "category": "club"
+    },
+    {
+      "id": "club-santo-andre",
+      "canonicalName": "Santo André",
+      "aliases": [
+        "EC Santo André"
+      ],
+      "category": "club"
+    },
+    {
+      "id": "club-paulista-fc",
+      "canonicalName": "Paulista FC",
+      "aliases": [
+        "Paulista de Jundiaí"
+      ],
+      "category": "club"
+    },
+    {
+      "id": "club-urawa-red-diamonds",
+      "canonicalName": "Urawa Red Diamonds",
+      "aliases": [
+        "Urawa Reds",
+        "Mitsubishi Heavy Industries"
+      ],
+      "category": "club"
+    },
+    {
+      "id": "club-kashima-antlers",
+      "canonicalName": "Kashima Antlers",
+      "aliases": [],
+      "category": "club"
+    },
+    {
+      "id": "club-gamba-osaka",
+      "canonicalName": "Gamba Osaka",
+      "aliases": [
+        "Matsushita Electric"
+      ],
+      "category": "club"
+    },
+    {
+      "id": "club-yokohama-f-marinos",
+      "canonicalName": "Yokohama F. Marinos",
+      "aliases": [
+        "Yokohama Marinos",
+        "Nissan"
+      ],
+      "category": "club"
+    },
+    {
+      "id": "club-vissel-kobe",
+      "canonicalName": "Vissel Kobe",
+      "aliases": [],
+      "category": "club"
+    },
+    {
+      "id": "club-kawasaki-frontale",
+      "canonicalName": "Kawasaki Frontale",
+      "aliases": [],
+      "category": "club"
+    },
+    {
+      "id": "club-fc-tokyo",
+      "canonicalName": "FC Tokyo",
+      "aliases": [],
+      "category": "club"
+    },
+    {
+      "id": "club-tokyo-verdy",
+      "canonicalName": "Tokyo Verdy",
+      "aliases": [
+        "Yomiuri Club",
+        "Verdy Kawasaki",
+        "Tokyo Verdy 1969"
+      ],
+      "category": "club"
+    },
+    {
+      "id": "club-jubilo-iwata",
+      "canonicalName": "Júbilo Iwata",
+      "aliases": [
+        "Yamaha"
+      ],
+      "category": "club"
+    },
+    {
+      "id": "club-nagoya-grampus",
+      "canonicalName": "Nagoya Grampus",
+      "aliases": [
+        "Nagoya Grampus Eight"
+      ],
+      "category": "club"
+    },
+    {
+      "id": "club-cerezo-osaka",
+      "canonicalName": "Cerezo Osaka",
+      "aliases": [],
+      "category": "club"
+    },
+    {
+      "id": "club-kashiwa-reysol",
+      "canonicalName": "Kashiwa Reysol",
+      "aliases": [],
+      "category": "club"
+    },
+    {
+      "id": "club-shimizu-s-pulse",
+      "canonicalName": "Shimizu S-Pulse",
+      "aliases": [],
+      "category": "club"
+    },
+    {
+      "id": "club-kyoto-sanga",
+      "canonicalName": "Kyoto Sanga",
+      "aliases": [
+        "Kyoto Purple Sanga"
+      ],
+      "category": "club"
+    },
+    {
+      "id": "club-yokohama-flugels",
+      "canonicalName": "Yokohama Flügels",
+      "aliases": [],
+      "category": "club"
+    },
+    {
+      "id": "club-bellmare-hiratsuka",
+      "canonicalName": "Bellmare Hiratsuka",
+      "aliases": [
+        "Shonan Bellmare"
+      ],
+      "category": "club"
+    },
+    {
+      "id": "club-ventforet-kofu",
+      "canonicalName": "Ventforet Kofu",
+      "aliases": [],
+      "category": "club"
+    },
+    {
+      "id": "club-nippon-kokan",
+      "canonicalName": "Nippon Kokan",
+      "aliases": [],
+      "category": "club"
+    },
+    {
+      "id": "player-andrew-cole",
+      "canonicalName": "Andrew Cole",
+      "aliases": [
+        "Andy Cole"
+      ],
+      "category": "player"
+    },
+    {
+      "id": "player-robbie-fowler",
+      "canonicalName": "Robbie Fowler",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-jermain-defoe",
+      "canonicalName": "Jermain Defoe",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-james-milner",
+      "canonicalName": "James Milner",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-gareth-barry",
+      "canonicalName": "Gareth Barry",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-david-james",
+      "canonicalName": "David James",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-gary-speed",
+      "canonicalName": "Gary Speed",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-phil-neville",
+      "canonicalName": "Phil Neville",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-mark-schwarzer",
+      "canonicalName": "Mark Schwarzer",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-emile-heskey",
+      "canonicalName": "Emile Heskey",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-petr-cech",
+      "canonicalName": "Petr Čech",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-david-de-gea",
+      "canonicalName": "David de Gea",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-edwin-van-der-sar",
+      "canonicalName": "Edwin van der Sar",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-david-seaman",
+      "canonicalName": "David Seaman",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-pepe-reina",
+      "canonicalName": "Pepe Reina",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-tim-howard",
+      "canonicalName": "Tim Howard",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-brad-friedel",
+      "canonicalName": "Brad Friedel",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-nigel-martyn",
+      "canonicalName": "Nigel Martyn",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-michel-platini",
+      "canonicalName": "Michel Platini",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-alvaro-morata",
+      "canonicalName": "Álvaro Morata",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-romelu-lukaku",
+      "canonicalName": "Romelu Lukaku",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-patrik-schick",
+      "canonicalName": "Patrik Schick",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-nuno-gomes",
+      "canonicalName": "Nuno Gomes",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-joao-moutinho",
+      "canonicalName": "João Moutinho",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-jurgen-klinsmann",
+      "canonicalName": "Jürgen Klinsmann",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-just-fontaine",
+      "canonicalName": "Just Fontaine",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-sandor-kocsis",
+      "canonicalName": "Sándor Kocsis",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-teofilo-cubillas",
+      "canonicalName": "Teófilo Cubillas",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-helmut-rahn",
+      "canonicalName": "Helmut Rahn",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-uwe-seeler",
+      "canonicalName": "Uwe Seeler",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-wladyslaw-zmuda",
+      "canonicalName": "Władysław Żmuda",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-marta",
+      "canonicalName": "Marta",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-abby-wambach",
+      "canonicalName": "Abby Wambach",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-birgit-prinz",
+      "canonicalName": "Birgit Prinz",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-michelle-akers",
+      "canonicalName": "Michelle Akers",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-sun-wen",
+      "canonicalName": "Sun Wen",
+      "aliases": [
+        "Wen Sun"
+      ],
+      "category": "player"
+    },
+    {
+      "id": "player-cristiane",
+      "canonicalName": "Cristiane",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-bettina-wiegmann",
+      "canonicalName": "Bettina Wiegmann",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-ann-kristin-aarones",
+      "canonicalName": "Ann Kristin Aarønes",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-heidi-mohr",
+      "canonicalName": "Heidi Mohr",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-christine-sinclair",
+      "canonicalName": "Christine Sinclair",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-carli-lloyd",
+      "canonicalName": "Carli Lloyd",
+      "aliases": [
+        "Carli Lloyd Hollins"
+      ],
+      "category": "player"
+    },
+    {
+      "id": "player-declan-rice",
+      "canonicalName": "Declan Rice",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-gabriel-jesus",
+      "canonicalName": "Gabriel Jesus",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-martin-odegaard",
+      "canonicalName": "Martin Ødegaard",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-kai-havertz",
+      "canonicalName": "Kai Havertz",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-ben-white",
+      "canonicalName": "Ben White",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-oleksandr-zinchenko",
+      "canonicalName": "Oleksandr Zinchenko",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-aaron-ramsdale",
+      "canonicalName": "Aaron Ramsdale",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-jurrien-timber",
+      "canonicalName": "Jurriën Timber",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-takehiro-tomiyasu",
+      "canonicalName": "Takehiro Tomiyasu",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-fabio-vieira",
+      "canonicalName": "Fábio Vieira",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-nuno-tavares",
+      "canonicalName": "Nuno Tavares",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-albert-sambi-lokonga",
+      "canonicalName": "Albert Sambi Lokonga",
+      "aliases": [
+        "Sambi Lokonga"
+      ],
+      "category": "player"
+    },
+    {
+      "id": "player-matt-turner",
+      "canonicalName": "Matt Turner",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-marquinhos-arsenal",
+      "canonicalName": "Marquinhos (Arsenal)",
+      "aliases": [
+        "Marcus Vinicius Oliveira Alencar"
+      ],
+      "category": "player"
+    },
+    {
+      "id": "player-harry-maguire",
+      "canonicalName": "Harry Maguire",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-jadon-sancho",
+      "canonicalName": "Jadon Sancho",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-edinson-cavani",
+      "canonicalName": "Edinson Cavani",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-aaron-wan-bissaka",
+      "canonicalName": "Aaron Wan-Bissaka",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-donny-van-de-beek",
+      "canonicalName": "Donny van de Beek",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-daniel-james",
+      "canonicalName": "Daniel James",
+      "aliases": [
+        "Dan James"
+      ],
+      "category": "player"
+    },
+    {
+      "id": "player-alex-telles",
+      "canonicalName": "Alex Telles",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-tom-heaton",
+      "canonicalName": "Tom Heaton",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-facundo-pellistri",
+      "canonicalName": "Facundo Pellistri",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-diego-costa",
+      "canonicalName": "Diego Costa",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-cesc-fabregas",
+      "canonicalName": "Cesc Fàbregas",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-david-luiz",
+      "canonicalName": "David Luiz",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-marcos-alonso",
+      "canonicalName": "Marcos Alonso",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-michy-batshuayi",
+      "canonicalName": "Michy Batshuayi",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-filipe-luis",
+      "canonicalName": "Filipe Luís",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-loic-remy",
+      "canonicalName": "Loïc Rémy",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-eduardo-chelsea",
+      "canonicalName": "Eduardo (Chelsea)",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-mario-pasalic",
+      "canonicalName": "Mario Pašalić",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-asmir-begovic",
+      "canonicalName": "Asmir Begović",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-baba-rahman",
+      "canonicalName": "Baba Rahman",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-kenedy",
+      "canonicalName": "Kenedy",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-papy-djilobodji",
+      "canonicalName": "Papy Djilobodji",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-michael-hector",
+      "canonicalName": "Michael Hector",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-danilo-pantic",
+      "canonicalName": "Danilo Pantić",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-nathan-chelsea",
+      "canonicalName": "Nathan (Chelsea)",
+      "aliases": [
+        "Nathan"
+      ],
+      "category": "player"
+    },
+    {
+      "id": "player-richarlison",
+      "canonicalName": "Richarlison",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-ivan-perisic",
+      "canonicalName": "Ivan Perišić",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-joe-hart",
+      "canonicalName": "Joe Hart",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-pierre-emile-hojbjerg",
+      "canonicalName": "Pierre-Emile Højbjerg",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-yves-bissouma",
+      "canonicalName": "Yves Bissouma",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-sergio-reguilon",
+      "canonicalName": "Sergio Reguilón",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-emerson-royal",
+      "canonicalName": "Emerson Royal",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-matt-doherty",
+      "canonicalName": "Matt Doherty",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-bryan-gil",
+      "canonicalName": "Bryan Gil",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-fraser-forster",
+      "canonicalName": "Fraser Forster",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-djed-spence",
+      "canonicalName": "Djed Spence",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-joe-rodon",
+      "canonicalName": "Joe Rodon",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-pape-matar-sarr",
+      "canonicalName": "Pape Matar Sarr",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-destiny-udogie",
+      "canonicalName": "Destiny Udogie",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-jordan-pickford",
+      "canonicalName": "Jordan Pickford",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-alex-iwobi",
+      "canonicalName": "Alex Iwobi",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-lucas-digne",
+      "canonicalName": "Lucas Digne",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-moise-kean",
+      "canonicalName": "Moise Kean",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-gylfi-sigurdsson",
+      "canonicalName": "Gylfi Sigurðsson",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-michael-keane",
+      "canonicalName": "Michael Keane",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-yerry-mina",
+      "canonicalName": "Yerry Mina",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-andre-gomes",
+      "canonicalName": "André Gomes",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-fabian-delph",
+      "canonicalName": "Fabian Delph",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-davy-klaassen",
+      "canonicalName": "Davy Klaassen",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-bernard",
+      "canonicalName": "Bernard",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-nikola-vlasic",
+      "canonicalName": "Nikola Vlašić",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-sandro-ramirez",
+      "canonicalName": "Sandro Ramírez",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-jean-philippe-gbamin",
+      "canonicalName": "Jean-Philippe Gbamin",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-cuco-martina",
+      "canonicalName": "Cuco Martina",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-jonas-lossl",
+      "canonicalName": "Jonas Lössl",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-henry-onyekuru",
+      "canonicalName": "Henry Onyekuru",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-joao-virginia",
+      "canonicalName": "João Virgínia",
+      "aliases": [
+        "Virginia"
+      ],
+      "category": "player"
+    },
+    {
+      "id": "player-kaoru-mitoma",
+      "canonicalName": "Kaoru Mitoma",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-marc-cucurella",
+      "canonicalName": "Marc Cucurella",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-joao-pedro",
+      "canonicalName": "João Pedro",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-billy-gilmour",
+      "canonicalName": "Billy Gilmour",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-pervis-estupinan",
+      "canonicalName": "Pervis Estupiñán",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-julio-enciso",
+      "canonicalName": "Julio Enciso",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-carlos-baleba",
+      "canonicalName": "Carlos Baleba",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-bart-verbruggen",
+      "canonicalName": "Bart Verbruggen",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-mahmoud-dahoud",
+      "canonicalName": "Mahmoud Dahoud",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-enock-mwepu",
+      "canonicalName": "Enock Mwepu",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-igor-julio",
+      "canonicalName": "Igor Julio",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-kjell-scherpen",
+      "canonicalName": "Kjell Scherpen",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-abdallah-sima",
+      "canonicalName": "Abdallah Sima",
+      "aliases": [
+        "Sima"
+      ],
+      "category": "player"
+    },
+    {
+      "id": "player-simon-adingra",
+      "canonicalName": "Simon Adingra",
+      "aliases": [
+        "Adingra"
+      ],
+      "category": "player"
+    },
+    {
+      "id": "player-alexander-isak",
+      "canonicalName": "Alexander Isak",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-sandro-tonali",
+      "canonicalName": "Sandro Tonali",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-nick-pope",
+      "canonicalName": "Nick Pope",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-sven-botman",
+      "canonicalName": "Sven Botman",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-harvey-barnes",
+      "canonicalName": "Harvey Barnes",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-lewis-hall",
+      "canonicalName": "Lewis Hall",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-tino-livramento",
+      "canonicalName": "Tino Livramento",
+      "aliases": [
+        "Valentino Livramento"
+      ],
+      "category": "player"
+    },
+    {
+      "id": "player-matt-targett",
+      "canonicalName": "Matt Targett",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-lloyd-kelly",
+      "canonicalName": "Lloyd Kelly",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-odysseas-vlachodimos",
+      "canonicalName": "Odysseas Vlachodimos",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-william-osula",
+      "canonicalName": "William Osula",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-john-ruddy",
+      "canonicalName": "John Ruddy",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-yankuba-minteh",
+      "canonicalName": "Yankuba Minteh",
+      "aliases": [],
+      "category": "player"
     }
   ]
 }

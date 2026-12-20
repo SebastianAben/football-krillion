@@ -1,0 +1,1760 @@
+{
+  "batch": "B06",
+  "drafter": "codex/gpt-6.2-sol",
+  "draftedAt": "2026-12-18",
+  "prompts": [
+    {
+      "batchLine": 1,
+      "status": "draft",
+      "id": "prompt-ucl-2004-05-round-of-16",
+      "questionText": "Name a club that played in the round of 16 of the 2004/05 men's UEFA Champions League.",
+      "cutoffNote": "2004/05 first knockout round, also called the round of 16. Includes both clubs in each of the eight ties.",
+      "category": "tournament",
+      "answerEntityType": "club",
+      "modePools": [
+        "daily",
+        "casual",
+        "ranked"
+      ],
+      "evidence": [
+        {
+          "url": "https://www.uefa.com/MultimediaFiles/Download/competitions/UCL/269993_DOWNLOAD.pdf#page=1",
+          "proves": "UEFA, Definitive result of the draw, First Knock-out Round. Page 1 lists all eight ties and the associations.",
+          "accessedAt": "2026-12-18"
+        },
+        {
+          "url": "https://www.uefa.com/uefachampionsleague/history/seasons/2004/matches/",
+          "proves": "UEFA, 2004/05 season match archive. Select the first knockout round to check the ties as played.",
+          "accessedAt": "2026-12-18"
+        }
+      ],
+      "answers": [
+        {
+          "canonicalName": "Real Madrid",
+          "aliases": [
+            "Los Blancos",
+            "Real Madrid CF"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 566,
+          "hintCountry": "Spain"
+        },
+        {
+          "canonicalName": "Barcelona",
+          "aliases": [
+            "FC Barcelona",
+            "Barca",
+            "Blaugrana"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 494,
+          "hintCountry": "Spain"
+        },
+        {
+          "canonicalName": "Manchester United",
+          "aliases": [
+            "Man United",
+            "Man Utd",
+            "MU",
+            "Man U",
+            "Red Devils"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 422,
+          "hintCountry": "England"
+        },
+        {
+          "canonicalName": "Bayern Munich",
+          "aliases": [
+            "Bayern",
+            "FC Bayern",
+            "Bayern München",
+            "FC Bayern Munich"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 350,
+          "hintCountry": "Germany"
+        },
+        {
+          "canonicalName": "AC Milan",
+          "aliases": [
+            "Milan",
+            "Rossoneri"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 235,
+          "hintCountry": "Italy"
+        },
+        {
+          "canonicalName": "Juventus",
+          "aliases": [
+            "Juve",
+            "Bianconeri"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 208,
+          "hintCountry": "Italy"
+        },
+        {
+          "canonicalName": "Liverpool",
+          "aliases": [
+            "Liverpool FC",
+            "LFC"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 181,
+          "hintCountry": "England"
+        },
+        {
+          "canonicalName": "Chelsea",
+          "aliases": [
+            "Chelsea FC"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 154,
+          "hintCountry": "England"
+        },
+        {
+          "canonicalName": "Arsenal",
+          "aliases": [
+            "Arsenal FC",
+            "Gunners"
+          ],
+          "rarityTier": "outside_box",
+          "seedPickCount": 105,
+          "hintCountry": "England"
+        },
+        {
+          "canonicalName": "Inter Milan",
+          "aliases": [
+            "Inter",
+            "Internazionale",
+            "Nerazzurri"
+          ],
+          "rarityTier": "outside_box",
+          "seedPickCount": 92,
+          "hintCountry": "Italy"
+        },
+        {
+          "canonicalName": "Porto",
+          "aliases": [
+            "FC Porto"
+          ],
+          "rarityTier": "outside_box",
+          "seedPickCount": 79,
+          "hintCountry": "Portugal"
+        },
+        {
+          "canonicalName": "PSV Eindhoven",
+          "aliases": [
+            "PSV"
+          ],
+          "rarityTier": "screamer",
+          "seedPickCount": 36,
+          "hintCountry": "Netherlands"
+        },
+        {
+          "canonicalName": "Bayer Leverkusen",
+          "aliases": [
+            "Leverkusen",
+            "Bayer 04"
+          ],
+          "rarityTier": "screamer",
+          "seedPickCount": 29,
+          "hintCountry": "Germany"
+        },
+        {
+          "canonicalName": "AS Monaco",
+          "aliases": [
+            "Monaco"
+          ],
+          "rarityTier": "screamer",
+          "seedPickCount": 22,
+          "hintCountry": "France"
+        },
+        {
+          "canonicalName": "Olympique Lyonnais",
+          "aliases": [
+            "Lyon",
+            "OL"
+          ],
+          "rarityTier": "half_field",
+          "seedPickCount": 9,
+          "hintCountry": "France"
+        },
+        {
+          "canonicalName": "Werder Bremen",
+          "aliases": [
+            "Bremen",
+            "SV Werder Bremen"
+          ],
+          "rarityTier": "half_field",
+          "seedPickCount": 7,
+          "hintCountry": "Germany"
+        }
+      ],
+      "auditStatus": "PASS-WITH-CORRECTIONS",
+      "auditedBy": "claude-opus-5-5",
+      "auditedAt": "2026-12-18",
+      "correctionReaudit": "pass",
+      "correctionReauditBy": "codex/gpt-6.3-astra",
+      "correctionReauditAt": "2026-12-18"
+    },
+    {
+      "batchLine": 2,
+      "status": "draft",
+      "id": "prompt-ucl-2012-13-quarter-finals",
+      "questionText": "Name a club that played in the quarter-finals of the 2012/13 men's UEFA Champions League.",
+      "cutoffNote": "2012/13 quarter-finals played in April 2013. Includes both clubs in each of the four ties.",
+      "category": "tournament",
+      "answerEntityType": "club",
+      "modePools": [
+        "daily",
+        "casual",
+        "ranked"
+      ],
+      "evidence": [
+        {
+          "url": "https://www.uefa.com/MultimediaFiles/Download/competitions/Draws/01/93/09/98/1930998_DOWNLOAD.pdf#page=1",
+          "proves": "UEFA, 2012/13 Champions League quarter-final draw. Page 1 lists all four ties and the associations.",
+          "accessedAt": "2026-12-18"
+        },
+        {
+          "url": "https://www.uefa.com/MultimediaFiles/Download/TechnicalReport/competitions/UCL/01/99/10/79/1991079_DOWNLOAD.pdf#page=15",
+          "proves": "UEFA, 2012/13 UEFA Champions League technical report. The knockout results record the ties as played.",
+          "accessedAt": "2026-12-18"
+        }
+      ],
+      "answers": [
+        {
+          "canonicalName": "Bayern Munich",
+          "aliases": [
+            "Bayern",
+            "FC Bayern",
+            "Bayern München",
+            "FC Bayern Munich"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 566,
+          "hintCountry": "Germany"
+        },
+        {
+          "canonicalName": "Barcelona",
+          "aliases": [
+            "FC Barcelona",
+            "Barca",
+            "Blaugrana"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 494,
+          "hintCountry": "Spain"
+        },
+        {
+          "canonicalName": "Real Madrid",
+          "aliases": [
+            "Los Blancos",
+            "Real Madrid CF"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 235,
+          "hintCountry": "Spain"
+        },
+        {
+          "canonicalName": "Borussia Dortmund",
+          "aliases": [
+            "Dortmund",
+            "BVB"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 208,
+          "hintCountry": "Germany"
+        },
+        {
+          "canonicalName": "Juventus",
+          "aliases": [
+            "Juve",
+            "Bianconeri"
+          ],
+          "rarityTier": "outside_box",
+          "seedPickCount": 105,
+          "hintCountry": "Italy"
+        },
+        {
+          "canonicalName": "Paris Saint-Germain",
+          "aliases": [
+            "PSG",
+            "Paris SG"
+          ],
+          "rarityTier": "outside_box",
+          "seedPickCount": 92,
+          "hintCountry": "France"
+        },
+        {
+          "canonicalName": "Galatasaray",
+          "aliases": [
+            "Gala"
+          ],
+          "rarityTier": "screamer",
+          "seedPickCount": 36,
+          "hintCountry": "Turkey"
+        },
+        {
+          "canonicalName": "Málaga",
+          "aliases": [
+            "Málaga CF"
+          ],
+          "rarityTier": "half_field",
+          "seedPickCount": 9,
+          "hintCountry": "Spain"
+        }
+      ],
+      "auditStatus": "PASS",
+      "auditedBy": "claude-opus-5-5",
+      "auditedAt": "2026-12-18"
+    },
+    {
+      "batchLine": 3,
+      "status": "draft",
+      "id": "prompt-ucl-2023-24-round-of-16",
+      "questionText": "Name a club that played in the round of 16 of the 2023/24 men's UEFA Champions League.",
+      "cutoffNote": "2023/24 round of 16 played in February and March 2024. Includes both clubs in each of the eight ties.",
+      "category": "tournament",
+      "answerEntityType": "club",
+      "modePools": [
+        "daily",
+        "casual",
+        "ranked"
+      ],
+      "evidence": [
+        {
+          "url": "https://www.uefa.com/uefachampionsleague/news/0285-18e1b226cae3-4bbfb31dc1f7-1000--champions-league-all-the-results/",
+          "proves": "UEFA, Champions League: All the results. The 2023/24 round-of-16 section records both legs of all eight ties.",
+          "accessedAt": "2026-12-18"
+        },
+        {
+          "url": "https://www.uefa.com/uefachampionsleague/news/0288-19b91c975152-b2d5c7146274-1000--round-of-16-draw/",
+          "proves": "UEFA, 2023/24 round-of-16 draw. Gives the associations of all sixteen clubs.",
+          "accessedAt": "2026-12-18"
+        }
+      ],
+      "answers": [
+        {
+          "canonicalName": "Real Madrid",
+          "aliases": [
+            "Los Blancos",
+            "Real Madrid CF"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 566,
+          "hintCountry": "Spain"
+        },
+        {
+          "canonicalName": "Manchester City",
+          "aliases": [
+            "Man City",
+            "Manchester City FC"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 494,
+          "hintCountry": "England"
+        },
+        {
+          "canonicalName": "Barcelona",
+          "aliases": [
+            "FC Barcelona",
+            "Barca",
+            "Blaugrana"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 422,
+          "hintCountry": "Spain"
+        },
+        {
+          "canonicalName": "Bayern Munich",
+          "aliases": [
+            "Bayern",
+            "FC Bayern",
+            "Bayern München",
+            "FC Bayern Munich"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 350,
+          "hintCountry": "Germany"
+        },
+        {
+          "canonicalName": "Arsenal",
+          "aliases": [
+            "Arsenal FC",
+            "Gunners"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 235,
+          "hintCountry": "England"
+        },
+        {
+          "canonicalName": "Paris Saint-Germain",
+          "aliases": [
+            "PSG",
+            "Paris SG"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 208,
+          "hintCountry": "France"
+        },
+        {
+          "canonicalName": "Borussia Dortmund",
+          "aliases": [
+            "Dortmund",
+            "BVB"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 181,
+          "hintCountry": "Germany"
+        },
+        {
+          "canonicalName": "Atlético Madrid",
+          "aliases": [
+            "Atletico",
+            "Atleti",
+            "Club Atlético de Madrid"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 154,
+          "hintCountry": "Spain"
+        },
+        {
+          "canonicalName": "Inter Milan",
+          "aliases": [
+            "Inter",
+            "Internazionale",
+            "Nerazzurri"
+          ],
+          "rarityTier": "outside_box",
+          "seedPickCount": 105,
+          "hintCountry": "Italy"
+        },
+        {
+          "canonicalName": "Napoli",
+          "aliases": [
+            "SSC Napoli"
+          ],
+          "rarityTier": "outside_box",
+          "seedPickCount": 92,
+          "hintCountry": "Italy"
+        },
+        {
+          "canonicalName": "Porto",
+          "aliases": [
+            "FC Porto"
+          ],
+          "rarityTier": "outside_box",
+          "seedPickCount": 79,
+          "hintCountry": "Portugal"
+        },
+        {
+          "canonicalName": "PSV Eindhoven",
+          "aliases": [
+            "PSV"
+          ],
+          "rarityTier": "screamer",
+          "seedPickCount": 36,
+          "hintCountry": "Netherlands"
+        },
+        {
+          "canonicalName": "Lazio",
+          "aliases": [
+            "SS Lazio"
+          ],
+          "rarityTier": "screamer",
+          "seedPickCount": 29,
+          "hintCountry": "Italy"
+        },
+        {
+          "canonicalName": "RB Leipzig",
+          "aliases": [
+            "Leipzig"
+          ],
+          "rarityTier": "screamer",
+          "seedPickCount": 22,
+          "hintCountry": "Germany"
+        },
+        {
+          "canonicalName": "Real Sociedad",
+          "aliases": [
+            "Sociedad",
+            "La Real"
+          ],
+          "rarityTier": "half_field",
+          "seedPickCount": 9,
+          "hintCountry": "Spain"
+        },
+        {
+          "canonicalName": "FC Copenhagen",
+          "aliases": [
+            "Copenhagen",
+            "FCK Copenhagen"
+          ],
+          "rarityTier": "half_field",
+          "seedPickCount": 7,
+          "hintCountry": "Denmark"
+        }
+      ],
+      "auditStatus": "PASS",
+      "auditedBy": "claude-opus-5-5",
+      "auditedAt": "2026-12-18"
+    },
+    {
+      "batchLine": 4,
+      "status": "draft",
+      "id": "prompt-uel-2010-11-quarter-finals",
+      "questionText": "Name a club that played in the quarter-finals of the 2010/11 men's UEFA Europa League.",
+      "cutoffNote": "2010/11 quarter-finals played in April 2011. Includes both clubs in each of the four ties.",
+      "category": "tournament",
+      "answerEntityType": "club",
+      "modePools": [
+        "daily",
+        "casual",
+        "ranked"
+      ],
+      "evidence": [
+        {
+          "url": "https://de.uefa.com/MultimediaFiles/Download/EuroExperience/uefaorg/Publications/01/67/06/30/1670630_DOWNLOAD.pdf#page=32",
+          "proves": "UEFA, UEFA-Wettbewerbe – Resultate 2010/11. The Europa League quarter-final results show all four ties as played.",
+          "accessedAt": "2026-12-18"
+        },
+        {
+          "url": "https://pt.uefa.com/uefaeuropaleague/news/01ef-0e7793caf74e-7eb9fbc62791-1000--quartos-de-final-e-meias-finais/",
+          "proves": "UEFA, Quartos-de-final e meias-finais. The draw identifies the eight clubs and their associations.",
+          "accessedAt": "2026-12-18"
+        }
+      ],
+      "answers": [
+        {
+          "canonicalName": "Porto",
+          "aliases": [
+            "FC Porto"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 566,
+          "hintCountry": "Portugal"
+        },
+        {
+          "canonicalName": "Benfica",
+          "aliases": [
+            "SL Benfica",
+            "Os Encarnados"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 494,
+          "hintCountry": "Portugal"
+        },
+        {
+          "canonicalName": "Villarreal",
+          "aliases": [
+            "Villarreal CF",
+            "Yellow Submarine"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 235,
+          "hintCountry": "Spain"
+        },
+        {
+          "canonicalName": "PSV Eindhoven",
+          "aliases": [
+            "PSV"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 208,
+          "hintCountry": "Netherlands"
+        },
+        {
+          "canonicalName": "SC Braga",
+          "aliases": [
+            "Braga"
+          ],
+          "rarityTier": "outside_box",
+          "seedPickCount": 105,
+          "hintCountry": "Portugal"
+        },
+        {
+          "canonicalName": "Dynamo Kyiv",
+          "aliases": [
+            "Dynamo Kiev"
+          ],
+          "rarityTier": "outside_box",
+          "seedPickCount": 92,
+          "hintCountry": "Ukraine"
+        },
+        {
+          "canonicalName": "Spartak Moscow",
+          "aliases": [
+            "Spartak"
+          ],
+          "rarityTier": "screamer",
+          "seedPickCount": 36,
+          "hintCountry": "Russia"
+        },
+        {
+          "canonicalName": "FC Twente",
+          "aliases": [
+            "Twente"
+          ],
+          "rarityTier": "half_field",
+          "seedPickCount": 9,
+          "hintCountry": "Netherlands"
+        }
+      ],
+      "auditStatus": "PASS",
+      "auditedBy": "claude-opus-5-5",
+      "auditedAt": "2026-12-18"
+    },
+    {
+      "batchLine": 5,
+      "status": "draft",
+      "id": "prompt-uel-2018-19-round-of-16",
+      "questionText": "Name a club that played in the round of 16 of the 2018/19 men's UEFA Europa League.",
+      "cutoffNote": "2018/19 round of 16 played in March 2019. Includes both clubs in each of the eight ties.",
+      "category": "tournament",
+      "answerEntityType": "club",
+      "modePools": [
+        "daily",
+        "casual",
+        "ranked"
+      ],
+      "evidence": [
+        {
+          "url": "https://www.uefa.com/MultimediaFiles/Download/uefaorg/General/02/61/96/70/2619670_DOWNLOAD.pdf#page=26",
+          "proves": "UEFA, UEFA Europa League 2018/19 results. The round-of-16 table records the ties as played.",
+          "accessedAt": "2026-12-18"
+        },
+        {
+          "url": "https://www.uefa.com/uefaeuropaleague/news/024e-0e997509d6a4-d15098e280cb-1000--all-you-need-to-know-uefa-europa-league-round-of-16-draw/",
+          "proves": "UEFA, All you need to know: UEFA Europa League round of 16 draw. Names all sixteen clubs and their associations.",
+          "accessedAt": "2026-12-18"
+        }
+      ],
+      "answers": [
+        {
+          "canonicalName": "Chelsea",
+          "aliases": [
+            "Chelsea FC"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 566,
+          "hintCountry": "England"
+        },
+        {
+          "canonicalName": "Arsenal",
+          "aliases": [
+            "Arsenal FC",
+            "Gunners"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 494,
+          "hintCountry": "England"
+        },
+        {
+          "canonicalName": "Sevilla",
+          "aliases": [
+            "Sevilla FC"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 422,
+          "hintCountry": "Spain"
+        },
+        {
+          "canonicalName": "Inter Milan",
+          "aliases": [
+            "Inter",
+            "Internazionale",
+            "Nerazzurri"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 350,
+          "hintCountry": "Italy"
+        },
+        {
+          "canonicalName": "Napoli",
+          "aliases": [
+            "SSC Napoli"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 235,
+          "hintCountry": "Italy"
+        },
+        {
+          "canonicalName": "Benfica",
+          "aliases": [
+            "SL Benfica",
+            "Os Encarnados"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 208,
+          "hintCountry": "Portugal"
+        },
+        {
+          "canonicalName": "Valencia",
+          "aliases": [
+            "Valencia CF",
+            "Los Che"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 181,
+          "hintCountry": "Spain"
+        },
+        {
+          "canonicalName": "Villarreal",
+          "aliases": [
+            "Villarreal CF",
+            "Yellow Submarine"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 154,
+          "hintCountry": "Spain"
+        },
+        {
+          "canonicalName": "Eintracht Frankfurt",
+          "aliases": [
+            "Frankfurt",
+            "SGE"
+          ],
+          "rarityTier": "outside_box",
+          "seedPickCount": 105,
+          "hintCountry": "Germany"
+        },
+        {
+          "canonicalName": "Dynamo Kyiv",
+          "aliases": [
+            "Dynamo Kiev"
+          ],
+          "rarityTier": "outside_box",
+          "seedPickCount": 92,
+          "hintCountry": "Ukraine"
+        },
+        {
+          "canonicalName": "Zenit Saint Petersburg",
+          "aliases": [
+            "Zenit",
+            "Zenit St Petersburg",
+            "FC Zenit"
+          ],
+          "rarityTier": "outside_box",
+          "seedPickCount": 79,
+          "hintCountry": "Russia"
+        },
+        {
+          "canonicalName": "Red Bull Salzburg",
+          "aliases": [
+            "Salzburg",
+            "RB Salzburg"
+          ],
+          "rarityTier": "screamer",
+          "seedPickCount": 36,
+          "hintCountry": "Austria"
+        },
+        {
+          "canonicalName": "Stade Rennais",
+          "aliases": [
+            "Rennes"
+          ],
+          "rarityTier": "screamer",
+          "seedPickCount": 29,
+          "hintCountry": "France"
+        },
+        {
+          "canonicalName": "Dinamo Zagreb",
+          "aliases": [
+            "GNK Dinamo"
+          ],
+          "rarityTier": "screamer",
+          "seedPickCount": 22,
+          "hintCountry": "Croatia"
+        },
+        {
+          "canonicalName": "Slavia Prague",
+          "aliases": [
+            "Slavia Praha"
+          ],
+          "rarityTier": "half_field",
+          "seedPickCount": 9,
+          "hintCountry": "Czechia"
+        },
+        {
+          "canonicalName": "FC Krasnodar",
+          "aliases": [
+            "Krasnodar"
+          ],
+          "rarityTier": "half_field",
+          "seedPickCount": 7,
+          "hintCountry": "Russia"
+        }
+      ],
+      "auditStatus": "PASS",
+      "auditedBy": "claude-opus-5-5",
+      "auditedAt": "2026-12-18"
+    },
+    {
+      "batchLine": 6,
+      "status": "draft",
+      "id": "prompt-uecl-2021-22-quarter-finals",
+      "questionText": "Name a club that played in the quarter-finals of the 2021/22 men's UEFA Europa Conference League.",
+      "cutoffNote": "The inaugural 2021/22 UEFA Europa Conference League quarter-finals played in April 2022. Includes both clubs in each of the four ties.",
+      "category": "tournament",
+      "answerEntityType": "club",
+      "modePools": [
+        "daily",
+        "casual",
+        "ranked"
+      ],
+      "evidence": [
+        {
+          "url": "https://editorial.uefa.com/resources/027d-173372178cbf-c5a282fad549-1000/uefa_competition_results_2021-22.pdf#page=59",
+          "proves": "UEFA, competition results 2021/22, Europa Conference League quarter-finals. Records both legs of the four ties.",
+          "accessedAt": "2026-12-18"
+        },
+        {
+          "url": "https://www.uefa.com/uefaconferenceleague/news/0273-14b1e85492ff-ff913db4a592-1000--uefa-europa-conference-league-quarter-final-draw-bodo-glimt-vs-/",
+          "proves": "UEFA, Europa Conference League quarter-final draw. Identifies the eight clubs and their associations.",
+          "accessedAt": "2026-12-18"
+        }
+      ],
+      "answers": [
+        {
+          "canonicalName": "AS Roma",
+          "aliases": [
+            "Roma",
+            "Giallorossi"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 566,
+          "hintCountry": "Italy"
+        },
+        {
+          "canonicalName": "Marseille",
+          "aliases": [
+            "Olympique de Marseille",
+            "OM",
+            "Olympique Marseille"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 494,
+          "hintCountry": "France"
+        },
+        {
+          "canonicalName": "Leicester City",
+          "aliases": [
+            "Leicester",
+            "Foxes"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 235,
+          "hintCountry": "England"
+        },
+        {
+          "canonicalName": "Feyenoord",
+          "aliases": [
+            "Feyenoord Rotterdam"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 208,
+          "hintCountry": "Netherlands"
+        },
+        {
+          "canonicalName": "PSV Eindhoven",
+          "aliases": [
+            "PSV"
+          ],
+          "rarityTier": "outside_box",
+          "seedPickCount": 105,
+          "hintCountry": "Netherlands"
+        },
+        {
+          "canonicalName": "Bodø/Glimt",
+          "aliases": [
+            "FK Bodø/Glimt"
+          ],
+          "rarityTier": "outside_box",
+          "seedPickCount": 92,
+          "hintCountry": "Norway"
+        },
+        {
+          "canonicalName": "Slavia Prague",
+          "aliases": [
+            "Slavia Praha"
+          ],
+          "rarityTier": "screamer",
+          "seedPickCount": 36,
+          "hintCountry": "Czechia"
+        },
+        {
+          "canonicalName": "PAOK",
+          "aliases": [
+            "PAOK Thessaloniki"
+          ],
+          "rarityTier": "half_field",
+          "seedPickCount": 9,
+          "hintCountry": "Greece"
+        }
+      ],
+      "auditStatus": "PASS",
+      "auditedBy": "claude-opus-5-5",
+      "auditedAt": "2026-12-18"
+    },
+    {
+      "batchLine": 7,
+      "status": "draft",
+      "id": "prompt-uwcl-2022-23-quarter-finals",
+      "questionText": "Name a club that played in the quarter-finals of the 2022/23 UEFA Women's Champions League.",
+      "cutoffNote": "2022/23 quarter-finals played in March 2023. Accept the club name for its participating women’s first team.",
+      "category": "tournament",
+      "answerEntityType": "club",
+      "modePools": [
+        "daily",
+        "casual",
+        "ranked"
+      ],
+      "evidence": [
+        {
+          "url": "https://uefadirect.uefa.com/202/en/static/_content/results-uwcl.pdf#page=23",
+          "proves": "UEFA, Competitions, UEFA Women’s Champions League 2022/2023 quarter-finals. Gives both legs of all four matchups and identifies the clubs.",
+          "accessedAt": "2026-12-18"
+        },
+        {
+          "url": "https://www.uefa.com/womenschampionsleague/news/027e-174790ebff24-cf4a873a02e8-1000--women-s-champions-league-quarter-finals-lyon-chelsea-paris/",
+          "proves": "UEFA, Women’s Champions League quarter-finals. The draw gives the four ties and each club’s association.",
+          "accessedAt": "2026-12-18"
+        }
+      ],
+      "answers": [
+        {
+          "canonicalName": "Barcelona",
+          "aliases": [
+            "FC Barcelona",
+            "Barca",
+            "Blaugrana"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 566,
+          "hintCountry": "Spain"
+        },
+        {
+          "canonicalName": "Olympique Lyonnais",
+          "aliases": [
+            "Lyon",
+            "OL"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 494,
+          "hintCountry": "France"
+        },
+        {
+          "canonicalName": "Chelsea",
+          "aliases": [
+            "Chelsea FC"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 235,
+          "hintCountry": "England"
+        },
+        {
+          "canonicalName": "Arsenal",
+          "aliases": [
+            "Arsenal FC",
+            "Gunners"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 208,
+          "hintCountry": "England"
+        },
+        {
+          "canonicalName": "VfL Wolfsburg",
+          "aliases": [
+            "Wolfsburg"
+          ],
+          "rarityTier": "outside_box",
+          "seedPickCount": 105,
+          "hintCountry": "Germany"
+        },
+        {
+          "canonicalName": "Bayern Munich",
+          "aliases": [
+            "Bayern",
+            "FC Bayern",
+            "Bayern München",
+            "FC Bayern Munich"
+          ],
+          "rarityTier": "outside_box",
+          "seedPickCount": 92,
+          "hintCountry": "Germany"
+        },
+        {
+          "canonicalName": "Paris Saint-Germain",
+          "aliases": [
+            "PSG",
+            "Paris SG"
+          ],
+          "rarityTier": "screamer",
+          "seedPickCount": 36,
+          "hintCountry": "France"
+        },
+        {
+          "canonicalName": "AS Roma",
+          "aliases": [
+            "Roma",
+            "Giallorossi"
+          ],
+          "rarityTier": "half_field",
+          "seedPickCount": 9,
+          "hintCountry": "Italy"
+        }
+      ],
+      "auditStatus": "PASS",
+      "auditedBy": "claude-opus-5-5",
+      "auditedAt": "2026-12-18"
+    },
+    {
+      "batchLine": 8,
+      "status": "draft",
+      "id": "prompt-libertadores-2019-round-of-16",
+      "questionText": "Name a club that played in the round of 16 of the 2019 CONMEBOL Libertadores.",
+      "cutoffNote": "2019 Copa Libertadores round of 16, with matches from 23 July to 1 August. Includes both clubs in every tie. Nacional is the Uruguayan club. Olimpia is the Paraguayan club.",
+      "category": "tournament",
+      "answerEntityType": "club",
+      "modePools": [
+        "daily",
+        "casual",
+        "ranked"
+      ],
+      "evidence": [
+        {
+          "url": "https://x.com/Libertadores/status/1128121853019598853",
+          "proves": "CONMEBOL Libertadores official draw post, Los 8 cruces de octavos de final. Its graphic identifies both clubs in each of the eight ties.",
+          "accessedAt": "2026-12-18"
+        },
+        {
+          "url": "https://pbs.twimg.com/media/D6fk1nzW4AAD417.jpg",
+          "proves": "Direct image of CONMEBOL’s official round-of-16 draw graphic. All eight named pairings are visible.",
+          "accessedAt": "2026-12-18"
+        },
+        {
+          "url": "https://cdn.conmebol.com/wp-content/uploads/2020/04/72Congreso-Memoria-2019.pdf#page=18",
+          "proves": "CONMEBOL, 2019 Memoria, CONMEBOL Libertadores 2019. The roster by member association identifies the participating clubs and their countries.",
+          "accessedAt": "2026-12-18"
+        },
+        {
+          "url": "https://x.com/Libertadores/status/1157117379001888769",
+          "proves": "CONMEBOL Libertadores official bracket update after the round of 16, published 2 August 2019. The outer Octavos columns retain all sixteen participants.",
+          "accessedAt": "2026-12-18"
+        },
+        {
+          "url": "https://pbs.twimg.com/media/EA7oFJdXsAA9iKk.jpg",
+          "proves": "Direct image of CONMEBOL’s bracket after the round of 16. The four rows on each side show each played tie and which team advanced.",
+          "accessedAt": "2026-12-18"
+        },
+        {
+          "url": "https://www.rsssf.org/sacups/copa2019.html",
+          "proves": "RSSSF, Copa Libertadores 2019, Second Round (round of 16), 23 Jul to 1 Aug 2019. Lists all eight ties; Nacional (Montevideo) and Olimpia (Asunción) disambiguated by city. Added by auditor.",
+          "accessedAt": "2026-12-18"
+        }
+      ],
+      "answers": [
+        {
+          "canonicalName": "Flamengo",
+          "aliases": [
+            "CR Flamengo",
+            "Mengão"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 566,
+          "hintCountry": "Brazil"
+        },
+        {
+          "canonicalName": "River Plate",
+          "aliases": [
+            "River"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 494,
+          "hintCountry": "Argentina"
+        },
+        {
+          "canonicalName": "Boca Juniors",
+          "aliases": [
+            "Boca"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 422,
+          "hintCountry": "Argentina"
+        },
+        {
+          "canonicalName": "Palmeiras",
+          "aliases": [
+            "SE Palmeiras"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 350,
+          "hintCountry": "Brazil"
+        },
+        {
+          "canonicalName": "Grêmio",
+          "aliases": [
+            "Grêmio FBPA"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 235,
+          "hintCountry": "Brazil"
+        },
+        {
+          "canonicalName": "Internacional",
+          "aliases": [
+            "SC Internacional",
+            "Colorado"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 208,
+          "hintCountry": "Brazil"
+        },
+        {
+          "canonicalName": "Cruzeiro",
+          "aliases": [
+            "Cruzeiro EC"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 181,
+          "hintCountry": "Brazil"
+        },
+        {
+          "canonicalName": "Athletico Paranaense",
+          "aliases": [
+            "Club Athletico Paranaense",
+            "Atlético Paranaense"
+          ],
+          "rarityTier": "outside_box",
+          "seedPickCount": 105,
+          "hintCountry": "Brazil"
+        },
+        {
+          "canonicalName": "Nacional (Uruguay)",
+          "aliases": [
+            "Club Nacional de Football",
+            "Nacional"
+          ],
+          "rarityTier": "outside_box",
+          "seedPickCount": 92,
+          "hintCountry": "Uruguay"
+        },
+        {
+          "canonicalName": "San Lorenzo",
+          "aliases": [
+            "San Lorenzo de Almagro"
+          ],
+          "rarityTier": "outside_box",
+          "seedPickCount": 79,
+          "hintCountry": "Argentina"
+        },
+        {
+          "canonicalName": "LDU Quito",
+          "aliases": [
+            "Liga de Quito"
+          ],
+          "rarityTier": "screamer",
+          "seedPickCount": 36,
+          "hintCountry": "Ecuador"
+        },
+        {
+          "canonicalName": "Cerro Porteño",
+          "aliases": [],
+          "rarityTier": "screamer",
+          "seedPickCount": 29,
+          "hintCountry": "Paraguay"
+        },
+        {
+          "canonicalName": "Olimpia (Paraguay)",
+          "aliases": [
+            "Club Olimpia",
+            "Olimpia"
+          ],
+          "rarityTier": "screamer",
+          "seedPickCount": 22,
+          "hintCountry": "Paraguay"
+        },
+        {
+          "canonicalName": "Emelec",
+          "aliases": [
+            "CS Emelec"
+          ],
+          "rarityTier": "half_field",
+          "seedPickCount": 9,
+          "hintCountry": "Ecuador"
+        },
+        {
+          "canonicalName": "Godoy Cruz",
+          "aliases": [
+            "Godoy Cruz Antonio Tomba"
+          ],
+          "rarityTier": "half_field",
+          "seedPickCount": 7,
+          "hintCountry": "Argentina"
+        },
+        {
+          "canonicalName": "Libertad",
+          "aliases": [
+            "Club Libertad"
+          ],
+          "rarityTier": "half_field",
+          "seedPickCount": 5,
+          "hintCountry": "Paraguay"
+        }
+      ],
+      "auditStatus": "PASS-WITH-CORRECTIONS",
+      "auditedBy": "claude-opus-5-5",
+      "auditedAt": "2026-12-18",
+      "correctionReaudit": "pass",
+      "correctionReauditBy": "codex/gpt-6.3-astra",
+      "correctionReauditAt": "2026-12-18"
+    },
+    {
+      "batchLine": 9,
+      "status": "draft",
+      "id": "prompt-sudamericana-2023-quarter-finals",
+      "questionText": "Name a club that played in the quarter-finals of the 2023 CONMEBOL Sudamericana.",
+      "cutoffNote": "2023 Copa Sudamericana quarter-finals played in August 2023. Includes both clubs in each of the four ties.",
+      "category": "tournament",
+      "answerEntityType": "club",
+      "modePools": [
+        "daily",
+        "casual",
+        "ranked"
+      ],
+      "evidence": [
+        {
+          "url": "https://x.com/Sudamericana/status/1689824958950580224",
+          "proves": "CONMEBOL Sudamericana official quarter-final bracket. The four ties are shown by club crests.",
+          "accessedAt": "2026-12-18"
+        },
+        {
+          "url": "https://pbs.twimg.com/media/F3N2yW-W8AAsLeO.jpg",
+          "proves": "Direct image of CONMEBOL’s official quarter-final bracket. The eight crests in the inner populated columns establish round membership.",
+          "accessedAt": "2026-12-18"
+        },
+        {
+          "url": "https://gol.conmebol.com/libertadores/es/news/estudiantes-corinthians-un-duelo-con-90-anos-de-historia",
+          "proves": "CONMEBOL, Estudiantes–Corinthians. The historical match list identifies both legs of this 2023 quarter-final.",
+          "accessedAt": "2026-12-18"
+        },
+        {
+          "url": "https://www.youtube.com/watch?v=id0fTo1vO-8",
+          "proves": "CONMEBOL Sudamericana official match highlights, América MG x Fortaleza. The 24 August 2023 description identifies the clubs and the quarter-final first leg.",
+          "accessedAt": "2026-12-18"
+        },
+        {
+          "url": "https://www.youtube.com/watch?v=OMO6UfrHC4U",
+          "proves": "CONMEBOL Sudamericana official highlights, São Paulo x LDU. Identifies the clubs in this August 2023 quarter-final.",
+          "accessedAt": "2026-12-18"
+        },
+        {
+          "url": "https://www.youtube.com/watch?v=H3Aqushs_N4",
+          "proves": "CONMEBOL Sudamericana official highlights, Defensa y Justicia 2–1 Botafogo. Identifies the clubs in this August 2023 quarter-final.",
+          "accessedAt": "2026-12-18"
+        },
+        {
+          "url": "https://www.rsssf.org/sacups/sudamcup2023.html",
+          "proves": "RSSSF, Copa Sudamericana 2023, Quarterfinals (Aug 22 to 31, 2023). Lists all four ties with leg scores. Added by auditor.",
+          "accessedAt": "2026-12-18"
+        }
+      ],
+      "answers": [
+        {
+          "canonicalName": "Corinthians",
+          "aliases": [
+            "SC Corinthians",
+            "Timão"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 566,
+          "hintCountry": "Brazil"
+        },
+        {
+          "canonicalName": "São Paulo",
+          "aliases": [
+            "São Paulo FC"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 494,
+          "hintCountry": "Brazil"
+        },
+        {
+          "canonicalName": "Botafogo",
+          "aliases": [
+            "Botafogo FR"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 235,
+          "hintCountry": "Brazil"
+        },
+        {
+          "canonicalName": "Estudiantes de La Plata",
+          "aliases": [
+            "Estudiantes"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 208,
+          "hintCountry": "Argentina"
+        },
+        {
+          "canonicalName": "LDU Quito",
+          "aliases": [
+            "Liga de Quito"
+          ],
+          "rarityTier": "outside_box",
+          "seedPickCount": 105,
+          "hintCountry": "Ecuador"
+        },
+        {
+          "canonicalName": "Fortaleza",
+          "aliases": [
+            "Fortaleza EC"
+          ],
+          "rarityTier": "outside_box",
+          "seedPickCount": 92,
+          "hintCountry": "Brazil"
+        },
+        {
+          "canonicalName": "Defensa y Justicia",
+          "aliases": [
+            "Defensa"
+          ],
+          "rarityTier": "screamer",
+          "seedPickCount": 36,
+          "hintCountry": "Argentina"
+        },
+        {
+          "canonicalName": "América Mineiro",
+          "aliases": [
+            "América-MG"
+          ],
+          "rarityTier": "half_field",
+          "seedPickCount": 9,
+          "hintCountry": "Brazil"
+        }
+      ],
+      "auditStatus": "PASS-WITH-CORRECTIONS",
+      "auditedBy": "claude-opus-5-5",
+      "auditedAt": "2026-12-18",
+      "correctionReaudit": "pass",
+      "correctionReauditBy": "codex/gpt-6.3-astra",
+      "correctionReauditAt": "2026-12-18"
+    },
+    {
+      "batchLine": 10,
+      "status": "draft",
+      "id": "prompt-club-world-cup-2025-round-of-16",
+      "questionText": "Name a club that played in the round of 16 of the 2025 men's FIFA Club World Cup.",
+      "cutoffNote": "USA 2025 round of 16, matches 49–56. Includes both clubs in every tie.",
+      "category": "tournament",
+      "answerEntityType": "club",
+      "modePools": [
+        "daily",
+        "casual",
+        "ranked"
+      ],
+      "evidence": [
+        {
+          "url": "https://www.fifa.com/en/tournaments/mens/club-world-cup/usa-2025/articles/knockout-stage-bracket-play-offs-match-schedule",
+          "proves": "FIFA, FIFA Club World Cup 2025 knockout stage match results. The round-of-16 section lists all eight completed matches and all sixteen clubs.",
+          "accessedAt": "2026-12-18"
+        }
+      ],
+      "answers": [
+        {
+          "canonicalName": "Real Madrid",
+          "aliases": [
+            "Los Blancos",
+            "Real Madrid CF"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 566,
+          "hintCountry": "Spain"
+        },
+        {
+          "canonicalName": "Chelsea",
+          "aliases": [
+            "Chelsea FC"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 494,
+          "hintCountry": "England"
+        },
+        {
+          "canonicalName": "Paris Saint-Germain",
+          "aliases": [
+            "PSG",
+            "Paris SG"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 422,
+          "hintCountry": "France"
+        },
+        {
+          "canonicalName": "Bayern Munich",
+          "aliases": [
+            "Bayern",
+            "FC Bayern",
+            "Bayern München",
+            "FC Bayern Munich"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 350,
+          "hintCountry": "Germany"
+        },
+        {
+          "canonicalName": "Manchester City",
+          "aliases": [
+            "Man City",
+            "Manchester City FC"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 235,
+          "hintCountry": "England"
+        },
+        {
+          "canonicalName": "Juventus",
+          "aliases": [
+            "Juve",
+            "Bianconeri"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 208,
+          "hintCountry": "Italy"
+        },
+        {
+          "canonicalName": "Borussia Dortmund",
+          "aliases": [
+            "Dortmund",
+            "BVB"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 181,
+          "hintCountry": "Germany"
+        },
+        {
+          "canonicalName": "Inter Milan",
+          "aliases": [
+            "Inter",
+            "Internazionale",
+            "Nerazzurri"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 154,
+          "hintCountry": "Italy"
+        },
+        {
+          "canonicalName": "Inter Miami",
+          "aliases": [
+            "Inter Miami CF"
+          ],
+          "rarityTier": "outside_box",
+          "seedPickCount": 105,
+          "hintCountry": "USA"
+        },
+        {
+          "canonicalName": "Benfica",
+          "aliases": [
+            "SL Benfica",
+            "Os Encarnados"
+          ],
+          "rarityTier": "outside_box",
+          "seedPickCount": 92,
+          "hintCountry": "Portugal"
+        },
+        {
+          "canonicalName": "Flamengo",
+          "aliases": [
+            "CR Flamengo",
+            "Mengão"
+          ],
+          "rarityTier": "outside_box",
+          "seedPickCount": 79,
+          "hintCountry": "Brazil"
+        },
+        {
+          "canonicalName": "Palmeiras",
+          "aliases": [
+            "SE Palmeiras"
+          ],
+          "rarityTier": "screamer",
+          "seedPickCount": 36,
+          "hintCountry": "Brazil"
+        },
+        {
+          "canonicalName": "Fluminense",
+          "aliases": [
+            "Flu",
+            "Fluminense FC"
+          ],
+          "rarityTier": "screamer",
+          "seedPickCount": 29,
+          "hintCountry": "Brazil"
+        },
+        {
+          "canonicalName": "Al Hilal",
+          "aliases": [],
+          "rarityTier": "screamer",
+          "seedPickCount": 22,
+          "hintCountry": "Saudi Arabia"
+        },
+        {
+          "canonicalName": "Botafogo",
+          "aliases": [
+            "Botafogo FR"
+          ],
+          "rarityTier": "half_field",
+          "seedPickCount": 9,
+          "hintCountry": "Brazil"
+        },
+        {
+          "canonicalName": "CF Monterrey",
+          "aliases": [
+            "Monterrey",
+            "Rayados"
+          ],
+          "rarityTier": "half_field",
+          "seedPickCount": 7,
+          "hintCountry": "Mexico"
+        }
+      ],
+      "auditStatus": "PASS",
+      "auditedBy": "claude-opus-5-5",
+      "auditedAt": "2026-12-18"
+    }
+  ],
+  "newEntities": [
+    {
+      "id": "club-malaga",
+      "canonicalName": "Málaga",
+      "aliases": [
+        "Málaga CF"
+      ],
+      "subtitle": "Spain · Club",
+      "category": "club"
+    },
+    {
+      "id": "club-sc-braga",
+      "canonicalName": "SC Braga",
+      "aliases": [
+        "Braga"
+      ],
+      "subtitle": "Portugal · Club",
+      "category": "club"
+    },
+    {
+      "id": "club-fc-twente",
+      "canonicalName": "FC Twente",
+      "aliases": [
+        "Twente"
+      ],
+      "subtitle": "Netherlands · Club",
+      "category": "club"
+    },
+    {
+      "id": "club-stade-rennais",
+      "canonicalName": "Stade Rennais",
+      "aliases": [
+        "Rennes"
+      ],
+      "subtitle": "France · Club",
+      "category": "club"
+    },
+    {
+      "id": "club-dinamo-zagreb",
+      "canonicalName": "Dinamo Zagreb",
+      "aliases": [
+        "GNK Dinamo"
+      ],
+      "subtitle": "Croatia · Club",
+      "category": "club"
+    },
+    {
+      "id": "club-slavia-prague",
+      "canonicalName": "Slavia Prague",
+      "aliases": [
+        "Slavia Praha"
+      ],
+      "subtitle": "Czechia · Club",
+      "category": "club"
+    },
+    {
+      "id": "club-fc-krasnodar",
+      "canonicalName": "FC Krasnodar",
+      "aliases": [
+        "Krasnodar"
+      ],
+      "subtitle": "Russia · Club",
+      "category": "club"
+    },
+    {
+      "id": "club-bodo-glimt",
+      "canonicalName": "Bodø/Glimt",
+      "aliases": [
+        "FK Bodø/Glimt"
+      ],
+      "subtitle": "Norway · Club",
+      "category": "club"
+    },
+    {
+      "id": "club-paok",
+      "canonicalName": "PAOK",
+      "aliases": [
+        "PAOK Thessaloniki"
+      ],
+      "subtitle": "Greece · Club",
+      "category": "club"
+    },
+    {
+      "id": "club-cruzeiro",
+      "canonicalName": "Cruzeiro",
+      "aliases": [
+        "Cruzeiro EC"
+      ],
+      "subtitle": "Brazil · Club",
+      "category": "club"
+    },
+    {
+      "id": "club-athletico-paranaense",
+      "canonicalName": "Athletico Paranaense",
+      "aliases": [
+        "Club Athletico Paranaense",
+        "Atlético Paranaense"
+      ],
+      "subtitle": "Brazil · Club",
+      "category": "club"
+    },
+    {
+      "id": "club-nacional-uruguay",
+      "canonicalName": "Nacional (Uruguay)",
+      "aliases": [
+        "Club Nacional de Football",
+        "Nacional"
+      ],
+      "subtitle": "Uruguay · Club",
+      "category": "club"
+    },
+    {
+      "id": "club-san-lorenzo",
+      "canonicalName": "San Lorenzo",
+      "aliases": [
+        "San Lorenzo de Almagro"
+      ],
+      "subtitle": "Argentina · Club",
+      "category": "club"
+    },
+    {
+      "id": "club-ldu-quito",
+      "canonicalName": "LDU Quito",
+      "aliases": [
+        "Liga de Quito"
+      ],
+      "subtitle": "Ecuador · Club",
+      "category": "club"
+    },
+    {
+      "id": "club-cerro-porteno",
+      "canonicalName": "Cerro Porteño",
+      "aliases": [],
+      "subtitle": "Paraguay · Club",
+      "category": "club"
+    },
+    {
+      "id": "club-olimpia-paraguay",
+      "canonicalName": "Olimpia (Paraguay)",
+      "aliases": [
+        "Club Olimpia",
+        "Olimpia"
+      ],
+      "subtitle": "Paraguay · Club",
+      "category": "club"
+    },
+    {
+      "id": "club-emelec",
+      "canonicalName": "Emelec",
+      "aliases": [
+        "CS Emelec"
+      ],
+      "subtitle": "Ecuador · Club",
+      "category": "club"
+    },
+    {
+      "id": "club-godoy-cruz",
+      "canonicalName": "Godoy Cruz",
+      "aliases": [
+        "Godoy Cruz Antonio Tomba"
+      ],
+      "subtitle": "Argentina · Club",
+      "category": "club"
+    },
+    {
+      "id": "club-libertad",
+      "canonicalName": "Libertad",
+      "aliases": [
+        "Club Libertad"
+      ],
+      "subtitle": "Paraguay · Club",
+      "category": "club"
+    },
+    {
+      "id": "club-botafogo",
+      "canonicalName": "Botafogo",
+      "aliases": [
+        "Botafogo FR"
+      ],
+      "subtitle": "Brazil · Club",
+      "category": "club"
+    },
+    {
+      "id": "club-estudiantes-de-la-plata",
+      "canonicalName": "Estudiantes de La Plata",
+      "aliases": [
+        "Estudiantes"
+      ],
+      "subtitle": "Argentina · Club",
+      "category": "club"
+    },
+    {
+      "id": "club-fortaleza",
+      "canonicalName": "Fortaleza",
+      "aliases": [
+        "Fortaleza EC"
+      ],
+      "subtitle": "Brazil · Club",
+      "category": "club"
+    },
+    {
+      "id": "club-defensa-y-justicia",
+      "canonicalName": "Defensa y Justicia",
+      "aliases": [
+        "Defensa"
+      ],
+      "subtitle": "Argentina · Club",
+      "category": "club"
+    },
+    {
+      "id": "club-america-mineiro",
+      "canonicalName": "América Mineiro",
+      "aliases": [
+        "América-MG"
+      ],
+      "subtitle": "Brazil · Club",
+      "category": "club"
+    },
+    {
+      "id": "club-cf-monterrey",
+      "canonicalName": "CF Monterrey",
+      "aliases": [
+        "Monterrey",
+        "Rayados"
+      ],
+      "subtitle": "Mexico · Club",
+      "category": "club"
+    }
+  ]
+}

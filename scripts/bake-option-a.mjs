@@ -359,6 +359,15 @@ async function main() {
 
     mkdirSync(OUTPUT_DIR, { recursive: true });
 
+    const backflipRgba = Buffer.from(payload.backflipRgbaBase64, "base64");
+    const backflipWidth = payload.backflipWidth;
+    const backflipHeight = backflipRgba.length / (4 * backflipWidth);
+    writeFileSync(join(OUTPUT_DIR, "backflip.png"), encodeRgbaPng(backflipWidth, backflipHeight, backflipRgba));
+
+    const slideRgba = Buffer.from(payload.kneeSlideRgbaBase64, "base64");
+    const slideWidth = payload.kneeSlideWidth;
+    writeFileSync(join(OUTPUT_DIR, "knee-slide.png"), encodeRgbaPng(slideWidth, slideRgba.length / (4 * slideWidth), slideRgba));
+
     const strikerRgba = Buffer.from(payload.strikerRgbaBase64, "base64");
     const bearRgba = Buffer.from(payload.bearRgbaBase64, "base64");
     const keeperRgba = Buffer.from(payload.keeperRgbaBase64, "base64");

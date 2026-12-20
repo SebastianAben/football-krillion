@@ -78,7 +78,8 @@ const LOCK_STALE_MS = 10_000;
 const LOCK_WAIT_TIMEOUT_MS = 2_000;
 const LOCK_POLL_INTERVAL_MS = 5;
 const PREVIEW_CLOCK_TOLERANCE_MS = 500;
-const SERVICE_VERSION = 3;
+// Bump when the public shape or on-disk data changes across dev hot reloads.
+const SERVICE_VERSION = 5;
 
 export const TRIVIA_SERVICE_ERROR_BRAND = Symbol.for(
   "football_krillion.TriviaServiceError"
@@ -1924,7 +1925,9 @@ export function getServerTriviaService(): ServerTriviaService {
   }
   const store = globalForService.__fkServerTriviaStore ?? createLocalServerStore();
   globalForService.__fkServerTriviaStore = store;
-  const service = Object.assign(createServerTriviaService({ store }), {
+  // The module-level JSON cache can outlive the previous HMR singleton.
+  const dataset = loadCuratedDataset({ bypassCache: true });
+  const service = Object.assign(createServerTriviaService({ store, dataset }), {
     __serviceVersion: SERVICE_VERSION,
   });
   globalForService.__fkServerTriviaService = service;

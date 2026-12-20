@@ -3,6 +3,26 @@ import type {
   NpcPoseId,
   ShockIconId,
 } from "@/engine/stage/gimmicks/gimmickTypes";
+import type {
+  HybridCameraState,
+  HybridFieldActorSample,
+  HybridNpcPoseId,
+  NpcFaceState,
+  SquashPair,
+  StrikerFaceState,
+} from "@/engine/stage/hybrid/types";
+
+// PB05c S1: the clip-agnostic sample types moved to the shared production module; the lab keeps
+// importing them from here.
+export type {
+  HybridCameraState,
+  HybridFieldActorSample,
+  HybridNpcPoseId,
+  HybridSquadTeam,
+  NpcFaceState,
+  SquashPair,
+  StrikerFaceState,
+} from "@/engine/stage/hybrid/types";
 
 export type AbClipId = "ab_curler_wall" | "ab_thunder_linked";
 export type AbSkinId = "human_10" | "bear_10";
@@ -40,8 +60,6 @@ export interface ScreenPoint2D {
   readonly sx: number;
   readonly sy: number;
 }
-
-export type SquashPair = readonly [dW: number, dH: number];
 
 export interface AbPanelMetrics {
   readonly leadToContactMs: number;
@@ -113,39 +131,10 @@ export type ChunkyKeeperPoseId =
   | "flinch"
   | "blown_back";
 
-export type StrikerFaceState =
-  | "none"
-  | "focus"
-  | "grit"
-  | "wide"
-  | "grin"
-  | "happy";
-
-export type NpcFaceState =
-  | "none"
-  | "focus"
-  | "brace"
-  | "shock"
-  | "dazed"
-  | "wide"
-  | "despair";
-
 export type HybridStrikerCellId =
   | OptionAStrikerFrameId
   | "celeb_front_airplane"
   | "celeb_front_knee_slide";
-
-export type HybridNpcPoseId = NpcPoseId | "def_sit_dazed";
-
-export interface HybridCameraState {
-  readonly camX: number;
-  readonly camY: number;
-  readonly camZ: number;
-  readonly focalLength: number;
-  readonly horizonY: number;
-  readonly presetLabel: "wide" | "dolly" | "cut";
-  readonly dollyU: number;
-}
 
 export interface HybridWallActorSample {
   readonly slotIndex: number;
@@ -161,37 +150,6 @@ export interface HybridWallActorSample {
   readonly iconSizePx: number;
   readonly dazedFrame: number;
   readonly drawBehindBall: boolean;
-}
-
-/** Open-play / free-kick squad member: rivals wear the rival slate kit, mates the striker's kit. */
-export type HybridSquadTeam = "rival" | "mate";
-
-export interface HybridFieldActorSample {
-  /** Stable formation id (e.g. "t4_cb_left"); also seeds the sprite cache key. */
-  readonly id: string;
-  readonly team: HybridSquadTeam;
-  readonly xM: number;
-  readonly zM: number;
-  readonly pose: HybridNpcPoseId;
-  /** Back-of-head variant (facing the goal, away from the camera). */
-  readonly back: boolean;
-  readonly mirror: boolean;
-  /** Screen px lift (idle bob / celebration hop), applied after perspective scaling. */
-  readonly liftPx: number;
-  readonly squash: SquashPair;
-  readonly face: NpcFaceState;
-  readonly icon: ShockIconId | null;
-  readonly iconSizePx: number;
-  readonly skinToneIdx: 0 | 1 | 2;
-  readonly hairToneIdx: 0 | 1 | 2;
-  /**
-   * Draw the dedicated rear-view art (npcSpriteFactory `rearView`) instead of the front art with
-   * the face painted as hair: any squad member (teammate or rival) facing the goal in a pose
-   * that has rear art.
-   */
-  readonly rearView: boolean;
-  /** Shirt number on the kit back (rear view only), or null. */
-  readonly shirtNumber: number | null;
 }
 
 export interface HybridSolverResult {

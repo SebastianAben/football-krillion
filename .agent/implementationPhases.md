@@ -29,15 +29,15 @@ Syarat sebuah PBI berstatus `done`:
 - Skill yang relevan dari `.agent/rules.md` §3 telah diterapkan.
 - Status pada dokumen ini dan `.agent/sessionHandoff.md` diperbarui.
 
-### Rekap Progres — 12 Desember 2026
+### Rekap Progres — 18 Desember 2026
 
 | Fase | `done` | `in_progress` | `planned` | `blocked` | Total |
 | --- | :---: | :---: | :---: | :---: | :---: |
-| Phase 1 — MVP Web Core & Pixel Goal Stage (`PB01`–`PB05b`, termasuk `PB03a`) | 6 | 1 | 1 | 0 | 8 |
+| Phase 1 — MVP Web Core & Pixel Goal Stage (`PB01`–`PB05b`, termasuk `PB03a`) | 6 | 2 | 0 | 0 | 8 |
 | Phase 2 — 4-Category Skins, Modular Rig & Gacha (`PB06`–`PB09`) | 0 | 0 | 4 | 0 | 4 |
 | Phase 3 — Ranked Mode, Anti-Cheat & Leaderboards (`PB10`–`PB13`) | 0 | 0 | 4 | 0 | 4 |
 | Phase 4 — Christmas Seasonal Event & Launch Polish (`PB14`–`PB16`) | 0 | 0 | 3 | 0 | 3 |
-| **Total PBI** | **6** | **1** | **12** | **0** | **19** |
+| **Total PBI** | **6** | **2** | **11** | **0** | **19** |
 
 ---
 
@@ -65,11 +65,11 @@ Syarat sebuah PBI berstatus `done`:
 - **Verifikasi:** `pnpm typecheck` PASS, `pnpm lint` PASS (0 warning), `pnpm test` PASS (**18 test files / 100 tests**, termasuk `curatedDatasetIntegrity.test.ts`), `pnpm build` PASS (standalone mem-bundle `prompts.json` & `entities.json` byte-for-byte), live HTTP smoke test `.next/standalone/server.js` PASS, dan audit fakta independen 35/35 soal oleh `codex/gpt-6.2-sol` (`high`) PASS. *Catatan jujur:* `rarityTier` & `seedPickCount` tetap ditandai sebagai editorial placeholder (belum telemetri pemain nyata), dan `seed.ts` ke PostgreSQL live belum dijalankan karena dev masih local-first tanpa `DATABASE_URL`.
 
 ### `PB03a` — Perluasan Bank Soal Trivia (Curated Prompt Bank Expansion)
-- **Status:** `planned`
+- **Status:** `in_progress` — **Tahap 1 tercapai 20 Desember 2026**: bank v1.1.2 berisi 122 soal (transfer 9), 1468 jawaban, 945 entitas; gate `ENFORCE_PB03A_STAGE_ONE` aktif & lulus. Alur draft → audit independen → re-audit non-Claude → merge. Masih HOLD: Liverpool 2015–17, Man City 2016–18, West Ham 2018–20. Berikutnya Tahap 2 (target di PRD/batch plan).
 - **Dependency:** `PB03` (`done`). PBI ini menjadi dependency `PB11` (Ranked) dan `PB12`/`PB13` (leaderboard & reset mingguan).
 - **Skill Prioritas:** `game-design-review`, `game-balance-analysis`, `test-driven-development`, `drizzle-orm-expert`.
 - **Latar belakang (kondisi 17 Desember 2026):** `src/data/trivia/prompts.json` baru berisi **35 soal** (434 jawaban, 449 entitas). Satu match memakai 7 soal, jadi bank soal hanya cukup untuk 5 match tanpa pengulangan. Daily (`selectDailyPrompts`) mengambil 7 soal per hari dari 35 soal yang sama, sehingga soal Daily cepat berulang. Casual (`selectPoolPrompts`) mengecualikan 7 soal Daily hari ini serta 14 soal dari 2 match Casual terakhir, sehingga butuh minimal 28 soal tersisa. Dengan 35 soal, pool berada sangat dekat dengan batas tersebut. Ranked mingguan akan memperparah masalah ini.
-- **Target jumlah soal (usulan, perlu dikonfirmasi pemilik produk):**
+- **Target jumlah soal (Tahap 1 dikonfirmasi pengguna, Tahap 2 masih usulan):**
   - **Tahap 1:** minimal **120 soal** untuk pool `daily`/`casual`/`ranked`, dengan setiap kategori (`player`, `country`, `club`, `manager`, `stadium`, `tournament`, `trophy`, `record`, `transfer`) berisi minimal **8 soal**.
   - **Tahap 2 (sebelum `PB11`):** minimal **200 soal**. Angka ini memberi rotasi Daily sekitar 4 minggu tanpa soal berulang (7 × 28 = 196).
   - Paket Natal (`christmas`) tidak termasuk target ini dan tetap dikerjakan di `PB15`. Namun, pipeline verifikasi dari PBI ini dipakai ulang di sana.
@@ -115,6 +115,15 @@ Syarat sebuah PBI berstatus `done`:
 
 - **Pembaruan lab (17 Desember 2026):** Arcade Preview memakai Hybrid Back-View sebagai satu-satunya stage. Migrasi 18 klip produksi masih terbuka.
 - **Pembaruan lab (17 Desember 2026, lanjutan):** T4 phone-safe (12/12 pemain dalam crop HP), art belakang prosedural rekan setim (opt-in `rearView`), near miss bek tengah 0,206 m. Lulus 43 file / 935 tes. Rincian di [handoff](./sessionHandoff.md) §0m.
+
+### `PB05c` — Migrasi Hybrid Back-View ke 18 Klip Produksi
+- **Status:** `in_progress` (18 Desember 2026 — spec selesai, keputusan pengguna D1–D6 & Q5–Q13 tercatat di spec §0a; Q10 transisi lensa masih ditanyakan)
+- **Dependency:** `PB05a`, `PB05b`, approval visual Hybrid Back-View di `/animation-lab` (handoff §0h–§0o).
+- **Skill Prioritas:** `pixijs`, `camera-systems`, `game-feel`, `codixel`, `pixelcore`, `test-driven-development`, `chrome-browser`.
+- **Spec:** [`docs/pb05c-hybrid-production-migration-spec.md`](../docs/pb05c-hybrid-production-migration-spec.md) — slice S0–S12.
+- **Progres:** S0 (guard rails: ESLint larangan impor `src/prototypes/**` dari produksi, tes boundary, golden event list 18 klip) & S1 (ekstraksi modul murni ke `src/engine/stage/hybrid/`, lab identik piksel sebelum/sesudah) **selesai 18 Desember 2026** (Opus; diverifikasi PM: 46 file, 978/978 tes). S2 (fix LOD NPC produksi: error ukuran rata-rata 13,4 px → 2,8 px, tanpa pop & cull dini; codex/gpt-6.3-astra) & S3 (clip spec + ball track + harness C1–C12 hijau untuk #7 & #10; Opus) **selesai 19 Desember 2026** — diverifikasi PM: 49 file, 1079/1079 tes. Pinned deviation tembok #7 (±31 % cakupan mulut gawang) **disetujui pengguna 19 Desember 2026** (spec §0a Q13a). S4 (preset kamera 18 klip + framing solver, C1b hijau 18 klip × 2 rig × 2 kebijakan RM, transisi lensa 200 ms opsional di balik switch, default potong) selesai secara fungsional 19 Desember 2026 (codex/gpt-6.3-astra; run terputus limit sebelum laporan akhir) — diverifikasi PM: 51 file, 1120/1120 tes, build PASS, golden tidak berubah. S5 (renderer & director PixiJS hybrid di `src/engine/stage/hybridPixi/`, seam `ClipDirector` dengan `HYBRID_CLIPS` kosong + flag `?debug=1&hybrid=all`, tab lab "Hybrid Production" 18 klip × manusia/beruang) **selesai 19 Desember 2026** (Opus; diverifikasi PM: 54 file, 1156/1156 tes, lint & typecheck PASS; parity event #7/#10/#15 cocok golden; QA browser 1280×800 & 390×844 0 error, tanpa kebocoran WebGL). Tambahan 20 Desember 2026: D2a lintasan curl hybrid #7 — versi trivela ditolak, diganti curl kaki-dalam (55 file, 1167 tes). Berikutnya: review pemilik di tab lab (#7 curl), commit, lalu gelombang S6–S12.
+- **Deliverable:** modul bersama `src/engine/stage/hybrid/*` (preset kamera 18 klip, LOD perspektif, marking ter-clip near-plane, spesifikasi squad per klip berbasis data, ball track + sweep clearance, hook layer nomor punggung), renderer PixiJS hybrid di balik `ClipDirector` dengan rollout per klip, perbaikan LOD NPC produksi (ukuran terkuantisasi −35 %…+40 %, lompatan swap +54 %, cull 6,5 m), jalur skin Beruang + rekan setim manusia ber-kit striker, refinement animasi selebrasi tier PRD §4.4, tab lab "Hybrid Production", lalu penghapusan pipeline lama.
+- **Verifikasi target:** constraint C1–C12 per klip × rig × RM, paritas event dengan director lama, `pnpm typecheck`/`lint`/`test`/`build`, QA browser spec §7.3 per wave dengan approval pengguna, profil 60 FPS di iPhone 13.
 
 ---
 

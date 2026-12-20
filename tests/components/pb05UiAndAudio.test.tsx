@@ -1539,6 +1539,31 @@ describe("Phase 1 match race regressions", () => {
     expect(options.onSoundEvent).toHaveBeenCalledTimes(2);
   });
 
+  it("filters suggestions by prompt context and submits the matched alias even for a stale selection", async () => {
+    vi.useFakeTimers();
+    const options = makeFlowOptions();
+    const match = makeCreatedMatch("casual");
+    options.matchRepo.createMatch.mockResolvedValue({
+      ...match,
+      prompts: match.prompts.map((prompt) => ({
+        ...prompt,
+        answerEntityType: "country",
+        context: { gender: "women", eraFrom: 2023, eraTo: 2023 },
+      })),
+    });
+    const { result } = renderHook(() => useMatchFlow(options));
+    await act(async () => { await result.current.startMatch(); });
+    act(() => vi.advanceTimersByTime(3100));
+    act(() => result.current.setInputValue("three li"));
+    expect(result.current.suggestions).toEqual([]);
+
+    const stale = rankAutocompleteSuggestions("three li", SYNTHETIC_ENTITY_CATALOG)[0]!;
+    await act(async () => { result.current.submitSuggestion(stale); });
+    expect(options.triviaRepo.evaluateAnswer).toHaveBeenCalledWith(
+      expect.objectContaining({ rawInput: "Three Lions" })
+    );
+  });
+
   it("discards an old start response without releasing the new start lock", async () => {
     const options = makeFlowOptions();
     const first = deferred<MatchState>();

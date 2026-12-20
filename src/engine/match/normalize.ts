@@ -1,4 +1,5 @@
-import type { PromptCategory } from "@/contracts/trivia";
+import type { PromptCategory, TriviaPromptContext } from "@/contracts/trivia";
+import { isLabelInContext } from "./aliasContext";
 
 export interface AutocompleteEntity {
   readonly id: string;
@@ -37,6 +38,7 @@ export interface AutocompleteSuggestion {
 
 export interface AutocompleteRankOptions {
   readonly category?: PromptCategory;
+  readonly context?: TriviaPromptContext;
   readonly limit?: number;
 }
 
@@ -435,6 +437,9 @@ export function rankAutocompleteSuggestions(
     }
 
     const canonicalMap = normalizeWithSpanMap(entity.canonicalName);
+    if (options.context && !isLabelInContext(entity.category, canonicalMap.normalized, options.context)) {
+      continue;
+    }
     const canonicalMatch = evaluateTargetMatch(
       normalizedQuery,
       canonicalMap,
@@ -446,8 +451,18 @@ export function rankAutocompleteSuggestions(
       readonly candidate: CandidateScore;
     } | null = null;
 
+    let restrictedExactMatch = false;
     for (const alias of entity.aliases) {
       const aliasMap = normalizeWithSpanMap(alias);
+      if (options.context && !isLabelInContext(entity.category, aliasMap.normalized, options.context)) {
+        // A former spelling can be one edit away from the canonical name.
+        // Never silently turn an exact restricted alias into a fuzzy lock-in.
+        if (aliasMap.normalized === normalizedQuery) {
+          restrictedExactMatch = true;
+          break;
+        }
+        continue;
+      }
       const aliasCandidate = evaluateTargetMatch(
         normalizedQuery,
         aliasMap,
@@ -461,6 +476,8 @@ export function rankAutocompleteSuggestions(
         bestAliasMatch = { alias, candidate: aliasCandidate };
       }
     }
+
+    if (restrictedExactMatch) continue;
 
     const useAlias =
       bestAliasMatch !== null &&

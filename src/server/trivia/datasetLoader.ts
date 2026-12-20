@@ -10,6 +10,7 @@ import {
 import type {
   PromptCategory,
   TriviaPromptAnswerRecord,
+  TriviaPromptContext,
   TriviaPromptPublic,
   TriviaPromptServerRecord,
 } from "@/contracts/trivia";
@@ -134,6 +135,7 @@ export function toPublicTriviaPrompt(
     promptText: prompt.promptText,
     category: prompt.category,
     answerEntityType: prompt.answerEntityType,
+    context: parsePromptContext(prompt.context, prompt.id),
     eraConstraint: prompt.eraConstraint,
     packId: prompt.packId,
     packLabel: prompt.packLabel,
@@ -264,6 +266,21 @@ function parseRawPromptAnswer(
   };
 }
 
+function parsePromptContext(raw: unknown, id: string): TriviaPromptContext | undefined {
+  if (raw === undefined) return undefined; // Legacy packs and synthetic fixtures.
+  const { gender, eraFrom, eraTo } = (raw ?? {}) as Record<string, unknown>;
+  if (
+    (gender !== "men" && gender !== "women") ||
+    typeof eraFrom !== "number" || !Number.isInteger(eraFrom) ||
+    typeof eraTo !== "number" || !Number.isInteger(eraTo) ||
+    eraFrom > eraTo
+  ) {
+    throw new Error(`Invalid public context for prompt "${id}".`);
+  }
+  // Never pass arbitrary nested fields from the private dataset to the client.
+  return { gender, eraFrom, eraTo };
+}
+
 function parseRawPrompt(raw: unknown, index: number): CuratedPromptRecord {
   if (!raw || typeof raw !== "object") {
     throw new Error(`Invalid prompt entry at index ${index}`);
@@ -321,6 +338,7 @@ function parseRawPrompt(raw: unknown, index: number): CuratedPromptRecord {
     promptText: questionText,
     questionText,
     cutoffNote,
+    context: parsePromptContext(rec.context, id),
     eraConstraint: cutoffNote.length > 0 ? cutoffNote : null,
     category,
     answerEntityType,

@@ -1,6 +1,8 @@
 import { CanvasSource, Rectangle, Texture, TextureSource } from "pixi.js";
 import type { GoalAnimationId } from "@/contracts/game";
 import type { ModularSpriteRigSpec } from "@/contracts/skins";
+import { BACKFLIP_COLS, BACKFLIP_POSES, BACKFLIP_ROWS } from "./backflip";
+import { KNEE_SLIDE_FRAMES, type KneeSlideFrame, type KneeSlideLayout } from "./kneeSlide";
 import { STRIKER_PX_PER_M, getBackViewTimeline } from "./backViewTimeline";
 import {
   OPTION_A_STRIKER_FRAME_IDS,
@@ -31,6 +33,8 @@ import {
 import { buildHueShiftedKitRamp, hexToRgb } from "./stagePalette";
 
 export const OPTION_A_ASSET_PATHS = {
+  kneeSlide: "/art/sprites/option-a/knee-slide.png",
+  backflip: "/art/sprites/option-a/backflip.png",
   manifest: "/art/sprites/option-a/atlas-manifest.json",
   striker: "/art/sprites/option-a/striker-option-a-sheet.png",
   bear: "/art/sprites/option-a/bear-option-a-sheet.png",
@@ -103,6 +107,7 @@ export interface OptionAKeeperBucketMeta {
 
 export interface OptionAAtlasManifest {
   readonly version: 1;
+  readonly kneeSlide?: KneeSlideLayout;
   readonly bakePxPerM: number;
   readonly labStrikerPixelHeight: number;
   readonly cell: number;
@@ -118,6 +123,8 @@ export interface OptionAAtlasManifest {
 
 export interface LoadedOptionAAtlasSources {
   readonly manifest: OptionAAtlasManifest;
+  readonly kneeSlideSheet?: PixelBuffer;
+  readonly backflipSheet?: PixelBuffer;
   readonly strikerSheet: PixelBuffer;
   readonly bearSheet: PixelBuffer;
   readonly keeperSheet: PixelBuffer;
@@ -144,6 +151,8 @@ export interface OptionAStrikerTextureSet {
    * demand and cached until `destroy()`. Never returns `Texture.EMPTY`.
    */
   readonly getFrame: (frameId: OptionAStrikerFrameId) => Texture;
+  readonly getKneeSlideFrame: (id: KneeSlideFrame) => Texture | undefined;
+  readonly getBackflipFrame: (index: number) => Texture | undefined;
   readonly getImpactFlashTexture: (frameId: OptionAStrikerFrameId) => Texture;
   readonly destroy: () => void;
 }
@@ -203,7 +212,7 @@ export function assertOptionASheetPaletteExact(
  * flipped with the pixels (x' = cell - 1 - x) while the digits themselves stay unflipped.
  */
 export function buildOptionANumberMaskClip(
-  frameMeta: OptionAFrameMeta,
+  frameMeta: Pick<OptionAFrameMeta, "numberMask">,
   cell: number,
   mirrored: boolean
 ): (x: number, y: number) => boolean {
@@ -232,7 +241,10 @@ export function buildOptionANumberMaskClip(
  */
 export function recolorOptionAFrameBuffer(
   sheet: PixelBuffer,
-  frameMeta: OptionAFrameMeta,
+  frameMeta: Pick<OptionAFrameMeta, "rect" | "stripeX"> & (
+    | { showNumber: false }
+    | Pick<OptionAFrameMeta, "showNumber" | "numberShear" | "numberNarrow" | "nx" | "ny" | "numberMask">
+  ),
   cell: number,
   rig: ModularSpriteRigSpec | null,
   options: { readonly mirrored?: boolean; readonly includeBackNumber?: boolean } = {}
@@ -250,8 +262,6 @@ export function recolorOptionAFrameBuffer(
   enforceBinaryAlpha(cellBuf);
 
   const stripeX = mirrored ? cell - 1 - frameMeta.stripeX : frameMeta.stripeX;
-  const nx = mirrored ? cell - 1 - frameMeta.nx : frameMeta.nx;
-  const ny = frameMeta.ny;
 
   // 2. Exact-hex jersey & sock coral swap (spec §2.3)
   if (rig) {
@@ -297,8 +307,8 @@ export function recolorOptionAFrameBuffer(
       const shear = (mirrored ? -frameMeta.numberShear : frameMeta.numberShear) as -1 | 0 | 1;
       stampPixelDigits7x9Outlined(
         cellBuf,
-        nx,
-        ny,
+        mirrored ? cell - 1 - frameMeta.nx : frameMeta.nx,
+        frameMeta.ny,
         String(rig.jerseyNumber),
         inkHex,
         outlineHex,
@@ -480,6 +490,59 @@ export function buildOptionAStrikerTextureSet(
     return tex;
   };
 
+  // Only the unmirrored #10 celebration needs this extra sheet. Recolour once
+  // per kit and share one nearest-neighbour source across the entire turn.
+  let flipSource: CanvasSource | undefined;
+  const flipFrames: Texture[] = [];
+  const getBackflipFrame = (index: number) => {
+    const sheet = sources.backflipSheet;
+    if (!sheet || mirrored) return undefined;
+    if (!flipSource) {
+      const y0 = body === "bear" ? BACKFLIP_ROWS * cell : 0;
+      const strip = new PixelBuffer(BACKFLIP_COLS * cell, BACKFLIP_ROWS * cell);
+      for (let i = 0; i < BACKFLIP_POSES.length; i++) {
+        const x = (i % BACKFLIP_COLS) * cell;
+        const y = Math.floor(i / BACKFLIP_COLS) * cell;
+        const pose = recolorOptionAFrameBuffer(sheet, {
+          rect: [x, y0 + y, cell, cell], stripeX: bodyMeta.ax, showNumber: false,
+        }, cell, rig);
+        strip.blitFrom(pose, 0, 0, cell, cell, x, y);
+      }
+      flipSource = new CanvasSource({ resource: strip.toCanvas(), scaleMode: "nearest", resolution: 1 });
+      for (let i = 0; i < BACKFLIP_POSES.length; i++) {
+        const frame = new Rectangle((i % BACKFLIP_COLS) * cell, Math.floor(i / BACKFLIP_COLS) * cell, cell, cell);
+        flipFrames.push(new Texture({ source: flipSource, frame }));
+      }
+    }
+    return flipFrames[index];
+  };
+
+  // One native-resolution strip per equipped kit and direction, shared by #7–9.
+  let slideSource: CanvasSource | undefined;
+  const slideFrames = new Map<KneeSlideFrame, Texture>();
+  const getKneeSlideFrame = (id: KneeSlideFrame) => {
+    const sheet = sources.kneeSlideSheet;
+    const row = sources.manifest.kneeSlide?.[body];
+    if (!sheet || !row) return undefined;
+    if (!slideSource) {
+      const strip = new PixelBuffer(KNEE_SLIDE_FRAMES.length * cell, cell);
+      const y = body === "bear" ? cell : 0;
+      for (const [i, key] of KNEE_SLIDE_FRAMES.entries()) {
+        const x = i * cell;
+        const pose = recolorOptionAFrameBuffer(sheet, {
+          ...row[key], rect: [x, y, cell, cell], stripeX: row[key].nx, showNumber: true, numberShear: 0,
+        }, cell, rig, { mirrored });
+        strip.blitFrom(pose, 0, 0, cell, cell, x, 0);
+      }
+      slideSource = new CanvasSource({ resource: strip.toCanvas(), scaleMode: "nearest", resolution: 1 });
+      for (const [i, key] of KNEE_SLIDE_FRAMES.entries()) {
+        const frame = new Rectangle(i * cell, 0, cell, cell);
+        slideFrames.set(key, new Texture({ source: slideSource, frame }));
+      }
+    }
+    return slideFrames.get(id);
+  };
+
   const flashCache = new Map<OptionAStrikerFrameId, Texture>();
   const getImpactFlashTexture = (frameId: OptionAStrikerFrameId): Texture => {
     const existing = flashCache.get(frameId);
@@ -517,8 +580,14 @@ export function buildOptionAStrikerTextureSet(
     frames,
     hasFrame,
     getFrame,
+    getBackflipFrame,
+    getKneeSlideFrame,
     getImpactFlashTexture,
     destroy: () => {
+      for (const tex of slideFrames.values()) tex.destroy(false);
+      slideSource?.destroy();
+      for (const tex of flipFrames) tex.destroy(false);
+      flipSource?.destroy();
       for (const tex of flashCache.values()) {
         tex.destroy(true);
       }
@@ -764,7 +833,7 @@ async function loadImageToPixelBufferRaw(src: string): Promise<PixelBuffer | nul
 }
 
 /**
- * Loads `atlas-manifest.json` and all 3 Option A static quantized PNG sheets
+ * Loads `atlas-manifest.json` and all Option A static quantized PNG sheets
  * with `TextureSource.defaultOptions.scaleMode = "nearest"`.
  */
 export async function loadOptionAAtlasSources(): Promise<LoadedOptionAAtlasSources | null> {
@@ -774,11 +843,13 @@ export async function loadOptionAAtlasSources(): Promise<LoadedOptionAAtlasSourc
   TextureSource.defaultOptions.scaleMode = "nearest";
 
   try {
-    const [manifestRes, strikerSheet, bearSheet, keeperSheet] = await Promise.all([
+    const [manifestRes, strikerSheet, bearSheet, keeperSheet, backflipSheet, kneeSlideSheet] = await Promise.all([
       fetch(OPTION_A_ASSET_PATHS.manifest),
       loadImageToPixelBufferRaw(OPTION_A_ASSET_PATHS.striker),
       loadImageToPixelBufferRaw(OPTION_A_ASSET_PATHS.bear),
       loadImageToPixelBufferRaw(OPTION_A_ASSET_PATHS.keeper),
+      loadImageToPixelBufferRaw(OPTION_A_ASSET_PATHS.backflip),
+      loadImageToPixelBufferRaw(OPTION_A_ASSET_PATHS.kneeSlide),
     ]);
 
     if (!manifestRes.ok || !strikerSheet || !bearSheet || !keeperSheet) {
@@ -793,10 +864,14 @@ export async function loadOptionAAtlasSources(): Promise<LoadedOptionAAtlasSourc
     if (process.env.NODE_ENV !== "production") {
       assertOptionASheetPaletteExact(strikerSheet, "striker-option-a-sheet.png");
       assertOptionASheetPaletteExact(bearSheet, "bear-option-a-sheet.png");
+      if (kneeSlideSheet) assertOptionASheetPaletteExact(kneeSlideSheet, "knee-slide.png");
+      if (backflipSheet) assertOptionASheetPaletteExact(backflipSheet, "backflip.png");
     }
 
     return {
       manifest,
+      backflipSheet: backflipSheet ?? undefined,
+      kneeSlideSheet: kneeSlideSheet ?? undefined,
       strikerSheet,
       bearSheet,
       keeperSheet,

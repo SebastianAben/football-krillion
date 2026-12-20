@@ -15,15 +15,10 @@ import { buildHueShiftedKitRamp } from "@/engine/stage/stagePalette";
 import { AB_TICK_MS, getClipBeats } from "@/prototypes/animation-lab/arcadeAB/abClock";
 import { hybridBallCrossTimeMs, sampleHybridBallPos, solveHybridClip } from "@/prototypes/animation-lab/arcadeAB/abSolver";
 import { sampleHybrid } from "@/prototypes/animation-lab/arcadeAB/hybridChoreography";
-import {
-  evaluateHybridCamera,
-  HYBRID_PAR,
-  hybridDepthKey,
-  hybridFieldActorBox,
-  hybridKeeperRenderedBox,
-  NPC_POSE_HEIGHT_PX,
-  selectHybridBallSizePx,
-} from "@/prototypes/animation-lab/arcadeAB/hybridFraming";
+import { evaluateHybridCamera, hybridKeeperRenderedBox } from "@/prototypes/animation-lab/arcadeAB/hybridFraming";
+import { hybridDepthKey } from "@/engine/stage/hybrid/depthOrder";
+import { HYBRID_PAR, hybridFieldActorBox } from "@/engine/stage/hybrid/framingCheck";
+import { NPC_POSE_HEIGHT_PX, selectHybridBallSizePx } from "@/engine/stage/hybrid/perspectiveLod";
 import {
   computeHybridSquadBallClearances,
   FLINCH_LEAD_MS,
@@ -35,15 +30,17 @@ import {
 } from "@/prototypes/animation-lab/arcadeAB/hybridSquad";
 import {
   HYBRID_BALL_RADIUS_M,
-  HYBRID_MAX_NPCS_PER_CLIP,
   HYBRID_NPC_BALL_CLEARANCE_M,
   HYBRID_NPC_BODY_M,
+  hybridNpcBody,
+} from "@/engine/stage/hybrid/npcBodyVolumes";
+import {
+  HYBRID_MAX_NPCS_PER_CLIP,
   HYBRID_SQUADS,
   HYBRID_STRIKER_RIGS,
   HYBRID_T3_WALL_SHIRT_NUMBERS,
   HYBRID_T4_NEAR_MISS_ID,
   HYBRID_T4_NEAR_MISS_M,
-  hybridNpcBody,
   hybridTeamKit,
 } from "@/prototypes/animation-lab/arcadeAB/hybridSquadLayout";
 

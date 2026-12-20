@@ -440,22 +440,29 @@ describe("serverTriviaService", () => {
     );
   });
 
-  it("prioritizes Christmas festive prompts when theme is christmas in Casual/Ranked", () => {
-    const dataset = buildMultiPromptDataset(16);
-    const service = createServerTriviaService({
-      dataset,
-      store: createLocalServerStore({ persistFilePath: null }),
-      rng: () => 0.1,
-    });
-
-    const festiveMatch = service.createMatch({
-      mode: "casual",
-      theme: "christmas",
-    });
-    expect(festiveMatch.prompts).toHaveLength(7);
-    const festiveCount = festiveMatch.prompts.filter(
-      (p) => p.category === "christmas_special"
-    ).length;
-    expect(festiveCount).toBeGreaterThanOrEqual(2);
-  });
+  it.each(["casual", "ranked"] as const)(
+    "prioritizes available festive prompts in %s at Christmas",
+    (mode) => {
+      const fixture = buildMultiPromptDataset(16);
+      // Daily exclusions vary by UTC date. Reserve all three festive prompts
+      // for this pool so the test isolates Christmas selection.
+      const dataset: LoadedTriviaDataset = {
+        ...fixture,
+        prompts: fixture.prompts.map((prompt) =>
+          prompt.category === "christmas_special"
+            ? { ...prompt, modePools: ["casual", "ranked"] }
+            : prompt
+        ),
+      };
+      const service = createServerTriviaService({
+        dataset,
+        store: createLocalServerStore({ persistFilePath: null }),
+        rng: () => 0.1,
+      });
+      const match = service.createMatch({ mode, theme: "christmas" });
+      expect(match.prompts).toHaveLength(7);
+      expect(match.prompts.filter((p) => p.category === "christmas_special"))
+        .toHaveLength(3);
+    }
+  );
 });

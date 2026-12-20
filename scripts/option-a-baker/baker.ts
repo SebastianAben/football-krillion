@@ -1,4 +1,6 @@
 import * as THREE from "three";
+import { KNEE_SLIDE_FRAMES, type KneeSlideFrame, type KneeSlideLayout } from "../../src/engine/stage/kneeSlide";
+import { BACKFLIP_COLS, BACKFLIP_POSES, BACKFLIP_ROWS } from "../../src/engine/stage/backflip";
 import { STRIKER_CAM_GAP_M } from "../../src/engine/stage/backViewCamera";
 import {
   OPTION_A_OUTLINE_HEX,
@@ -43,6 +45,7 @@ import {
   OPTION_A_UPRIGHT_NUMBER_FRAMES,
   STRIKER_BAKE_SPECS,
   authoredToRigPose,
+  parsePoseRow,
   getOptionAKeeperFrameClass,
   getOptionAStrikerFrameClass,
   resolveStrikerFramePose,
@@ -199,6 +202,7 @@ export interface BakedKeeperBucketMeta {
 
 export interface OptionAAtlasManifest {
   readonly version: 1;
+  readonly kneeSlide: KneeSlideLayout;
   readonly bakePxPerM: number;
   readonly labStrikerPixelHeight: number;
   readonly cell: number;
@@ -224,6 +228,10 @@ export interface OptionAAtlasManifest {
 
 export interface BakePayload {
   readonly manifest: OptionAAtlasManifest;
+  readonly backflipRgbaBase64: string;
+  readonly backflipWidth: number;
+  readonly kneeSlideRgbaBase64: string;
+  readonly kneeSlideWidth: number;
   readonly strikerRgbaBase64: string;
   readonly strikerWidth: number;
   readonly strikerHeight: number;
@@ -922,6 +930,119 @@ class OptionABakerSession {
       rig.root.position.y += groundShiftM;
       rig.root.updateMatrixWorld(true);
     }
+  }
+
+  /** A side view makes the backward turn and the knee tuck legible at native size.
+   * Rotate the entire articulated rig around the pelvis, then register the flight
+   * cells to a common visual centre. The runtime supplies the ballistic lift.
+   */
+  private bakeBackflip(cell: number, ax: number, ay: number, pxPerM: number): PixelBuffer {
+    const sheet = new PixelBuffer(BACKFLIP_COLS * cell, 2 * BACKFLIP_ROWS * cell);
+    this.configureOrthoCamera(cell, cell, ax, ay, pxPerM);
+    for (const [body, rig] of [this.humanRig, this.bearRig].entries()) {
+      BACKFLIP_POSES.forEach(([ms, angle], index) => {
+        const planted = ms < 117 || ms >= 450;
+        const tuck = Math.max(0, Math.min(1, (angle - 10) / 90, (350 - angle) / 92));
+        const load = ms === 0 || ms === 450;
+        const thigh = load ? 55 : 4 + tuck * 108;
+        const knee = load ? -95 : -8 - tuck * 121;
+        const arm = ms === 0 ? -62 : ms >= 433 ? 58 : 155 - tuck * 117;
+        const elbow = 10 + tuck * 52;
+        const spine = load ? -25 : -12 * tuck;
+        const pose = parsePoseRow(
+          `0 | ${angle},-78,0 ${spine} ${spine / 2} ${load ? 16 : -18 * tuck} |` +
+          ` ${arm},0,-14 ${elbow} ${arm - 8},0,14 ${elbow} |` +
+          ` ${thigh},0,-6 ${knee} ${load ? 40 : 0} | ${thigh - 6},0,6 ${knee} ${load ? 46 : 0}`
+        );
+        this.applyPoseClampedToGround(rig, authoredToRigPose(pose));
+        const grid = downsampleGbufByMode(this.renderRigToSupersampledGbuf(rig, cell, cell), cell, cell);
+        const pixels = resolveIdGridToPixelBuffer(grid, PALETTE_RAMPS);
+        cleanAndReapplyOutline(pixels);
+        const bounds = measureOpaqueBounds(pixels);
+        if (!bounds.hasPixels || bounds.minY < 2 || bounds.maxY >= cell - 2 ||
+            bounds.minX < 2 || bounds.maxX >= cell - 2) throw new Error(`Clipped backflip ${body}/${index}`);
+        const dx = ax - Math.round((bounds.minX + bounds.maxX) / 2);
+        const dy = planted || ms === 117 || ms === 433
+          ? ay + 5 - bounds.maxY
+          : ay - 52 - Math.round((bounds.minY + bounds.maxY) / 2);
+        const x = (index % BACKFLIP_COLS) * cell;
+        const y = (body * BACKFLIP_ROWS + Math.floor(index / BACKFLIP_COLS)) * cell;
+        sheet.blitFrom(pixels, -dx, -dy, cell, cell, x, y);
+      });
+    }
+    return sheet;
+  }
+
+  private bakeKneeSlide(cell: number, ax: number, ay: number, pxPerM: number) {
+    // Rightward three-quarter rear view. On contact the thighs come forward,
+    // shins fold behind and boots clear the grass. Keep both knees fixed through
+    // the lean and recovery, then bring one boot under the hip before standing.
+    const kneel = "24,0,-10 -135,-10,0 -70 | 24,0,10 -135,10,0 -70";
+    const stand = "4,0,-9 -8 4 | 4,0,9 -8 4";
+    const rows: Record<KneeSlideFrame, string> = {
+      load: "0 | 0,-24,0 -12 -6 12 | -30,0,-38 38 -30,0,38 38 | 52,0,-9 -109 -23 | 46,0,9 -108 -20",
+      drop: "0 | 0,-32,0 -4 -2 8 | -22,0,-47 24 -22,0,47 24 | 37,0,-10 -124 -48 | 37,0,10 -124 -48",
+      touch: `0 | 0,-38,0 3 4 2 | -14,0,-56 15 -14,0,56 15 | ${kneel}`,
+      lean_a: `0 | 0,-38,0 20 12 -8 | -9,0,-87 12 -8,0,99 12 | ${kneel}`,
+      lean_b: `0 | 0,-38,0 21 13 -8 | -9,0,-91 14 -8,0,103 14 | ${kneel}`,
+      stop: `0 | 0,-38,0 9 6 -6 | 0,0,-70 25 0,0,70 25 | ${kneel}`,
+      plant: "0 | 0,-26,0 -9 -5 12 | 8,0,-56 65 8,0,56 65 | 14,0,-9 -123 -69 | 80,0,12 -95 15",
+      rise: "0 | 0,-14,0 -4 0 6 | 4,0,-88 0,0,-54 4,0,88 0,0,54 | 10,0,-9 -66 48 | 58,0,10 -87 29",
+      arms_up: `0 | 0,-6,0 4 4 -3 | 0,0,-128 0,0,-38 0,0,128 0,0,38 | ${stand}`,
+      breath: `0 | 0,-6,0 5 5 -4 | 0,0,-126 0,0,-38 0,0,126 0,0,38 | ${stand}`,
+    };
+    this.configureOrthoCamera(cell, cell, ax, ay, pxPerM);
+    const sheet = new PixelBuffer(KNEE_SLIDE_FRAMES.length * cell, 2 * cell);
+    const layout = { striker: {}, bear: {} } as KneeSlideLayout;
+    for (const [body, rig] of [this.humanRig, this.bearRig].entries()) {
+      KNEE_SLIDE_FRAMES.forEach((id, index) => {
+        this.applyPoseClampedToGround(rig, authoredToRigPose(parsePoseRow(rows[id])));
+        const grid = downsampleGbufByMode(this.renderRigToSupersampledGbuf(rig, cell, cell), cell, cell);
+        const pixels = resolveIdGridToPixelBuffer(grid, PALETTE_RAMPS);
+        cleanAndReapplyOutline(pixels);
+        const label = `knee slide ${body}/${id}`;
+        const bounds = this.assertClipGuard(pixels, label, 2);
+        const left = this.projectObjectToCell(rig.bones.shinL, cell, cell);
+        const right = this.projectObjectToCell(rig.bones.shinR, cell, cell);
+        const onKnees = id === "touch" || id === "lean_a" || id === "lean_b" || id === "stop";
+        const dx = onKnees ? ax - Math.round((left.x + right.x) / 2) : 0;
+        const dy = ay + 5 - bounds[3];
+        if (bounds[0] + dx < 2 || bounds[2] + dx >= cell - 2 || bounds[1] + dy < 2) {
+          throw new Error(`Clipped ${label}`);
+        }
+        sheet.blitFrom(pixels, -dx, -dy, cell, cell, index * cell, body * cell);
+
+        // Centre the decal on the visible back panel, clear of the head and sleeves.
+        const mask = this.renderTorsoMask(rig, cell, 0, 0);
+        const chest = this.projectObjectToCell(rig.chestBackProbe, cell, cell);
+        const cx = Math.round(chest.x);
+        const top = this.measureMaskTop(mask, cell, cx);
+        if (top === null) throw new Error(`No jersey on ${label}`);
+        const halfWidth = onKnees ? 7 : 8;
+        let best = -Infinity, nx = cx, ny = top;
+        for (let y = top + 1; y <= top + 6; y++) for (let x = cx - 6; x <= cx + 6; x++) {
+          let score = -Math.abs(x - cx) - Math.abs(y - top - 3);
+          for (let j = y - 1; j <= y + 9; j++) for (let i = x - halfWidth; i <= x + halfWidth; i++) {
+            if (!mask[j * cell + i]) score -= 10;
+          }
+          if (score > best) { best = score; nx = x; ny = y; }
+        }
+        const maskRows: string[] = [];
+        for (let y = ny - 1; y <= ny + 9; y++) {
+          let bits = 0;
+          for (let x = nx - halfWidth; x <= nx + halfWidth; x++) {
+            bits = (bits << 1) | mask[y * cell + x]!;
+          }
+          maskRows.push(bits.toString(16));
+        }
+        layout[body === 0 ? "striker" : "bear"][id] = {
+          nx: nx + dx, ny: ny + dy, numberNarrow: onKnees,
+          numberMask: { x: nx + dx - halfWidth, y: ny + dy - 1, w: 2 * halfWidth + 1, h: 11, rows: maskRows },
+          knees: [Math.round(left.x) + dx - ax, Math.round(right.x) + dx - ax],
+        };
+      });
+    }
+    return { sheet, layout };
   }
 
   private bakeStrikerBody(
@@ -1673,8 +1794,10 @@ class OptionABakerSession {
     const solvedHeaderContactLiftPx = Math.round(1.05 * STRIKER_PX_PER_M - (ay - headerContact.cy));
     const solvedBicycleContactLiftPx = Math.round(1.9 * STRIKER_PX_PER_M - (ay - bicycleContact.cy));
 
+    const slide = this.bakeKneeSlide(cell, ax, ay, bakePxPerM);
     const manifest: OptionAAtlasManifest = {
       version: 1,
+      kneeSlide: slide.layout,
       bakePxPerM,
       labStrikerPixelHeight,
       cell,
@@ -1707,6 +1830,10 @@ class OptionABakerSession {
 
     return {
       manifest,
+      kneeSlideWidth: slide.sheet.width,
+      kneeSlideRgbaBase64: uint8ArrayToBase64(slide.sheet.data),
+      backflipWidth: BACKFLIP_COLS * cell,
+      backflipRgbaBase64: uint8ArrayToBase64(this.bakeBackflip(cell, ax, ay, bakePxPerM).data),
       strikerRgbaBase64: uint8ArrayToBase64(human.sheet.data),
       strikerWidth: human.sheet.width,
       strikerHeight: human.sheet.height,

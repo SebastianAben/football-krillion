@@ -463,6 +463,23 @@ describe("PB02 Check 6 — CountdownNumeral & CountdownBar clip-path invariants"
 });
 
 describe("PB02 Check 7 — Distinct miss banner titles & Post-match rare example visibility (PO decision O5)", () => {
+  it.each([
+    ["screamer", "screamer_30_yard_thunderbastard", "SCREAMER!", 4],
+    ["tap_in", "tap_in_back_post", "TAP IN!", 1],
+    ["half_field", "half_field_center_circle_lob", "HALF FIELD SHOT!", 5],
+    ["miss", "miss_hit_the_woodwork", "OFF THE WOODWORK!", 0],
+  ] as const)("keeps the top banner compact and leaves %s announcements to the live region", (outcome, animationId, title, pips) => {
+    for (const k of [2, 3, 4] as const) {
+      const view = render(<StageBanner outcome={outcome} animationId={animationId} bannerK={k} visible />);
+      const banner = screen.getByTestId("stage-banner");
+      expect(banner.getAttribute("aria-hidden")).toBe("true");
+      expect(banner.dataset.bannerK).toBe(String(Math.min(k, 3)));
+      expect(screen.getByTestId("stage-banner-title").textContent).toBe(title);
+      expect(screen.getByTestId("goal-pips").dataset.pips).toBe(String(pips));
+      view.unmount();
+    }
+  });
+
   it("renders all 3 distinct miss banner titles per animationId", () => {
     const { rerender } = render(
       <StageBanner
