@@ -51,6 +51,11 @@ interface HybridLensIntent {
   readonly goalLineRowBase?: number;
   readonly feetRow?: number;
   readonly plantScale?: number;
+  /** Reframed lenses keep their original boot contact on the S4 world track. */
+  readonly preserveContact?: true;
+  /** Only the two grounded box shots had a non-centred S4 contact lens. */
+  readonly s4BearCamX?: number;
+  readonly wideCamX?: number | Readonly<Record<HybridRigKind, number>>;
   readonly endHorizonY?: number;
   /** §3 off-frame passes: first whole ball in the shot, in production wall ms. */
   readonly entryMs?: number;
@@ -60,7 +65,9 @@ interface HybridLensIntent {
 }
 
 const tapIn = { family: "t1_prod_track", goalScale: 0 } as const;
-const box = { family: "t2_box", goalScale: 27.3 } as const;
+// 103 px upright at the plant leaves room for the front line under the 105 px NPC LOD cap.
+const closePlay = { plantScale: 55.5, preserveContact: true } as const;
+const box = { ...closePlay, family: "t2_box", goalScale: 27.3, feetRow: 344 } as const;
 const edge = { family: "t3_edge", goalScale: 21.76 } as const;
 const long = { family: "t4_long", goalScale: 11.5, endHorizonY: 163 } as const;
 const halfway = { family: "t5_halfway", goalScale: 7.65, endHorizonY: 176 } as const;
@@ -71,9 +78,9 @@ export const HYBRID_LENS_INTENTS: Readonly<Record<GoalAnimationId, HybridLensInt
   tap_in_back_post: { ...tapIn, entryMs: 338 },
   tap_in_rebound_poach: { ...tapIn, entryMs: 164 },
   tap_in_goal_line_walk_in: tapIn,
-  inside_box_near_post_drive: box,
-  inside_box_penalty_finesse: box,
-  inside_box_acrobatic_header_chip: { ...box, entryMs: 493 },
+  inside_box_near_post_drive: { ...box, s4BearCamX: 0.1, wideCamX: { striker: 0.47, bear: 0.5 } },
+  inside_box_penalty_finesse: { ...box, s4BearCamX: -0.1, wideCamX: { striker: 0, bear: -0.1 } },
+  inside_box_acrobatic_header_chip: { ...box, feetRow: 342 },
   // The wind-up extends 23 px below the feet. Preserve room above the high dive and
   // the approved Q13a wall coverage by moving the plant back to 55 px/m.
   outside_box_top_bins_curler: {
@@ -82,6 +89,7 @@ export const HYBRID_LENS_INTENTS: Readonly<Record<GoalAnimationId, HybridLensInt
   // The 4.2 m dip needs a longer lens to clear the phone crop at a free-kick eye height.
   outside_box_dipping_knuckleball: {
     ...edge, goalLineRowBase: 209, feetRow: 334, plantScale: 43.5, staticRunUp: true,
+    wideCamX: -0.52, preserveContact: true,
   },
   // No entryMs: the teammate pass-in (owner 2026-12-20) keeps the ball in the shot from t = 0.
   outside_box_edge_half_volley: { ...edge, goalLineRowBase: 168 },
@@ -92,9 +100,22 @@ export const HYBRID_LENS_INTENTS: Readonly<Record<GoalAnimationId, HybridLensInt
   half_field_center_circle_lob: { ...halfway, goalLineRowBase: 283 },
   half_field_halfway_meteor_strike: halfway,
   half_field_no_look_rabona_wonder: { ...halfway, goalLineRowBase: 225 },
-  miss_fingertip_save: { ...miss, goalLineRowBase: 210, endHorizonY: 177 },
-  miss_hit_the_woodwork: { ...miss, exitMs: { wide: 916.5, dolly: 886 } },
-  miss_skied_over_the_bar: { ...miss, goalLineRowBase: 263 },
+  // Keep the parry above the bear's shoulder and inside the crop even when held wide.
+  miss_fingertip_save: {
+    ...miss, ...closePlay, goalLineRowBase: 189, feetRow: 336, wideCamX: 0.28, endHorizonY: 133,
+  },
+  // Keep the post and the bounce clear of the runners. The wide rebound
+  // leaves just before the production cut at 920 ms, so it cannot reappear.
+  miss_hit_the_woodwork: {
+    ...miss, ...closePlay, feetRow: 333, wideCamX: 0.4, endHorizonY: 122,
+    exitMs: { wide: 906, dolly: 899 },
+  },
+  // Keep the 8.6 m apex in shot. A short camera gap separates the shooter
+  // from the left post on this low angle without shrinking the 175 px goal.
+  miss_skied_over_the_bar: {
+    ...miss, goalLineRowBase: 252, plantScale: 160, feetRow: 336,
+    wideCamX: -0.343, preserveContact: true,
+  },
 };
 
 export function hasHybridCameraPreset(id: GoalAnimationId): boolean {
@@ -124,13 +145,16 @@ function solveLens(timeline: BackViewAnimationTimeline): CameraPreset {
   if (cue.mode !== "dolly") return base;
   const t4 = family === "t4_long";
   const t5 = family === "t5_halfway";
+  // #16 and #17 keep the 1.3x goal zoom and impact timing. Use a shorter push
+  // and a higher angle so the near runners stay below the LOD cap and clear of the ball.
+  const missDolly = family === "miss_edge";
   return {
     ...base,
     reactionCutAtMs: cue.reactionCutAtMs,
     dolly: {
       endGoalScaleRatio: t4 ? 640 / 38 / (506 / 44) : t5 ? 190 / (2 * GOAL_HALF_WIDTH_M * goalScale) : 1.3,
-      pushFraction: t4 ? 6 / 44 : 1 - cue.endZM / (z + wide.gapM),
-      endCamY: t4 ? 2.7 : 2.9,
+      pushFraction: t4 ? 6 / 44 : missDolly ? 0.03 : 1 - cue.endZM / (z + wide.gapM),
+      endCamY: t4 ? 2.7 : missDolly ? 4.35 : 2.9,
       endHorizonY: intent.endHorizonY!,
       endCamX: Math.max(-0.45, Math.min(0.45, timeline.ballTarget.xM)),
       ease: t4 ? "easeInOutCubic" : { pow: cue.curvePow },
@@ -144,8 +168,8 @@ function solveLens(timeline: BackViewAnimationTimeline): CameraPreset {
  * The envelope includes arms and follow-through. Use projected opaque height, never cell size. */
 function solveCamX(timeline: BackViewAnimationTimeline, preset: CameraPreset, rig: HybridRigKind): number {
   const { wide } = preset;
-  // Keep the shooter on the right shoulder of the goal with the longer #8 lens.
-  if (timeline.id === "outside_box_dipping_knuckleball") return -0.52;
+  const offset = HYBRID_LENS_INTENTS[timeline.id].wideCamX;
+  if (offset !== undefined) return typeof offset === "number" ? offset : offset[rig];
   const scale = wide.focalLength / wide.gapM;
   const x = timeline.strikerContact.xM;
   const radius = (HALF_PAR - (rig === "bear" ? 52 : 46)) / scale;
@@ -210,14 +234,18 @@ export function getHybridBackViewTimeline(id: GoalAnimationId, rig: HybridRigKin
   const camX = preset.perRig![rig]!.camX;
   const { wide } = preset;
   let framed = frameBackViewTimeline(source, rig, camX, 0, preset);
-  if (id === "outside_box_dipping_knuckleball") {
+  const intent = HYBRID_LENS_INTENTS[id];
+  if (intent.preserveContact && !source.airborneContact) {
     // D2: retain the S4 contact point exactly. Invert contactBallStart for the new lens:
     // move the plant by the projected ball delta, keeping the native boot offset on both rigs.
-    const originalLens = solveHybridWideLens(source.strikerContact.zM, edge.goalScale);
-    const { ballStart } = frameBackViewTimeline(source, rig, 0, 0, { wide: originalLens });
+    const originalLens = solveHybridWideLens(source.strikerContact.zM, intent.goalScale);
+    const originalCamX = rig === "bear" ? intent.s4BearCamX ?? 0 : 0;
+    // Keep the derived approach too. Recomputing #17's sole drag from the
+    // nudged boot rounds its x coordinate differently.
+    const { ballStart, approach } = frameBackViewTimeline(source, rig, originalCamX, 0, { wide: originalLens });
     const ballGap = wide.gapM + source.strikerContact.zM - ballStart.zM;
     const nudge = (ballStart.xM - framed.ballStart.xM) * wide.gapM / ballGap;
-    framed = { ...frameBackViewTimeline(source, rig, camX, nudge, preset), ballStart };
+    framed = { ...frameBackViewTimeline(source, rig, camX, nudge, preset), ballStart, approach };
   }
   const dx = framed.strikerStart.xM - framed.strikerContact.xM;
   const offset = framed.strikerContact.xM - camX;
@@ -334,10 +362,17 @@ export function evaluateHybridClipCamera(
     const sGoal = mix(idle.focalLength / idle.camZ, wide.focalLength / wide.camZ);
     const sPlant = mix(idle.focalLength / STRIKER_CAM_GAP_M, wide.focalLength / (wide.camZ - z));
     const camZ = z / (1 - sGoal / sPlant);
+    const camY = mix(idle.camY, wide.camY);
+    // Interpolating both height and zoom would bow the crossbar above the crop
+    // on the elevated box lens. Interpolate its projected goal line instead.
+    const horizon = preset.family === "t2_box"
+      ? mix(idle.horizonY + idle.camY * idle.focalLength / idle.camZ,
+          wide.horizonY + wide.camY * wide.focalLength / wide.camZ) - camY * sGoal
+      : mix(idle.horizonY, wide.horizonY);
     return {
       ...wide, camZ, focalLength: sGoal * camZ,
-      camY: mix(idle.camY, wide.camY),
-      horizonY: Math.round(mix(idle.horizonY, wide.horizonY)),
+      camY,
+      horizonY: Math.round(horizon),
     };
   }
   const dolly = preset.dolly;
@@ -393,7 +428,7 @@ export function sampleHybridClipFrame(
   // Re-projected through the sample camera, which carries the shake offsets, like the legacy ball.
   const curlFlight = HYBRID_CURL_OVERRIDES[timeline.id] !== undefined &&
     wallMs > timeline.flightStartMs && wallMs < timeline.impactAtMs;
-  // Teammate pass-in (owner 2026-12-20, #9): the approach comes from the passer's boot instead.
+  // Teammate pass-in (#6, #9): the approach comes from the passer's boot instead.
   const passIn = HYBRID_APPROACH_OVERRIDES[timeline.id] !== undefined && wallMs < timeline.contactTimeMs;
   const override = curlFlight || passIn;
   const ballPosition = curlFlight

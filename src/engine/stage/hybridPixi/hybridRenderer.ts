@@ -21,7 +21,11 @@ import type { ThemeId } from "@/contracts/game";
 import { buildNpcSpriteBuffer, type NpcKitOverride, type NpcSkinToneIdx } from "../gimmicks/npcSpriteFactory";
 import type { NpcPoseId, NpcRole, ShockIconId } from "../gimmicks/gimmickTypes";
 import { hybridBallBox, hybridGoalFrameBox, type ScreenBox } from "../hybrid/framingCheck";
-import { stampNpcPoseFace } from "../hybrid/faceOverlay";
+import {
+  stampNpcPoseFace,
+  stampStrikerCheekReveal,
+  stampStrikerFrontFace,
+} from "../hybrid/faceOverlay";
 import {
   HYBRID_ACTOR_HEIGHT_M,
   hybridDrawScale,
@@ -34,9 +38,9 @@ import {
   type HybridDrawRect,
   type HybridNpcLodState,
 } from "../hybrid/perspectiveLod";
-import type { HybridCameraState, HybridFieldActorSample, NpcFaceState } from "../hybrid/types";
+import type { HybridCameraState, HybridFieldActorSample, NpcFaceState, StrikerFaceState } from "../hybrid/types";
 import type { LoadedOptionAAtlasSources } from "../optionAAtlas";
-import { applyPixelSquashAnchored } from "../optionAPixelOps";
+import { applyPixelSquashAnchored, flipPixelBufferHorizontal } from "../optionAPixelOps";
 import { projectPitch, type KeeperSizeBucket, type PitchPoint } from "../pitchProjection";
 import { createDynamicPixelSurface, flushPixelSurface, PixelBuffer, type DynamicPixelSurface } from "../pixelArtFactory";
 import { hexToNumber, hexToRgb } from "../stagePalette";
@@ -77,6 +81,7 @@ export interface HybridRendererHost {
   /** Host on-pitch layer: sortable, keeper/ball/NPC keyed by z cm x 10. */
   readonly onPitch: Container;
   readonly strikerLayer: Container;
+  readonly striker?: Sprite | null;
   readonly keeper: Sprite | null;
   /** Screen-space overlay parent for the debug overlay. */
   readonly screenOverlay: Container;
@@ -105,12 +110,23 @@ export interface HybridKeeperFrame {
   readonly face: NpcFaceState;
 }
 
+export interface HybridStrikerFrame {
+  readonly frameId: string;
+  readonly mirror: boolean;
+  readonly isBear: boolean;
+  readonly face: StrikerFaceState;
+  readonly cheekCols: 0 | 4 | 7;
+  readonly lookDir: -1 | 0 | 1;
+}
+
 export interface HybridRenderFrame {
   readonly camera: HybridCameraState;
   readonly wideCamera: HybridCameraState;
   readonly actors: readonly HybridRenderActor[];
   /** Striker depth: actors nearer the camera than this draw over the striker. */
   readonly strikerZ: number;
+  /** Optional striker face overlay state for the hybrid path. */
+  readonly striker?: HybridStrikerFrame | null;
   /** null = leave the host keeper untouched (e.g. a T5 keeper override is active). */
   readonly keeper: HybridKeeperFrame | null;
   readonly numbers: ReadonlyMap<string, number | null>;
@@ -122,6 +138,7 @@ export interface HybridRenderFrame {
   /** Hard camera cut this tick: LOD re-selects freely. */
   readonly cut: boolean;
   readonly windowBottom: number;
+  readonly reducedMotion?: boolean;
   readonly silhouette?: boolean;
   readonly ball?: { readonly position: PitchPoint; readonly visible: boolean };
   /** World container offset (shake/punch), for the debug overlay. */
@@ -240,6 +257,9 @@ export class HybridRenderer {
   private readonly slots: ActorSlot[] = [];
   private readonly shadowSprites: Sprite[] = [];
   private readonly keeperFace = new Sprite(Texture.EMPTY);
+  private readonly keeperGloom = new Graphics();
+  private readonly strikerFace = new Sprite(Texture.EMPTY);
+  private readonly strikerFaceEntries = new Map<string, NativePatch | null>();
   private readonly npcEntries = new Map<string, NpcEntry>();
   private readonly keeperEntries = new Map<string, KeeperEntry>();
   private readonly glyphTextures = new Map<PixelBuffer, Texture>();
@@ -267,6 +287,10 @@ export class HybridRenderer {
     this.front.sortableChildren = true;
     this.keeperFace.visible = false;
     this.keeperFace.label = "hybrid_keeper_face";
+    this.keeperGloom.visible = false;
+    this.keeperGloom.label = "hybrid_keeper_gloom";
+    this.strikerFace.visible = false;
+    this.strikerFace.label = "hybrid_striker_face";
   }
 
   get phoneCrop(): boolean {
@@ -323,6 +347,10 @@ export class HybridRenderer {
     }
     this.keeperFace.visible = false;
     this.keeperFace.texture = Texture.EMPTY;
+    this.keeperGloom.clear();
+    this.keeperGloom.visible = false;
+    this.strikerFace.visible = false;
+    this.strikerFace.texture = Texture.EMPTY;
     if (this.host.keeper && this.isOwnKeeperTexture(this.host.keeper.texture)) this.host.keeper.texture = Texture.EMPTY;
     this.drawn = [];
     this.debug.clear();
@@ -367,7 +395,11 @@ export class HybridRenderer {
     const debugBoxes: HybridDebugBox[] = [];
     this.renderActors(frame, debugBoxes);
     const keeperBox = frame.keeper ? this.renderKeeper(frame) : null;
-    if (!frame.keeper) this.keeperFace.visible = false;
+    if (!frame.keeper) {
+      this.keeperFace.visible = false;
+      this.keeperGloom.visible = false;
+    }
+    this.renderStrikerFace(frame);
     this.evictOverBudget();
     if (this.debugEnabled) {
       debugBoxes.push({ ...hybridGoalFrameBox(cam), kind: "goal" });
@@ -393,6 +425,8 @@ export class HybridRenderer {
     this.slots.length = 0;
     this.shadowSprites.length = 0;
     this.keeperFace.destroy();
+    this.keeperGloom.destroy();
+    this.strikerFace.destroy();
     this.sky.destroy();
     this.front.destroy({ children: true });
     this.debug.destroy();
@@ -538,7 +572,8 @@ export class HybridRenderer {
           Math.round(body.x + entry.face.x * body.scale.x - (sign * entry.face.texture.width) / 2),
           Math.round(body.y + entry.face.y * body.scale.y - entry.face.texture.height / 2),
         );
-        face.zIndex = z;
+        // Strictly above body (z) and below icon (z + 2) so Pixi sortChildren never hides the face behind hair.
+        face.zIndex = z + 1;
         face.visible = true;
       } else {
         face.visible = false;
@@ -556,7 +591,7 @@ export class HybridRenderer {
         number.scale.set(1, 1);
         const at = placeShirtNumberGlyph(rect, anchor.x, anchor.y, drawScale, glyph);
         number.position.set(at.x, at.y);
-        number.zIndex = z;
+        number.zIndex = z + 1;
         number.visible = true;
       } else {
         number.visible = false;
@@ -753,14 +788,26 @@ export class HybridRenderer {
     const k = frame.keeper!;
     if (!sprite || !atlas || !sprite.visible) {
       this.keeperFace.visible = false;
+      this.keeperGloom.visible = false;
       return null;
     }
     const proj = projectPitch(k.position, frame.camera);
-    if (!proj.visible) return null;
+    if (!proj.visible) {
+      this.keeperFace.visible = false;
+      this.keeperGloom.visible = false;
+      return null;
+    }
     const { bucket, drawScale } = resolveHybridKeeperLod(proj.scale);
     const entry = this.keeperEntry(k.frameId, bucket, k.face, frame.silhouette === true);
     if (!entry) return null;
-    const footY = proj.screenY + k.bobY;
+    const isBeaten =
+      k.frameId.startsWith("lie_beaten") ||
+      k.frameId.startsWith("land_slide") ||
+      k.frameId === "kneel_beaten" ||
+      k.frameId === "beaten";
+    const isSadBeaten = isBeaten && k.face === "despair" && !frame.silhouette && !frame.reducedMotion;
+    const sadSighY = isSadBeaten && Math.floor(frame.nowMs / 300) % 2 === 1 ? 1 : 0;
+    const footY = proj.screenY + k.bobY + sadSighY;
     const rect = hybridSpriteRect(Math.round(proj.screenX), Math.round(footY), entry.ax, entry.ay, entry.width, entry.height, drawScale);
     sprite.texture = entry.texture;
     sprite.anchor.set(0, 0);
@@ -775,12 +822,106 @@ export class HybridRenderer {
         Math.round(rect.x + entry.face.x * sprite.scale.x - entry.face.texture.width / 2),
         Math.round(rect.y + entry.face.y * sprite.scale.y - entry.face.texture.height / 2),
       );
-      face.zIndex = sprite.zIndex;
+      // Strictly above keeper sprite so Pixi sortChildren never hides the keeper's expression.
+      face.zIndex = sprite.zIndex + 1;
       face.visible = true;
     } else {
       face.visible = false;
     }
+    // 64-bit arcade sad keeper cue (teardrop + gloom lines) while beaten on a goal.
+    const gloom = this.keeperGloom;
+    if (isSadBeaten && sprite.parent) {
+      if (gloom.parent !== sprite.parent) sprite.parent.addChild(gloom);
+      gloom.clear();
+      const tearTick = Math.floor(frame.nowMs / 140) % 4;
+      const kpFoot = bucket * drawScale;
+      const headSide = k.frameId.endsWith("_r") ? 0.22 : k.frameId.endsWith("_l") ? -0.22 : 0;
+      const kx = entry.face
+        ? Math.round(rect.x + entry.face.x * sprite.scale.x)
+        : Math.round(proj.screenX + kpFoot * headSide);
+      const ky = entry.face
+        ? Math.round(rect.y + entry.face.y * sprite.scale.y)
+        : Math.round(footY - kpFoot * 0.22);
+      gloom.rect(kx + 1, ky + 1 + tearTick * 2, 2, 3).fill(0x38cfe8);
+      gloom.rect(kx + 1, ky + 1 + tearTick * 2, 1, 1).fill(0xf9f9f6);
+      const gloomY = ky - 9 - (tearTick % 2);
+      gloom.rect(kx - 4, gloomY, 1, 4).fill({ color: 0x9bb6c9, alpha: 0.85 });
+      gloom.rect(kx - 1, gloomY - 2, 1, 5).fill({ color: 0x9bb6c9, alpha: 0.85 });
+      gloom.rect(kx + 2, gloomY, 1, 4).fill({ color: 0x9bb6c9, alpha: 0.85 });
+      gloom.zIndex = sprite.zIndex + 2;
+      gloom.visible = true;
+    } else {
+      gloom.visible = false;
+    }
     return { left: rect.x, top: rect.y, right: rect.x + rect.w, bottom: rect.y + rect.h };
+  }
+
+  private renderStrikerFace(frame: HybridRenderFrame): void {
+    const sf = frame.striker;
+    const sprite = this.host.striker;
+    const atlas = this.options.atlas;
+    if (!sf || !sprite || !atlas || !sprite.visible || frame.silhouette || sf.face === "none") {
+      this.strikerFace.visible = false;
+      return;
+    }
+    const isFrontCell =
+      sf.frameId === "swagger_0" ||
+      sf.frameId === "swagger_1" ||
+      sf.frameId === "celebrate_point" ||
+      sf.frameId.startsWith("roar_") ||
+      sf.frameId.startsWith("shrug_") ||
+      sf.frameId.startsWith("fist_pump_");
+    if (!isFrontCell && sf.cheekCols === 0) {
+      this.strikerFace.visible = false;
+      return;
+    }
+    const patch = this.strikerFaceEntry(sf, isFrontCell);
+    if (!patch) {
+      this.strikerFace.visible = false;
+      return;
+    }
+    const meta = sf.isBear ? atlas.manifest.bear : atlas.manifest.striker;
+    if (this.strikerFace.parent !== this.host.strikerLayer) {
+      this.host.strikerLayer.addChild(this.strikerFace);
+    }
+    this.strikerFace.texture = patch.texture;
+    this.strikerFace.anchor.set(0, 0);
+    this.strikerFace.scale.set(1, 1);
+    const originX = sprite.x - meta.ax;
+    const originY = sprite.y - meta.ay;
+    this.strikerFace.position.set(
+      Math.round(originX + patch.x - patch.texture.width / 2),
+      Math.round(originY + patch.y - patch.texture.height / 2),
+    );
+    this.strikerFace.zIndex = sprite.zIndex + 1;
+    this.strikerFace.visible = true;
+  }
+
+  private strikerFaceEntry(sf: HybridStrikerFrame, isFrontCell: boolean): NativePatch | null {
+    const key = `${sf.isBear ? "b" : "h"}:${sf.frameId}:${sf.mirror ? 1 : 0}:${sf.face}:${isFrontCell ? "F" : sf.cheekCols}:${sf.lookDir}`;
+    if (this.strikerFaceEntries.has(key)) return this.strikerFaceEntries.get(key)!;
+    const atlas = this.options.atlas!;
+    const meta = sf.isBear ? atlas.manifest.bear : atlas.manifest.striker;
+    const sheet = sf.isBear ? atlas.bearSheet : atlas.strikerSheet;
+    const entry = meta.frames[sf.frameId as keyof typeof meta.frames];
+    if (!entry) {
+      this.strikerFaceEntries.set(key, null);
+      return null;
+    }
+    const [rx, ry, rw, rh] = entry.rect;
+    const raw = new PixelBuffer(rw, rh);
+    raw.blitFrom(sheet, rx, ry, rw, rh, 0, 0);
+    const base = sf.mirror ? flipPixelBufferHorizontal(raw) : raw;
+    const stamped = base.clone();
+    if (isFrontCell) {
+      stampStrikerFrontFace(stamped, sf.face, sf.isBear, sf.lookDir);
+    } else if (sf.cheekCols === 4 || sf.cheekCols === 7) {
+      stampStrikerCheekReveal(stamped, sf.face, sf.isBear, sf.cheekCols, sf.lookDir === 0 ? 1 : sf.lookDir);
+    }
+    const diff = diffPatch(stamped, base);
+    const patch = diff ? { texture: this.textures.fromBuffer(diff.buffer), x: diff.x, y: diff.y } : null;
+    this.strikerFaceEntries.set(key, patch);
+    return patch;
   }
 
   private keeperEntry(frameId: string, bucket: KeeperSizeBucket, faceState: NpcFaceState, silhouette: boolean): KeeperEntry | null {
@@ -851,8 +992,12 @@ export class HybridRenderer {
       this.destroyQueue.push(e.texture);
       if (e.face) this.destroyQueue.push(e.face.texture);
     }
+    for (const p of this.strikerFaceEntries.values()) {
+      if (p) this.destroyQueue.push(p.texture);
+    }
     this.npcEntries.clear();
     this.keeperEntries.clear();
+    this.strikerFaceEntries.clear();
     this.numberAnchors.clear();
   }
 

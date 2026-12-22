@@ -150,6 +150,8 @@ interface PoseState {
 
 function samplePostPose(post: SquadPost, age: number, phase: number, base: Omit<PoseState, "pose" | "face">, still: boolean, bob: number): PoseState {
   switch (post) {
+    case "relief":
+      return { ...base, pose: "def_hands_hips", back: false, face: "happy", liftPx: bob };
     case "hands_hips":
       return { ...base, pose: "def_hands_hips", back: false, face: "despair", liftPx: still ? 0 : bob };
     case "hands_head": {

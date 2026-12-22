@@ -1956,6 +1956,7 @@ export class StadiumStageController {
           shadows: this.shadowsLayer,
           onPitch: this.npcOnPitchLayer,
           strikerLayer: this.strikerLayer,
+          striker: this.strikerSprite,
           keeper: this.keeperSprite,
           screenOverlay: this.screenOverlayLayer,
         },

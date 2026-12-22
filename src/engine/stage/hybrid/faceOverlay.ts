@@ -481,7 +481,10 @@ export const NPC_REAR_FACING_POSES: ReadonlySet<string> = new Set(["def_look_bac
  * does not blink off between e.g. `ready_0` and `ready_1`.
  */
 const NPC_BAND_FACE_FRAMES: ReadonlySet<string> = new Set([
-  "ready_1", "set", "shuffle_l", "def_hop_load", "def_hop_air",
+  "ready_1", "set", "shuffle_l", "def_hop_load", "def_hop_air", "def_block",
+  "mgr_hands_head_0", "mgr_hands_head_1",
+  // Keeper beaten / recovery frames keep their despair face through the post-goal beat.
+  "kneel_beaten", "beaten", "land_slide_l", "land_slide_r", "get_up_l", "get_up_r",
   // Owner 2026-12-20 (#9 pass-in): the passer keeps his face through the chip.
   "def_pass_plant", "def_pass_swing", "def_pass_contact", "def_pass_follow",
 ]);
@@ -664,6 +667,9 @@ export function stampNpcPoseFace(
     if (state === "shock" || state === "wide" || state === "despair" || state === "dazed") {
       put(mx, mouthY, mouth);
       put(mx + 1, mouthY, mouth);
+    } else if (state === "happy") {
+      put(mx - 1, mouthY, mouth); put(mx + 1, mouthY, mouth);
+      put(mx, mouthY + 1, mouth);
     } else if (state === "brace") {
       put(mx, mouthY, HYBRID_FACE_HEX.teeth);
       put(mx + 1, mouthY, HYBRID_FACE_HEX.teeth);
@@ -709,6 +715,11 @@ export function stampNpcPoseFace(
         put(ex, eyeY, white); put(ex + 1, eyeY + 1, white);
         put(ex + 1, eyeY, ink); put(ex, eyeY + 1, ink);
         break;
+      case "happy":
+        // Relaxed lids, with the outer corners raised.
+        put(outer, eyeY, ink);
+        put(inner, eyeY + 1, ink);
+        break;
       case "despair":
         // Sad closed lids, drooping toward the outer corner
         put(inner, eyeY, ink);
@@ -752,6 +763,10 @@ export function stampNpcPoseFace(
     put(mx - 2, mouthY, HYBRID_FACE_HEX.teeth); put(mx - 1, mouthY, HYBRID_FACE_HEX.teeth);
     put(mx, mouthY, HYBRID_FACE_HEX.teeth);
     if (fb === 96) put(mx + 1, mouthY, HYBRID_FACE_HEX.teeth);
+  } else if (state === "happy") {
+    const y = Math.min(mouthY + 1, mask.maxY);
+    put(mx - 2, y - 1, mouth); put(mx + 1, y - 1, mouth);
+    put(mx - 1, y, mouth); put(mx, y, mouth);
   } else if (state === "despair") {
     // Sad frown: raised centre, drooping corners when the face has room
     if (roomy) {

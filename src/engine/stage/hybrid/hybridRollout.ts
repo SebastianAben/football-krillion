@@ -1,7 +1,8 @@
 /**
  * PB05c §1.5 rollout switch (pure). `HYBRID_CLIPS` lists the clips whose `PLAY_ANIMATION` runs on
  * the hybrid director in the live game. Only owner-approved clips enter the set.
- * Wave A (#7-#12) is active in the live game (owner approved 2026-12-20).
+ * Wave A (#7-#12, owner approved 2026-12-20) and Wave B (#4-#6, #16-#18, owner approved
+ * 2026-12-22) are active in the live game.
  *
  * Debug override: `/?debug=1&hybrid=all` sends every clip through the hybrid director (QA only).
  * The override is ignored without `debug=1`, so a shared link can never switch a player's stage.
@@ -15,6 +16,12 @@ export const HYBRID_CLIPS: ReadonlySet<GoalAnimationId> = new Set<GoalAnimationI
   "screamer_30_yard_thunderbastard",
   "screamer_bicycle_scorpion_kick",
   "screamer_banana_trivela_rocket",
+  "inside_box_near_post_drive",
+  "inside_box_penalty_finesse",
+  "inside_box_acrobatic_header_chip",
+  "miss_fingertip_save",
+  "miss_hit_the_woodwork",
+  "miss_skied_over_the_bar",
 ]);
 
 /** `"all"` = every clip; a set = additional clips (lab / tests); null = rollout set only. */

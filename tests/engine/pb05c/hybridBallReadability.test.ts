@@ -257,9 +257,9 @@ async function legacyFingerprint(clips = LEGACY_CLIPS, hybrid: false | "live" = 
 }
 
 describe("PB05c ball readability: legacy director output is unchanged", () => {
-  it("keeps the other 12 clips byte-identical to an empty rollout", async () => {
+  it("keeps the other 6 clips byte-identical to an empty rollout", async () => {
     const legacy = GOAL_ANIMATION_LIST.map(({ id }) => id).filter((id) => !HYBRID_CLIPS.has(id));
-    expect(legacy).toHaveLength(12);
+    expect(legacy).toHaveLength(6);
     expect(await legacyFingerprint(legacy, "live")).toBe(await legacyFingerprint(legacy));
   }, 120_000);
 

@@ -1,7 +1,7 @@
 /**
- * PB05c S3 + S6 Wave A acceptance (spec §7.1): the C1-C12 constraint harness is green for every
- * authored squad (`HYBRID_CLIP_SQUADS`: S3 #7 / #10, Wave A #8 / #9 / #11 / #12), both rigs,
- * reduced motion off/on, and both reduced-motion camera policies. Near misses (#10, #12) in
+ * PB05c Waves A and B acceptance (spec §7.1): the C1-C12 constraint harness is green for every
+ * authored squad (`HYBRID_CLIP_SQUADS`: #4–#12 and #16–#18), both rigs,
+ * reduced motion off/on, and both reduced-motion camera policies. Near misses (#4, #10, #12) in
  * [0.15, 0.30] m; the 1 ms clearance sweep covers the whole track (approach, flight, rebound).
  * C8 determinism and C12 event parity live here too.
  */
@@ -20,7 +20,9 @@ import {
   OUTSIDE_BOX_TOP_BINS_CURLER_SQUAD,
   SCREAMER_THUNDERBASTARD_SQUAD,
 } from "@/engine/stage/hybrid/clips";
-import { evaluateHybridClipCamera, getHybridBackViewTimeline, resolveHybridCameraPreset } from "@/engine/stage/hybrid/cameraPresets";
+import { evaluateHybridClipCamera, getHybridBackViewTimeline, resolveHybridCameraPreset, sampleHybridClipFrame } from "@/engine/stage/hybrid/cameraPresets";
+import { HYBRID_PAR } from "@/engine/stage/hybrid/framingCheck";
+import { projectPitch } from "@/engine/stage/pitchProjection";
 import { hybridClipTickTimesMs, resolveHybridClipAnchors } from "@/engine/stage/hybrid/clipAnchors";
 import {
   HYBRID_C2_CEILING,
@@ -56,7 +58,7 @@ function report(spec: ClipSquadSpec, rig: HybridRigKind, reducedMotion: boolean,
   return entry;
 }
 
-describe("PB05c Wave A: constraint harness", () => {
+describe("PB05c Waves A and B: constraint harness", () => {
   for (const spec of SPECS) {
     for (const rig of RIGS) {
       for (const { reducedMotion, policy } of MODES) {
@@ -141,6 +143,137 @@ describe("PB05c Wave A: constraint harness", () => {
         }
       }
     }
+  });
+
+  it.each([
+    ["inside_box_near_post_drive", "box_open_play"],
+    ["inside_box_penalty_finesse", "box_open_play"],
+    ["inside_box_acrobatic_header_chip", "cross_into_box"],
+    ["miss_fingertip_save", "edge_open_play"],
+    ["miss_hit_the_woodwork", "edge_open_play"],
+    ["miss_skied_over_the_bar", "edge_open_play"],
+  ] as const)("Wave B %s has four defenders, three teammates and only the listed support lanes", (clip, layout) => {
+    const spec = HYBRID_CLIP_SQUADS[clip]!;
+    expect(spec).toMatchObject({ clip, layout, gimmick: null });
+    expect(spec.pinnedDeviations).toBeUndefined();
+    const support = {
+      inside_box_near_post_drive: ["t2d_cover", "t2d_forward", "t2d_overlap"],
+      inside_box_penalty_finesse: ["t2f_screen", "t2f_forward", "t2f_wide"],
+      inside_box_acrobatic_header_chip: ["t2h_marker", "t2h_near", "t2h_late"],
+      miss_fingertip_save: [], miss_hit_the_woodwork: [], miss_skied_over_the_bar: [],
+    }[clip];
+    expect(spec.framingExceptions?.map((pin) => pin.target) ?? []).toEqual(support);
+    if (!support.length) expect(spec.framingExceptions).toBeUndefined();
+    for (const pin of spec.framingExceptions ?? []) {
+      expect(pin.wideSupport).toBeDefined();
+      for (const rig of RIGS) {
+        const worst = Math.max(...MODES.map(({ reducedMotion, policy }) =>
+          report(spec, rig, reducedMotion, policy).c1.worstByTarget[pin.target]!));
+        expect(pin.maxPx[rig] - worst).toBeLessThan(0.1);
+      }
+    }
+    expect(spec.actors.filter((a) => a.team === "rival")).toHaveLength(4);
+    expect(spec.actors.filter((a) => a.team === "mate")).toHaveLength(3);
+    expect(spec.actors.every((a) => !a.offFrame && a.legs.length && a.numberSlot !== null)).toBe(true);
+    if (clip !== "inside_box_near_post_drive") expect(spec.nearMiss).toBeUndefined();
+    for (const rig of RIGS) {
+      const timeline = getHybridBackViewTimeline(clip, rig);
+      for (const { reducedMotion, policy } of MODES) {
+        const r = report(spec, rig, reducedMotion, policy);
+        expect(r.c7.maxHumans).toBe(7);
+        expect(Object.keys(r.c4.perActorGapM)).toHaveLength(7);
+        expect(r.c4.samplesBySegment.approach).toBe(timeline.contactTimeMs);
+        const anchors = resolveHybridClipAnchors(timeline, reducedMotion);
+        const plan = resolveCelebration({ animationId: clip, tier: timeline.outcome, startMs: anchors.wall.cut });
+        if (clip.startsWith("miss_")) expect(plan).toBeNull();
+        else {
+          expect(plan).toMatchObject({ id: "fist_pump", startMs: anchors.wall.post });
+          expect(r.c4.samples).toBe(timeline.durationMs + 1);
+        }
+      }
+    }
+  });
+
+  it.each([
+    "inside_box_near_post_drive", "inside_box_penalty_finesse", "inside_box_acrobatic_header_chip",
+  ] as const)("%s keeps the runs separated at setup, contact and celebration", (clip) => {
+    const spec = HYBRID_CLIP_SQUADS[clip]!;
+    for (const rig of RIGS) {
+      const timeline = getHybridBackViewTimeline(clip, rig);
+      for (const { reducedMotion, policy } of MODES) {
+        const ctx = createHybridSquadContext(spec, timeline, reducedMotion);
+        for (const ms of [0, timeline.contactTimeMs, 1700]) {
+          const camera = evaluateHybridClipCamera(resolveHybridCameraPreset(timeline), timeline, ctx.anchors, rig, ms, policy);
+          const feet = sampleHybridSquadActors(ctx, ms, camera).map((actor) =>
+            projectPitch({ xM: actor.xM, yM: 0, zM: actor.zM }, camera));
+          const xs = feet.map((p) => p.screenX);
+          const label = `${rig} @ ${ms}`;
+          const phone = xs.filter((x) => x >= HYBRID_PAR.left && x <= HYBRID_PAR.right);
+          expect(phone, label).toHaveLength(4);
+          // #4's scorer takes over the right lane as the closer retreats.
+          phone.push(sampleHybridClipFrame(timeline, ms, reducedMotion, camera).striker.projected.screenX);
+          expect(Math.max(...phone) - Math.min(...phone), label).toBeGreaterThanOrEqual(180);
+          expect(Math.max(...xs) - Math.min(...xs), label).toBeGreaterThanOrEqual(400);
+          for (const [i, p] of feet.entries()) {
+            for (const q of feet.slice(i + 1)) {
+              expect(Math.hypot(p.screenX - q.screenX, p.screenY - q.screenY), label).toBeGreaterThanOrEqual(56);
+            }
+          }
+        }
+      }
+    }
+  });
+
+  it("#4 low drive passes the flinching defender inside the Q12 window", () => {
+    const spec = HYBRID_CLIP_SQUADS.inside_box_near_post_drive!;
+    expect(spec.nearMiss).toMatchObject({ minM: 0.15, maxM: 0.3 });
+    const id = spec.nearMiss!.actorId;
+    for (const rig of RIGS) {
+      const timeline = getHybridBackViewTimeline(spec.clip, rig);
+      for (const { reducedMotion, policy } of MODES) {
+        const r = report(spec, rig, reducedMotion, policy);
+        expect(r.c4.nearMissGapM).toBeGreaterThanOrEqual(0.15);
+        expect(r.c4.nearMissGapM).toBeLessThanOrEqual(0.3);
+        expect(r.c4.minOtherGapM).toBeGreaterThan(r.c4.nearMissGapM!);
+        const ctx = createHybridSquadContext(spec, timeline, reducedMotion);
+        const t = ctx.crossAnimMs.get(id)! + ctx.anchors.strikeStopMs;
+        const camera = evaluateHybridClipCamera(resolveHybridCameraPreset(timeline), timeline, ctx.anchors, rig, t, policy);
+        const defender = sampleHybridSquadActors(ctx, t, camera).find((a) => a.id === id)!;
+        expect(defender).toMatchObject({ team: "rival", pose: "ref_duck", face: "shock", icon: "bang" });
+        // A world-space near miss can still be hidden behind the striker.
+        // Keep the defender's face and shock icon to the right of both rigs.
+        const sample = sampleHybridClipFrame(timeline, t, reducedMotion, camera);
+        const striker = harnessProviders(spec.clip, rig, reducedMotion).strikerBox!(sample, camera, t)!;
+        const x = projectPitch({ xM: defender.xM, yM: 0, zM: defender.zM }, camera).screenX;
+        expect(x - striker.right).toBeGreaterThan(4);
+        const ball = sampleBallFlight(timeline, t);
+        expect(ball.yM).toBeLessThan(0.5);
+        expect(Math.abs(ball.zM - defender.zM)).toBeLessThan(0.1);
+      }
+    }
+  });
+
+  it("#17 sweeps all 745 ms of the woodwork rebound, even after the ball leaves the crop", () => {
+    const spec = HYBRID_CLIP_SQUADS.miss_hit_the_woodwork!;
+    for (const rig of RIGS) {
+      const timeline = getHybridBackViewTimeline(spec.clip, rig);
+      expect(timeline.rebound?.via.at(-1)).toMatchObject({ atMs: 745, to: { xM: -18, zM: 9 } });
+      for (const { reducedMotion, policy } of MODES) {
+        const r = report(spec, rig, reducedMotion, policy);
+        const stop = resolveHybridClipAnchors(timeline, reducedMotion).impactStopMs;
+        expect(r.c4.samplesBySegment.after_impact).toBe(745 - stop);
+        expect(r.c4.samples).toBe(timeline.impactAtMs + 745);
+        expect(r.c4.minOtherGapM).toBeGreaterThanOrEqual(0.1);
+      }
+    }
+    // Negative control well outside both presentation cutoffs. The final leg runs
+    // from (-2, 6) to (-18, 9), crossing (-10, 7.5) after the camera cuts back.
+    const blocker = { ...spec.actors[0]!, start: [-10, 7.5] as const, legs: [] };
+    const blocked = runHybridClipHarness({
+      spec: { ...spec, actors: [blocker] }, rig: "striker", reducedMotion: false, policy: "hold_wide",
+    });
+    expect(blocked.c4.perActorGapM[blocker.id]).toBeLessThan(0);
+    expect(blocked.violations.some((v) => v.startsWith(`C4 ${blocker.id} gap`))).toBe(true);
   });
 
   it("#8 keeps both strikers under Q13 without a pin and the squad adds zero coverage", () => {
@@ -287,7 +420,7 @@ describe("PB05c Wave A: constraint harness", () => {
   });
 });
 
-describe("PB05c Wave A: C8 determinism", () => {
+describe("PB05c Waves A and B: C8 determinism", () => {
   function sampleHash(spec: ClipSquadSpec, rig: HybridRigKind, reducedMotion: boolean, order: "fwd" | "rev") {
     const timeline = getHybridBackViewTimeline(spec.clip, rig);
     const anchors = resolveHybridClipAnchors(timeline, reducedMotion);
@@ -322,7 +455,7 @@ interface GoldenEntry {
   readonly events: readonly { readonly type: string; readonly tickMs: number; readonly atMs?: number; readonly cueKey?: string; readonly cueId?: string; readonly phase: string }[];
 }
 
-describe("PB05c Wave A: C12 event parity on the hybrid anchors and tick lattice", () => {
+describe("PB05c Waves A and B: C12 event parity on the hybrid anchors and tick lattice", () => {
   const golden = JSON.parse(
     readFileSync(join(__dirname, "__golden__/pb05c-stage-events.golden.json"), "utf8"),
   ) as readonly GoldenEntry[];
@@ -414,6 +547,29 @@ describe("PB05c S3: the harness catches bad specs (self-checks, so green is not 
   it("C1: a winger parked outside the phone crop fails containment", () => {
     const r = runHybridClipHarness({ spec: withActor("t4_winger", { start: [9, 13.8], legs: [] }), rig: "striker", reducedMotion: false, policy: "hold_wide", clearanceStepMs: 10 });
     expect(r.violations.some((v) => v.startsWith("C1 t4_winger overflows") || v.startsWith("C1c t4_winger"))).toBe(true);
+  });
+
+  it.each([-2.2, -6])("C1 rejects a support runner straddling the phone or canvas edge at x=%s", (x) => {
+    const source = HYBRID_CLIP_SQUADS.inside_box_near_post_drive!;
+    const spec: ClipSquadSpec = {
+      ...source,
+      actors: source.actors.map((a) => a.id === "t2d_forward" ? { ...a, start: [x, 10.8], legs: [] } : a),
+    };
+    const r = runHybridClipHarness({ spec, rig: "striker", reducedMotion: false, policy: "hold_wide" });
+    expect(r.violations.some((v) => v.startsWith("C1 t2d_forward outside support lane"))).toBe(true);
+  });
+
+  it.each([
+    ["inside_box_near_post_drive", "t2d_closer"],
+    ["inside_box_acrobatic_header_chip", "t2h_far"],
+  ] as const)("C1 keeps the key actor in %s in the phone crop", (clip, target) => {
+    const source = HYBRID_CLIP_SQUADS[clip]!;
+    const spec: ClipSquadSpec = {
+      ...source,
+      framingExceptions: [...source.framingExceptions!, { ...source.framingExceptions![0]!, target }],
+    };
+    const r = runHybridClipHarness({ spec, rig: "bear", reducedMotion: false, policy: "hold_wide" });
+    expect(r.violations).toContain(`C1 invalid wide support ${target}`);
   });
 
   it("C2: a runner parked in front of the goal mouth breaks the keeper-sightline ceiling", () => {

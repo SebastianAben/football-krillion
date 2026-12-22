@@ -48,9 +48,11 @@ const PURE_MODULES = [
   "types",
 ] as const;
 
-/** Wave A per-clip squad specs (`hybrid/clips/`). */
+/** Wave A and B per-clip squad specs (`hybrid/clips/`). */
 const CLIP_MODULES = [
-  "index", "outsideBoxDippingKnuckleball", "outsideBoxEdgeHalfVolley", "outsideBoxTopBinsCurler",
+  "index", "insideBoxAcrobaticHeaderChip", "insideBoxNearPostDrive", "insideBoxPenaltyFinesse",
+  "missFingertipSave", "missHitTheWoodwork", "missSkiedOverTheBar",
+  "outsideBoxDippingKnuckleball", "outsideBoxEdgeHalfVolley", "outsideBoxTopBinsCurler",
   "screamerBananaTrivelaRocket", "screamerBicycleScorpionKick", "screamerThunderbastard",
 ] as const;
 

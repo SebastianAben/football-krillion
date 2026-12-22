@@ -52,7 +52,7 @@ export interface SquadLeg {
 export type SquadReaction = "turn" | "duck" | "block" | "watch" | "flinch";
 
 /** Post beat. Goal: rivals slump, teammates celebrate. Miss: the roles invert. */
-export type SquadPost = "hands_hips" | "hands_head" | "stare" | "jump" | "arms_up";
+export type SquadPost = "relief" | "hands_hips" | "hands_head" | "stare" | "jump" | "arms_up";
 
 export interface SquadActorSpec {
   /** Stable id: seeds sprite caches and the number slot. */
@@ -91,6 +91,8 @@ export interface FramingException {
   readonly constraint: "C1";
   readonly target: string;
   readonly maxPx: Readonly<Record<HybridRigKind, number>>;
+  /** Proposed C1 support lane. Stay wholly on this side of the PAR and inside the stage. */
+  readonly wideSupport?: "left" | "right";
   readonly reason: string;
 }
 

@@ -265,16 +265,20 @@ const WAVE_A = [
   "screamer_bicycle_scorpion_kick",
   "screamer_banana_trivela_rocket",
 ] as const;
-const LIVE = [...CLIPS, ...WAVE_A];
+const WAVE_B = [
+  "inside_box_near_post_drive", "inside_box_penalty_finesse", "inside_box_acrobatic_header_chip",
+  "miss_fingertip_save", "miss_hit_the_woodwork", "miss_skied_over_the_bar",
+] as const;
+const LIVE: readonly GoalAnimationId[] = [...CLIPS, ...WAVE_A, ...WAVE_B];
 const CASES = CLIPS.flatMap((clip) =>
   (["striker", "bear"] as const).flatMap((rig) => [false, true].map((rm) => [clip, rig, rm] as const)));
 
-describe("PB05c S6 C12: hybrid director event parity on the real controller", () => {
-  it("routes only the six approved Wave A clips by default and keeps QA overrides additive", () => {
+describe("PB05c S6/S7 C12: hybrid director event parity on the real controller", () => {
+  it("routes only the twelve approved Wave A and B clips by default and keeps QA overrides additive", () => {
     expect(HYBRID_CLIPS).toEqual(new Set(LIVE));
-    const debug = resolveHybridDebugFlags("?debug=1&hybrid=inside_box_penalty_finesse");
-    expect(isHybridClip("inside_box_penalty_finesse", debug.override)).toBe(true);
-    expect(isHybridClip("inside_box_penalty_finesse", null)).toBe(false);
+    const debug = resolveHybridDebugFlags("?debug=1&hybrid=tap_in_back_post");
+    expect(isHybridClip("tap_in_back_post", debug.override)).toBe(true);
+    expect(isHybridClip("tap_in_back_post", null)).toBe(false);
     expect(resolveHybridDebugFlags("?hybrid=all").override).toBeNull();
     for (const id of LIVE) {
       expect(isHybridClip(id, debug.override)).toBe(true);
@@ -287,6 +291,22 @@ describe("PB05c S6 C12: hybrid director event parity on the real controller", ()
     expect(run.hybridEveryTick).toBe(true);
     expect(run.maxHumans).toBeGreaterThan(0);
     expect(strip(run.events)).toEqual(goldenFor(clip, "striker", false));
+  }, 60_000);
+
+  it.each(WAVE_B)("live: %s draws all seven players with golden events", async (clip) => {
+    expect(isHybridClip(clip)).toBe(true);
+    for (const rig of ["striker", "bear"] as const) {
+      for (const rm of [false, true]) {
+        const run = await runClip(clip, rig, rm, true);
+        expect(run.hybridEveryTick).toBe(true);
+        expect(run.legacyAfterEnd).toBe(true);
+        expect(run.maxHumans).toBe(7);
+        expect(run.maxKeys).toBeLessThanOrEqual(128);
+        expect(run.maxBytes).toBeLessThan(8 * 1024 * 1024);
+        expect(strip(run.events)).toEqual(goldenFor(clip, rig, rm));
+        if (clip.startsWith("miss_")) expect(run.epilogueTicks).toBe(0);
+      }
+    }
   }, 60_000);
 
   it.each(CASES)("%s / %s / RM %s matches the golden list under the hybrid director", async (clip, rig, rm) => {

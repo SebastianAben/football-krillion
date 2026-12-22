@@ -22,7 +22,7 @@ import {
 import { hybridClipTickTimesMs, resolveHybridClipAnchors, type HybridClipAnchors } from "../hybrid/clipAnchors";
 import type { ClipApplyContext, ClipDirector } from "../hybrid/clipDirector";
 import { HYBRID_CLIP_SQUADS } from "../hybrid/clips";
-import { hybridKeeperFaceAt } from "../hybrid/faceSchedule";
+import { hybridKeeperFaceAt, hybridStrikerFaceAt } from "../hybrid/faceSchedule";
 import { applyHybridStrikerLeadIn } from "../hybrid/strikerLeadIn";
 import type { OptionAFrameSelection } from "../optionAFrameTimeline";
 import { createHybridGimmickContext, sampleHybridGimmickHumans, type HybridGimmickContext } from "../hybrid/gimmickActors";
@@ -77,6 +77,7 @@ export class HybridDirector implements ClipDirector {
   private state: ClipState | null = null;
   private camera: HybridCameraState | null = null;
   private lastLabel: HybridCameraState["presetLabel"] | null = null;
+  private lastStrikerSelection: OptionAFrameSelection | null = null;
   private frozenAt: number | null = null;
   private prewarmTimer: ReturnType<typeof setTimeout> | null = null;
   settings: HybridDirectorSettings = DEFAULT_HYBRID_DIRECTOR_SETTINGS;
@@ -120,6 +121,7 @@ export class HybridDirector implements ClipDirector {
     this.state = { clip, rig, seed, reducedMotion, timeline, preset, anchors, spec, squad, gimmicks, numbers, wideCamera };
     this.camera = null;
     this.lastLabel = null;
+    this.lastStrikerSelection = null;
     this.frozenAt = null;
     this.renderer?.beginClip(`${clip}|${rig}|${equipped?.jerseyPrimaryHex ?? ATLAS_KIT_HEX}|${reducedMotion}`);
     this.schedulePrewarm();
@@ -152,7 +154,9 @@ export class HybridDirector implements ClipDirector {
    * swapped in (#9, owner 2026-12-20: no chest trap before the chipped half volley).
    */
   strikerFrame(clip: GoalAnimationId, elapsedMs: number, selection: OptionAFrameSelection): OptionAFrameSelection {
-    return applyHybridStrikerLeadIn(clip, elapsedMs, selection);
+    const resolved = applyHybridStrikerLeadIn(clip, elapsedMs, selection);
+    this.lastStrikerSelection = resolved;
+    return resolved;
   }
 
   /** Squad + gimmick humans at this tick (also used by prewarm and tests). */
@@ -179,11 +183,27 @@ export class HybridDirector implements ClipDirector {
     const cut = this.lastLabel !== null && label !== this.lastLabel && (label === "cut" || this.lastLabel === "dolly");
     this.lastLabel = label;
     const rig = this.getRig();
+    const strikerFaceState = hybridStrikerFaceAt(s.anchors, at);
+    const lookDir: -1 | 0 | 1 = sample.ball.projected.screenX === sample.striker.projected.screenX
+      ? 0
+      : sample.ball.projected.screenX > sample.striker.projected.screenX
+        ? 1
+        : -1;
     this.renderer.render({
       camera,
       wideCamera: s.wideCamera,
       actors: this.actorsAt(at, sample.animClockMs, camera),
       strikerZ: sample.striker.position.zM,
+      striker: this.lastStrikerSelection
+        ? {
+            frameId: this.lastStrikerSelection.frameId,
+            mirror: this.lastStrikerSelection.mirror,
+            isBear: s.rig === "bear",
+            face: strikerFaceState.face,
+            cheekCols: strikerFaceState.cheekCols,
+            lookDir,
+          }
+        : null,
       keeper: context.keeperOverrideActive || !sample.keeper.projected.visible
         ? null
         : {
@@ -198,6 +218,7 @@ export class HybridDirector implements ClipDirector {
       frozen: sample.isFreezeFrame,
       cut,
       windowBottom: context.windowBottom,
+      reducedMotion: s.reducedMotion,
       silhouette: this.settings.silhouette,
       ball: { position: sample.ball.position, visible: sample.ball.visible },
       worldOffset: context.worldOffset,
@@ -212,6 +233,7 @@ export class HybridDirector implements ClipDirector {
     this.cancelPrewarm();
     this.state = null;
     this.camera = null;
+    this.lastStrikerSelection = null;
     this.renderer?.endClip();
   }
 

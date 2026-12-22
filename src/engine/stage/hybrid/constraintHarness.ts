@@ -19,13 +19,14 @@ import {
   type BackViewAnimationSample,
   type BackViewAnimationTimeline,
 } from "../backViewTimeline";
-import { projectPitch, type PitchPoint } from "../pitchProjection";
+import { projectPitch, VIEWPORT_WIDTH, type PitchPoint } from "../pitchProjection";
 import { judgeHybridBallClearance, sweepHybridBallClearance, type ClearanceBody } from "./ballClearance";
-import { sampleHybridBallTrack } from "./ballTrack";
+import { HYBRID_APPROACH_OVERRIDES, sampleHybridBallTrack } from "./ballTrack";
 import { evaluateHybridClipCamera, getHybridBackViewTimeline, resolveHybridCameraPreset, sampleHybridClipFrame } from "./cameraPresets";
 import { hybridClipTickTimesMs, resolveHybridClipAnchors } from "./clipAnchors";
 import { hybridDepthKey } from "./depthOrder";
 import {
+  HYBRID_PAR,
   hybridBallBox,
   hybridBoxGap,
   hybridFieldActorBox,
@@ -189,6 +190,22 @@ export function runHybridClipHarness(input: HybridHarnessInput): HybridHarnessRe
   const exception = (target: string) =>
     spec.framingExceptions?.find((entry) => entry.constraint === "C1" && entry.target === target)?.maxPx[rig];
 
+  // Proposed Wave B support lanes. Unlike the #9 slider, these players
+  // must never straddle a phone edge, even while running or celebrating.
+  const supportLanes = new Map<string, ScreenBox>();
+  for (const pin of spec.framingExceptions ?? []) {
+    if (!pin.wideSupport) continue;
+    const actor = spec.actors.find((a) => a.id === pin.target);
+    if (!actor || actor.offFrame || actor.icon || actor.id === spec.nearMiss?.actorId ||
+        actor.id === HYBRID_APPROACH_OVERRIDES[spec.clip]?.passerId || !pin.reason.trim()) {
+      violations.push(`C1 invalid wide support ${pin.target}`);
+      continue;
+    }
+    supportLanes.set(actor.id, pin.wideSupport === "left"
+      ? { ...HYBRID_PAR, left: 0, right: HYBRID_PAR.left }
+      : { ...HYBRID_PAR, left: HYBRID_PAR.right, right: VIEWPORT_WIDTH });
+  }
+
   const worstByTarget: Record<string, number> = {};
   let humansWorstPx = -Infinity;
   let humansWorstAt = "";
@@ -269,6 +286,10 @@ export function runHybridClipHarness(input: HybridHarnessInput): HybridHarnessRe
       if (actor.rearView && actor.mirror) {
         c6 += 1;
         violations.push(`C6 ${actor.id} mirrored rear art ${label}`);
+      }
+      const lane = supportLanes.get(actor.id);
+      if (lane && (box.culled || hybridRectOverflowPx(box, sx, sy, lane) > 0)) {
+        violations.push(`C1 ${actor.id} outside support lane ${label}`);
       }
       if (box.culled || box.offCanvas) {
         if (containSquad) {

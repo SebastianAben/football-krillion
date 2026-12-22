@@ -42,10 +42,23 @@ function lenses(): HybridCameraState[] {
 }
 
 describe("PB05c S5 hybrid pitch surface", () => {
-  it("starts the buffer at the smallest preset horizon (variable 137-177, never below the legacy 176)", () => {
+  it("keeps the buffer within budget without clipping any pitch pixels on high lenses", () => {
     const origin = hybridPitchOriginY();
     const horizons = lenses().map((c) => c.horizonY);
-    expect(origin).toBe(Math.min(HORIZON_Y, ...horizons));
+    expect(origin).toBe(Math.max(130, Math.min(HORIZON_Y, ...horizons)));
+    for (const cam of lenses()) {
+      expect(hybridAdBoardRows(cam).bottom).toBeGreaterThan(origin);
+      if (cam.horizonY >= origin) continue;
+      // A full surface starting at the geometric horizon must render exactly
+      // the same turf and markings, with only transparent rows trimmed.
+      const full = new PixelBuffer(640, 360 - cam.horizonY);
+      const trimmed = new PixelBuffer(640, 360 - origin);
+      renderHybridPitchBuffer(full, "matchday", cam, cam.horizonY);
+      renderHybridPitchBuffer(trimmed, "matchday", cam, origin);
+      const offset = (origin - cam.horizonY) * 640 * 4;
+      expect(full.data.subarray(0, offset).every((v) => v === 0)).toBe(true);
+      expect(Buffer.from(full.data.subarray(offset)).equals(Buffer.from(trimmed.data))).toBe(true);
+    }
     expect(origin).toBeLessThan(HORIZON_Y);
     expect(origin).toBeGreaterThanOrEqual(130);
   });

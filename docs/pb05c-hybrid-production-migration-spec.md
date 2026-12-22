@@ -60,7 +60,7 @@ The lab drifted from the production contract in several places. The default belo
 | D2c | (2026-12-20, owner follow-up on D2b) **#9 pass-in polish, hybrid only.** (1) **Dedicated chip poses** `def_pass_plant` / `def_pass_swing` / `def_pass_contact` / `def_pass_follow`: baked by the Option A baker on the keeper rig in the keeper palette and keeper bucket cells (14-96) into the new `public/art/sprites/option-a/npc-pass.png` (layout `src/engine/stage/npcPass.ts`, poses `NPC_PASS_BAKE_SPECS` in `poseTables.ts`, right foot toward screen left, never mirrored). The baker runs it after every other sheet; a re-bake leaves the five shipped sheets and `atlas-manifest.json` byte-identical (verified). Recoloured per skin tone / hair tone / kit like every NPC pose, face stamped. Timing around the 270 ms release: plant -117, swing -67, contact -17, follow +67..+217 ms. (2) **Celebration restored**: after the goal the passer runs up toward the striker facing the camera (post + 60 -> post + 820 to (1.5, 20.2)) and jumps beside him from post + 820, the same timing the pre-pass-in lay-off had. MEASURED: an earlier or more central jump lifts him into the goal mouth and breaks the closing-pair C2 pin (bear 30.8-32.6 % vs 30.7 %, central jumps also break C3), so the jump stays late. (3) **Striker lead-in** (`hybrid/strikerLeadIn.ts`, applied through `HybridDirector.strikerFrame`): `chest_control` 500-650 + `idle_1` 650-720 become `look_up` 500-617 (eye on the chip at its apex) + `windup_34` 617-720 (set and plant); `volley_smear` 720-800 and contact 800 unchanged. Frame id only: lift, mirror, overlays and events are production, the legacy director still plays the chest trap, and no stage event reads the striker frame (C12 unchanged). Harness (MEASURED): all green; closing-pair pin 24.91 % / 30.68 % (bear, normal motion; pin 25.0 / 30.7), passer C1 margin 0.1 px, C4 0.14 m. |
 | S6 rollout | (2026-12-20) **All 6 Wave A clips (#7–#12) live** after owner approval of the raised #8 camera and #9 pass-in polish (D2c). Remaining 12 clips stay legacy until Waves B–D (S7–S9). All 18 use hybrid by S12. |
 
-Model routing override (owner, 2026-12-18): antigravity is unavailable for now. Read "gemini-neon" in §7 as `codex/gpt-6.3-astra` (engine) or `claudeAgent/claude-opus-5-5` (renderer/frontend/visual). Light slices may go to `codex/gpt-6.2-sol` after planning by gpt-6.3-astra (medium).
+Model routing override (owner, 2026-12-22): Read "gemini-neon" in §7 as `antigravity/gemini-4-neon` or `codex/gpt-6.3-astra` (engine) and Design/visual as `claudeAgent/claude-opus-5-6`. Light slices may go to `codex/gpt-6.2-sol` after planning by gpt-6.3-astra (medium).
 
 ## 1. Inventory and module boundaries
 
@@ -291,8 +291,8 @@ Counts and layout types are **SEED design proposals** within the §6.1 budget. D
 | 2 | `tap_in_rebound_poach` | `scramble_six_yard` | 3 R + 2 M | First shooter (teammate) at (−3.5, 8.5): drawn only if the solver keeps him inside the PAR, otherwise off-frame | No | — | `fist_pump` | SEED |
 | 3 | `tap_in_goal_line_walk_in` | `breakaway` (keeper rounded) | 1 R chasing from behind + 1 M trailing | — | No | — | none (authored `celebrate_point`) → mates `arms_up` | SEED |
 | 4 | `inside_box_near_post_drive` | `box_open_play` | 4 R + 3 M | — | **Yes** (Q12), low drive | — | `fist_pump` | SEED |
-| 5 | `inside_box_penalty_finesse` | `penalty_setup` (if Q8 = penalty) or `box_open_play` | 4 R + 4 M outside the box/arc ≥ 9.15 m from the spot (penalty) | — | No | — | `fist_pump` | SEED, Q8 |
-| 6 | `inside_box_acrobatic_header_chip` | `cross_into_box` | 4 R + 3 M | Crosser at the left of (−9, 2.2, 13): off-frame | No | — | `fist_pump` | SEED |
+| 5 | `inside_box_penalty_finesse` | `box_open_play` (Q8) | 4 R + 3 M | — | No | — | `fist_pump` | SEED, Q8 |
+| 6 | `inside_box_acrobatic_header_chip` | `cross_into_box` | 4 R + 3 M | Visible right-side crosser `t2h_far` (hybrid only, §4.3) | No | — | `fist_pump` | SEED |
 | 7 | `outside_box_top_bins_curler` | `free_kick_wall` | Wall 4 + Excluder (gimmick) + 4 R + 4 M (**LAB-TUNED composition**, re-authored at production depth: wall z 11.35 = ball − 9.15 m IFAB) | — | Over-the-wall clearance ≥ 0.10 m (existing `wallHopApexM` solver) | `t3_free_kick_wall` | `knee_slide` | Live |
 | 8 | `outside_box_dipping_knuckleball` | `edge_open_play` | 4 R + 3 M | — | No | `t3_led_cameraman` (behind goal, GSR rules) | `knee_slide` | Live |
 | 9 | `outside_box_edge_half_volley` | `second_ball` (closing pair) | Closing pair + 1 (gimmick) + 2 R + 3 M | Teammate `t3v_layoff` chips ball from (1.95, 17.8) at 270 ms (D2b/D2c) | No | `t3_closing_pair` | `knee_slide` | Live |
@@ -384,7 +384,9 @@ Hit-stop freezing uses the production `animClockMs` (the squad samples `animCloc
 2. Flight (`sampleBallFlight`, warped).
 3. After-impact (`sampleBallAfterImpact`, including `rebound.via` and `hideAtEnd`).
 
-Flight sampling on the hybrid path goes through `sampleHybridBallFlight` (D2a: lateral-only curl override for the clips in `HYBRID_CURL_OVERRIDES`, today #7; y/z, endpoints and times are production values, so crossing times are unchanged). The pre-contact approach goes through `sampleHybridBallApproach` (D2b: teammate pass-in for the clips in `HYBRID_APPROACH_OVERRIDES`, today #9; the flight and every crossing time are untouched).
+Flight sampling on the hybrid path goes through `sampleHybridBallFlight` (D2a: lateral-only curl override for the clips in `HYBRID_CURL_OVERRIDES`, today #7; y/z, endpoints and times are production values, so crossing times are unchanged). The pre-contact approach goes through `sampleHybridBallApproach` (D2b: teammate pass-in for the clips in `HYBRID_APPROACH_OVERRIDES`, #9 and the S7 lab revision of #6). The flight sampler and C12 events remain unchanged for both.
+
+**S7 lab review, 22 Dec 2026.** #6 shows the ball at the right winger’s boot from 0 ms. The unmirrored pass poses release it leftward at 200 ms from (1.38, 0.11, 11.13) m. The arc peaks at 2.24 m and descends to the original header at (−0.85, 1.05, 11.2) m at 600 ms. The clean diving pose replaces the orange smear from 550 ms until contact to keep the ball visible. The passer runs in and raises his arms after the goal. Legacy keeps its off-frame delivery.
 
 Crossing times reuse `findBallCrossingMs` per monotonic segment. Reactions trigger on the first crossing of the actor's depth by the flight segment. Clearance sweeps cover **all** segments, including:
 - `miss_hit_the_woodwork` rebound to (−18, 9)
@@ -409,6 +411,14 @@ Each clip runs on both rigs with normal motion, reduced motion holding wide, and
 - C2 targets `wall` (#7) and `closing_pair` (#9) cap inclusive coverage with `max.t0` and `max.meanPostKick` as fractions. The rest of the cast stays under Q13. A `striker` pin can name a single `rig` and defaults omitted limits to Q13. #8 retired its bear pin after reframing (Q13b).
 - C3 for #9 measures `closing_pair` separately, including its slider. `max.overlapPx` is 8.32. All other actors retain the zero-overlap limit.
 - C7 for #7 caps total icons with `gimmick_icons` and `max.count` of 6. The squad limit stays 3.
+
+**Owner approved — S7 C1 only (22 Dec 2026).** #4–#6 retain 55.5 px/m at the plant. Four squad players remain inside the phone crop with the scorer and keeper. The harness checks each named `wideSupport` box including motion and shake on every tick in its side lane (left x 0–184, right x 456–640, both y 160–356). No icons, passer or near-miss actor qualify. Caps below are maximum PAR overflow in px (human / bear), rounded up to tenths. C2–C12 keep their thresholds. These clips are live (owner approved 2026-12-22).
+
+| Clip | Left full-back | Left runner | Right wing |
+| --- | --- | --- | --- |
+| #4 | `t2d_cover` 81.4 / 82.4 | `t2d_forward` 151.2 / 152.5 | `t2d_overlap` 132.1 / 130.1 |
+| #5 | `t2f_screen` 84.2 / 80.2 | `t2f_forward` 156.8 / 151.8 | `t2f_wide` 127.8 / 131.8 |
+| #6 | `t2h_marker` 82.5 / 82.5 | `t2h_near` 167.6 / 167.6 | `t2h_late` 145.6 / 145.6 |
 
 | ID | Constraint | Threshold | Source |
 | --- | --- | --- | --- |
@@ -535,7 +545,7 @@ The handoff made these conditional on adopting the hybrid `camY`. With the defau
 ### 7.1 Slices
 
 PM model assignment follows `.agent/rules.md` §9:
-- **Design** → Claude Opus 5.5
+- **Design** → Claude Opus 5.6 (`claudeAgent/claude-opus-5-6`)
 - **Complex engine** (PixiJS, camera, core state) → `antigravity/gemini-4-neon`
 - **Easy engineering** (adapters, tests, config) → `codex/gpt-6.2-sol` (medium/high)
 - **Very easy** → Sonnet / `codex` low

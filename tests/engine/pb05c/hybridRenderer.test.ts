@@ -144,6 +144,50 @@ describe("PB05c S5 HybridRenderer on Pixi sprites", () => {
     60_000,
   );
 
+  it.each(["miss_fingertip_save", "miss_hit_the_woodwork", "miss_skied_over_the_bar"] as const)(
+    "%s switches each player at impact + recovery + delay and draws both reactions without a celebration",
+    (clip) => {
+      const renderer = new HybridRenderer(makeHost(), {
+        theme: "matchday", skyTopHex: "#0D1729", atlas: atlas(), textures: stubTextures(),
+      });
+      const director = new HybridDirector(renderer, () => rigByNumber(10));
+      const spec = HYBRID_CLIP_SQUADS[clip]!;
+      for (const rig of ["striker", "bear"] as const) {
+        for (const rm of [false, true]) {
+          director.begin(clip, rig, 42, rm);
+          const timeline = director.timeline!;
+          const post = timeline.impactAtMs + timeline.impactRecoveryMs;
+          const at = (ms: number) => {
+            const sample = director.sample(ms);
+            return director.actorsAt(ms, sample.animClockMs, director.currentCamera!);
+          };
+          expect(at(post)).toHaveLength(7);
+          for (const actor of spec.actors) {
+            const start = post + actor.postDelayMs;
+            const reaction = actor.team === "rival"
+              ? { pose: "def_hands_hips", face: "happy", back: false }
+              : { pose: "mgr_hands_head_0", face: "despair", back: false };
+            expect(start).toBeLessThan(timeline.durationMs);
+            expect(at(start - 1).find((a) => a.id === actor.id)).not.toMatchObject(reaction);
+            expect(at(start).find((a) => a.id === actor.id)).toMatchObject(reaction);
+            expect(at(timeline.durationMs).find((a) => a.id === actor.id)).toMatchObject(reaction);
+          }
+          director.apply(director.sample(timeline.durationMs), timeline.durationMs, {
+            keeperOverrideActive: false, windowBottom: 360, worldOffset: { x: 0, y: 0 },
+          });
+          expect(renderer.drawnActors).toHaveLength(7);
+          for (const drawn of renderer.drawnActors) {
+            expect(drawn.rearView).toBe(false);
+            expect(drawn.face?.visible, drawn.id).toBe(true);
+            expect(Math.abs(drawn.face!.scale.x)).toBe(1);
+          }
+          director.end();
+        }
+      }
+      renderer.destroy();
+    },
+  );
+
   it("endClip hands the host its pitch texture back and hides every hybrid sprite", () => {
     const host = makeHost();
     const original = host.pitch.texture;

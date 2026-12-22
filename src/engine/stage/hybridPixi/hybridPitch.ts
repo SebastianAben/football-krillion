@@ -1,8 +1,8 @@
 /**
  * PB05c §1.3 / §5.2 variable-horizon pitch buffer + backdrop anchoring for the hybrid cameras.
  *
- * - Buffer origin = the smallest horizon any hybrid preset reaches (wide, dolly end), so one
- *   surface covers every lens (137-177 px horizons instead of the fixed 176).
+ * - One surface covers every lens. A high camera can put the geometric horizon
+ *   far above the stadium, where the pitch is entirely transparent.
  * - Turf: the production scanline renderer (`renderBackViewPitchBuffer`) with an explicit origin.
  *   It derives the depth of every row from that row's own ray (z = camZ - f*camY/dy), so a mowing
  *   stripe can never collapse into one slab when it crosses behind the camera (the lab bug the
@@ -52,7 +52,8 @@ export function hybridBackdropY(cam: Lens): number {
 
 let originCache: number | null = null;
 
-/** Smallest horizon over every hybrid preset (wide + dolly end, both rigs), capped at 176. */
+/** Keep the existing 130..176 buffer budget. The pitch starts at the boards,
+ * well below row 130 even on the elevated T2 lens (geometric horizon 9). */
 export function hybridPitchOriginY(): number {
   if (originCache !== null) return originCache;
   let min = HORIZON_Y;
@@ -65,8 +66,8 @@ export function hybridPitchOriginY(): number {
       if (end) min = Math.min(min, end.horizonY);
     }
   }
-  originCache = min;
-  return min;
+  originCache = Math.max(130, min);
+  return originCache;
 }
 
 /** Nearest-pixel line: 1 px runs along the major axis, `thicknessPx` across it (lab rule). */

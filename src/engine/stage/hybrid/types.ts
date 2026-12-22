@@ -24,7 +24,8 @@ export type NpcFaceState =
   | "shock"
   | "dazed"
   | "wide"
-  | "despair";
+  | "despair"
+  | "happy";
 
 export type HybridNpcPoseId = NpcPoseId | "def_sit_dazed";
 

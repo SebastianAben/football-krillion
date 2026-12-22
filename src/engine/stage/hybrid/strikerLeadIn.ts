@@ -25,6 +25,11 @@ export interface HybridStrikerLeadInWindow {
 }
 
 export const HYBRID_STRIKER_LEAD_INS: Readonly<Partial<Record<GoalAnimationId, readonly HybridStrikerLeadInWindow[]>>> = {
+  // The descending #6 cross passes through the orange smear. Retain
+  // the diving pose without the smear as the ball reaches the forehead.
+  inside_box_acrobatic_header_chip: [
+    { startMs: 550, endMs: 600, frameId: "header_strike_smear_clean" },
+  ],
   outside_box_edge_half_volley: [
     { startMs: 500, endMs: 617, frameId: "look_up" },
     { startMs: 617, endMs: 720, frameId: "windup_34" },

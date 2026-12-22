@@ -22,7 +22,7 @@ import {
   sampleHybridClipFrame,
 } from "@/engine/stage/hybrid/cameraPresets";
 import { hybridClipTickTimesMs, resolveHybridClipAnchors } from "@/engine/stage/hybrid/clipAnchors";
-import { OUTSIDE_BOX_EDGE_HALF_VOLLEY_SQUAD } from "@/engine/stage/hybrid/clips";
+import { HYBRID_CLIP_SQUADS, OUTSIDE_BOX_EDGE_HALF_VOLLEY_SQUAD } from "@/engine/stage/hybrid/clips";
 import {
   hybridBallBox,
   hybridFieldActorBox,
@@ -53,9 +53,77 @@ const PASS = HYBRID_APPROACH_OVERRIDES[CLIP]!;
 const SPEC = OUTSIDE_BOX_EDGE_HALF_VOLLEY_SQUAD;
 const PASSER = SPEC.actors.find((actor) => actor.id === PASS.passerId)!;
 
+describe("#6 teammate cross into the diving header", () => {
+  const clip = "inside_box_acrobatic_header_chip";
+  const spec = HYBRID_CLIP_SQUADS[clip]!;
+  const pass = HYBRID_APPROACH_OVERRIDES[clip]!;
+
+  it("clears the smear behind the approaching ball for the last 50 ms only", () => {
+    for (const rigKind of RIGS) {
+      for (const ms of [520, 549, 550, 583, 600, 650]) {
+        const frame = selectOptionAFrame(clip, ms, { rigKind, reducedMotion: false });
+        const resolved = applyHybridStrikerLeadIn(clip, ms, frame);
+        if (ms >= 550 && ms < 600) {
+          expect(frame.frameId).toBe("header_strike_smear");
+          expect(resolved.frameId).toBe("header_strike_smear_clean");
+        } else expect(resolved).toEqual(frame);
+      }
+    }
+  });
+
+  it.each(RIGS)("%s sees the right-foot chip from the first frame through the header", (rig) => {
+    const timeline = getHybridBackViewTimeline(clip, rig);
+    expect(HYBRID_CLIPS.has(clip)).toBe(true);
+    expect(timeline.contactTimeMs).toBe(600);
+    expect(timeline.ballStart).toEqual({ xM: -0.85, yM: 1.05, zM: 11.2 });
+    expect(pass.releaseMs).toBe(200);
+    const preset = resolveHybridCameraPreset(timeline);
+    for (const [rm, policy] of [[false, "hold_wide"], [true, "hold_wide"], [true, "cut"]] as const) {
+      const ctx = createHybridSquadContext(spec, timeline, rm);
+      const cameraAt = (t: number) => evaluateHybridClipCamera(preset, timeline, ctx.anchors, rig, t, policy);
+      const passerAt = (t: number) => sampleHybridSquadActors(ctx, t, cameraAt(t)).find((a) => a.id === pass.passerId)!;
+      const wide = cameraAt(0);
+      for (const t of [0, ...hybridClipTickTimesMs(600), 600]) {
+        const camera = cameraAt(t);
+        const frame = sampleHybridClipFrame(timeline, t, rm, camera);
+        expect(frame.ball.visible).toBe(true);
+        expect(frame.ball.position).toEqual(sampleHybridBallTrack(timeline, t, rm).position);
+        expect(hybridRectOverflowPx(hybridBallBox(frame.ball.position, camera))).toBeLessThanOrEqual(0);
+        const passer = passerAt(t);
+        expect(hybridRectOverflowPx(hybridFieldActorBox(passer, camera, wide))).toBeLessThanOrEqual(0);
+        if (t < 600) expect(passer).toMatchObject({ team: "mate", back: false, mirror: false });
+        if (t <= pass.releaseMs) expect(frame.ball.position).toEqual({ ...pass.from, yM: 0.11 });
+      }
+      expect(passerAt(100).pose).toBe("def_pass_plant");
+      expect(passerAt(150).pose).toBe("def_pass_swing");
+      const kick = passerAt(pass.releaseMs);
+      expect(kick.pose).toBe("def_pass_contact");
+      expect(kick.xM - pass.from.xM).toBeCloseTo(0.37);
+      expect(pass.from.zM - kick.zM).toBeCloseTo(0.38);
+      expect(passerAt(285).pose).toBe("def_pass_follow");
+      expect(passerAt(1700)).toMatchObject({ pose: "def_hop_air", back: false });
+      expect(passerAt(1700).xM).toBeLessThan(kick.xM);
+    }
+
+    let previous = sampleHybridBallApproach(timeline, pass.releaseMs);
+    let peak = previous.yM;
+    for (let t = pass.releaseMs + 1; t <= timeline.contactTimeMs; ++t) {
+      const ball = sampleHybridBallApproach(timeline, t);
+      expect(ball.xM).toBeLessThan(previous.xM);
+      expect(ball.zM).toBeGreaterThan(previous.zM);
+      expect(Math.abs(ball.yM - previous.yM)).toBeLessThan(0.02);
+      peak = Math.max(peak, ball.yM);
+      previous = ball;
+    }
+    expect(peak).toBeCloseTo(pass.apexYM, 3);
+    expect(sampleHybridBallApproach(timeline, 583).yM).toBeGreaterThan(timeline.ballStart.yM);
+    expect(previous).toEqual(timeline.ballStart);
+  });
+});
+
 describe("#9 teammate pass-in (owner 2026-12-20, hybrid only)", () => {
-  it("is the only approach override, names a squad teammate, and #9 is active in the live Wave A rollout", () => {
-    expect(Object.keys(HYBRID_APPROACH_OVERRIDES)).toEqual([CLIP]);
+  it("limits the overrides to #6 and #9 and keeps the #9 teammate pass live", () => {
+    expect(Object.keys(HYBRID_APPROACH_OVERRIDES).sort()).toEqual(["inside_box_acrobatic_header_chip", CLIP]);
     expect(PASSER).toBeDefined();
     expect(PASSER.team).toBe("mate");
     expect(HYBRID_CLIPS.has(CLIP)).toBe(true);
@@ -245,8 +313,7 @@ describe("#9 teammate pass-in (owner 2026-12-20, hybrid only)", () => {
         expect(selectOptionAFrame(CLIP, 560, { rigKind: rig, reducedMotion: rm }).frameId).toBe("chest_control");
       }
     }
-    // Every other clip is untouched.
-    for (const id of Object.keys(HYBRID_STRIKER_LEAD_INS)) expect(id).toBe(CLIP);
+    expect(Object.keys(HYBRID_STRIKER_LEAD_INS).sort()).toEqual(["inside_box_acrobatic_header_chip", CLIP]);
   });
 
   it("changes nothing from contact on (D2 drive, golden events) and leaves the legacy approach alone", () => {

@@ -58,7 +58,7 @@ describe("ballTrack (§4.3): the production ball path as one sampler", () => {
             if (HYBRID_CURL_OVERRIDES[id] && t > timeline.flightStartMs && t < timeline.impactAtMs) {
               expect({ yM: hybrid.yM, zM: hybrid.zM }, label).toEqual({ yM: legacy.yM, zM: legacy.zM });
             } else if (HYBRID_APPROACH_OVERRIDES[id] && t < timeline.contactTimeMs) {
-              // Teammate pass-in (owner 2026-12-20, #9): only the pre-contact approach differs.
+              // Teammate pass-in (#6, #9): only the pre-contact approach differs.
               // tests/engine/pb05c/hybridPassIn.test.ts pins it.
               continue;
             } else {
@@ -183,8 +183,10 @@ describe("camera presets (§2.1 lens solve, S3 subset)", () => {
 });
 
 describe("squad specs and sampler", () => {
-  it("S3 + Wave A ship exactly the six T3/T4 squads, each tied to its production gimmick id", () => {
+  it("Waves A and B register twelve squads with their production gimmick ids", () => {
     expect(Object.keys(HYBRID_CLIP_SQUADS).sort()).toEqual([
+      "inside_box_acrobatic_header_chip", "inside_box_near_post_drive", "inside_box_penalty_finesse",
+      "miss_fingertip_save", "miss_hit_the_woodwork", "miss_skied_over_the_bar",
       "outside_box_dipping_knuckleball", "outside_box_edge_half_volley", "outside_box_top_bins_curler",
       "screamer_30_yard_thunderbastard", "screamer_banana_trivela_rocket", "screamer_bicycle_scorpion_kick",
     ]);
@@ -198,6 +200,18 @@ describe("squad specs and sampler", () => {
     expect(SCREAMER_THUNDERBASTARD_SQUAD.actors.filter((a) => a.team === "mate")).toHaveLength(5);
     expect(OUTSIDE_BOX_TOP_BINS_CURLER_SQUAD.actors.filter((a) => a.team === "rival")).toHaveLength(4);
     expect(OUTSIDE_BOX_TOP_BINS_CURLER_SQUAD.actors.filter((a) => a.team === "mate")).toHaveLength(4);
+  });
+
+  it("#6 replaces only the hybrid approach with an on-screen teammate cross", () => {
+    const id = "inside_box_acrobatic_header_chip";
+    const spec = HYBRID_CLIP_SQUADS[id]!;
+    expect(spec.layout).toBe("cross_into_box");
+    for (const rig of RIGS) {
+      const timeline = getBackViewTimeline(id, rig);
+      expect(sampleBackViewAnimation(id, 0, false, rig).ball.position).toEqual({ xM: -9, yM: 2.2, zM: 13 });
+      expect(sampleHybridBallTrack(timeline, 0, false).position.yM).toBe(0.11);
+      expect(spec.actors.some((actor) => actor.start[0] === -9 && !actor.offFrame)).toBe(false);
+    }
   });
 
   it("#7 keeps the lab's marking pairs mirrored off the top-right target: rival goal-side and inside his man", () => {
@@ -253,9 +267,9 @@ describe("squad specs and sampler", () => {
               expect(actor.back).toBe(true);
               expect(rearPure.NPC_REAR_VIEW_POSES as readonly string[]).toContain(actor.pose);
             }
-            // The pass-in passer (#9) faces the striker until the striker's contact.
+            // The pass-in passer (#6, #9) faces the striker until the striker's contact.
             const passer = HYBRID_APPROACH_OVERRIDES[spec.clip]?.passerId === actor.id && t < ctx.anchors.wall.contact;
-            if (actor.team === "mate" && t < ctx.anchors.wall.post && !passer) expect(actor.back).toBe(true);
+            if (actor.team === "mate" && t < ctx.anchors.wall.post && !passer) expect(actor.back, `${actor.id}@${t}`).toBe(true);
           }
         }
       }

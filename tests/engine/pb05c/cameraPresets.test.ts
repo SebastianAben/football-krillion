@@ -2,11 +2,11 @@ import { describe, expect, it } from "vitest";
 import { GOAL_ANIMATIONS, type GoalAnimationId } from "@/contracts/game";
 import { createBackViewCamera, REDUCED_MOTION_DOLLY_BALL_GAP_M } from "@/engine/stage/backViewCamera";
 import {
-  CONTACT_BOOT_PX, getBackViewTimeline, OPTION_A_CONTACT_BOOT_DX,
+  CONTACT_BOOT_PX, frameBackViewTimeline, getAuthoredBackViewTimeline, getBackViewTimeline, OPTION_A_CONTACT_BOOT_DX,
 } from "@/engine/stage/backViewTimeline";
 import {
   evaluateHybridClipCamera, getHybridBackViewTimeline, HYBRID_LENS_INTENTS, hybridReducedMotionCutMs,
-  resolveHybridCameraPreset, sampleHybridClipFrame,
+  resolveHybridCameraPreset, sampleHybridClipFrame, solveHybridWideLens,
 } from "@/engine/stage/hybrid/cameraPresets";
 import { sampleHybridBallTrack } from "@/engine/stage/hybrid/ballTrack";
 import { hybridClipTickTimesMs, resolveHybridClipAnchors } from "@/engine/stage/hybrid/clipAnchors";
@@ -122,6 +122,46 @@ describe("PB05c S4 lens coverage", () => {
     const cam = evaluateHybridClipCamera(preset, timeline, resolveHybridClipAnchors(timeline, false), rig, timeline.contactTimeMs);
     expect(cam.camY).toBeGreaterThanOrEqual(3);
     expect(projectPitch(timeline.ballStart, cam).screenY - hybridGoalMouthRect(cam).bottom).toBeGreaterThanOrEqual(64);
+  });
+
+  it.each([
+    "inside_box_near_post_drive",
+    "inside_box_penalty_finesse",
+    "inside_box_acrobatic_header_chip",
+    "miss_fingertip_save",
+    "miss_hit_the_woodwork",
+  ] as const)("%s keeps field players at human scale beside the native striker", (id) => {
+    for (const rig of rigs) {
+      const timeline = getHybridBackViewTimeline(id, rig);
+      const preset = resolveHybridCameraPreset(timeline);
+      for (const [rm, policy] of modes) {
+        const anchors = resolveHybridClipAnchors(timeline, rm);
+        const camera = evaluateHybridClipCamera(preset, timeline, anchors, rig, timeline.contactTimeMs, policy);
+        expect(projectPitch(timeline.strikerContact, camera).scale).toBeGreaterThanOrEqual(55);
+      }
+    }
+  });
+
+  it.each([
+    ["inside_box_near_post_drive", 27.3, 0.1],
+    ["inside_box_penalty_finesse", 27.3, -0.1],
+    ["inside_box_acrobatic_header_chip", 27.3, 0],
+    ["miss_fingertip_save", 23.9, 0],
+    ["miss_hit_the_woodwork", 23.9, 0],
+    ["miss_skied_over_the_bar", 23.9, 0],
+  ] as const)("Wave B %s preserves the S4 world track through the new lens", (id, goalScale, bearX) => {
+    const source = getAuthoredBackViewTimeline(id);
+    const wide = solveHybridWideLens(source.strikerContact.zM, goalScale);
+    for (const rig of rigs) {
+      const before = frameBackViewTimeline(source, rig, rig === "bear" ? bearX : 0, 0, { wide });
+      const after = getHybridBackViewTimeline(id, rig);
+      expect(after.ballStart).toEqual(before.ballStart);
+      for (const rm of [false, true]) {
+        for (const t of [0, ...hybridClipTickTimesMs(before.durationMs)]) {
+          expect(sampleHybridBallTrack(after, t, rm)).toEqual(sampleHybridBallTrack(before, t, rm));
+        }
+      }
+    }
   });
 
   it("cuts by default, blends for 200 ms on request and always cuts under RM", () => {
