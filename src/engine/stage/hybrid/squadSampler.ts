@@ -16,7 +16,7 @@
 import { computeAnimClockMs, type BackViewAnimationTimeline } from "../backViewTimeline";
 import { hasNpcRearView } from "../gimmicks/npcRearViewPoses";
 import { projectPitch } from "../pitchProjection";
-import { findHybridBallCrossingMs, HYBRID_APPROACH_OVERRIDES } from "./ballTrack";
+import { findHybridBallCrossingMs, HYBRID_APPROACH_OVERRIDES, type HybridApproachOverride } from "./ballTrack";
 import { HYBRID_TICK_MS, resolveHybridClipAnchors, resolveSquadTimeMs, type HybridClipAnchors } from "./clipAnchors";
 import { clamp01 } from "./easing";
 import type { ClipSquadSpec, SquadActorSpec, SquadPost } from "./squadTypes";
@@ -64,18 +64,27 @@ export function hybridSquadPositionAt(
   animMs: number,
   anchors: HybridClipAnchors,
 ): { xM: number; zM: number } {
-  let x = actor.start[0];
-  let z = actor.start[1];
+  const { xM, zM } = travelAt(actor, animMs, anchors);
+  return { xM, zM };
+}
+
+const EASE = { smooth, linear: (u: number) => u, out: (u: number) => 1 - (1 - u) ** 2 } as const;
+
+function travelAt(actor: SquadActorSpec, animMs: number, anchors: HybridClipAnchors): { xM: number; zM: number; runM: number } {
+  let [x, z] = (anchors.reducedMotion && actor.reducedMotionStart) || actor.start;
+  let runM = 0;
   for (const leg of actor.legs) {
     const from = resolveSquadTimeMs(leg.from, anchors);
     const to = resolveSquadTimeMs(leg.to, anchors);
     if (animMs <= from) break;
-    const u = smooth(clamp01((animMs - from) / Math.max(1, to - from)));
-    x += (leg.xM - x) * u;
+    const u = EASE[leg.ease ?? "smooth"](clamp01((animMs - from) / Math.max(1, to - from)));
+    const toX = (anchors.reducedMotion ? leg.reducedMotionXM : undefined) ?? leg.xM;
+    runM += Math.hypot(toX - x, leg.zM - z) * u;
+    x += (toX - x) * u;
     z += (leg.zM - z) * u;
     if (animMs < to) break;
   }
-  return { xM: x, zM: z };
+  return { xM: x, zM: z, runM };
 }
 
 /** Wall-clock -> anim-clock: exactly the production `computeAnimClockMs`. */
@@ -184,23 +193,31 @@ export const HYBRID_PASS_STRIKE_LEAD_MS = 17;
 export const HYBRID_PASS_FOLLOW_FROM_MS = 67;
 export const HYBRID_PASS_FOLLOW_MS = 217;
 
-/**
- * The passer of a hybrid approach override (`HYBRID_APPROACH_OVERRIDES`), until the striker's
- * contact: he faces the striker (front art, own kit) with the ball at his boot and chips it with
- * the dedicated npc-pass.png poses (owner 2026-12-20): plant (`def_pass_plant`), swing
- * (`def_pass_swing`), contact (`def_pass_contact`), follow-through (`def_pass_follow`), then
- * watches the ball drop to the striker. The poses are baked kicking with the right foot toward
- * screen left, so they are never mirrored. Reduced motion keeps the pose changes (no squash/bob).
- */
-function samplePassPose(sinceRelease: number, base: Omit<PoseState, "pose" | "face">, reducedMotion: boolean, bob: number): PoseState {
-  const front = { ...base, back: false, mirror: false };
-  if (sinceRelease < -HYBRID_PASS_LOAD_MS) return { ...front, pose: "def_ready", face: "focus", liftPx: bob };
-  if (sinceRelease < -HYBRID_PASS_SWING_LEAD_MS) return { ...front, pose: "def_pass_plant", face: "focus" };
-  if (sinceRelease < -HYBRID_PASS_STRIKE_LEAD_MS) return { ...front, pose: "def_pass_swing", face: "focus" };
-  if (sinceRelease < HYBRID_PASS_FOLLOW_FROM_MS) return { ...front, pose: "def_pass_contact", face: "focus" };
-  if (sinceRelease < HYBRID_PASS_FOLLOW_MS) return { ...front, pose: "def_pass_follow", face: reducedMotion ? "focus" : "wide" };
-  return { ...front, pose: "def_ready", face: "focus", liftPx: bob };
+/** The delivery and its follow-through share the same release clock for either view. */
+function samplePassPose(
+  delivery: HybridApproachOverride,
+  sinceRelease: number,
+  base: Omit<PoseState, "pose" | "face">,
+  reducedMotion: boolean,
+  bob: number,
+): PoseState {
+  const back = delivery.pose === "shoot";
+  const body = { ...base, back, mirror: delivery.mirror };
+  const face = back ? "none" : "focus";
+  if (sinceRelease < -HYBRID_PASS_LOAD_MS || sinceRelease >= HYBRID_PASS_FOLLOW_MS) {
+    return { ...body, pose: "def_ready", face, liftPx: bob };
+  }
+  const phase = sinceRelease < -HYBRID_PASS_SWING_LEAD_MS ? "plant"
+    : sinceRelease < -HYBRID_PASS_STRIKE_LEAD_MS ? "swing"
+    : sinceRelease < HYBRID_PASS_FOLLOW_FROM_MS ? "contact" : "follow";
+  return {
+    ...body, pose: `def_${delivery.pose}_${phase}`,
+    face: !back && !reducedMotion && phase === "follow" ? "wide" : face,
+  };
 }
+
+/** A slide starts with the man leaning back over his heels before he is flat on the turf. */
+export const HYBRID_SLIDE_FALL_MS = 50;
 
 function samplePose(ctx: HybridSquadContext, actor: SquadActorSpec, a: number, lastTick: boolean): PoseState {
   const { anchors, reducedMotion } = ctx;
@@ -220,15 +237,25 @@ function samplePose(ctx: HybridSquadContext, actor: SquadActorSpec, a: number, l
   const passer = pass?.passerId === actor.id ? pass : null;
   if (passer && a < anchors.anim.contact) {
     const since = a - passer.releaseMs;
-    if (since >= -HYBRID_PASS_LOAD_MS && since < HYBRID_PASS_FOLLOW_MS) return samplePassPose(since, base, reducedMotion, bob);
+    if (since >= -HYBRID_PASS_LOAD_MS && since < HYBRID_PASS_FOLLOW_MS) return samplePassPose(passer, since, base, reducedMotion, bob);
   }
 
-  // Running: 2-frame stride every 83 ms, facing the run direction.
+  if (actor.slide && a >= resolveSquadTimeMs(actor.slide.from, anchors)) {
+    if (a < resolveSquadTimeMs(actor.slide.from, anchors) + HYBRID_SLIDE_FALL_MS) {
+      return { ...base, pose: "def_recoil", back: false, mirror: false, face: "shock" };
+    }
+    const beaten = a >= resolveSquadTimeMs(actor.slide.beatenFrom, anchors);
+    return { ...base, pose: beaten ? "def_tackle_beaten" : "def_tackle", back: false, mirror: false, face: beaten ? "despair" : "shock" };
+  }
+
+  // Running: 2-frame stride (every 83 ms, or every `strideM`), facing the run direction.
   if (speed >= RUN_SPEED_MPS && !lastTick) {
-    const stride = Math.floor((a + phase) / 83) % 2;
-    // The pass-in passer keeps facing the striker until contact (his drift back is a backpedal
-    // watching the chip land), so he turns round only once, at the striker's contact.
-    const towardGoal = passer && a < anchors.anim.contact ? false : vz < -0.3 ? true : vz > 0.3 ? false : !rival;
+    const stride = Math.floor(actor.strideM ? travelAt(actor, a, anchors).runM / actor.strideM : (a + phase) / 83) % 2;
+    // Watch the delivery through contact, including the chipper's backpedal.
+    let towardGoal = vz < -0.3 ? true : vz > 0.3 ? false : !rival;
+    if (passer && a < anchors.anim.contact) towardGoal = passer.pose === "shoot";
+    // The shooter runs across the pitch to celebrate, turning away from the net.
+    if (passer?.pose === "shoot" && a >= anchors.anim.post) towardGoal = false;
     return {
       ...base,
       pose: stride === 0 ? "def_close_run_0" : "def_close_run_1",
@@ -275,7 +302,7 @@ function samplePose(ctx: HybridSquadContext, actor: SquadActorSpec, a: number, l
     }
     return { ...base, pose: actor.idle, back: false, face: preFace, liftPx: bob };
   }
-  if (passer && a < anchors.anim.contact) return samplePassPose(a - passer.releaseMs, base, reducedMotion, bob);
+  if (passer && a < anchors.anim.contact) return samplePassPose(passer, a - passer.releaseMs, base, reducedMotion, bob);
   // Teammates face the goal; a 1 px ready bob keeps them alive until the post beat.
   return { ...base, pose: actor.idle, back: true, face: "none", liftPx: bob, icon };
 }

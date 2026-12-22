@@ -3,7 +3,7 @@ import type { GoalAnimationId } from "@/contracts/game";
 import { createBackViewCamera, STRIKER_CAM_GAP_M, REDUCED_MOTION_DOLLY_BALL_GAP_M } from "../backViewCamera";
 import {
   AUTHORED_LATERAL_RUN_M, computeKeeperOverlapRatio, estimateStrikerOccluderBands,
-  frameBackViewTimeline, getAuthoredBackViewTimeline, getKeeperDiveTiming,
+  frameBackViewTimeline, getKeeperDiveTiming,
   sampleResolvedTimeline, type BackViewAnimationTimeline,
 } from "../backViewTimeline";
 import { resolveKeeperFrameForBucket } from "../optionAFrameTimeline";
@@ -16,6 +16,8 @@ import { HYBRID_APPROACH_OVERRIDES, HYBRID_CURL_OVERRIDES, sampleHybridBallAppro
 import type { HybridClipAnchors } from "./clipAnchors";
 import { hybridClipTickTimesMs, HYBRID_TICK_MS } from "./clipAnchors";
 import { clamp01, easeInOutCubic } from "./easing";
+import { HYBRID_CLIP_ACTING, sampleHybridKeeperActing, sampleHybridStrikerPosition } from "./clipActing";
+import { getHybridAuthoredTimeline, hasHybridBallStart } from "./stagingOverrides";
 import type {
   CameraPreset,
   CameraPresetFamily,
@@ -62,9 +64,13 @@ interface HybridLensIntent {
   /** Outgoing woodwork rebound. The wide and dolly lenses lose it at different times. */
   readonly exitMs?: { readonly wide: number; readonly dolly: number };
   readonly staticRunUp?: boolean;
+  readonly maxApproachWidthM?: number;
+  /** Authored lens instead of a solved one. */
+  readonly lens?: HybridLensSolution;
+  readonly pushIn?: CameraPreset["pushIn"];
 }
 
-const tapIn = { family: "t1_prod_track", goalScale: 0 } as const;
+const tapIn = { family: "t1_prod_track" } as const;
 // 103 px upright at the plant leaves room for the front line under the 105 px NPC LOD cap.
 const closePlay = { plantScale: 55.5, preserveContact: true } as const;
 const box = { ...closePlay, family: "t2_box", goalScale: 27.3, feetRow: 344 } as const;
@@ -73,11 +79,16 @@ const long = { family: "t4_long", goalScale: 11.5, endHorizonY: 163 } as const;
 const halfway = { family: "t5_halfway", goalScale: 7.65, endHorizonY: 176 } as const;
 const miss = { family: "miss_edge", goalScale: 23.9, endHorizonY: 166 } as const;
 
-/** §2.3. Goal scale is solved against contact depth. T1 uses the production lens directly. */
+/** §2.3. Goal scale is solved against contact depth, except where the lens is authored (#3). */
 export const HYBRID_LENS_INTENTS: Readonly<Record<GoalAnimationId, HybridLensIntent>> = {
-  tap_in_back_post: { ...tapIn, entryMs: 338 },
-  tap_in_rebound_poach: { ...tapIn, entryMs: 164 },
-  tap_in_goal_line_walk_in: tapIn,
+  tap_in_back_post: { ...tapIn, ...closePlay, goalScale: 34, feetRow: 340, goalLineRowBase: 174, maxApproachWidthM: 0.38 },
+  tap_in_rebound_poach: { ...tapIn, ...closePlay, goalScale: 34, feetRow: 342, goalLineRowBase: 173.5 },
+  // "The Wait" (`clipActing.ts`): one eye-level shot of the whole goal that eases in with the run
+  // and is as close as the posts allow by the backheel. Reduced motion holds the closest framing.
+  tap_in_goal_line_walk_in: {
+    ...tapIn, goalScale: 36, lens: { focalLength: 432, gapM: 12, camY: 4, horizonY: 122 },
+    pushIn: { fromM: 2.6, midM: 0.2, midAtMs: 550, calmM: 0.6 },
+  },
   inside_box_near_post_drive: { ...box, s4BearCamX: 0.1, wideCamX: { striker: 0.47, bear: 0.5 } },
   inside_box_penalty_finesse: { ...box, s4BearCamX: -0.1, wideCamX: { striker: 0, bear: -0.1 } },
   inside_box_acrobatic_header_chip: { ...box, feetRow: 342 },
@@ -124,16 +135,23 @@ export function hasHybridCameraPreset(id: GoalAnimationId): boolean {
 
 const HALF_PAR = (HYBRID_PAR.right - HYBRID_PAR.left) / 2;
 
+/** S4 tracking lens: the reference that preserves both tap-in boot contacts. */
+function productionTapInLens(z: number) {
+  const { focalLength, camX, camY, horizonY } = createBackViewCamera();
+  const minZ = focalLength * GOAL_HALF_WIDTH_M / (HALF_PAR - 3);
+  return { focalLength, camX, camY, horizonY, gapM: Math.max(STRIKER_CAM_GAP_M, minZ - z) };
+}
+
 function solveLens(timeline: BackViewAnimationTimeline): CameraPreset {
   const intent = HYBRID_LENS_INTENTS[timeline.id];
   const { family, goalScale } = intent;
   const z = timeline.strikerContact.zM;
+  if (intent.lens) {
+    return { family, wide: { camX: 0, ...intent.lens }, follow: "static", strikerScale: 1, pushIn: intent.pushIn };
+  }
   if (family === "t1_prod_track") {
-    const { focalLength, camX, camY, horizonY } = createBackViewCamera();
-    // Stop tracking when the outlined posts reach the PAR, especially on the walk-in.
-    const minZ = focalLength * GOAL_HALF_WIDTH_M / (HALF_PAR - 3);
-    const gapM = Math.max(STRIKER_CAM_GAP_M, minZ - z);
-    return { family, wide: { focalLength, camX, camY, horizonY, gapM }, follow: "track_striker_z", strikerScale: 1.2 };
+    const wide = { camX: 0, ...solveHybridWideLens(z, goalScale, intent.feetRow, intent.goalLineRowBase, intent.plantScale) };
+    return { family, wide, follow: "track_striker_z", strikerScale: 1.2 };
   }
   const wide = { camX: 0, ...solveHybridWideLens(z, goalScale, intent.feetRow ?? 331, intent.goalLineRowBase, intent.plantScale) };
   const start = projectPitch(timeline.strikerStart, { ...wide, camZ: z + wide.gapM });
@@ -227,18 +245,21 @@ const timelineCache = {
 
 /** Entry point for the hybrid director and constraints. Never mutate the legacy timeline. */
 export function getHybridBackViewTimeline(id: GoalAnimationId, rig: HybridRigKind = "striker") {
-  const source = getAuthoredBackViewTimeline(id);
   const cached = timelineCache[rig].get(id);
   if (cached) return cached;
+  const source = getHybridAuthoredTimeline(id);
   const preset = resolveHybridCameraPreset(source);
   const camX = preset.perRig![rig]!.camX;
   const { wide } = preset;
   let framed = frameBackViewTimeline(source, rig, camX, 0, preset);
+  if (hasHybridBallStart(id)) framed = { ...framed, ballStart: source.ballStart };
   const intent = HYBRID_LENS_INTENTS[id];
   if (intent.preserveContact && !source.airborneContact) {
     // D2: retain the S4 contact point exactly. Invert contactBallStart for the new lens:
     // move the plant by the projected ball delta, keeping the native boot offset on both rigs.
-    const originalLens = solveHybridWideLens(source.strikerContact.zM, intent.goalScale);
+    const originalLens = intent.family === "t1_prod_track"
+      ? productionTapInLens(source.strikerContact.zM)
+      : solveHybridWideLens(source.strikerContact.zM, intent.goalScale);
     const originalCamX = rig === "bear" ? intent.s4BearCamX ?? 0 : 0;
     // Keep the derived approach too. Recomputing #17's sole drag from the
     // nudged boot rounds its x coordinate differently.
@@ -251,7 +272,9 @@ export function getHybridBackViewTimeline(id: GoalAnimationId, rig: HybridRigKin
   const offset = framed.strikerContact.xM - camX;
   const startGap = wide.gapM - (preset.follow === "static" ? framed.strikerStart.zM - framed.strikerContact.zM : 0);
   const runBound = (HALF_PAR - (rig === "bear" ? 43 : 39)) * startGap / wide.focalLength;
-  const approachWidthScale = dx ? clamp01((runBound - Math.sign(dx) * offset) / Math.abs(dx)) : 1;
+  // Limit the lateral run-in without moving the plant or changing its depth track.
+  const available = Math.min(runBound - Math.sign(dx) * offset, intent.maxApproachWidthM ?? Infinity);
+  const approachWidthScale = dx ? Math.min(1, Math.max(0, available / Math.abs(dx))) : 1;
   const runRoom = (HALF_PAR - (rig === "bear" ? 46 : 42)) * wide.gapM / wide.focalLength;
   const timeline = {
     ...framed,
@@ -264,21 +287,32 @@ export function getHybridBackViewTimeline(id: GoalAnimationId, rig: HybridRigKin
   return timeline;
 }
 
-function wideState(preset: CameraPreset, timeline: BackViewAnimationTimeline, rig: HybridRigKind, wallMs = Infinity): HybridCameraState {
+function wideState(preset: CameraPreset, timeline: BackViewAnimationTimeline, rig: HybridRigKind, wallMs = Infinity, reducedMotion = false): HybridCameraState {
   const { wide } = preset;
   let camZ = timeline.strikerContact.zM + wide.gapM;
   let focalLength = wide.focalLength;
   if (preset.follow !== "static" && wallMs < timeline.contactTimeMs) {
     const beats = OPTION_A_CLIP_BEATS[timeline.id];
-    const { dzM } = sampleApproachOffset(beats, computeBeatDistanceM(beats, wallMs));
+    // Match sampleResolvedTimeline's pose clock during the keeper's parry hold.
+    const { parry } = timeline;
+    const poseMs = parry && wallMs >= parry.atMs && wallMs < parry.atMs + parry.hitStopMs ? parry.atMs : wallMs;
+    const { dzM } = sampleApproachOffset(beats, computeBeatDistanceM(beats, poseMs));
     if (preset.follow === "track_striker_z") {
-      camZ = Math.max(camZ, timeline.strikerContact.zM + dzM + STRIKER_CAM_GAP_M);
+      camZ = Math.max(camZ, timeline.strikerContact.zM + dzM + wide.gapM);
     } else {
       // Track a deep run-up while keeping BOTH the goal and the plant scale constant (§2.1).
       const ratio = 1 + dzM / timeline.strikerContact.zM;
       camZ *= ratio;
       focalLength *= ratio;
     }
+  }
+  const push = preset.pushIn;
+  if (push && reducedMotion) {
+    camZ += push.calmM;
+  } else if (push && wallMs < timeline.contactTimeMs) {
+    camZ += wallMs < push.midAtMs
+      ? push.midM + (push.fromM - push.midM) * (1 - wallMs / push.midAtMs) ** 2
+      : push.midM * (1 - easeInOutCubic((wallMs - push.midAtMs) / (timeline.contactTimeMs - push.midAtMs)));
   }
   return {
     camX: preset.perRig?.[rig]?.camX ?? wide.camX, camY: wide.camY,
@@ -350,7 +384,7 @@ export function evaluateHybridClipCamera(
   policy: ReducedMotionCameraPolicy = "hold_wide",
   transition: "cut" | "blend" = "cut",
 ): HybridCameraState {
-  const wide = wideState(preset, timeline, rig, wallMs);
+  const wide = wideState(preset, timeline, rig, wallMs, anchors.reducedMotion);
   if (transition === "blend" && !anchors.reducedMotion && wallMs < 200) {
     const idle = createBackViewCamera();
     const u = easeInOutCubic(wallMs / 200);
@@ -358,7 +392,8 @@ export function evaluateHybridClipCamera(
     // Blend the two projected scales, not world Z. The idle camera is *in front*
     // of the T4/T5 striker, so a straight position lerp would cross the near plane.
     const beats = OPTION_A_CLIP_BEATS[timeline.id];
-    const z = timeline.strikerContact.zM + sampleApproachOffset(beats, computeBeatDistanceM(beats, wallMs)).dzM;
+    const z = sampleHybridStrikerPosition(timeline, wallMs)?.zM ??
+      timeline.strikerContact.zM + sampleApproachOffset(beats, computeBeatDistanceM(beats, wallMs)).dzM;
     const sGoal = mix(idle.focalLength / idle.camZ, wide.focalLength / wide.camZ);
     const sPlant = mix(idle.focalLength / STRIKER_CAM_GAP_M, wide.focalLength / (wide.camZ - z));
     const camZ = z / (1 - sGoal / sPlant);
@@ -428,7 +463,7 @@ export function sampleHybridClipFrame(
   // Re-projected through the sample camera, which carries the shake offsets, like the legacy ball.
   const curlFlight = HYBRID_CURL_OVERRIDES[timeline.id] !== undefined &&
     wallMs > timeline.flightStartMs && wallMs < timeline.impactAtMs;
-  // Teammate pass-in (#6, #9): the approach comes from the passer's boot instead.
+  // Teammate delivery: the approach comes from the passer's boot instead.
   const passIn = HYBRID_APPROACH_OVERRIDES[timeline.id] !== undefined && wallMs < timeline.contactTimeMs;
   const override = curlFlight || passIn;
   const ballPosition = curlFlight
@@ -436,12 +471,24 @@ export function sampleHybridClipFrame(
     : passIn ? sampleHybridBallApproach(timeline, wallMs) : sample.ball.position;
   const ballProjected = override ? projectPitch(ballPosition, sample.camera) : sample.ball.projected;
   const timelineVisible = override ? ballProjected.visible : sample.ball.visible;
-  const sizePx = selectHybridBallSizePx(ballProjected.scale);
+  // Hybrid-only acting (#3): his own marks, the keeper's reactions and one fixed ball size.
+  const acting = HYBRID_CLIP_ACTING[timeline.id];
+  const strikerAt = sampleHybridStrikerPosition(timeline, sample.animClockMs);
+  const keeperActing = sampleHybridKeeperActing(timeline.id, sample.animClockMs, reducedMotion);
+  const sizePx = acting?.ballSizePx ?? selectHybridBallSizePx(ballProjected.scale);
   return {
     ...sample,
-    keeper: { ...sample.keeper, sizeBucket: keeper.bucket, frameId: resolveKeeperFrameForBucket(sample.keeper.frameId, keeper.bucket) },
+    striker: strikerAt
+      ? { ...sample.striker, position: strikerAt, projected: projectPitch(strikerAt, sample.camera) }
+      : sample.striker,
+    keeper: {
+      ...sample.keeper, sizeBucket: keeper.bucket,
+      frameId: resolveKeeperFrameForBucket(keeperActing?.frame ?? sample.keeper.frameId, keeper.bucket),
+    },
     ball: {
       ...sample.ball,
+      // The host draws a pinned ball at the sample's own size.
+      pinnedToBoot: acting ? true : sample.ball.pinnedToBoot,
       position: ballPosition,
       projected: ballProjected,
       sizePx,

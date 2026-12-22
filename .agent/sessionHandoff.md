@@ -2,7 +2,7 @@
 
 | Atribut | Nilai |
 | --- | --- |
-| Terakhir diperbarui | 19 Desember 2026 |
+| Terakhir diperbarui | 23 Desember 2026 |
 | Branch aktif | `main` dengan implementasi Opsi A, PB05, perbaikan audit Phase 1, dan prototipe **`Hybrid Back-View PoC`** di `/animation-lab` |
 | Fase saat ini | Phase 1 — `PB01`–`PB04`, `PB05a`, `PB05b`, dan **`Hybrid Back-View PoC`** di `/animation-lab` selesai & lulus regresi penuh (42 file, 872/872 tes + Browser QA `codex/gpt-6.2-sol` 0 error); menunggu approval visual pengguna pada `/animation-lab` sebelum migrasi 18 klip produksi |
 | PBI berikutnya | Approval visual `Hybrid Back-View PoC` di `/animation-lab` → migrasi 18 klip produksi (termasuk perbaikan bug bucket NPC di produksi & penyesuaian PAR PB05a bila framing `camY 4.2` diadopsi), uji perangkat fisik (`PB05`), lalu masuk Phase 2 (`PB06`) |
@@ -32,7 +32,7 @@
 
 ## 0s. PB05c S6 Wave A & S7 Wave B — selesai dan aktif (22 Desember 2026)
 
-- **Status terkini:** pemilik menyetujui Wave B 22 Des (visual #4–#6 & #16–#18, plus pengecualian C1: tiga pemain pendukung per klip #4–#6 hanya terlihat di layar lebar). **`HYBRID_CLIPS` aktif 12 klip: #4–#12, #16–#18.** Belum hybrid: #1–#3 (S8 Wave C, berikutnya) dan #13–#15 (S9). Catatan "menunggu review" di bawah adalah riwayat.
+- **Status terkini:** pemilik menyetujui Wave B 22 Des (visual #4–#6 & #16–#18, plus pengecualian C1: tiga pemain pendukung per klip #4–#6 hanya terlihat di layar lebar). S7 mengaktifkan 12 klip: #4–#12, #16–#18. Sejak S8 (di bawah) aktif 15 klip; belum hybrid hanya #13–#15 (S9). Catatan "menunggu review" di bawah adalah riwayat.
 - **Belum diputuskan/diuji:** Q10 transisi lensa (hard cut vs blend 200 ms); uji perangkat fisik PB05; interpretasi panduan kurasi trivia (pertanyaan "permanen" tanpa pinjaman; halaman skuad/profil klub sah sebagai bukti; HOLD hanya untuk sengketa jendela transfer) menunggu konfirmasi pemilik; HOLD Liverpool, Man City, West Ham.
 - **Preferensi pemilik dari review:** pemain harus menyebar, bukan bergerombol; NPC dan striker harus proporsional (`plantScale` ≥ 55 px/m); asal bola harus terlihat (umpan dari rekan yang tampak, juga di HP).
 
@@ -57,6 +57,25 @@
 - **Disetujui pemilik 22 Des**, untuk C1 saja. `wideSupport` di `squadTypes.ts` dan `constraintHarness.ts` membatasi tiga pemain pendukung per klip agar seluruh tubuh selalu berada di luar crop ponsel dan di dalam kanvas. Aktor dan batas per rig tercantum di spec §4.5. Empat NPC tetap di dalam crop bersama striker dan kiper, termasuk bek near miss #4 dan pengumpan #6.
 - #6 di `ballTrack.ts`, `cameraPresets.ts` dan `strikerLeadIn.ts` memakai pose umpan #9. Bola di kaki `t2h_far` sejak awal, ditendang dari kanan pada 200 ms dan disundul pada 600 ms. Pose bersih mulai 550 ms agar bola terlihat. Waktu event, lintasan setelah kontak, golden, hash dan legacy tetap.
 - Tes regresi di `hybridClipModel`, `hybridConstraintHarness`, `hybridPassIn`. Typecheck, lint dan 1.375 tes di 58 file lulus. Playwright Chrome di 1280×800 dan 390×844, human/bear serta RM bear, tanpa error konsol. Bukti dan hasil harness di `/private/tmp/fk-pb05c-s7-spread/`. Belum diuji di perangkat fisik. Disetujui pemilik dan diaktifkan 22 Des.
+
+### PB05c S8 — Wave C selesai dan aktif (23 Desember 2026)
+
+- **Status:** disetujui pemilik 23 Desember 2026 dan aktif di `HYBRID_CLIPS` (15 klip). Hanya #13–#15 yang masih legacy.
+- **#1:** `t1b_square` (kiri, terlihat di HP) mengumpan mendatar pada 167 ms, kontak tetap 500 ms. Pose `def_pass_*` dicerminkan (art depan tanpa nomor).
+- **#2:** `t1p_shooter` menembak pada 233 ms dengan pose belakang baru `def_shoot_*` (`npc-shoot.png`, `src/engine/stage/npcShoot.ts`). Kiper menepis pada 500 ms, striker menyambar pada 833 ms. Titik tepisan hybrid dipindah dari (0,5; 0,5; 0,9) ke sarung tangan kiper (1,42; 1,5; 0,9) lewat `parryAt` di `hybrid/ballTrack.ts`, karena di jalur produksi bola lewat di bawah tangan. Waktu, titik kontak, golden dan legacy tetap.
+- **#3:** lihat konsep A di bawah. Striker memakai sprite native kecil (`striker-small.png/json`) karena art 116 px lebih tinggi dari mistar.
+- **Lensa #1/#2:** 55,5 px/m di titik tanam (f 307,19 / gap 5,535 m dan f 280,86 / gap 5,060 m), menggantikan lensa produksi Q7. `entryMs` dihapus. #3 memakai kamera sendiri dengan push-in.
+- **Disetujui pemilik (22 Desember 2026):** pengecualian C1 `wideSupport` (px overflow maks., kedua rig): #1 press 88,3, overlap 168,4, cover 87,7, marker 174,0; #2 sweep 78,8, chaser 164,7, press 87,6, wing 178,4; #3 tidak lagi memerlukannya (lihat konsep A).
+- **#3 = konsep A "The Wait" (dipilih pemilik 22 Desember 2026 dari 3 GIF), disetujui 23 Desember 2026:** bola didorong melewati kiper (150), dihentikan di garis (550), striker berbalik dan berkacak pinggang, #5 meluncur terlambat, tumit (1100), masuk (1300). Waktu, event dan golden tetap. Dua versi sebelumnya ditolak dan stagingnya dihapus.
+  - Modul: `hybrid/clipActing.ts` (menggantikan `strikerArt.ts`), `hybrid/stagingOverrides.ts`, `hybrid/clips/tapInGoalLineWalkIn.ts`, opsi slide/stride/posisi RM di `squadTypes.ts` dan `squadSampler.ts`, push-in di `cameraPresets.ts`. Sheet `striker-small` kini 78 px dengan 15 pose baru per rig.
+  - **Disetujui pemilik 23 Desember 2026 (spec Q13d):** pin C2 `striker` (cakupan mulut gawang): t0 15,4 % (batas 12,8 %, hanya reduced motion), rata-rata pasca-kontak 44,1 % (batas 21,5 %). Sebabnya striker berdiri di garis gawang; squad tanpa striker tetap di bawah batas. Pengecualian `wideSupport` #3 dihapus karena keempat pemain kini ada di crop HP.
+  - Terbuka: wajah kiper tergambar di sarung tangan pada pose mendarat di kode bersama, kemungkinan juga di klip lain (hanya diperbaiki untuk #3). Reduced motion: striker tampak agak kecil di awal.
+  - Bukti: `/private/tmp/fk-pb05c-s8/wait/`. Verifikasi PM ulang: `tsc`, lint, 62 file / 1.530 tes lulus.
+- **Kit lawan (disetujui pemilik 22 Desember 2026):** `hybrid/rivalKit.ts` memilih merah, kuning atau biru (celana putih) yang jauh dari warna jersey skin aktif (OKLab >= 0,22, termasuk kedua warna belang). Nomor gelap di baju terang. Berlaku untuk semua klip hybrid, jadi 12 klip aktif ikut berubah di working tree. Kiper tetap teal. Klip legacy tetap slate sampai dimigrasi. Lab punya tombol "Red kit" dan "Striped kit".
+- **Catatan:** `pnpm build` lulus 23 Desember 2026. Uji HP fisik belum dijalankan.
+- **Verifikasi revisi:** `tsc --noEmit`, `pnpm lint`, `pnpm test` lulus (61 file / 1.472 tes); 0 error konsol. Bukti: `/private/tmp/fk-pb05c-s8/r2-*`, `kits-1.png`, `kits-10.png`.
+- **Verifikasi PM (putaran pertama):** `tsc --noEmit`, `pnpm lint`, `pnpm test` lulus (60 file / 1.457 tes); 0 error konsol di Chrome headless, human dan bear, plus RM bear. Enam sheet lama tidak berubah di git. Bukti: `/private/tmp/fk-pb05c-s8/` (`before/`, `after/`, `after-phone/`, `after-phone-rm/`, `parry2/`).
+- **Berikutnya:** S9 (#13–#15) di thread baru. Cek juga bug wajah kiper di sarung tangan pada klip lain.
 
 ## 0q. PB03a Merge & PB05c S2/S3 (19 Desember 2026)
 

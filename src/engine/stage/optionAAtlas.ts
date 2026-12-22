@@ -31,12 +31,25 @@ import {
   stampPixelDigits7x9Outlined,
 } from "./pixelArtFactory";
 import { buildHueShiftedKitRamp, hexToRgb } from "./stagePalette";
+import {
+  STRIKER_SMALL_AX,
+  STRIKER_SMALL_AY,
+  STRIKER_SMALL_CELL,
+  STRIKER_SMALL_FRAMES,
+  type StrikerSmallFrame,
+  type StrikerSmallManifest,
+} from "./strikerSmall";
 
 export const OPTION_A_ASSET_PATHS = {
   kneeSlide: "/art/sprites/option-a/knee-slide.png",
   backflip: "/art/sprites/option-a/backflip.png",
   /** Outfield-NPC chip poses (owner 2026-12-20, #9 pass-in), keeper palette; layout in npcPass.ts. */
   npcPass: "/art/sprites/option-a/npc-pass.png",
+  /** Rear-view outfield shot poses (PB05c S8, #2 first shooter), keeper palette; layout in npcShoot.ts. */
+  npcShoot: "/art/sprites/option-a/npc-shoot.png",
+  /** Small striker / bear for the hybrid #3 walk-in (PB05c S8); layout in strikerSmall.ts. */
+  strikerSmall: "/art/sprites/option-a/striker-small.png",
+  strikerSmallManifest: "/art/sprites/option-a/striker-small.json",
   manifest: "/art/sprites/option-a/atlas-manifest.json",
   striker: "/art/sprites/option-a/striker-option-a-sheet.png",
   bear: "/art/sprites/option-a/bear-option-a-sheet.png",
@@ -129,6 +142,10 @@ export interface LoadedOptionAAtlasSources {
   readonly backflipSheet?: PixelBuffer;
   /** npc-pass.png (optional: NPC pass poses fall back to procedural art without it). */
   readonly npcPassSheet?: PixelBuffer;
+  /** npc-shoot.png (optional: NPC shot poses fall back to the procedural rear art without it). */
+  readonly npcShootSheet?: PixelBuffer;
+  /** striker-small.png + .json (optional: hybrid #3 keeps the 116 px striker without them). */
+  readonly strikerSmall?: { readonly sheet: PixelBuffer; readonly manifest: StrikerSmallManifest };
   readonly strikerSheet: PixelBuffer;
   readonly bearSheet: PixelBuffer;
   readonly keeperSheet: PixelBuffer;
@@ -251,9 +268,15 @@ export function recolorOptionAFrameBuffer(
   ),
   cell: number,
   rig: ModularSpriteRigSpec | null,
-  options: { readonly mirrored?: boolean; readonly includeBackNumber?: boolean } = {}
+  options: {
+    readonly mirrored?: boolean;
+    readonly includeBackNumber?: boolean;
+    /** Small striker art: 3 px kit stripes and 5x7 digits instead of 4 px and 7x9. */
+    readonly smallArt?: boolean;
+  } = {}
 ): PixelBuffer {
   const mirrored = options.mirrored === true;
+  const stripePx = options.smallArt ? 3 : 4;
   const includeBackNumber = options.includeBackNumber !== false;
   const [rx, ry] = frameMeta.rect;
 
@@ -283,7 +306,7 @@ export function recolorOptionAFrameBuffer(
         const jerseyBand = OPTION_A_JERSEY_CORAL_PACKED_INDEX.get(packed);
         if (jerseyBand !== undefined) {
           const useSecondary =
-            stripedKit && (((((x - stripeX) >> 2) % 2) + 2) % 2) === 1;
+            stripedKit && (((Math.floor((x - stripeX) / stripePx) % 2) + 2) % 2) === 1;
           const col = (useSecondary ? secondaryRgb : primaryRgb)[jerseyBand]!;
           data[idx] = col.r;
           data[idx + 1] = col.g;
@@ -317,6 +340,7 @@ export function recolorOptionAFrameBuffer(
         inkHex,
         outlineHex,
         {
+          small: options.smallArt,
           narrow: frameMeta.numberNarrow,
           shear,
           clip: buildOptionANumberMaskClip(frameMeta, cell, mirrored),
@@ -608,12 +632,57 @@ export function buildOptionAStrikerTextureSet(
   };
 }
 
+/** Kit-recoloured small striker frames (hybrid #3), one strip per body and kit. Never mirrored. */
+export interface OptionAStrikerSmallTextureSet {
+  readonly cell: number;
+  readonly ax: number;
+  readonly ay: number;
+  readonly getFrame: (frameId: StrikerSmallFrame) => Texture;
+  readonly destroy: () => void;
+}
+
+/** The whole strip recoloured in the equipped kit (pure). */
+export function recolorStrikerSmallStrip(
+  small: NonNullable<LoadedOptionAAtlasSources["strikerSmall"]>,
+  body: OptionABodyKind,
+  rig: ModularSpriteRigSpec | null
+): PixelBuffer {
+  const strip = new PixelBuffer(STRIKER_SMALL_FRAMES.length * STRIKER_SMALL_CELL, STRIKER_SMALL_CELL);
+  STRIKER_SMALL_FRAMES.forEach((frameId, i) => {
+    const pose = recolorOptionAFrameBuffer(small.sheet, small.manifest[body][frameId], STRIKER_SMALL_CELL, rig, { smallArt: true });
+    strip.blitFrom(pose, 0, 0, STRIKER_SMALL_CELL, STRIKER_SMALL_CELL, i * STRIKER_SMALL_CELL, 0);
+  });
+  return strip;
+}
+
+function buildOptionAStrikerSmallTextureSet(
+  small: NonNullable<LoadedOptionAAtlasSources["strikerSmall"]>,
+  body: OptionABodyKind,
+  rig: ModularSpriteRigSpec | null
+): OptionAStrikerSmallTextureSet {
+  const cell = STRIKER_SMALL_CELL;
+  const source = new CanvasSource({
+    resource: recolorStrikerSmallStrip(small, body, rig).toCanvas(), scaleMode: "nearest", resolution: 1,
+  });
+  const frames = new Map(STRIKER_SMALL_FRAMES.map((frameId, i) =>
+    [frameId, new Texture({ source, frame: new Rectangle(i * cell, 0, cell, cell) })] as const));
+  return {
+    cell, ax: STRIKER_SMALL_AX, ay: STRIKER_SMALL_AY,
+    getFrame: (frameId) => frames.get(frameId)!,
+    destroy: () => {
+      for (const tex of frames.values()) tex.destroy(false);
+      source.destroy();
+    },
+  };
+}
+
 /**
  * Lazy kit-recolor cache (OA-7: zero per-frame texture rebuilds; destroy on kit change or teardown).
  */
 export class OptionAStrikerTextureCache {
   private readonly sources: LoadedOptionAAtlasSources;
   private readonly entries = new Map<string, OptionAStrikerTextureSet>();
+  private readonly smallEntries = new Map<string, OptionAStrikerSmallTextureSet>();
 
   constructor(sources: LoadedOptionAAtlasSources) {
     this.sources = sources;
@@ -646,6 +715,20 @@ export class OptionAStrikerTextureCache {
     return built;
   }
 
+  /** The small set in the equipped kit, or null when its sheet is not loaded. */
+  getOrBuildSmall(rig: ModularSpriteRigSpec | null): OptionAStrikerSmallTextureSet | null {
+    const small = this.sources.strikerSmall;
+    if (!small) return null;
+    const body: OptionABodyKind = isBearRig(rig) ? "bear" : "striker";
+    const key = buildOptionAStrikerCacheKey(body, rig, false);
+    let set = this.smallEntries.get(key);
+    if (!set) {
+      set = buildOptionAStrikerSmallTextureSet(small, body, rig);
+      this.smallEntries.set(key, set);
+    }
+    return set;
+  }
+
   get size(): number {
     return this.entries.size;
   }
@@ -660,6 +743,12 @@ export class OptionAStrikerTextureCache {
         this.entries.delete(key);
       }
     }
+    for (const [key, entry] of this.smallEntries) {
+      if (key !== keepNormal) {
+        entry.destroy();
+        this.smallEntries.delete(key);
+      }
+    }
   }
 
   destroy(): void {
@@ -667,6 +756,8 @@ export class OptionAStrikerTextureCache {
       entry.destroy();
     }
     this.entries.clear();
+    for (const entry of this.smallEntries.values()) entry.destroy();
+    this.smallEntries.clear();
   }
 }
 
@@ -836,6 +927,17 @@ async function loadImageToPixelBufferRaw(src: string): Promise<PixelBuffer | nul
   });
 }
 
+/** Optional sheet: any failure only means #3 keeps the 116 px striker. */
+async function loadStrikerSmallManifest(): Promise<StrikerSmallManifest | null> {
+  try {
+    const res = await fetch(OPTION_A_ASSET_PATHS.strikerSmallManifest);
+    const manifest = res.ok ? ((await res.json()) as StrikerSmallManifest) : null;
+    return manifest?.version === 1 && manifest.striker && manifest.bear ? manifest : null;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Loads `atlas-manifest.json` and all Option A static quantized PNG sheets
  * with `TextureSource.defaultOptions.scaleMode = "nearest"`.
@@ -847,7 +949,7 @@ export async function loadOptionAAtlasSources(): Promise<LoadedOptionAAtlasSourc
   TextureSource.defaultOptions.scaleMode = "nearest";
 
   try {
-    const [manifestRes, strikerSheet, bearSheet, keeperSheet, backflipSheet, kneeSlideSheet, npcPassSheet] = await Promise.all([
+    const [manifestRes, strikerSheet, bearSheet, keeperSheet, backflipSheet, kneeSlideSheet, npcPassSheet, npcShootSheet, strikerSmallSheet, strikerSmallManifest] = await Promise.all([
       fetch(OPTION_A_ASSET_PATHS.manifest),
       loadImageToPixelBufferRaw(OPTION_A_ASSET_PATHS.striker),
       loadImageToPixelBufferRaw(OPTION_A_ASSET_PATHS.bear),
@@ -855,6 +957,9 @@ export async function loadOptionAAtlasSources(): Promise<LoadedOptionAAtlasSourc
       loadImageToPixelBufferRaw(OPTION_A_ASSET_PATHS.backflip),
       loadImageToPixelBufferRaw(OPTION_A_ASSET_PATHS.kneeSlide),
       loadImageToPixelBufferRaw(OPTION_A_ASSET_PATHS.npcPass),
+      loadImageToPixelBufferRaw(OPTION_A_ASSET_PATHS.npcShoot),
+      loadImageToPixelBufferRaw(OPTION_A_ASSET_PATHS.strikerSmall),
+      loadStrikerSmallManifest(),
     ]);
 
     if (!manifestRes.ok || !strikerSheet || !bearSheet || !keeperSheet) {
@@ -871,6 +976,7 @@ export async function loadOptionAAtlasSources(): Promise<LoadedOptionAAtlasSourc
       assertOptionASheetPaletteExact(bearSheet, "bear-option-a-sheet.png");
       if (kneeSlideSheet) assertOptionASheetPaletteExact(kneeSlideSheet, "knee-slide.png");
       if (backflipSheet) assertOptionASheetPaletteExact(backflipSheet, "backflip.png");
+      if (strikerSmallSheet) assertOptionASheetPaletteExact(strikerSmallSheet, "striker-small.png");
     }
 
     return {
@@ -878,6 +984,8 @@ export async function loadOptionAAtlasSources(): Promise<LoadedOptionAAtlasSourc
       backflipSheet: backflipSheet ?? undefined,
       kneeSlideSheet: kneeSlideSheet ?? undefined,
       npcPassSheet: npcPassSheet ?? undefined,
+      npcShootSheet: npcShootSheet ?? undefined,
+      strikerSmall: strikerSmallSheet && strikerSmallManifest ? { sheet: strikerSmallSheet, manifest: strikerSmallManifest } : undefined,
       strikerSheet,
       bearSheet,
       keeperSheet,

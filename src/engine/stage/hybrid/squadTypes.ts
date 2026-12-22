@@ -39,6 +39,10 @@ export interface SquadLeg {
   readonly to: SquadTime;
   readonly xM: number;
   readonly zM: number;
+  /** Arrives here instead under reduced motion, whose fixed camera shows more grass at the sides. */
+  readonly reducedMotionXM?: number;
+  /** Speed profile: accelerate and brake (default), constant, or brake only (a slide). */
+  readonly ease?: "linear" | "out";
 }
 
 /**
@@ -63,7 +67,13 @@ export interface SquadActorSpec {
   readonly skinToneIdx: 0 | 1 | 2;
   readonly hairToneIdx: 0 | 1 | 2;
   readonly start: readonly [xM: number, zM: number];
+  /** Start under reduced motion, whose fixed camera shows less grass at t = 0. */
+  readonly reducedMotionStart?: readonly [xM: number, zM: number];
   readonly legs: readonly SquadLeg[];
+  /** Metres per running step. Omitted = the shared 83 ms step, whatever the speed. */
+  readonly strideM?: number;
+  /** Goes down in a feet-first slide to the right at `from` and stays down. */
+  readonly slide?: { readonly from: SquadTime; readonly beatenFrom: SquadTime };
   readonly idle: "def_ready" | "def_block" | "def_hands_hips";
   readonly reaction: SquadReaction;
   /** Shock icon on the ball pass. At most 3 per clip (icon-collision rule, C7). */
@@ -91,7 +101,7 @@ export interface FramingException {
   readonly constraint: "C1";
   readonly target: string;
   readonly maxPx: Readonly<Record<HybridRigKind, number>>;
-  /** Proposed C1 support lane. Stay wholly on this side of the PAR and inside the stage. */
+  /** C1 support lane. Stay wholly on this side of the PAR and inside the stage. */
   readonly wideSupport?: "left" | "right";
   readonly reason: string;
 }

@@ -57,7 +57,11 @@ function realKeeperSource() {
   const pass = decodeShippedRgbaPng("public/art/sprites/option-a/npc-pass.png");
   const npcPassSheet = new PixelBuffer(pass.width, pass.height);
   npcPassSheet.data.set(pass.data);
-  return { manifest: atlas as never, keeperSheet, npcPassSheet };
+  // npc-shoot.png (PB05c S8, #2 first shooter): the rear-view shot poses.
+  const shoot = decodeShippedRgbaPng("public/art/sprites/option-a/npc-shoot.png");
+  const npcShootSheet = new PixelBuffer(shoot.width, shoot.height);
+  npcShootSheet.data.set(shoot.data);
+  return { manifest: atlas as never, keeperSheet, npcPassSheet, npcShootSheet };
 }
 
 const hexAt = (buf: PixelBuffer, i: number) =>
@@ -383,6 +387,8 @@ describe("rear-view art (opt-in procedural back view, teammates and rivals)", ()
         // Feet on the ground point, body centred over them.
         expect(entry.anchorY).toBe(1);
         const reachPx = Math.max(entry.anchorPxX, entry.buffer.width - entry.anchorPxX);
+        // The baked shot poses replace no front art, so they have no reach to stay inside.
+        if (pose.startsWith("def_shoot_")) continue;
         // Upright reference: 1.85 m = def_ready height of the bucket.
         const reach = (reachPx / NPC_POSE_HEIGHT_PX.def_ready![bucket]) * 1.85;
         expect(reach, `${pose} b${bucket}`).toBeLessThanOrEqual(reachM + 1e-9);
@@ -423,7 +429,10 @@ describe("rear-view art (opt-in procedural back view, teammates and rivals)", ()
   });
 
   it("draws a 2-frame run cycle, a set stance and a watch pose, each frame distinct, with the shirt number at b96", () => {
-    expect(NPC_REAR_VIEW_POSES).toEqual(["def_ready", "def_close_run_0", "def_close_run_1", "def_look_back"]);
+    expect(NPC_REAR_VIEW_POSES).toEqual([
+      "def_ready", "def_close_run_0", "def_close_run_1", "def_look_back",
+      "def_shoot_plant", "def_shoot_swing", "def_shoot_contact", "def_shoot_follow",
+    ]);
     for (const bucket of buckets) {
       const [ready, run0, run1, look] = NPC_REAR_VIEW_POSES.map((pose) => Array.from(rear(pose, bucket).buffer.data));
       expect(run0).not.toEqual(run1);

@@ -2,6 +2,7 @@ import { Texture } from "pixi.js";
 import type { ThemeId } from "@/contracts/game";
 import type { LoadedOptionAAtlasSources } from "../optionAAtlas";
 import { isNpcPassFrame, npcPassCell, type NpcPassFrame } from "../npcPass";
+import { NPC_SHOOT_NUMBER_B96, isNpcShootFrame, npcShootCell, type NpcShootFrame } from "../npcShoot";
 import {
   getOptionAKeeperFrameClass,
   resolveKeeperFrameForBucket,
@@ -20,8 +21,10 @@ import {
 import {
   NPC_REAR_VIEW_HEIGHT_PX,
   hasNpcRearView,
+  isNpcShootPose,
   npcRearViewHeightKey,
   type NpcRearViewPoseId,
+  type NpcShootPoseId,
 } from "./npcRearViewPoses";
 import type {
   KeeperGimmickPoseId,
@@ -64,9 +67,9 @@ import type {
 
 /** Keeper sheet + manifest subset needed to cut Option A keeper frames (works on PixelBuffer). */
 export type NpcKeeperSheetSource = Pick<LoadedOptionAAtlasSources, "manifest" | "keeperSheet"> &
-  Partial<Pick<LoadedOptionAAtlasSources, "npcPassSheet">>;
-/** Base art of an NPC pose: a keeper-sheet frame or a dedicated npc-pass.png frame. */
-type NpcBaseFrameId = OptionAKeeperFrameId | NpcPassFrame;
+  Partial<Pick<LoadedOptionAAtlasSources, "npcPassSheet" | "npcShootSheet">>;
+/** Base art of an NPC pose: a keeper-sheet frame or a dedicated npc-pass.png / npc-shoot.png frame. */
+type NpcBaseFrameId = OptionAKeeperFrameId | NpcPassFrame | NpcShootFrame;
 
 export type NpcSkinToneIdx = 0 | 1 | 2;
 
@@ -170,6 +173,12 @@ export const NPC_HUMAN_POSES = [
   "def_pass_swing",
   "def_pass_contact",
   "def_pass_follow",
+  "def_shoot_plant",
+  "def_shoot_swing",
+  "def_shoot_contact",
+  "def_shoot_follow",
+  "def_tackle",
+  "def_tackle_beaten",
   "exc_lie",
   "exc_look",
   "exc_facepalm",
@@ -287,6 +296,14 @@ const HUMAN_RECIPES: Readonly<Record<NpcHumanPoseId, PoseRecipe>> = {
   def_pass_swing: { base: "pass_swing", silhouette: "upright" },
   def_pass_contact: { base: "pass_contact", silhouette: "upright" },
   def_pass_follow: { base: "pass_follow", silhouette: "upright" },
+  // PB05c S8 (#2): rear-view shot from npc-shoot.png; built by `buildNpcShootSpriteBuffer`.
+  def_shoot_plant: { base: "shoot_plant", silhouette: "upright" },
+  def_shoot_swing: { base: "shoot_swing", silhouette: "upright" },
+  def_shoot_contact: { base: "shoot_contact", silhouette: "upright" },
+  def_shoot_follow: { base: "shoot_follow", silhouette: "upright" },
+  // PB05c S8 (#3): feet-first slide to the right, then flat on the turf.
+  def_tackle: { base: "land_slide_l", silhouette: "lying" },
+  def_tackle_beaten: { base: "lie_beaten_l", silhouette: "lying" },
   exc_lie: { base: "lie_beaten_l", silhouette: "lying" },
   exc_look: { base: "land_slide_l", silhouette: "lying" },
   exc_facepalm: { base: "lie_beaten_l", facepalm: true, silhouette: "lying" },
@@ -936,10 +953,8 @@ function framePad(bucket: KeeperSizeBucket): number {
   return Math.ceil(bucket * 0.35) + 3;
 }
 
-/** npc-pass.png cell (same cells / anchors as the keeper sheet), or null without the sheet. */
-function cutNpcPassBaseFrame(source: NpcKeeperSheetSource, frame: NpcPassFrame, bucket: KeeperSizeBucket): BaseKeeperFrame | null {
-  const sheet = source.npcPassSheet;
-  const cell = npcPassCell(frame, bucket);
+/** npc-pass.png / npc-shoot.png cell (same cells / anchors as the keeper sheet), or null without the sheet. */
+function cutNpcSheetFrame(sheet: PixelBuffer | undefined, cell: ReturnType<typeof npcPassCell>, bucket: KeeperSizeBucket): BaseKeeperFrame | null {
   if (!sheet || !cell) return null;
   const pad = framePad(bucket);
   const buf = new PixelBuffer(cell.cellW + pad * 2, cell.cellH + pad * 2);
@@ -1248,7 +1263,11 @@ function acquireBaseFrame(
   bucket: KeeperSizeBucket
 ): BaseKeeperFrame {
   if (source) {
-    const real = isNpcPassFrame(frameId) ? cutNpcPassBaseFrame(source, frameId, bucket) : cutKeeperBaseFrame(source, frameId, bucket);
+    const real = isNpcPassFrame(frameId)
+      ? cutNpcSheetFrame(source.npcPassSheet, npcPassCell(frameId, bucket), bucket)
+      : isNpcShootFrame(frameId)
+        ? cutNpcSheetFrame(source.npcShootSheet, npcShootCell(frameId, bucket), bucket)
+        : cutKeeperBaseFrame(source, frameId, bucket);
     if (real) return real;
   }
   return drawProceduralBaseFrame(frameId, bucket);
@@ -1932,6 +1951,7 @@ export function buildNpcSpriteBuffer(
   opts: NpcSpriteBuildOptions = {}
 ): NpcSpriteBufferEntry {
   if (isNpcFixedSizePose(pose)) return buildNpcFixedSpriteBuffer(pose, theme, "large");
+  if (isNpcShootPose(pose)) return buildNpcShootSpriteBuffer(pose, bucket, theme, source, opts);
   if (opts.rearView === true && hasNpcRearView(pose)) return buildNpcRearViewSpriteBuffer(pose, bucket, theme, opts);
   const baseRecipe = HUMAN_RECIPES[pose as NpcHumanPoseId];
   const recipe = opts.back === undefined ? baseRecipe : { ...baseRecipe, back: opts.back };
@@ -1975,6 +1995,9 @@ export {
 } from "./npcRearViewPoses";
 export type { NpcRearViewPoseId } from "./npcRearViewPoses";
 
+/** Rear poses drawn by the capsule pipeline below; the shot poses are cut from npc-shoot.png. */
+type NpcProceduralRearPoseId = Exclude<NpcRearViewPoseId, NpcShootPoseId>;
+
 interface RearRig {
   readonly s: Skeleton;
   /** Arm driving forward: in front of the chest, so mostly hidden by the back. */
@@ -1989,7 +2012,7 @@ interface RearRig {
 }
 
 /** Rear skeletons (procedural unit space, y up). Seen from behind, the player's left is screen left. */
-function rearRig(pose: NpcRearViewPoseId): RearRig {
+function rearRig(pose: NpcProceduralRearPoseId): RearRig {
   if (pose === "def_ready") {
     // Set, on the toes: feet a little wider than the hips, knees soft, hands off the hips.
     return {
@@ -2039,8 +2062,24 @@ interface RearBase {
   readonly groundY: number;
 }
 
+const rearHairClumps = (bucket: KeeperSizeBucket): number => (bucket >= 96 ? 11 : bucket >= 68 ? 9 : 6);
+
+/** Hair ramp step (3 = sheen) at head-disc position (u, v) of a rear head: clumps from a crown whorl. */
+function rearHairBand(u: number, v: number, clumps: number): 0 | 1 | 2 | 3 {
+  const r = Math.hypot(u, v);
+  const angle = Math.atan2(v + 0.42, u - 0.14);
+  const clump = Math.floor(((angle + Math.PI) / (2 * Math.PI)) * clumps) % 2;
+  if (clump === 0 && u < -0.05 && v < -0.2 && r > 0.52 && r < 0.82) return 3;
+  if (r > 0.86 && u + v > 0.35) return 0;
+  // Clumps alternate between the two upper steps on the lit side and the two middle steps in the
+  // shade; the darkest step is kept for the shadow rim only (darker than before would only make the
+  // helmet heavier).
+  const lit = -(u * 0.75 + v * 0.65);
+  return lit > -0.05 ? (clump === 0 ? 2 : 1) : clump === 0 ? 1 : lit > -0.75 ? 1 : 0;
+}
+
 /** Cel-shaded back view in the keeper source palette (labelled + recoloured like every NPC). */
-function drawRearBaseFrame(pose: NpcRearViewPoseId, bucket: KeeperSizeBucket, S: number): RearBase {
+function drawRearBaseFrame(pose: NpcProceduralRearPoseId, bucket: KeeperSizeBucket, S: number): RearBase {
   const [cellW, cellH] = FALLBACK_CELL_DIMS[bucket];
   const pad = framePad(bucket);
   const buf = new PixelBuffer(cellW + pad * 2, cellH + pad * 2);
@@ -2170,9 +2209,7 @@ function drawRearBaseFrame(pose: NpcRearViewPoseId, bucket: KeeperSizeBucket, S:
   // At b68+ the hairline breaks into 2 px tufts over the nape. Everything stays in the source
   // hair swatches (#1F202D / #473A37 / #735340 + the #9A5E3A sheen, inside hair only), so the
   // labeller maps it onto whichever hair ramp the NPC wears.
-  const whorlU = 0.14;
-  const whorlV = -0.42;
-  const clumps = bucket >= 96 ? 11 : bucket >= 68 ? 9 : 6;
+  const clumps = rearHairClumps(bucket);
   const tuftBase = Math.round(hx - hr);
   for (let y = Math.floor(hy - hr - 1); y <= Math.ceil(hy + hr + 1); y += 1) {
     for (let x = Math.floor(hx - hr - 1); x <= Math.ceil(hx + hr + 1); x += 1) {
@@ -2180,7 +2217,6 @@ function drawRearBaseFrame(pose: NpcRearViewPoseId, bucket: KeeperSizeBucket, S:
       const v = (y + 0.5 - hy) / hr;
       if (u * u + v * v > 1 || isOutlinePx(buf, x, y)) continue;
       const tuft = bucket >= 68 && Math.floor((x - tuftBase) / 2) % 2 === 0 ? 0.14 : 0;
-      const r = Math.hypot(u, v);
       if (v > rig.napeV + tuft && Math.abs(u) < 0.42) {
         // Nape under the hairline (lit from the left like everything else).
         buf.setPixel(x, y, u < -0.1 ? SRC_SKIN[2] : SRC_SKIN[1]);
@@ -2188,17 +2224,9 @@ function drawRearBaseFrame(pose: NpcRearViewPoseId, bucket: KeeperSizeBucket, S:
         // Ears poking out of the hair.
         buf.setPixel(x, y, u < 0 ? SRC_SKIN[2] : SRC_SKIN[1]);
       } else if (bucket >= 44) {
-        const angle = Math.atan2(v - whorlV, u - whorlU);
-        const clump = Math.floor(((angle + Math.PI) / (2 * Math.PI)) * clumps) % 2;
-        const lit = -(u * 0.75 + v * 0.65);
-        // Clumps alternate between the two upper steps on the lit side and the two middle steps
-        // in the shade; the darkest step is kept for the shadow rim only (darker than before
-        // would only make the helmet heavier).
-        let band = lit > -0.05 ? (clump === 0 ? 2 : 1) : clump === 0 ? 1 : lit > -0.75 ? 1 : 0;
-        if (r > 0.86 && u + v > 0.35) band = 0;
-        const sheen = clump === 0 && u < -0.05 && v < -0.2 && r > 0.52 && r < 0.82;
+        const band = rearHairBand(u, v, clumps);
         // The sheen #9A5E3A is hair only where it touches hair: it never reaches the outline ring.
-        buf.setPixel(x, y, sheen ? "#9A5E3A" : SRC_HAIR[band]!);
+        buf.setPixel(x, y, band === 3 ? "#9A5E3A" : SRC_HAIR[band]!);
       }
     }
   }
@@ -2223,7 +2251,7 @@ function opaqueRowSpan(buf: PixelBuffer): number {
 const rearBaseCache = new Map<string, RearBase>();
 
 /** Rear base frame scaled so its opaque height equals `NPC_REAR_VIEW_HEIGHT_PX` exactly. */
-function rearBaseFrame(pose: NpcRearViewPoseId, bucket: KeeperSizeBucket): RearBase {
+function rearBaseFrame(pose: NpcProceduralRearPoseId, bucket: KeeperSizeBucket): RearBase {
   const key = `${pose}:${bucket}`;
   const hit = rearBaseCache.get(key);
   if (hit) return hit;
@@ -2260,16 +2288,13 @@ export const REAR_DIGITS_3X5: Readonly<Record<string, readonly string[]>> = {
 /** Number ink: goal-frame white, its shade step on the shirt's shadow band. */
 export const REAR_NUMBER_INK = ["#BFCCCF", "#F3F6F5"] as const;
 
-function stampRearShirtNumber(out: PixelBuffer, lab: NpcLabelMap, base: RearBase, bucket: KeeperSizeBucket, num: number): void {
+/** Stamps the digits centred on column boundary `cx`, top row `y0`, onto shirt-back pixels only. */
+function stampRearDigits(out: PixelBuffer, lab: NpcLabelMap, cx: number, y0: number, bucket: KeeperSizeBucket, num: number): void {
   const digits = String(Math.max(0, Math.min(99, Math.round(num))));
   const k = bucket >= 96 ? 2 : 1;
   const gap = k;
   const width = digits.length * 3 * k + (digits.length - 1) * gap;
-  const { s } = base.rig;
-  const shC: Joint = [(s.shL[0] + s.shR[0]) / 2, (s.shL[1] + s.shR[1]) / 2];
-  const cx = base.frame.axPx + shC[0] * base.S;
   const x0 = Math.round(cx - width / 2);
-  const y0 = Math.round(base.groundY - shC[1] * base.S + base.S * 0.06);
   for (let d = 0; d < digits.length; d += 1) {
     const glyph = REAR_DIGITS_3X5[digits[d]!]!;
     for (let gy = 0; gy < 5 * k; gy += 1) {
@@ -2286,13 +2311,72 @@ function stampRearShirtNumber(out: PixelBuffer, lab: NpcLabelMap, base: RearBase
   }
 }
 
+function stampRearShirtNumber(out: PixelBuffer, lab: NpcLabelMap, base: RearBase, bucket: KeeperSizeBucket, num: number): void {
+  const { s } = base.rig;
+  const shC: Joint = [(s.shL[0] + s.shR[0]) / 2, (s.shL[1] + s.shR[1]) / 2];
+  const cx = base.frame.axPx + shC[0] * base.S;
+  stampRearDigits(out, lab, cx, Math.round(base.groundY - shC[1] * base.S + base.S * 0.06), bucket, num);
+}
+
+/** Palette of an outfield rear view: tone / hair / team kit, face material kept as skin (nape, ears). */
+function rearPalette(role: PaletteRole, opts: Pick<NpcSpriteBuildOptions, "skinToneIdx" | "kit" | "hairToneIdx">): RolePalette {
+  const kit = opts.kit && role === "defender" ? buildNpcKitRamps(opts.kit) : null;
+  return {
+    ...paletteFor(role, opts.skinToneIdx ?? 0),
+    ...(kit ? { shirt: kit.shirt, sock: kit.sock, shorts: kit.shorts } : {}),
+    ...(opts.hairToneIdx !== undefined ? { hair: HAIR_TONES[opts.hairToneIdx] } : {}),
+  };
+}
+
+/**
+ * Rear-view shot pose (PB05c S8, #2 first shooter): npc-shoot.png cell through the usual label ->
+ * recolour -> details -> crop pipeline. Always rear art, so `back` / `rearView` are irrelevant and it
+ * can never be asked for a face. Without the sheet the procedural rear run / set stance stands in.
+ */
+function buildNpcShootSpriteBuffer(
+  pose: NpcShootPoseId,
+  bucket: KeeperSizeBucket,
+  theme: ThemeId,
+  source: NpcKeeperSheetSource | null,
+  opts: NpcSpriteBuildOptions,
+): NpcSpriteBufferEntry {
+  const frameId = pose.slice("def_".length) as NpcShootFrame;
+  const frame = source ? cutNpcSheetFrame(source.npcShootSheet, npcShootCell(frameId, bucket), bucket) : null;
+  if (!frame) {
+    const standIn = pose === "def_shoot_plant" || pose === "def_shoot_swing" ? "def_close_run_0" : "def_ready";
+    return buildNpcRearViewSpriteBuffer(standIn, bucket, theme, opts);
+  }
+  const lab = labelKeeperFrame(frame.buf, frame.cls);
+  shrinkGloves(frame.buf, lab, bucket >= 96 ? 2 : bucket >= 44 ? 1 : 0);
+  // Same hair clumps as the procedural rear heads, laid on the baked cap.
+  const hair = bucket >= 44 ? materialBounds(lab, [MAT_HAIR]) : null;
+  if (hair) {
+    const [hx, hy] = [(hair.minX + hair.maxX + 1) / 2, (hair.minY + hair.maxY + 1) / 2];
+    const [rx, ry] = [(hair.maxX - hair.minX + 1) / 2, (hair.maxY - hair.minY + 1) / 2];
+    for (let i = 0; i < lab.w * lab.h; i += 1) {
+      if (lab.mat[i] !== MAT_HAIR) continue;
+      const x = i % lab.w;
+      lab.band[i] = rearHairBand((x + 0.5 - hx) / rx, ((i - x) / lab.w + 0.5 - hy) / ry, rearHairClumps(bucket));
+    }
+  }
+  const role = paletteRoleOf(opts.roleOverride ?? getNpcRoleForPose(pose));
+  const out = recolorFrame(frame.buf, lab, rearPalette(role, opts), false);
+  applyRoleDetails(out, lab, role, theme, bucket, frame.axPx, true, false);
+  if (opts.shirtNumber !== undefined && bucket >= 96) {
+    const { nx, ny } = NPC_SHOOT_NUMBER_B96[frameId];
+    const pad = framePad(bucket);
+    stampRearDigits(out, lab, nx + pad, ny + pad, bucket, opts.shirtNumber);
+  }
+  return finalizeSpriteBuffer(out, frame.axPx);
+}
+
 /**
  * Rear-view outfield NPC (opt-in): the procedural back view goes through the same label →
  * role/kit recolour → role details → crop pipeline as every NPC, with the face material (nape,
  * ears, neck) kept as skin. Teammates pass `kit`; rivals omit it and get the slate kit.
  */
 export function buildNpcRearViewSpriteBuffer(
-  pose: NpcRearViewPoseId,
+  pose: NpcProceduralRearPoseId,
   bucket: KeeperSizeBucket,
   theme: ThemeId,
   opts: Pick<NpcSpriteBuildOptions, "skinToneIdx" | "roleOverride" | "kit" | "hairToneIdx" | "shirtNumber"> = {}
@@ -2300,13 +2384,7 @@ export function buildNpcRearViewSpriteBuffer(
   const base = rearBaseFrame(pose, bucket);
   const lab = labelKeeperFrame(base.frame.buf, base.frame.cls);
   const role = paletteRoleOf(opts.roleOverride ?? getNpcRoleForPose(pose));
-  const palette = paletteFor(role, opts.skinToneIdx ?? 0);
-  const kit = opts.kit && role === "defender" ? buildNpcKitRamps(opts.kit) : null;
-  const out = recolorFrame(base.frame.buf, lab, {
-    ...palette,
-    ...(kit ? { shirt: kit.shirt, sock: kit.sock, shorts: kit.shorts } : {}),
-    ...(opts.hairToneIdx !== undefined ? { hair: HAIR_TONES[opts.hairToneIdx] } : {}),
-  }, false);
+  const out = recolorFrame(base.frame.buf, lab, rearPalette(role, opts), false);
   applyRoleDetails(out, lab, role, theme, bucket, base.frame.axPx, true, false);
   if (opts.shirtNumber !== undefined && bucket >= 96) stampRearShirtNumber(out, lab, base, bucket, opts.shirtNumber);
   return finalizeSpriteBuffer(out, base.frame.axPx);

@@ -32,6 +32,7 @@ import { createHybridGimmickContext, sampleHybridGimmickHumans } from "@/engine/
 import { GOAL_HALF_WIDTH_M, projectPitch } from "@/engine/stage/pitchProjection";
 import {
   createHybridSquadContext,
+  hybridAnimMs,
   HYBRID_FLINCH_LEAD_MS,
   hybridSquadPositionAt,
   sampleHybridSquadActors,
@@ -58,7 +59,7 @@ describe("ballTrack (§4.3): the production ball path as one sampler", () => {
             if (HYBRID_CURL_OVERRIDES[id] && t > timeline.flightStartMs && t < timeline.impactAtMs) {
               expect({ yM: hybrid.yM, zM: hybrid.zM }, label).toEqual({ yM: legacy.yM, zM: legacy.zM });
             } else if (HYBRID_APPROACH_OVERRIDES[id] && t < timeline.contactTimeMs) {
-              // Teammate pass-in (#6, #9): only the pre-contact approach differs.
+              // The delivery (and #2's parry on the gloves) can differ only until the striker's contact.
               // tests/engine/pb05c/hybridPassIn.test.ts pins it.
               continue;
             } else {
@@ -183,12 +184,13 @@ describe("camera presets (§2.1 lens solve, S3 subset)", () => {
 });
 
 describe("squad specs and sampler", () => {
-  it("Waves A and B register twelve squads with their production gimmick ids", () => {
+  it("Waves A through C register fifteen squads with their production gimmick ids", () => {
     expect(Object.keys(HYBRID_CLIP_SQUADS).sort()).toEqual([
       "inside_box_acrobatic_header_chip", "inside_box_near_post_drive", "inside_box_penalty_finesse",
       "miss_fingertip_save", "miss_hit_the_woodwork", "miss_skied_over_the_bar",
       "outside_box_dipping_knuckleball", "outside_box_edge_half_volley", "outside_box_top_bins_curler",
       "screamer_30_yard_thunderbastard", "screamer_banana_trivela_rocket", "screamer_bicycle_scorpion_kick",
+      "tap_in_back_post", "tap_in_goal_line_walk_in", "tap_in_rebound_poach",
     ]);
     for (const spec of Object.values(HYBRID_CLIP_SQUADS) as ClipSquadSpec[]) {
       expect(spec.gimmick?.id ?? null).toBe(GIMMICK_BY_ANIMATION[spec.clip] ?? null);
@@ -267,9 +269,13 @@ describe("squad specs and sampler", () => {
               expect(actor.back).toBe(true);
               expect(rearPure.NPC_REAR_VIEW_POSES as readonly string[]).toContain(actor.pose);
             }
-            // The pass-in passer (#6, #9) faces the striker until the striker's contact.
-            const passer = HYBRID_APPROACH_OVERRIDES[spec.clip]?.passerId === actor.id && t < ctx.anchors.wall.contact;
-            if (actor.team === "mate" && t < ctx.anchors.wall.post && !passer) expect(actor.back, `${actor.id}@${t}`).toBe(true);
+            // A front-facing passer watches the striker until contact.
+            const delivery = HYBRID_APPROACH_OVERRIDES[spec.clip];
+            const passer = delivery?.pose === "pass" && delivery.passerId === actor.id && t < ctx.anchors.wall.contact;
+            // A teammate watches the goal until his own celebration starts (#3 starts it on the impact).
+            const own = spec.actors.find((a) => a.id === actor.id)!;
+            const celebrates = t >= ctx.anchors.wall.impact && ctx.anchors.anim.post + own.postDelayMs <= hybridAnimMs(ctx.anchors, t, timeline);
+            if (actor.team === "mate" && t < ctx.anchors.wall.post && !passer && !celebrates) expect(actor.back, `${actor.id}@${t}`).toBe(true);
           }
         }
       }
@@ -354,6 +360,9 @@ describe("rear-view metadata split (pure module, re-exported by npcSpriteFactory
     expect(spriteFactory.NPC_REAR_VIEW_HEIGHT_PX).toBe(rearPure.NPC_REAR_VIEW_HEIGHT_PX);
     expect(spriteFactory.hasNpcRearView).toBe(rearPure.hasNpcRearView);
     expect(spriteFactory.npcRearViewHeightKey).toBe(rearPure.npcRearViewHeightKey);
-    expect(rearPure.NPC_REAR_VIEW_POSES).toEqual(["def_ready", "def_close_run_0", "def_close_run_1", "def_look_back"]);
+    expect(rearPure.NPC_REAR_VIEW_POSES).toEqual([
+      "def_ready", "def_close_run_0", "def_close_run_1", "def_look_back",
+      "def_shoot_plant", "def_shoot_swing", "def_shoot_contact", "def_shoot_follow",
+    ]);
   });
 });

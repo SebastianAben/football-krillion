@@ -61,6 +61,9 @@ export const NPC_POSE_HEIGHT_PX: Readonly<Record<string, Readonly<Record<NpcArtB
   mgr_hands_head_1: { 30: 30, 44: 42, 68: 66, 96: 90 },
   // hop_load base slumped by the renderer's [4, -8] seated squash.
   def_sit_dazed: { 30: 16, 44: 27, 68: 45, 96: 66 },
+  // PB05c S8 (#3): the sliding defender (= exc_look / exc_lie base frames, in kit).
+  def_tackle: { 30: 15, 44: 19, 68: 29, 96: 40 },
+  def_tackle_beaten: { 30: 12, 44: 16, 68: 25, 96: 33 },
   exc_lie: { 30: 12, 44: 16, 68: 25, 96: 33 },
   // PB05c S3: the Excluder's reaction poses (t3_free_kick_wall gimmick on the hybrid path).
   exc_look: { 30: 15, 44: 19, 68: 29, 96: 40 },
@@ -71,6 +74,11 @@ export const NPC_POSE_HEIGHT_PX: Readonly<Record<string, Readonly<Record<NpcArtB
   def_pass_swing: { 30: 28, 44: 40, 68: 62, 96: 86 },
   def_pass_contact: { 30: 30, 44: 43, 68: 66, 96: 93 },
   def_pass_follow: { 30: 30, 44: 43, 68: 66, 96: 92 },
+  // PB05c S8 (#2 first shooter): npc-shoot.png rear shot poses (= NPC_REAR_VIEW_HEIGHT_PX rows).
+  def_shoot_plant: { 30: 29, 44: 41, 68: 63, 96: 89 },
+  def_shoot_swing: { 30: 28, 44: 41, 68: 63, 96: 89 },
+  def_shoot_contact: { 30: 29, 44: 41, 68: 63, 96: 89 },
+  def_shoot_follow: { 30: 28, 44: 40, 68: 62, 96: 87 },
 };
 /** Torso half-width (px) through the waist band, measured on def_ready / def_linked. */
 const NPC_TORSO_HALF_WIDTH_PX: Readonly<Record<NpcArtBucket, number>> = { 30: 4, 44: 5, 68: 8, 96: 10 };

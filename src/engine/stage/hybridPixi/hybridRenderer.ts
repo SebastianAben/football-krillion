@@ -22,9 +22,12 @@ import { buildNpcSpriteBuffer, type NpcKitOverride, type NpcSkinToneIdx } from "
 import type { NpcPoseId, NpcRole, ShockIconId } from "../gimmicks/gimmickTypes";
 import { hybridBallBox, hybridGoalFrameBox, type ScreenBox } from "../hybrid/framingCheck";
 import {
+  isStrikerSmallFrontFrame,
+  NPC_HEAD_SKIN_BOXES,
   stampNpcPoseFace,
   stampStrikerCheekReveal,
   stampStrikerFrontFace,
+  stampStrikerSmallFrontFace,
 } from "../hybrid/faceOverlay";
 import {
   HYBRID_ACTOR_HEIGHT_M,
@@ -40,10 +43,15 @@ import {
 } from "../hybrid/perspectiveLod";
 import type { HybridCameraState, HybridFieldActorSample, NpcFaceState, StrikerFaceState } from "../hybrid/types";
 import type { LoadedOptionAAtlasSources } from "../optionAAtlas";
+import { kitNeedsDarkNumber } from "../hybrid/rivalKit";
+import { getOptionAKeeperFrameClass, type OptionAKeeperFrameId } from "../optionAFrameIds";
 import { applyPixelSquashAnchored, flipPixelBufferHorizontal } from "../optionAPixelOps";
 import { projectPitch, type KeeperSizeBucket, type PitchPoint } from "../pitchProjection";
 import { createDynamicPixelSurface, flushPixelSurface, PixelBuffer, type DynamicPixelSurface } from "../pixelArtFactory";
 import { hexToNumber, hexToRgb } from "../stagePalette";
+import type { HybridStrikerActing } from "../hybrid/clipActing";
+import { HYBRID_PRONE_POSES } from "../hybrid/npcBodyVolumes";
+import { STRIKER_SMALL_AX, STRIKER_SMALL_AY } from "../strikerSmall";
 import { HybridDebugOverlay, type HybridDebugBox } from "./debugOverlay";
 import { buildHybridBangIcon, buildHybridShadowEllipse } from "./fxSprites";
 import {
@@ -83,6 +91,7 @@ export interface HybridRendererHost {
   readonly strikerLayer: Container;
   readonly striker?: Sprite | null;
   readonly keeper: Sprite | null;
+  readonly keeperShadow?: Sprite | null;
   /** Screen-space overlay parent for the debug overlay. */
   readonly screenOverlay: Container;
 }
@@ -108,6 +117,8 @@ export interface HybridKeeperFrame {
   readonly frameId: string;
   readonly bobY: number;
   readonly face: NpcFaceState;
+  /** #3: a man lying down touches the turf and shades it along his whole body. */
+  readonly grounded?: boolean;
 }
 
 export interface HybridStrikerFrame {
@@ -117,6 +128,8 @@ export interface HybridStrikerFrame {
   readonly face: StrikerFaceState;
   readonly cheekCols: 0 | 4 | 7;
   readonly lookDir: -1 | 0 | 1;
+  /** The host draws this clip's striker from the small sheet (#3, `clipActing.ts`). */
+  readonly small?: HybridStrikerActing | null;
 }
 
 export interface HybridRenderFrame {
@@ -132,6 +145,8 @@ export interface HybridRenderFrame {
   readonly numbers: ReadonlyMap<string, number | null>;
   /** Mates' kit (the striker's jersey). */
   readonly teamKit: NpcKitOverride;
+  /** Rivals' kit from the clash guard; omitted = the legacy slate kit. */
+  readonly rivalKit?: NpcKitOverride;
   readonly nowMs: number;
   /** Hit-stop: no LOD swap (C5). */
   readonly frozen: boolean;
@@ -140,7 +155,7 @@ export interface HybridRenderFrame {
   readonly windowBottom: number;
   readonly reducedMotion?: boolean;
   readonly silhouette?: boolean;
-  readonly ball?: { readonly position: PitchPoint; readonly visible: boolean };
+  readonly ball?: { readonly position: PitchPoint; readonly visible: boolean; readonly sizePx?: number };
   /** World container offset (shake/punch), for the debug overlay. */
   readonly worldOffset?: { readonly x: number; readonly y: number };
 }
@@ -180,6 +195,9 @@ interface KeeperEntry {
   readonly height: number;
   readonly ax: number;
   readonly ay: number;
+  /** Row under this frame's last opaque row, and its opaque width. */
+  readonly bottomRow: number;
+  readonly bodyWidth: number;
   readonly face: NativePatch | null;
   readonly bytes: number;
 }
@@ -203,6 +221,12 @@ export interface HybridDrawnActor {
   readonly number: Sprite | null;
   readonly face: Sprite | null;
 }
+
+/** A lying man's shadow: a little shorter than he is, so no dark tail shows past boots and gloves. */
+const proneShadowWidth = (bodyPx: number) => Math.round(bodyPx * 0.84);
+
+/** Tucks that shadow under him: only its near edge shows below the body, so he lies on the turf. */
+const proneShadowLift = (shadowPx: number) => Math.round(shadowPx * 0.75);
 
 const opaqueAt = (data: Uint8ClampedArray, i: number) => (data[i * 4 + 3] ?? 0) >= 128;
 
@@ -404,7 +428,7 @@ export class HybridRenderer {
     if (this.debugEnabled) {
       debugBoxes.push({ ...hybridGoalFrameBox(cam), kind: "goal" });
       if (keeperBox) debugBoxes.push({ ...keeperBox, kind: "keeper" });
-      if (frame.ball?.visible) debugBoxes.push({ ...hybridBallBox(frame.ball.position, cam), kind: "ball" });
+      if (frame.ball?.visible) debugBoxes.push({ ...hybridBallBox(frame.ball.position, cam, frame.ball.sizePx), kind: "ball" });
       this.debug.container.visible = true;
       this.debug.draw(debugBoxes, frame.worldOffset?.x ?? 0, frame.worldOffset?.y ?? 0);
     } else {
@@ -535,7 +559,8 @@ export class HybridRenderer {
       const drawScale = hybridDrawScale("npc", bucket, proj.scale);
       // C6: rear art (and its number) is never mirrored, whatever the sample says.
       const mirror = actor.mirror && !actor.rearView;
-      const entry = this.npcEntry(actor, bucket, frame.teamKit, frame.silhouette === true);
+      const kit = actor.team === "mate" ? frame.teamKit : frame.rivalKit;
+      const entry = this.npcEntry(actor, bucket, kit, frame.silhouette === true);
       const anchorX = mirror ? entry.width - entry.anchorPxX : entry.anchorPxX;
       const fx = Math.round(proj.screenX);
       const fy = Math.round(proj.screenY);
@@ -583,7 +608,7 @@ export class HybridRenderer {
       const number = slot.number;
       // A source's deliberate null (no number) wins over the sample's placeholder.
       const n = frame.numbers.has(actor.id) ? frame.numbers.get(actor.id)! : actor.shirtNumber;
-      const glyph = actor.rearView && n !== null && frame.silhouette !== true ? this.glyphs.glyphFor(bucket, n) : null;
+      const glyph = actor.rearView && n !== null && frame.silhouette !== true ? this.glyphs.glyphFor(bucket, n, kit !== undefined && kitNeedsDarkNumber(kit.primaryHex)) : null;
       const anchor = glyph ? this.numberAnchor(actor.pose, bucket) : null;
       if (glyph && anchor) {
         number.texture = this.glyphTexture(glyph);
@@ -617,12 +642,13 @@ export class HybridRenderer {
       if (shadowIdx < HYBRID_MAX_SHADOW_SPRITES) {
         const foot = bucket * drawScale;
         const shrink = Math.max(0.6, 1 - actor.liftPx / Math.max(12, trueHeightPx * 0.5));
-        const w = Math.max(3, Math.round(foot * 0.32 * shrink));
+        const prone = HYBRID_PRONE_POSES.has(actor.pose);
+        const w = prone ? proneShadowWidth(rect.w) : Math.max(3, Math.round(foot * 0.32 * shrink));
         const h = Math.max(1, Math.round(foot * 0.09 * shrink));
         const sh = this.shadow(shadowIdx++);
         sh.texture = this.fx(`shadow${w}x${h}`, () => buildHybridShadowEllipse(w, h));
         sh.anchor.set(0.5, 0.5);
-        sh.position.set(fx, fy - 1);
+        sh.position.set(prone ? Math.round(rect.x + rect.w / 2) : fx, fy - (prone ? proneShadowLift(h) : 1));
         sh.visible = true;
       }
 
@@ -649,11 +675,10 @@ export class HybridRenderer {
     };
   }
 
-  private npcEntry(actor: HybridRenderActor, bucket: HybridArtBucket, kit: NpcKitOverride, silhouette: boolean): NpcEntry {
-    const mate = actor.team === "mate";
+  private npcEntry(actor: HybridRenderActor, bucket: HybridArtBucket, kit: NpcKitOverride | undefined, silhouette: boolean): NpcEntry {
     const facing = actor.rearView ? "r" : actor.back ? "b" : "f";
     const key = [
-      actor.kind, actor.role ?? "", actor.pose, bucket, actor.skinToneIdx, actor.hairToneIdx, mate ? kit.primaryHex : "rival",
+      actor.kind, actor.role ?? "", actor.pose, bucket, actor.skinToneIdx, actor.hairToneIdx, kit?.primaryHex ?? "slate",
       facing, actor.squash[0], actor.squash[1], actor.face, silhouette ? 1 : 0, this.options.theme,
     ].join(":");
     const hit = this.npcEntries.get(key);
@@ -664,7 +689,7 @@ export class HybridRenderer {
       this.npcEntries.set(key, hit);
       return hit;
     }
-    const entry = this.buildNpcEntry(actor, bucket, mate ? kit : undefined, silhouette);
+    const entry = this.buildNpcEntry(actor, bucket, kit, silhouette);
     this.npcEntries.set(key, entry);
     return entry;
   }
@@ -798,7 +823,7 @@ export class HybridRenderer {
       return null;
     }
     const { bucket, drawScale } = resolveHybridKeeperLod(proj.scale);
-    const entry = this.keeperEntry(k.frameId, bucket, k.face, frame.silhouette === true);
+    const entry = this.keeperEntry(k.frameId, bucket, k.face, frame.silhouette === true, k.grounded === true);
     if (!entry) return null;
     const isBeaten =
       k.frameId.startsWith("lie_beaten") ||
@@ -807,12 +832,26 @@ export class HybridRenderer {
       k.frameId === "beaten";
     const isSadBeaten = isBeaten && k.face === "despair" && !frame.silhouette && !frame.reducedMotion;
     const sadSighY = isSadBeaten && Math.floor(frame.nowMs / 300) % 2 === 1 ? 1 : 0;
-    const footY = proj.screenY + k.bobY + sadSighY;
+    const lying = k.grounded === true && getOptionAKeeperFrameClass(k.frameId as OptionAKeeperFrameId) === "LYING";
+    // Lying art ends a few rows above the boots of the standing art: set its own last row on the turf.
+    const lyingDropPx = lying ? (entry.ay - entry.bottomRow) * drawScale : 0;
+    const footY = proj.screenY + k.bobY + sadSighY + lyingDropPx;
     const rect = hybridSpriteRect(Math.round(proj.screenX), Math.round(footY), entry.ax, entry.ay, entry.width, entry.height, drawScale);
     sprite.texture = entry.texture;
     sprite.anchor.set(0, 0);
     sprite.scale.set(rect.w / entry.width, rect.h / entry.height);
     sprite.position.set(rect.x, rect.y);
+    const shadow = this.host.keeperShadow;
+    if (k.grounded && shadow?.visible) {
+      const feet = projectPitch({ ...k.position, yM: 0 }, frame.camera);
+      const prone = lying || getOptionAKeeperFrameClass(k.frameId as OptionAKeeperFrameId) === "HORIZONTAL";
+      const foot = bucket * drawScale;
+      const w = prone ? proneShadowWidth(entry.bodyWidth * drawScale) : Math.round(foot * 0.32);
+      const h = Math.max(1, Math.round(foot * 0.09));
+      shadow.texture = this.fx(`shadow${w}x${h}`, () => buildHybridShadowEllipse(w, h));
+      shadow.anchor.set(0.5, 0.5);
+      shadow.position.set(Math.round(feet.screenX), Math.round(feet.screenY) - (prone ? proneShadowLift(h) : 1));
+    }
     const face = this.keeperFace;
     if (entry.face && sprite.parent) {
       if (face.parent !== sprite.parent) sprite.parent.addChild(face);
@@ -860,11 +899,17 @@ export class HybridRenderer {
     const sf = frame.striker;
     const sprite = this.host.striker;
     const atlas = this.options.atlas;
-    if (!sf || !sprite || !atlas || !sprite.visible || frame.silhouette || sf.face === "none") {
+    if (!sf || !sprite || !atlas || !sprite.visible || frame.silhouette) {
+      this.strikerFace.visible = false;
+      return;
+    }
+    const smallFrame = this.options.atlas?.strikerSmall && sf.small ? sf.small : null;
+    if (smallFrame ? smallFrame.face === "none" || !isStrikerSmallFrontFrame(smallFrame.frame) : sf.face === "none") {
       this.strikerFace.visible = false;
       return;
     }
     const isFrontCell =
+      smallFrame !== null ||
       sf.frameId === "swagger_0" ||
       sf.frameId === "swagger_1" ||
       sf.frameId === "celebrate_point" ||
@@ -880,7 +925,7 @@ export class HybridRenderer {
       this.strikerFace.visible = false;
       return;
     }
-    const meta = sf.isBear ? atlas.manifest.bear : atlas.manifest.striker;
+    const meta = this.smallStrikerCell(sf) ?? (sf.isBear ? atlas.manifest.bear : atlas.manifest.striker);
     if (this.strikerFace.parent !== this.host.strikerLayer) {
       this.host.strikerLayer.addChild(this.strikerFace);
     }
@@ -897,13 +942,25 @@ export class HybridRenderer {
     this.strikerFace.visible = true;
   }
 
+  /** Sheet, rect and anchor of the small cell when the host draws it at this tick. */
+  private smallStrikerCell(sf: HybridStrikerFrame) {
+    const small = this.options.atlas?.strikerSmall;
+    if (!sf.small || !small) return null;
+    return {
+      sheet: small.sheet, rect: small.manifest[sf.isBear ? "bear" : "striker"][sf.small.frame].rect,
+      ax: STRIKER_SMALL_AX, ay: STRIKER_SMALL_AY,
+    };
+  }
+
   private strikerFaceEntry(sf: HybridStrikerFrame, isFrontCell: boolean): NativePatch | null {
-    const key = `${sf.isBear ? "b" : "h"}:${sf.frameId}:${sf.mirror ? 1 : 0}:${sf.face}:${isFrontCell ? "F" : sf.cheekCols}:${sf.lookDir}`;
+    const small = this.smallStrikerCell(sf);
+    const acting = small ? sf.small! : null;
+    const key = acting ? `s${sf.isBear ? "b" : "h"}:${acting.frame}:${acting.face}:${acting.look}` : `${sf.isBear ? "b" : "h"}:${sf.frameId}:${sf.mirror ? 1 : 0}:${sf.face}:${isFrontCell ? "F" : sf.cheekCols}:${sf.lookDir}`;
     if (this.strikerFaceEntries.has(key)) return this.strikerFaceEntries.get(key)!;
     const atlas = this.options.atlas!;
     const meta = sf.isBear ? atlas.manifest.bear : atlas.manifest.striker;
-    const sheet = sf.isBear ? atlas.bearSheet : atlas.strikerSheet;
-    const entry = meta.frames[sf.frameId as keyof typeof meta.frames];
+    const sheet = small ? small.sheet : sf.isBear ? atlas.bearSheet : atlas.strikerSheet;
+    const entry = small ?? meta.frames[sf.frameId as keyof typeof meta.frames];
     if (!entry) {
       this.strikerFaceEntries.set(key, null);
       return null;
@@ -911,9 +968,11 @@ export class HybridRenderer {
     const [rx, ry, rw, rh] = entry.rect;
     const raw = new PixelBuffer(rw, rh);
     raw.blitFrom(sheet, rx, ry, rw, rh, 0, 0);
-    const base = sf.mirror ? flipPixelBufferHorizontal(raw) : raw;
+    const base = sf.mirror && !small ? flipPixelBufferHorizontal(raw) : raw;
     const stamped = base.clone();
-    if (isFrontCell) {
+    if (acting) {
+      if (isStrikerSmallFrontFrame(acting.frame)) stampStrikerSmallFrontFace(stamped, acting.frame, acting.face, sf.isBear, acting.look);
+    } else if (isFrontCell) {
       stampStrikerFrontFace(stamped, sf.face, sf.isBear, sf.lookDir);
     } else if (sf.cheekCols === 4 || sf.cheekCols === 7) {
       stampStrikerCheekReveal(stamped, sf.face, sf.isBear, sf.cheekCols, sf.lookDir === 0 ? 1 : sf.lookDir);
@@ -924,8 +983,8 @@ export class HybridRenderer {
     return patch;
   }
 
-  private keeperEntry(frameId: string, bucket: KeeperSizeBucket, faceState: NpcFaceState, silhouette: boolean): KeeperEntry | null {
-    const key = `${frameId}:${bucket}:${faceState}:${silhouette ? 1 : 0}`;
+  private keeperEntry(frameId: string, bucket: KeeperSizeBucket, faceState: NpcFaceState, silhouette: boolean, grounded: boolean): KeeperEntry | null {
+    const key = `${frameId}:${bucket}:${faceState}:${silhouette ? 1 : 0}${grounded ? ":g" : ""}`;
     const hit = this.keeperEntries.get(key);
     if (hit) return hit;
     const atlas = this.options.atlas!;
@@ -939,12 +998,14 @@ export class HybridRenderer {
     let face: NativePatch | null = null;
     if (!silhouette && faceState !== "none") {
       const stamped = raw.clone();
-      if (stampNpcPoseFace(stamped, frameId, bucket, faceState)) {
+      const faceId = grounded && `grounded_${frameId}` in NPC_HEAD_SKIN_BOXES ? `grounded_${frameId}` : frameId;
+      if (stampNpcPoseFace(stamped, faceId, bucket, faceState)) {
         const patch = diffPatch(stamped, raw);
         if (patch) face = { texture: this.textures.fromBuffer(patch.buffer), x: patch.x, y: patch.y };
       }
     }
     if (silhouette) paintSilhouette(raw);
+    const bbox = meta.bboxes?.[frameId] ?? [0, 0, rw - 1, meta.ay - 1];
     // Boots on the ground point: just under ready_0's last opaque row (the lab / harness anchor).
     const ready = meta.bboxes?.ready_0;
     const entry: KeeperEntry = {
@@ -953,6 +1014,8 @@ export class HybridRenderer {
       height: rh,
       ax: meta.ax,
       ay: ready ? ready[3] + 1 : meta.ay,
+      bottomRow: bbox[3]! + 1,
+      bodyWidth: bbox[2]! + 1 - bbox[0]!,
       face,
       bytes: rw * rh * 4,
     };
@@ -1002,7 +1065,7 @@ export class HybridRenderer {
   }
 
   /** Builds every NPC texture `actors` will need at `camera` (prewarm; no sprite writes). */
-  prewarm(actors: readonly HybridRenderActor[], camera: HybridCameraState, wideCamera: HybridCameraState, kit: NpcKitOverride): void {
+  prewarm(actors: readonly HybridRenderActor[], camera: HybridCameraState, wideCamera: HybridCameraState, teamKit: NpcKitOverride, rivalKit: NpcKitOverride): void {
     for (const actor of actors) {
       const ground = { xM: actor.xM, yM: 0, zM: actor.zM };
       const proj = projectPitch(ground, camera);
@@ -1010,7 +1073,7 @@ export class HybridRenderer {
       const initial = selectHybridArtBucket("npc", projectPitch(ground, wideCamera).scale);
       const bucket = stepHybridNpcLod(null, proj.scale, 0, { initial }).bucket;
       if (this.npcEntries.size >= HYBRID_NPC_TEXTURE_KEY_CAP) return;
-      this.npcEntry(actor, bucket, kit, false);
+      this.npcEntry(actor, bucket, actor.team === "mate" ? teamKit : rivalKit, false);
     }
   }
 }

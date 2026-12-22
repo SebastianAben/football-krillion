@@ -41,6 +41,14 @@ export type NpcPoseId =
   | "def_pass_swing"
   | "def_pass_contact"
   | "def_pass_follow"
+  // PB05c S8 (#2 first shooter): rear-view shot, right foot, baked in npc-shoot.png (npcShoot.ts).
+  | "def_shoot_plant"
+  | "def_shoot_swing"
+  | "def_shoot_contact"
+  | "def_shoot_follow"
+  // PB05c S8 (#3 "The Wait"): the sliding defender, prone on the turf.
+  | "def_tackle"
+  | "def_tackle_beaten"
   | "exc_lie"
   | "exc_look"
   | "exc_facepalm"

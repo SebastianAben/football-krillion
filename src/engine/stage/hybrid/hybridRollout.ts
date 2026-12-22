@@ -1,8 +1,8 @@
 /**
  * PB05c §1.5 rollout switch (pure). `HYBRID_CLIPS` lists the clips whose `PLAY_ANIMATION` runs on
  * the hybrid director in the live game. Only owner-approved clips enter the set.
- * Wave A (#7-#12, owner approved 2026-12-20) and Wave B (#4-#6, #16-#18, owner approved
- * 2026-12-22) are active in the live game.
+ * Wave A (#7-#12, owner approved 2026-12-20), Wave B (#4-#6, #16-#18, 2026-12-22) and Wave C
+ * (#1-#3, 2026-12-23) are active in the live game.
  *
  * Debug override: `/?debug=1&hybrid=all` sends every clip through the hybrid director (QA only).
  * The override is ignored without `debug=1`, so a shared link can never switch a player's stage.
@@ -10,6 +10,9 @@
 import { GOAL_ANIMATIONS, type GoalAnimationId } from "@/contracts/game";
 
 export const HYBRID_CLIPS: ReadonlySet<GoalAnimationId> = new Set<GoalAnimationId>([
+  "tap_in_back_post",
+  "tap_in_rebound_poach",
+  "tap_in_goal_line_walk_in",
   "outside_box_top_bins_curler",
   "outside_box_dipping_knuckleball",
   "outside_box_edge_half_volley",

@@ -5,6 +5,9 @@
  */
 import type { GoalAnimationId } from "@/contracts/game";
 import type { ClipSquadSpec } from "../squadTypes";
+import { TAP_IN_BACK_POST_SQUAD } from "./tapInBackPost";
+import { TAP_IN_GOAL_LINE_WALK_IN_SQUAD } from "./tapInGoalLineWalkIn";
+import { TAP_IN_REBOUND_POACH_SQUAD } from "./tapInReboundPoach";
 import { INSIDE_BOX_NEAR_POST_DRIVE_SQUAD } from "./insideBoxNearPostDrive";
 import { INSIDE_BOX_PENALTY_FINESSE_SQUAD } from "./insideBoxPenaltyFinesse";
 import { INSIDE_BOX_ACROBATIC_HEADER_CHIP_SQUAD } from "./insideBoxAcrobaticHeaderChip";
@@ -19,6 +22,9 @@ import { SCREAMER_BICYCLE_SCORPION_KICK_SQUAD } from "./screamerBicycleScorpionK
 import { SCREAMER_THUNDERBASTARD_SQUAD } from "./screamerThunderbastard";
 
 export const HYBRID_CLIP_SQUADS: Readonly<Partial<Record<GoalAnimationId, ClipSquadSpec>>> = {
+  tap_in_back_post: TAP_IN_BACK_POST_SQUAD,
+  tap_in_goal_line_walk_in: TAP_IN_GOAL_LINE_WALK_IN_SQUAD,
+  tap_in_rebound_poach: TAP_IN_REBOUND_POACH_SQUAD,
   inside_box_near_post_drive: INSIDE_BOX_NEAR_POST_DRIVE_SQUAD,
   inside_box_penalty_finesse: INSIDE_BOX_PENALTY_FINESSE_SQUAD,
   inside_box_acrobatic_header_chip: INSIDE_BOX_ACROBATIC_HEADER_CHIP_SQUAD,
@@ -34,6 +40,9 @@ export const HYBRID_CLIP_SQUADS: Readonly<Partial<Record<GoalAnimationId, ClipSq
 };
 
 export {
+  TAP_IN_REBOUND_POACH_SQUAD,
+  TAP_IN_GOAL_LINE_WALK_IN_SQUAD,
+  TAP_IN_BACK_POST_SQUAD,
   INSIDE_BOX_NEAR_POST_DRIVE_SQUAD,
   INSIDE_BOX_PENALTY_FINESSE_SQUAD,
   INSIDE_BOX_ACROBATIC_HEADER_CHIP_SQUAD,

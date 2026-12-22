@@ -2,6 +2,21 @@ import * as THREE from "three";
 import { KNEE_SLIDE_FRAMES, type KneeSlideFrame, type KneeSlideLayout } from "../../src/engine/stage/kneeSlide";
 import { BACKFLIP_COLS, BACKFLIP_POSES, BACKFLIP_ROWS } from "../../src/engine/stage/backflip";
 import { NPC_PASS_BUCKETS, NPC_PASS_FRAMES, NPC_PASS_SHEET_HEIGHT, NPC_PASS_SHEET_WIDTH, npcPassCell } from "../../src/engine/stage/npcPass";
+import { NPC_SHOOT_FRAMES, NPC_SHOOT_SHEET_HEIGHT, NPC_SHOOT_SHEET_WIDTH, npcShootCell } from "../../src/engine/stage/npcShoot";
+import {
+  STRIKER_FULL_HEIGHT_PX,
+  STRIKER_SMALL_AX,
+  STRIKER_SMALL_AY,
+  STRIKER_SMALL_CELL,
+  STRIKER_SMALL_FRAMES,
+  STRIKER_SMALL_HEIGHT_PX,
+  STRIKER_SMALL_SCALE,
+  STRIKER_SMALL_SHEET_HEIGHT,
+  STRIKER_SMALL_SHEET_WIDTH,
+  type StrikerSmallFrame,
+  type StrikerSmallFrameMeta,
+  type StrikerSmallManifest,
+} from "../../src/engine/stage/strikerSmall";
 import { STRIKER_CAM_GAP_M } from "../../src/engine/stage/backViewCamera";
 import {
   OPTION_A_OUTLINE_HEX,
@@ -41,6 +56,7 @@ import type { LabSkinId } from "../../src/prototypes/animation-lab/types";
 import {
   KEEPER_BAKE_SPECS,
   NPC_PASS_BAKE_SPECS,
+  NPC_SHOOT_BAKE_SPECS,
   OPTION_A_KEEPER_FRAME_IDS,
   OPTION_A_KEEPER_SMALL_BUCKET_FRAME_IDS,
   OPTION_A_STRIKER_FRAME_IDS,
@@ -51,7 +67,9 @@ import {
   getOptionAKeeperFrameClass,
   getOptionAStrikerFrameClass,
   resolveStrikerFramePose,
+  strikerFrameSpec,
   slerpRigPoses,
+  type AuthoredPoseDef,
   type CrescentSpec,
   type OptionAKeeperFrameId,
   type OptionAStrikerFrameId,
@@ -247,6 +265,15 @@ export interface BakePayload {
   readonly npcPassRgbaBase64: string;
   readonly npcPassWidth: number;
   readonly npcPassBboxes: Readonly<Record<string, Readonly<Record<string, readonly [number, number, number, number]>>>>;
+  /** npc-shoot.png (src/engine/stage/npcShoot.ts layout) + [chest, right boot] b96 probes per frame. */
+  readonly npcShootRgbaBase64: string;
+  readonly npcShootWidth: number;
+  readonly npcShootBboxes: BakePayload["npcPassBboxes"];
+  readonly npcShootProbesB96: Readonly<Record<string, readonly number[]>>;
+  /** striker-small.png / .json (src/engine/stage/strikerSmall.ts layout). */
+  readonly strikerSmallRgbaBase64: string;
+  readonly strikerSmallWidth: number;
+  readonly strikerSmallManifest: StrikerSmallManifest;
   readonly diagnostics: {
     readonly humanIdleHeightPx: number;
     readonly bearIdleHeightPx: number;
@@ -1734,9 +1761,28 @@ class OptionABakerSession {
    * palette and keeper bucket cells, grounded on ready_0's feet row like every new standing keeper
    * frame. Runs after every other bake, so the shipped sheets and manifest stay byte-identical.
    */
-  private bakeNpcPassSheet(allowedKeeperHexes: ReadonlySet<string>): {
+  private bakeNpcPassSheet(allowedKeeperHexes: ReadonlySet<string>) {
+    return this.bakeNpcPoseSheet(allowedKeeperHexes, "npc_pass", NPC_PASS_BAKE_SPECS, NPC_PASS_FRAMES, npcPassCell, NPC_PASS_SHEET_WIDTH, NPC_PASS_SHEET_HEIGHT);
+  }
+
+  /** npc-shoot.png (PB05c S8): the rear-view shot poses, baked by the very same routine. */
+  private bakeNpcShootSheet(allowedKeeperHexes: ReadonlySet<string>) {
+    return this.bakeNpcPoseSheet(allowedKeeperHexes, "npc_shoot", NPC_SHOOT_BAKE_SPECS, NPC_SHOOT_FRAMES, npcShootCell, NPC_SHOOT_SHEET_WIDTH, NPC_SHOOT_SHEET_HEIGHT);
+  }
+
+  private bakeNpcPoseSheet<F extends string>(
+    allowedKeeperHexes: ReadonlySet<string>,
+    label: string,
+    specs: readonly { readonly id: F; readonly pose: AuthoredPoseDef }[],
+    frames: readonly F[],
+    cellOf: (frame: F, bucket: KeeperSizeBucket) => { readonly rect: readonly [number, number, number, number] } | null,
+    sheetWidth: number,
+    sheetHeight: number,
+  ): {
     readonly sheet: PixelBuffer;
     readonly bboxes: Record<string, Record<string, readonly [number, number, number, number]>>;
+    /** [chestX, chestY, rightBootX, rightBootY] in the b96 cell. */
+    readonly probesB96: Record<string, readonly number[]>;
   } {
     const master = NPC_PASS_BUCKETS[0]!;
     const masterPxPerM = this.calibrateKeeperMasterPxPerM(master.cellW, master.cellH, master.ax, master.ay);
@@ -1751,42 +1797,187 @@ class OptionABakerSession {
     const feetRow = probeBounds().maxY;
 
     const masters = new Map<string, SupersampledGbuf>();
-    for (const spec of NPC_PASS_BAKE_SPECS) {
+    const probesB96: Record<string, readonly number[]> = {};
+    for (const spec of specs) {
       this.applyPoseClampedToGround(this.keeperRig, authoredToRigPose(spec.pose));
       const pb = probeBounds();
       if (pb.hasPixels) {
         this.keeperRig.root.position.y = (pb.maxY - feetRow) / masterPxPerM / Math.cos(PITCH_RAD);
         this.keeperRig.root.updateMatrixWorld(true);
       }
+      const chest = this.projectObjectToCell(this.keeperRig.chestBackProbe, master.cellW, master.cellH);
+      const boot = this.projectObjectToCell(this.keeperRig.bootStrikeProbe, master.cellW, master.cellH);
+      probesB96[spec.id] = [chest.x, chest.y, boot.x, boot.y].map((v) => Number(v.toFixed(1)));
       masters.set(spec.id, this.renderRigToSupersampledGbuf(this.keeperRig, master.cellW, master.cellH));
     }
 
-    const sheet = new PixelBuffer(NPC_PASS_SHEET_WIDTH, NPC_PASS_SHEET_HEIGHT);
+    const sheet = new PixelBuffer(sheetWidth, sheetHeight);
     const bboxes: Record<string, Record<string, readonly [number, number, number, number]>> = {};
     const before = this.clipViolations.length;
     for (const cfg of NPC_PASS_BUCKETS) {
       const ratio = cfg.bucket / 96;
       const ssScale = SS / ratio;
       bboxes[String(cfg.bucket)] = {};
-      for (const frame of NPC_PASS_FRAMES) {
+      for (const frame of frames) {
         const gbuf = masters.get(frame)!;
         const grid = cfg.bucket === 96
           ? downsampleGbufByMode(gbuf, cfg.cellW, cfg.cellH)
           : downsampleGbufByMode(gbuf, cfg.cellW, cfg.cellH, ssScale, ssScale, master.ax * SS, master.ay * SS, cfg.ax, cfg.ay);
         const buf = resolveIdGridToPixelBuffer(grid, KEEPER_PALETTE_RAMPS);
         cleanAndReapplyOutline(buf);
-        this.assertClipGuard(buf, `npc_pass:${cfg.bucket}:${frame}`, 2);
-        this.assertStrictPalette(buf, allowedKeeperHexes, `npc_pass:${cfg.bucket}:${frame}`);
-        const cell = npcPassCell(frame, cfg.bucket)!;
+        this.assertClipGuard(buf, `${label}:${cfg.bucket}:${frame}`, 2);
+        this.assertStrictPalette(buf, allowedKeeperHexes, `${label}:${cfg.bucket}:${frame}`);
+        const cell = cellOf(frame, cfg.bucket)!;
         sheet.blitFrom(buf, 0, 0, cfg.cellW, cfg.cellH, cell.rect[0], cell.rect[1]);
         const b = measureOpaqueBounds(buf);
         bboxes[String(cfg.bucket)]![frame] = [b.minX, b.minY, b.maxX, b.maxY];
       }
     }
     if (this.clipViolations.length > before) {
-      throw new Error(`NPC pass clip guard failed:\n  ${this.clipViolations.slice(before).join("\n  ")}`);
+      throw new Error(`${label} clip guard failed:\n  ${this.clipViolations.slice(before).join("\n  ")}`);
     }
-    return { sheet, bboxes };
+    return { sheet, bboxes, probesB96 };
+  }
+
+  /**
+   * striker-small.png (PB05c S8, #3): the frames `STRIKER_SMALL_FRAMES`, re-rendered natively at
+   * `STRIKER_SMALL_HEIGHT_PX` for both rigs. Same poses, grounding, key light, ramps and 1 px
+   * outline as the 116 px sheet; squash pixels and the number offset are scaled, digits are 5x7.
+   */
+  private bakeStrikerSmallSheet(
+    fullPxPerM: number,
+    fullNumberOffsetPx: { readonly human: number; readonly bear: number },
+  ): { readonly sheet: PixelBuffer; readonly manifest: StrikerSmallManifest } {
+    const cell = STRIKER_SMALL_CELL;
+    const ax = STRIKER_SMALL_AX;
+    const ay = STRIKER_SMALL_AY;
+    const jerseyPacked = new Set(PALETTE_RAMPS[MAT_ID.KIT_CORAL].map((h) => {
+      const c = hexToRgb(h);
+      return packRgbKey(c.r, c.g, c.b);
+    }));
+    const render = (rig: CharacterRigInstance) =>
+      resolveIdGridToPixelBuffer(downsampleGbufByMode(this.renderRigToSupersampledGbuf(rig, cell, cell), cell, cell), PALETTE_RAMPS);
+
+    // Exact upright height: nearest px/m to the plain ratio whose outlined idle_0 is the target.
+    const idlePose = resolveStrikerFramePose("idle_0", "human_10").pose;
+    const idleHeight = (pxPerM: number): number => {
+      this.configureOrthoCamera(cell, cell, ax, ay, pxPerM);
+      this.applyPoseClampedToGround(this.humanRig, idlePose);
+      const buf = render(this.humanRig);
+      cleanAndReapplyOutline(buf);
+      const b = measureOpaqueBounds(buf);
+      return b.maxY - b.minY + 1;
+    };
+    const ratioPxPerM = fullPxPerM * STRIKER_SMALL_HEIGHT_PX / STRIKER_FULL_HEIGHT_PX;
+    let pxPerM: number | null = null;
+    for (let k = 0; k <= 40 && pxPerM === null; k += 1) {
+      const candidate = Number((ratioPxPerM + (k % 2 === 0 ? 1 : -1) * Math.ceil(k / 2) * 0.1).toFixed(4));
+      if (idleHeight(candidate) === STRIKER_SMALL_HEIGHT_PX) pxPerM = candidate;
+    }
+    if (pxPerM === null) throw new Error("striker_small: idle_0 cannot be calibrated");
+    this.configureOrthoCamera(cell, cell, ax, ay, pxPerM);
+
+    const sheet = new PixelBuffer(STRIKER_SMALL_SHEET_WIDTH, STRIKER_SMALL_SHEET_HEIGHT);
+    const before = this.clipViolations.length;
+    const bakeBody = (skin: LabSkinId, rowY: number, numberOffsetPx: number) => {
+      const rig = skin === "bear_9" ? this.bearRig : this.humanRig;
+      this.applyPoseClampedToGround(rig, resolveStrikerFramePose("idle_0", skin).pose);
+      const idleSoleY = this.minSoleWorldY(rig);
+      const metas = {} as Record<StrikerSmallFrame, StrikerSmallFrameMeta>;
+      STRIKER_SMALL_FRAMES.forEach((id, index) => {
+        const label = `striker_small:${skin}:${id}`;
+        const spec = strikerFrameSpec(id);
+        if (spec.smear) throw new Error(`${label}: smear frames are not supported`);
+        const resolved = resolveStrikerFramePose(id, skin);
+        const labCtx = resolved.labAction !== undefined && resolved.labTMs !== undefined
+          ? { action: resolved.labAction, tMs: resolved.labTMs }
+          : undefined;
+        let groundShiftM = 0;
+        if (spec.ground) {
+          this.applyPoseClampedToGround(rig, resolved.pose, labCtx);
+          groundShiftM = idleSoleY - this.minSoleWorldY(rig);
+        }
+        this.applyStrikerPose(rig, resolved.pose, labCtx, groundShiftM);
+
+        const probeX = Math.round(this.projectObjectToCell(rig.chestBackProbe, cell, cell).x);
+        const boot = spec.contactProbe === "boot_r" ? rig.bootStrikeProbe : spec.contactProbe === "boot_l" ? rig.leftBootStrikeProbe : null;
+        const contact = boot ? this.projectObjectToCell(boot, cell, cell) : null;
+        const backDot = new THREE.Vector3(0, 0, 1)
+          .transformDirection(rig.bones.chest.matrixWorld)
+          .normalize()
+          .dot(this.orthoCam.position.clone().normalize());
+
+        const dW = Math.round(spec.squash[0] * STRIKER_SMALL_SCALE);
+        const dH = Math.round(spec.squash[1] * STRIKER_SMALL_SCALE);
+        let buf = render(rig);
+        if (dW !== 0 || dH !== 0) buf = applyPixelSquashAnchored(buf, dW, dH);
+        const torso = this.renderTorsoMask(rig, cell, dW, dH);
+        cleanAndReapplyOutline(buf);
+        const bbox = this.assertClipGuard(buf, label, 2);
+        this.assertStrictPalette(buf, OPTION_A_STRIKER_PALETTE_HEXES, label);
+
+        const back = new Uint8Array(cell * cell);
+        for (let i = 0; i < back.length; i += 1) {
+          const [r, g, b, a] = buf.getRgba(i % cell, Math.floor(i / cell));
+          if (torso[i] && a >= 128 && jerseyPacked.has(packRgbKey(r, g, b))) back[i] = 1;
+        }
+
+        // Number: rides the jersey top at the chest probe column, then settles by at most 2 px
+        // sideways / 1 px down onto the spot where the outlined two-digit panel is most covered:
+        // 13x9 for the 5x7 pair, 11x9 for the condensed 4x7 pair on a foreshortened back.
+        const showNumber = backDot >= NUMBER_SHOW_BACK_DOT;
+        const offset = Math.round(numberOffsetPx * STRIKER_SMALL_SCALE);
+        const settle = (pairW: number) => {
+          let spot = { nx: probeX, ny: ay - Math.round(82 * STRIKER_SMALL_SCALE), coverage: -1 };
+          for (const dy of [0, 1]) {
+            for (const dx of [0, -1, 1, -2, 2]) {
+              const top = this.measureMaskTop(back, cell, probeX + dx);
+              if (top === null) continue;
+              const y0 = top + offset + dy;
+              const x0 = Math.round(probeX + dx - pairW / 2) - 1;
+              let n = 0;
+              for (let y = y0 - 1; y < y0 + 8; y += 1) for (let x = x0; x < x0 + pairW + 2; x += 1) n += back[y * cell + x] ?? 0;
+              const coverage = n / ((pairW + 2) * 9);
+              if (coverage > spot.coverage) spot = { nx: probeX + dx, ny: y0, coverage };
+            }
+          }
+          return spot;
+        };
+        const full = settle(11);
+        const numberNarrow = showNumber && full.coverage < 0.9;
+        const { nx, ny, coverage } = numberNarrow ? settle(9) : full;
+        if (showNumber && coverage < 0.9) throw new Error(`${label}: number panel coverage ${coverage.toFixed(2)} < 0.9`);
+        const maskX = nx - NUMBER_MASK_HALF_W;
+        const maskY = ny - NUMBER_MASK_ABOVE;
+        const rows: string[] = [];
+        for (let y = maskY; y < maskY + NUMBER_MASK_H; y += 1) {
+          let bits = 0n;
+          for (let x = maskX; x < maskX + NUMBER_MASK_W; x += 1) bits = (bits << 1n) | (back[y * cell + x] ? 1n : 0n);
+          rows.push(bits.toString(16).padStart(Math.ceil(NUMBER_MASK_W / 4), "0"));
+        }
+
+        sheet.blitFrom(buf, 0, 0, cell, cell, index * cell, rowY);
+        metas[id] = {
+          rect: [index * cell, rowY, cell, cell],
+          bbox,
+          nx,
+          ny,
+          showNumber,
+          numberShear: 0,
+          numberNarrow,
+          numberMask: { x: maskX, y: maskY, w: NUMBER_MASK_W, h: NUMBER_MASK_H, rows },
+          stripeX: probeX,
+          contact: contact ? { cx: Math.round(contact.x), cy: Math.round(contact.y) } : null,
+        };
+      });
+      return metas;
+    };
+    const striker = bakeBody("human_10", 0, fullNumberOffsetPx.human);
+    const bear = bakeBody("bear_9", cell, fullNumberOffsetPx.bear);
+    if (this.clipViolations.length > before) {
+      throw new Error(`striker_small clip guard failed:\n  ${this.clipViolations.slice(before).join("\n  ")}`);
+    }
+    return { sheet, manifest: { version: 1, heightPx: STRIKER_SMALL_HEIGHT_PX, bakePxPerM: pxPerM, striker, bear } };
   }
 
   runBake(keeperSampledHexes: readonly string[]): BakePayload {
@@ -1897,6 +2088,8 @@ class OptionABakerSession {
     const backflipRgbaBase64 = uint8ArrayToBase64(this.bakeBackflip(cell, ax, ay, bakePxPerM).data);
     // Last: the NPC pass sheet re-poses the keeper rig after every shipped sheet is baked.
     const npcPass = this.bakeNpcPassSheet(allowedKeeperHexes);
+    const npcShoot = this.bakeNpcShootSheet(allowedKeeperHexes);
+    const strikerSmall = this.bakeStrikerSmallSheet(bakePxPerM, { human: human.numberOffsetPx, bear: bear.numberOffsetPx });
     return {
       manifest,
       kneeSlideWidth: slide.sheet.width,
@@ -1906,6 +2099,13 @@ class OptionABakerSession {
       npcPassRgbaBase64: uint8ArrayToBase64(npcPass.sheet.data),
       npcPassWidth: npcPass.sheet.width,
       npcPassBboxes: npcPass.bboxes,
+      npcShootRgbaBase64: uint8ArrayToBase64(npcShoot.sheet.data),
+      npcShootWidth: npcShoot.sheet.width,
+      npcShootBboxes: npcShoot.bboxes,
+      npcShootProbesB96: npcShoot.probesB96,
+      strikerSmallRgbaBase64: uint8ArrayToBase64(strikerSmall.sheet.data),
+      strikerSmallWidth: strikerSmall.sheet.width,
+      strikerSmallManifest: strikerSmall.manifest,
       strikerRgbaBase64: uint8ArrayToBase64(human.sheet.data),
       strikerWidth: human.sheet.width,
       strikerHeight: human.sheet.height,

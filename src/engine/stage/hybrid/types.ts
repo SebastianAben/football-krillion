@@ -100,6 +100,11 @@ export interface CameraPreset {
   readonly follow: "static" | "track_striker_z" | "track_plant_scale";
   /** T1 keeps the 116 px art at the production launch scale (Q7). */
   readonly strikerScale: 1 | 1.2;
+  /**
+   * Ease in from `fromM` extra metres behind the wide camera to `midM` at `midAtMs`, then to the wide
+   * camera at contact. Reduced motion holds one distance, `calmM` behind the preset camera.
+   */
+  readonly pushIn?: { readonly fromM: number; readonly midM: number; readonly midAtMs: number; readonly calmM: number };
   /** Starts at `flightStartMs` (+ delay), ends at `impactAtMs`, holds until the reaction cut. */
   readonly dolly?: {
     /** Goal px at the dolly end divided by goal px on the wide shot. */

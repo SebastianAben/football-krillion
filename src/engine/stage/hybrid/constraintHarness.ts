@@ -190,7 +190,7 @@ export function runHybridClipHarness(input: HybridHarnessInput): HybridHarnessRe
   const exception = (target: string) =>
     spec.framingExceptions?.find((entry) => entry.constraint === "C1" && entry.target === target)?.maxPx[rig];
 
-  // Proposed Wave B support lanes. Unlike the #9 slider, these players
+  // Support lanes (Waves B and C, owner approved). Unlike the #9 slider, these players
   // must never straddle a phone edge, even while running or celebrating.
   const supportLanes = new Map<string, ScreenBox>();
   for (const pin of spec.framingExceptions ?? []) {
@@ -329,7 +329,7 @@ export function runHybridClipHarness(input: HybridHarnessInput): HybridHarnessRe
     goalPx = Math.max(goalPx, hybridRectOverflowPx(hybridGoalFrameBox(camera), sx, sy));
     const ball = sample.ball;
     if (ball.visible) {
-      ballPx = Math.max(ballPx, hybridRectOverflowPx(hybridBallBox(ball.position, camera), sx, sy));
+      ballPx = Math.max(ballPx, hybridRectOverflowPx(hybridBallBox(ball.position, camera, ball.sizePx), sx, sy));
     }
     const keeperProjected = projectPitch(sample.keeper.position, camera);
     const keeperBox = providers.keeperBox?.(sample, camera) ?? {

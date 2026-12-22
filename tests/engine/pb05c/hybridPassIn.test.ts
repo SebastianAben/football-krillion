@@ -122,8 +122,10 @@ describe("#6 teammate cross into the diving header", () => {
 });
 
 describe("#9 teammate pass-in (owner 2026-12-20, hybrid only)", () => {
-  it("limits the overrides to #6 and #9 and keeps the #9 teammate pass live", () => {
-    expect(Object.keys(HYBRID_APPROACH_OVERRIDES).sort()).toEqual(["inside_box_acrobatic_header_chip", CLIP]);
+  it("limits the overrides to #1, #2, #6 and #9 and keeps the #9 teammate pass live", () => {
+    expect(Object.keys(HYBRID_APPROACH_OVERRIDES).sort()).toEqual([
+      "inside_box_acrobatic_header_chip", CLIP, "tap_in_back_post", "tap_in_rebound_poach",
+    ]);
     expect(PASSER).toBeDefined();
     expect(PASSER.team).toBe("mate");
     expect(HYBRID_CLIPS.has(CLIP)).toBe(true);
@@ -331,5 +333,70 @@ describe("#9 teammate pass-in (owner 2026-12-20, hybrid only)", () => {
         expect(timeline.ballTarget).toEqual({ xM: 1.6, yM: 1.3, zM: -2.2 });
       }
     }
+  });
+});
+
+describe.each(["tap_in_back_post", "tap_in_rebound_poach"] as const)("%s first delivery", (clip) => {
+  const shot = clip === "tap_in_rebound_poach";
+
+  it.each(RIGS)("%s sees the boot, release and first arrival in the phone crop", (rig) => {
+    const pass = HYBRID_APPROACH_OVERRIDES[clip]!;
+    expect(pass).toBeDefined();
+    const spec = HYBRID_CLIP_SQUADS[clip]!;
+    const timeline = getHybridBackViewTimeline(clip, rig);
+    const preset = resolveHybridCameraPreset(timeline);
+    const target = pass.arrival === "parry" ? pass.parryAt : timeline.ballStart;
+    const release = pass.releaseMs;
+    expect(release).toBe(shot ? 233 : 167);
+    expect(sampleHybridBallApproach(timeline, 500)).toEqual(target);
+    const beforeArrival = sampleHybridBallApproach(timeline, 499);
+    expect(Math.hypot(beforeArrival.xM - target.xM, beforeArrival.zM - target.zM)).toBeLessThan(0.02);
+    for (const rm of [false, true]) {
+      const ctx = createHybridSquadContext(spec, timeline, rm);
+      const cameraAt = (ms: number) => evaluateHybridClipCamera(preset, timeline, ctx.anchors, rig, ms);
+      const actorAt = (ms: number) => sampleHybridSquadActors(ctx, ms, cameraAt(ms)).find((a) => a.id === pass.passerId)!;
+      for (const t of [0, ...hybridClipTickTimesMs(500), release, 500]) {
+        const camera = cameraAt(t);
+        const frame = sampleHybridClipFrame(timeline, t, rm, camera);
+        expect(frame.ball.visible).toBe(true);
+        expect(frame.ball.position).toEqual(sampleHybridBallTrack(timeline, t, rm).position);
+        for (const box of [hybridBallBox(frame.ball.position, camera), hybridFieldActorBox(actorAt(t), camera, cameraAt(0))]) {
+          expect(box.left).toBeGreaterThanOrEqual(192);
+          expect(box.right).toBeLessThanOrEqual(448);
+        }
+        if (t <= release) expect(frame.ball.position).toEqual({ ...pass.from, yM: 0.11 });
+        if (!shot) expect(frame.ball.position.yM).toBeLessThan(0.25);
+      }
+      expect(actorAt(ctx.anchors.wall.post + 250)).toMatchObject({ back: false, face: "wide" });
+      const kick = actorAt(release);
+      expect(kick.team).toBe("mate");
+      expect(Math.hypot(kick.xM - pass.from.xM, kick.zM - pass.from.zM)).toBeLessThan(0.65);
+      expect(shot ? kick.xM : -kick.xM).toBeGreaterThan(0);
+      for (const [offset, phase] of [[-100, "plant"], [-50, "swing"], [0, "contact"], [100, "follow"]] as const) {
+        expect(actorAt(release + offset)).toMatchObject({
+          pose: `def_${shot ? "shoot" : "pass"}_${phase}`, mirror: !shot, rearView: shot,
+        });
+      }
+      expect(actorAt(timeline.durationMs)).toMatchObject({ pose: "def_hop_air", back: false });
+    }
+    if (shot) {
+      // Held on the gloves through the production parry stop, then a continuous rebound to the
+      // unchanged contact point.
+      const heldUntil = timeline.parry!.atMs + timeline.parry!.hitStopMs;
+      let previous = sampleHybridBallApproach(timeline, 500);
+      for (let ms = 501; ms <= timeline.contactTimeMs; ms++) {
+        const ball = sampleHybridBallApproach(timeline, ms);
+        if (ms <= heldUntil) expect(ball).toEqual(target);
+        expect(Math.hypot(ball.xM - previous.xM, ball.yM - previous.yM, ball.zM - previous.zM)).toBeLessThan(0.03);
+        previous = ball;
+      }
+      // The ball meets the gloves of the drawn keeper, not the air below him.
+      const camera = evaluateHybridClipCamera(preset, timeline, createHybridSquadContext(spec, timeline, false).anchors, rig, 500);
+      const ball = hybridBallBox(target, camera);
+      const { keeper } = sampleHybridClipFrame(timeline, 500, false, camera);
+      expect((ball.left + ball.right) / 2 - keeper.projected.screenX).toBeGreaterThan(24);
+      expect(keeper.projected.screenY - (ball.top + ball.bottom) / 2).toBeGreaterThan(24);
+    }
+    expect(sampleHybridBallApproach(timeline, timeline.contactTimeMs)).toEqual(timeline.ballStart);
   });
 });

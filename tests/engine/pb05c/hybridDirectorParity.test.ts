@@ -269,16 +269,18 @@ const WAVE_B = [
   "inside_box_near_post_drive", "inside_box_penalty_finesse", "inside_box_acrobatic_header_chip",
   "miss_fingertip_save", "miss_hit_the_woodwork", "miss_skied_over_the_bar",
 ] as const;
-const LIVE: readonly GoalAnimationId[] = [...CLIPS, ...WAVE_A, ...WAVE_B];
+/** Clip and the squad size it draws. */
+const WAVE_C = [["tap_in_back_post", 5], ["tap_in_rebound_poach", 5], ["tap_in_goal_line_walk_in", 2]] as const;
+const LIVE: readonly GoalAnimationId[] = [...CLIPS, ...WAVE_A, ...WAVE_B, ...WAVE_C.map(([clip]) => clip)];
 const CASES = CLIPS.flatMap((clip) =>
   (["striker", "bear"] as const).flatMap((rig) => [false, true].map((rm) => [clip, rig, rm] as const)));
 
 describe("PB05c S6/S7 C12: hybrid director event parity on the real controller", () => {
-  it("routes only the twelve approved Wave A and B clips by default and keeps QA overrides additive", () => {
+  it("routes only the fifteen approved Wave A, B and C clips by default and keeps QA overrides additive", () => {
     expect(HYBRID_CLIPS).toEqual(new Set(LIVE));
-    const debug = resolveHybridDebugFlags("?debug=1&hybrid=tap_in_back_post");
-    expect(isHybridClip("tap_in_back_post", debug.override)).toBe(true);
-    expect(isHybridClip("tap_in_back_post", null)).toBe(false);
+    const debug = resolveHybridDebugFlags("?debug=1&hybrid=half_field_center_circle_lob");
+    expect(isHybridClip("half_field_center_circle_lob", debug.override)).toBe(true);
+    expect(isHybridClip("half_field_center_circle_lob", null)).toBe(false);
     expect(resolveHybridDebugFlags("?hybrid=all").override).toBeNull();
     for (const id of LIVE) {
       expect(isHybridClip(id, debug.override)).toBe(true);
@@ -305,6 +307,21 @@ describe("PB05c S6/S7 C12: hybrid director event parity on the real controller",
         expect(run.maxBytes).toBeLessThan(8 * 1024 * 1024);
         expect(strip(run.events)).toEqual(goldenFor(clip, rig, rm));
         if (clip.startsWith("miss_")) expect(run.epilogueTicks).toBe(0);
+      }
+    }
+  }, 60_000);
+
+  it.each(WAVE_C)("live: %s draws %i squad players with golden events", async (clip, humans) => {
+    expect(isHybridClip(clip)).toBe(true);
+    for (const rig of ["striker", "bear"] as const) {
+      for (const rm of [false, true]) {
+        const run = await runClip(clip, rig, rm, true);
+        expect(run.hybridEveryTick).toBe(true);
+        expect(run.legacyAfterEnd).toBe(true);
+        expect(run.maxHumans).toBe(humans);
+        expect(run.maxKeys).toBeLessThanOrEqual(128);
+        expect(run.maxBytes).toBeLessThan(8 * 1024 * 1024);
+        expect(strip(run.events)).toEqual(goldenFor(clip, rig, rm));
       }
     }
   }, 60_000);

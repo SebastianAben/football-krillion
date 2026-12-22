@@ -23,12 +23,16 @@ import { hybridClipTickTimesMs, resolveHybridClipAnchors, type HybridClipAnchors
 import type { ClipApplyContext, ClipDirector } from "../hybrid/clipDirector";
 import { HYBRID_CLIP_SQUADS } from "../hybrid/clips";
 import { hybridKeeperFaceAt, hybridStrikerFaceAt } from "../hybrid/faceSchedule";
+import { sampleHybridKeeperActing, sampleHybridStrikerActing } from "../hybrid/clipActing";
 import { applyHybridStrikerLeadIn } from "../hybrid/strikerLeadIn";
 import type { OptionAFrameSelection } from "../optionAFrameTimeline";
+import type { StrikerSmallFrame } from "../strikerSmall";
 import { createHybridGimmickContext, sampleHybridGimmickHumans, type HybridGimmickContext } from "../hybrid/gimmickActors";
 import { createHybridSquadContext, sampleHybridSquadActors, type HybridSquadContext } from "../hybrid/squadSampler";
 import type { ClipGimmickAttachment, ClipSquadSpec } from "../hybrid/squadTypes";
 import type { CameraPreset, HybridCameraState, ReducedMotionCameraPolicy } from "../hybrid/types";
+import { pickRivalKit, type RivalKit } from "../hybrid/rivalKit";
+import { isOptionAStripedKit } from "../optionAAtlas";
 import type { HybridRenderActor, HybridRenderer } from "./hybridRenderer";
 import { PlaceholderNumberSource, type ShirtNumberSource } from "./shirtNumberLayer";
 
@@ -159,6 +163,11 @@ export class HybridDirector implements ClipDirector {
     return resolved;
   }
 
+  /** The small-sheet frame the host should draw at this tick, or null for the 116 px art (all but #3). */
+  smallStrikerFrame(clip: GoalAnimationId, animClockMs: number): StrikerSmallFrame | null {
+    return sampleHybridStrikerActing(clip, animClockMs, this.state?.reducedMotion ?? false)?.frame ?? null;
+  }
+
   /** Squad + gimmick humans at this tick (also used by prewarm and tests). */
   actorsAt(elapsedMs: number, animClockMs: number, camera: HybridCameraState): HybridRenderActor[] {
     const s = this.state;
@@ -182,8 +191,10 @@ export class HybridDirector implements ClipDirector {
     const label = camera.presetLabel;
     const cut = this.lastLabel !== null && label !== this.lastLabel && (label === "cut" || this.lastLabel === "dolly");
     this.lastLabel = label;
-    const rig = this.getRig();
     const strikerFaceState = hybridStrikerFaceAt(s.anchors, at);
+    // Hybrid-only acting (#3) times its own poses and faces on the anim clock, like the squad.
+    const strikerActing = sampleHybridStrikerActing(s.clip, sample.animClockMs, s.reducedMotion);
+    const keeperActing = sampleHybridKeeperActing(s.clip, sample.animClockMs, s.reducedMotion);
     const lookDir: -1 | 0 | 1 = sample.ball.projected.screenX === sample.striker.projected.screenX
       ? 0
       : sample.ball.projected.screenX > sample.striker.projected.screenX
@@ -201,6 +212,7 @@ export class HybridDirector implements ClipDirector {
             isBear: s.rig === "bear",
             face: strikerFaceState.face,
             cheekCols: strikerFaceState.cheekCols,
+            small: strikerActing,
             lookDir,
           }
         : null,
@@ -210,19 +222,28 @@ export class HybridDirector implements ClipDirector {
             position: sample.keeper.position,
             frameId: sample.keeper.frameId,
             bobY: sample.keeper.bobY,
-            face: hybridKeeperFaceAt(s.anchors, at),
+            face: keeperActing?.face ?? hybridKeeperFaceAt(s.anchors, at),
+            grounded: keeperActing !== null,
           },
       numbers: s.numbers,
-      teamKit: { primaryHex: rig?.jerseyPrimaryHex ?? ATLAS_KIT_HEX },
+      ...this.kits(),
       nowMs: at,
       frozen: sample.isFreezeFrame,
       cut,
       windowBottom: context.windowBottom,
       reducedMotion: s.reducedMotion,
       silhouette: this.settings.silhouette,
-      ball: { position: sample.ball.position, visible: sample.ball.visible },
+      ball: { position: sample.ball.position, visible: sample.ball.visible, sizePx: sample.ball.sizePx },
       worldOffset: context.worldOffset,
     });
+  }
+
+  /** Mates wear the equipped skin's jersey; the rivals' kit is chosen against it. */
+  private kits(): { readonly teamKit: { readonly primaryHex: string }; readonly rivalKit: RivalKit } {
+    const rig = this.getRig();
+    const primaryHex = rig?.jerseyPrimaryHex ?? ATLAS_KIT_HEX;
+    const team = rig && isOptionAStripedKit(rig) ? [primaryHex, rig.jerseySecondaryHex] : [primaryHex];
+    return { teamKit: { primaryHex }, rivalKit: pickRivalKit(team) };
   }
 
   skipToEpilogueEnd(): void {
@@ -243,7 +264,7 @@ export class HybridDirector implements ClipDirector {
     const renderer = this.renderer;
     if (!s || !renderer || !s.squad || typeof setTimeout !== "function") return;
     const ticks = hybridClipTickTimesMs(s.timeline.durationMs);
-    const kit = { primaryHex: this.getRig()?.jerseyPrimaryHex ?? ATLAS_KIT_HEX };
+    const { teamKit, rivalKit } = this.kits();
     let i = 0;
     const step = () => {
       this.prewarmTimer = null;
@@ -252,7 +273,7 @@ export class HybridDirector implements ClipDirector {
       while (i < ticks.length && Date.now() - started < 2) {
         const t = ticks[i]!;
         const camera = this.cameraAt(t);
-        renderer.prewarm(this.actorsAt(t, t, camera), camera, s.wideCamera, kit);
+        renderer.prewarm(this.actorsAt(t, t, camera), camera, s.wideCamera, teamKit, rivalKit);
         i += 3;
       }
       if (i < ticks.length) this.prewarmTimer = setTimeout(step, 0);

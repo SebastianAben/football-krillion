@@ -368,6 +368,15 @@ async function main() {
     writeFileSync(join(OUTPUT_DIR, "npc-pass.png"), encodeRgbaPng(payload.npcPassWidth, passRgba.length / (4 * payload.npcPassWidth), passRgba));
     console.log("  npc-pass bboxes:", JSON.stringify(payload.npcPassBboxes));
 
+    const shootRgba = Buffer.from(payload.npcShootRgbaBase64, "base64");
+    writeFileSync(join(OUTPUT_DIR, "npc-shoot.png"), encodeRgbaPng(payload.npcShootWidth, shootRgba.length / (4 * payload.npcShootWidth), shootRgba));
+    console.log("  npc-shoot bboxes:", JSON.stringify(payload.npcShootBboxes), "chest/boot b96:", JSON.stringify(payload.npcShootProbesB96));
+
+    const smallRgba = Buffer.from(payload.strikerSmallRgbaBase64, "base64");
+    writeFileSync(join(OUTPUT_DIR, "striker-small.png"), encodeRgbaPng(payload.strikerSmallWidth, smallRgba.length / (4 * payload.strikerSmallWidth), smallRgba));
+    writeFileSync(join(OUTPUT_DIR, "striker-small.json"), `${JSON.stringify(payload.strikerSmallManifest)}\n`);
+    console.log("  striker-small:", payload.strikerSmallManifest.heightPx, "px at", payload.strikerSmallManifest.bakePxPerM, "px/m");
+
     const slideRgba = Buffer.from(payload.kneeSlideRgbaBase64, "base64");
     const slideWidth = payload.kneeSlideWidth;
     writeFileSync(join(OUTPUT_DIR, "knee-slide.png"), encodeRgbaPng(slideWidth, slideRgba.length / (4 * slideWidth), slideRgba));

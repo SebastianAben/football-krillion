@@ -32,7 +32,7 @@ export interface ShirtNumberSource {
 
 export interface ShirtNumberGlyphs {
   /** null = no number at this bucket. */
-  glyphFor(bucket: KeeperSizeBucket, n: number): PixelBuffer | null;
+  glyphFor(bucket: KeeperSizeBucket, n: number, darkInk?: boolean): PixelBuffer | null;
 }
 
 /** Spec placeholder numbers by `numberSlot`, skipping the striker's number for teammates. */
@@ -75,15 +75,18 @@ export class PlaceholderNumberSource implements ShirtNumberSource {
 
 /** Light shirt-number ink (`REAR_NUMBER_INK` lit step), the same white the factory stamps at b96. */
 const GLYPH_INK = "#F3F6F5";
+/** Same digits on a light shirt (boot ramp, darkest step). */
+const GLYPH_INK_DARK = "#1C1D2B";
 
 /** Digits only at b96, 2 px strokes, 2 px gap; null below (current glyph set, §4.6). */
 export class B96OnlyGlyphs implements ShirtNumberGlyphs {
-  private readonly cache = new Map<number, PixelBuffer>();
+  private readonly cache = new Map<string, PixelBuffer>();
 
-  glyphFor(bucket: KeeperSizeBucket, n: number): PixelBuffer | null {
+  glyphFor(bucket: KeeperSizeBucket, n: number, darkInk = false): PixelBuffer | null {
     if (bucket < 96) return null;
     const num = Math.max(0, Math.min(99, Math.round(n)));
-    const hit = this.cache.get(num);
+    const key = `${num}:${darkInk}`;
+    const hit = this.cache.get(key);
     if (hit) return hit;
     const digits = String(num);
     const k = 2;
@@ -93,11 +96,11 @@ export class B96OnlyGlyphs implements ShirtNumberGlyphs {
       const glyph = REAR_DIGITS_3X5[digits[d]!]!;
       for (let gy = 0; gy < 5 * k; gy += 1) {
         for (let gx = 0; gx < 3 * k; gx += 1) {
-          if (glyph[Math.floor(gy / k)]![Math.floor(gx / k)] === "#") buf.setPixel(d * (3 * k + k) + gx, gy, GLYPH_INK);
+          if (glyph[Math.floor(gy / k)]![Math.floor(gx / k)] === "#") buf.setPixel(d * (3 * k + k) + gx, gy, darkInk ? GLYPH_INK_DARK : GLYPH_INK);
         }
       }
     }
-    this.cache.set(num, buf);
+    this.cache.set(key, buf);
     return buf;
   }
 }

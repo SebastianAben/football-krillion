@@ -86,9 +86,9 @@ export function hybridGoalMouthRect(camera: CameraLike): ScreenBox {
 }
 
 /** Ball sprite box at its hybrid size. */
-export function hybridBallBox(ball: PitchPoint, camera: CameraLike): ScreenBox {
+export function hybridBallBox(ball: PitchPoint, camera: CameraLike, sizePx?: number): ScreenBox {
   const p = projectPitch(ball, camera);
-  const r = selectHybridBallSizePx(p.scale) / 2;
+  const r = (sizePx ?? selectHybridBallSizePx(p.scale)) / 2;
   return { left: p.screenX - r, right: p.screenX + r, top: p.screenY - r, bottom: p.screenY + r };
 }
 

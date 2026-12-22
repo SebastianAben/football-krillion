@@ -48,9 +48,11 @@ function overrideBox(override: GimmickKeeperOverride, cam: HybridCameraState) {
 }
 
 const targets: Record<GoalAnimationId, [wide: number, dolly?: number]> = {
-  tap_in_back_post: [212],
-  tap_in_rebound_poach: [230],
-  tap_in_goal_line_walk_in: [266],
+  // Shorter focal lengths track the tap-in run-ups into a 249 px goal at contact.
+  tap_in_back_post: [193],
+  tap_in_rebound_poach: [204],
+  // Pushes in from 218 to 266 px while he runs; reduced motion holds 252 px (`calmWidths`).
+  tap_in_goal_line_walk_in: [218],
   inside_box_near_post_drive: [200],
   inside_box_penalty_finesse: [200],
   inside_box_acrobatic_header_chip: [200],
@@ -67,6 +69,7 @@ const targets: Record<GoalAnimationId, [wide: number, dolly?: number]> = {
   miss_hit_the_woodwork: [175, 228],
   miss_skied_over_the_bar: [175],
 };
+const calmWidths: Partial<Record<GoalAnimationId, number>> = { tap_in_goal_line_walk_in: 252 };
 const ids = Object.keys(targets) as GoalAnimationId[];
 const rigs = ["striker", "bear"] as const;
 const modes = [[false, "hold_wide"], [true, "hold_wide"], [true, "cut"]] as const;
@@ -96,18 +99,64 @@ describe("PB05c S4 lens coverage", () => {
         const cam = evaluateHybridClipCamera(preset, timeline, resolveHybridClipAnchors(timeline, false), rig, timeline.contactTimeMs);
         if (timeline.airborneContact) {
           expect(timeline.ballStart).toEqual(legacy.ballStart);
+        } else if (id === "tap_in_goal_line_walk_in") {
+          // Authored: the ball waits on the line and he plays it with his other boot, facing us.
+          expect(timeline.ballStart).toEqual({ xM: 1.66, yM: 0.11, zM: 0.2 });
         } else {
           const dx = OPTION_A_CONTACT_BOOT_DX[rig][id] ?? CONTACT_BOOT_PX.dx;
           const px = projectPitch(timeline.ballStart, cam).screenX - projectPitch(timeline.strikerContact, cam).screenX;
           expect(px).toBe(timeline.mirror ? -dx : dx);
         }
-        if (timeline.outcome === "tap_in") {
-          expect(preset).toMatchObject({ strikerScale: 1.2, follow: "track_striker_z", wide: { focalLength: 400, camY: 2.9, horizonY: 176 } });
+        if (id === "tap_in_goal_line_walk_in") {
+          expect(preset).toMatchObject({ strikerScale: 1, follow: "static", wide: { focalLength: 432, gapM: 12, camY: 4, horizonY: 122 } });
         }
       }
     }
     const drive = "inside_box_near_post_drive";
     expect(getHybridBackViewTimeline(drive, "striker").framingCamX).not.toBe(getHybridBackViewTimeline(drive, "bear").framingCamX);
+  });
+
+  it.each([
+    ["tap_in_back_post", 7.7],
+    ["tap_in_rebound_poach", 7.807518796992482],
+  ] as const)("%s tracks the run-up and preserves the S4 boot contact and finish", (id, gapM) => {
+    const source = getAuthoredBackViewTimeline(id);
+    for (const rig of rigs) {
+      const before = frameBackViewTimeline(source, rig, 0, 0, { wide: { focalLength: 400, gapM } });
+      const timeline = getHybridBackViewTimeline(id, rig);
+      const preset = resolveHybridCameraPreset(timeline);
+      expect(preset).toMatchObject({ strikerScale: 1.2, follow: "track_striker_z" });
+      expect(timeline.ballStart).toEqual(before.ballStart);
+      expect(HYBRID_LENS_INTENTS[id].entryMs).toBeUndefined();
+      for (const [rm, policy] of modes) {
+        const anchors = resolveHybridClipAnchors(timeline, rm);
+        for (const ms of [0, ...hybridClipTickTimesMs(timeline.contactTimeMs)]) {
+          const cam = evaluateHybridClipCamera(preset, timeline, anchors, rig, ms, policy);
+          const frame = sampleHybridClipFrame(timeline, ms, rm, cam);
+          expect(frame.striker.projected.scale).toBeCloseTo(55.5, 8);
+        }
+        for (const ms of [500, ...hybridClipTickTimesMs(timeline.durationMs).filter((t) => t > 500)]) {
+          expect(sampleHybridBallTrack(timeline, ms, rm)).toEqual(sampleHybridBallTrack(before, ms, rm));
+        }
+      }
+    }
+  });
+
+  it.each(rigs)("#3 %s pushes in while he runs, stands still from the backheel on, and holds still under reduced motion", (rig) => {
+    const timeline = getHybridBackViewTimeline("tap_in_goal_line_walk_in", rig);
+    const preset = resolveHybridCameraPreset(timeline);
+    const zs = (rm: boolean) => [0, ...hybridClipTickTimesMs(timeline.durationMs)].map((t) =>
+      ({ t, z: evaluateHybridClipCamera(preset, timeline, resolveHybridClipAnchors(timeline, rm), rig, t).camZ }));
+    const moving = zs(false);
+    for (let i = 1; i < moving.length; i += 1) {
+      const step = moving[i - 1]!.z - moving[i]!.z;
+      expect(step, `${moving[i]!.t}`).toBeGreaterThanOrEqual(0);
+      // No lurch: at most 10 m/s, and settled before he turns round.
+      expect(step).toBeLessThanOrEqual(0.17);
+      if (moving[i]!.t > 550) expect(step).toBeLessThanOrEqual(0.02);
+      if (moving[i]!.t > timeline.contactTimeMs + 17) expect(step).toBe(0);
+    }
+    expect(new Set(zs(true).map(({ z }) => z)).size).toBe(1);
   });
 
   it.each(rigs)("#8 %s shows the run-up and box without moving the D2 knuckleball", (rig) => {
@@ -125,6 +174,8 @@ describe("PB05c S4 lens coverage", () => {
   });
 
   it.each([
+    "tap_in_back_post",
+    "tap_in_rebound_poach",
     "inside_box_near_post_drive",
     "inside_box_penalty_finesse",
     "inside_box_acrobatic_header_chip",
@@ -200,6 +251,7 @@ describe("PB05c S4 lens coverage", () => {
   it.each(ids)("C1b %s at every tick, exact beats and cuts", (id) => {
     const [wideTarget, endTarget] = targets[id];
     const widths = new Set<number>();
+    const calm = new Set<number>();
     const endWidths = new Set<number>();
     for (const rig of rigs) {
       const timeline = getHybridBackViewTimeline(id, rig);
@@ -226,7 +278,7 @@ describe("PB05c S4 lens coverage", () => {
           const cam = evaluateHybridClipCamera(preset, timeline, anchors, rig, t, policy);
           const sample = sampleHybridClipFrame(timeline, t, rm, cam);
           const label = [id, rig, rm, policy, t].join("/");
-          if (t === 0) widths.add(goalWidth(cam));
+          if (t === 0) (rm && calmWidths[id] ? calm : widths).add(goalWidth(cam));
           if (t === timeline.impactAtMs && !rm && endTarget) endWidths.add(goalWidth(cam));
           if (rm && (policy === "hold_wide" || !anchors.goal)) expect(cam.presetLabel, label).toBe("wide");
           if (t >= anchors.wall.cut) expect(cam.presetLabel, label).toBe("wide");
@@ -271,6 +323,8 @@ describe("PB05c S4 lens coverage", () => {
       }
     }
     for (const width of widths) expect(Math.abs(width - wideTarget)).toBeLessThanOrEqual(2);
+    expect(calm.size > 0).toBe(calmWidths[id] !== undefined);
+    for (const width of calm) expect(Math.abs(width - calmWidths[id]!)).toBeLessThanOrEqual(2);
     if (endTarget) {
       expect(endWidths.size).toBeGreaterThan(0);
       for (const width of endWidths) expect(Math.abs(width - endTarget)).toBeLessThanOrEqual(2);

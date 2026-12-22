@@ -1958,6 +1958,7 @@ export class StadiumStageController {
           strikerLayer: this.strikerLayer,
           striker: this.strikerSprite,
           keeper: this.keeperSprite,
+          keeperShadow: this.keeperShadowSprite,
           screenOverlay: this.screenOverlayLayer,
         },
         options
@@ -3321,6 +3322,7 @@ export class StadiumStageController {
     let strikerMeta = undefined;
     let optAirLiftPx = 0;
     let optImpactFlashActive = false;
+    let smallStrikerDrawn = false;
     const rigKind = this.getActiveRigKind();
 
     if (this.strikerSprite && this.optionAStrikerCache && this.optionAAtlas) {
@@ -3346,18 +3348,28 @@ export class StadiumStageController {
         optAirLiftPx = optSel.liftPx;
         optImpactFlashActive = optSel.impactFlash;
 
-        const texSet = this.optionAStrikerCache.getOrBuild(
-          this.state.equippedRig,
-          optSel.mirror
-        );
-        const activeTex = optSel.impactFlash
-          ? texSet.getImpactFlashTexture(optSel.frameId)
-          : texSet.getFrame(optSel.frameId);
-        this.strikerSprite.texture = activeTex;
-        this.strikerSprite.anchor.set(
-          texSet.ax / texSet.cell,
-          texSet.ay / texSet.cell
-        );
+        // PB05c S8: hybrid #3 draws the native small striker (no sheet: the 116 px art as before).
+        const smallFrame = this.clipDirector.kind === "hybrid"
+          ? this.hybridDirector?.smallStrikerFrame(anim.animationId, sample.animClockMs) ?? null
+          : null;
+        const smallSet = smallFrame && this.optionAStrikerCache.getOrBuildSmall(this.state.equippedRig);
+        smallStrikerDrawn = Boolean(smallSet);
+        if (smallFrame && smallSet) {
+          this.strikerSprite.texture = smallSet.getFrame(smallFrame);
+          this.strikerSprite.anchor.set(smallSet.ax / smallSet.cell, smallSet.ay / smallSet.cell);
+        } else {
+          const texSet = this.optionAStrikerCache.getOrBuild(
+            this.state.equippedRig,
+            optSel.mirror
+          );
+          this.strikerSprite.texture = optSel.impactFlash
+            ? texSet.getImpactFlashTexture(optSel.frameId)
+            : texSet.getFrame(optSel.frameId);
+          this.strikerSprite.anchor.set(
+            texSet.ax / texSet.cell,
+            texSet.ay / texSet.cell
+          );
+        }
         this.strikerSprite.scale.set(1, 1);
         this.strikerSprite.position.set(
           sample.striker.projected.screenX,
@@ -3489,7 +3501,9 @@ export class StadiumStageController {
           rigKind === "bear"
             ? this.themeTextures.strikerShadowsBear
             : this.themeTextures.strikerShadowsHuman;
-        this.strikerShadowSprite.texture = shadows[shadowIdx]!;
+        this.strikerShadowSprite.texture = smallStrikerDrawn
+          ? this.themeTextures.strikerShadowsSmall[rigKind === "bear" ? "bear" : "striker"]
+          : shadows[shadowIdx]!;
         this.strikerShadowSprite.position.set(
           sample.striker.projected.screenX + (strikerMeta?.groundContactDx ?? 0),
           sample.striker.projected.screenY

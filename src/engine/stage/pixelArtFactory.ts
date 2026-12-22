@@ -273,8 +273,38 @@ export const PIXEL_FONT_6X9_CONDENSED: Readonly<Record<string, readonly string[]
   "9": [".####.", "##..##", "##..##", "##..##", ".#####", "....##", "....##", "...##.", ".###.."],
 };
 
+/** Bold 5×7 digits (2 px stems) for the small striker art (`strikerSmall.ts`). */
+export const PIXEL_FONT_5X7_BOLD: Readonly<Record<string, readonly string[]>> = {
+  "0": [".###.", "##.##", "##.##", "##.##", "##.##", "##.##", ".###."],
+  "1": [".##..", "###..", ".##..", ".##..", ".##..", ".##..", "####."],
+  "2": ["####.", "...##", "...##", ".###.", "##...", "##...", "#####"],
+  "3": ["####.", "...##", "...##", ".###.", "...##", "...##", "####."],
+  "4": ["##.##", "##.##", "##.##", "#####", "...##", "...##", "...##"],
+  "5": ["#####", "##...", "##...", "####.", "...##", "...##", "####."],
+  "6": [".###.", "##...", "##...", "####.", "##.##", "##.##", ".###."],
+  "7": ["#####", "...##", "...##", "..##.", "..##.", ".##..", ".##.."],
+  "8": [".###.", "##.##", "##.##", ".###.", "##.##", "##.##", ".###."],
+  "9": [".###.", "##.##", "##.##", ".####", "...##", "...##", ".###."],
+};
+
+/** Condensed 4×7 digits for a foreshortened back on the small striker art. */
+export const PIXEL_FONT_4X7_CONDENSED: Readonly<Record<string, readonly string[]>> = {
+  "0": [".##.", "#.##", "#.##", "#.##", "#.##", "#.##", ".##."],
+  "1": [".##.", "###.", ".##.", ".##.", ".##.", ".##.", "####"],
+  "2": ["###.", "..##", "..##", ".##.", "##..", "##..", "####"],
+  "3": ["###.", "..##", "..##", ".##.", "..##", "..##", "###."],
+  "4": ["#.##", "#.##", "#.##", "####", "..##", "..##", "..##"],
+  "5": ["####", "##..", "##..", "###.", "..##", "..##", "###."],
+  "6": [".###", "##..", "##..", "###.", "##.#", "##.#", ".##."],
+  "7": ["####", "..##", "..##", ".##.", ".##.", ".##.", ".##."],
+  "8": [".##.", "#.##", "#.##", ".##.", "#.##", "#.##", ".##."],
+  "9": [".##.", "#.##", "#.##", ".###", "..##", "..##", "###."],
+};
+
 export interface StampPixelDigitsOptions {
-  /** Use the condensed 6×9 font (foreshortened back). */
+  /** Use the 5×7 / 4×7 fonts (small striker art). */
+  readonly small?: boolean;
+  /** Use the condensed font of the size (foreshortened back). */
   readonly narrow?: boolean;
   /** Shift the top four glyph rows by ±1 px so the number leans with a rolled torso. */
   readonly shear?: -1 | 0 | 1;
@@ -301,11 +331,13 @@ export function stampPixelDigits7x9Outlined(
   if (clean.length === 0) {
     return;
   }
-  const font = options.narrow ? PIXEL_FONT_6X9_CONDENSED : PIXEL_FONT_7X9;
+  const font = options.small
+    ? options.narrow ? PIXEL_FONT_4X7_CONDENSED : PIXEL_FONT_5X7_BOLD
+    : options.narrow ? PIXEL_FONT_6X9_CONDENSED : PIXEL_FONT_7X9;
   const shear = options.shear ?? 0;
   const clip = options.clip;
-  const digitW = options.narrow ? 6 : 7;
-  const digitH = 9;
+  const digitW = (options.small ? 5 : 7) - (options.narrow ? 1 : 0);
+  const digitH = options.small ? 7 : 9;
   const gap = 1;
   const totalW = clean.length * digitW + Math.max(0, clean.length - 1) * gap;
   const startX = Math.round(cx - totalW / 2);
@@ -757,6 +789,8 @@ export interface StadiumThemeTextures {
   readonly strikerShadowBear: Texture;
   readonly strikerShadowsHuman: readonly [Texture, Texture, Texture];
   readonly strikerShadowsBear: readonly [Texture, Texture, Texture];
+  /** Grounded contact shadows of the small striker art (hybrid #3, `strikerSmall.ts`). */
+  readonly strikerShadowsSmall: { readonly striker: Texture; readonly bear: Texture };
   readonly keeperShadows: BackViewKeeperShadowAtlas;
   readonly keeper: BackViewKeeperAtlas | null;
   readonly snowFar: Texture;
@@ -2826,6 +2860,10 @@ export function buildStadiumThemeTextures(
     buildContactShadowTexture(36, 5, shadowHex),
     buildContactShadowTexture(26, 4, shadowHex),
   ];
+  const strikerShadowsSmall = {
+    striker: buildContactShadowTexture(25, 4, shadowHex),
+    bear: buildContactShadowTexture(33, 4, shadowHex),
+  };
   const keeperShadows = buildBackViewKeeperShadowAtlas(shadowHex);
 
   return {
@@ -2853,6 +2891,7 @@ export function buildStadiumThemeTextures(
     strikerShadowBear: strikerShadowsBear[0],
     strikerShadowsHuman,
     strikerShadowsBear,
+    strikerShadowsSmall,
     keeperShadows,
     keeper: includeLegacyKeeperAtlas
       ? buildBackViewKeeperAtlas(artSources.keeperFrontview, keeperShadows)
@@ -2889,6 +2928,8 @@ export function destroyStadiumThemeTextures(
   push(textures.strikerShadowBear);
   for (const t of textures.strikerShadowsHuman) push(t);
   for (const t of textures.strikerShadowsBear) push(t);
+  push(textures.strikerShadowsSmall.striker);
+  push(textures.strikerShadowsSmall.bear);
   push(textures.snowFar);
   push(textures.snowMid);
   push(textures.snowNear);

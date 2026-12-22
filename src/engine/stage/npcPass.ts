@@ -5,6 +5,10 @@
  * figure faces the camera, turned toward screen left (the pass direction), and kicks with the
  * right foot (screen left from the front).
  *
+ * Front art may be mirrored for a pass toward screen RIGHT (#1): C6 forbids flipping rear art and
+ * shirt numbers, and the chest carries no number (the overlay is rear-only). The native face patch
+ * flips with the body; the pass then reads as left-footed. Pinned in npcShootPoses.test.ts.
+ *
  * Sheet layout: one row of `NPC_PASS_FRAMES` per keeper bucket, buckets stacked in
  * `NPC_PASS_BUCKETS` order; cell size and anchor per bucket are the keeper sheet's
  * (`atlas-manifest.json` keeper buckets, pinned by a test). Shared by the baker and the runtime

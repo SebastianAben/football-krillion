@@ -7,6 +7,7 @@
 import type { PixelBuffer } from "../pixelArtFactory";
 import type { KeeperSizeBucket } from "../pitchProjection";
 import { hexToRgb } from "../stagePalette";
+import type { StrikerSmallFrame } from "../strikerSmall";
 import type { NpcFaceState, StrikerFaceState } from "./types";
 
 /** Exact allowed face palette hexes (§2.3 & §2.5, Option A hexes only). */
@@ -372,6 +373,76 @@ export function stampStrikerCheekReveal(
   return anchor;
 }
 
+type SmallFace = readonly [eyeL: number, eyeR: number, eyeY: number, mouthX: number, mouthY: number];
+const face = (striker: SmallFace, bear: SmallFace) => ({ striker, bear });
+
+/**
+ * Face layout of the small striker's front frames (`strikerSmall.ts`), cell px: left column of each
+ * 2x2 eye, eye row, left column and row of the mouth. Authored per frame because the raised arms, the
+ * bowed head at the backheel and the bear's muzzle would all fool `detectFaceAnchor`.
+ */
+export const STRIKER_SMALL_FRONT_FACE = {
+  turn_front: face([58, 62, 44, 59, 47], [56, 60, 42, 57, 48]),
+  line_wait: face([59, 64, 44, 61, 47], [58, 65, 42, 60, 48]),
+  line_glance: face([58, 63, 44, 60, 47], [56, 61, 42, 57, 48]),
+  line_shrug_rise: face([59, 64, 44, 61, 47], [59, 65, 42, 60, 48]),
+  line_shrug: face([60, 65, 44, 61, 47], [59, 66, 43, 61, 48]),
+  heel_load: face([58, 63, 43, 60, 46], [57, 63, 41, 58, 47]),
+  heel_hit: face([60, 65, 48, 61, 51], [58, 65, 46, 60, 53]),
+  heel_follow: face([60, 65, 51, 62, 54], [59, 65, 51, 60, 57]),
+  arms_rise: face([60, 65, 45, 62, 48], [60, 67, 43, 61, 49]),
+  arms_wide: face([60, 65, 44, 62, 47], [60, 67, 42, 61, 48]),
+  arms_wide_high: face([60, 65, 44, 62, 47], [60, 67, 42, 61, 48]),
+} as const satisfies Partial<Record<StrikerSmallFrame, { readonly striker: SmallFace; readonly bear: SmallFace }>>;
+export type StrikerSmallFrontFrame = keyof typeof STRIKER_SMALL_FRONT_FACE;
+
+export function isStrikerSmallFrontFrame(id: string): id is StrikerSmallFrontFrame {
+  return id in STRIKER_SMALL_FRONT_FACE;
+}
+
+/** Front face on a small striker cell. `none` leaves the cell untouched. */
+export function stampStrikerSmallFrontFace(
+  buf: PixelBuffer, frame: StrikerSmallFrontFrame, state: StrikerFaceState, isBear: boolean, ballDir: -1 | 0 | 1 = 0,
+): void {
+  if (state === "none") return;
+  const [eyeL, eyeR, eyeY, mouthX, mouthY] = STRIKER_SMALL_FRONT_FACE[frame][isBear ? "bear" : "striker"];
+  const { ink, eyeWhite, mouth, teeth } = HYBRID_FACE_HEX;
+  const brow = isBear ? HYBRID_FACE_HEX.bearBrow : HYBRID_FACE_HEX.humanBrow;
+  for (const [ex, right] of [[eyeL, false], [eyeR, true]] as const) {
+    if (state === "happy") {
+      // ^ ^, mirrored about the face centre.
+      const mid = right ? ex + 1 : ex;
+      setFacePixel(buf, mid, eyeY, ink);
+      setFacePixel(buf, mid - 1, eyeY + 1, ink);
+      setFacePixel(buf, mid + 1, eyeY + 1, ink);
+      continue;
+    }
+    if (state === "grit") {
+      fillFaceRect(buf, ex, eyeY + 1, 2, 1, ink);
+    } else if (isBear) {
+      fillFaceRect(buf, ex, eyeY, 2, 2, HYBRID_FACE_HEX.bearEye);
+      setFacePixel(buf, ex + (ballDir > 0 ? 1 : 0), eyeY, HYBRID_FACE_HEX.bearGlint);
+    } else {
+      fillFaceRect(buf, ex, eyeY, 2, 2, eyeWhite);
+      const inkX = ballDir > 0 ? ex + 1 : ballDir < 0 ? ex : right ? ex : ex + 1;
+      fillFaceRect(buf, inkX, state === "wide" ? eyeY + 1 : eyeY, 1, state === "wide" ? 1 : 2, ink);
+    }
+    fillFaceRect(buf, ex, eyeY - 1, 2, 1, brow);
+  }
+  if (state === "focus") {
+    fillFaceRect(buf, mouthX + 1, mouthY, 2, 1, mouth);
+  } else if (isBear) {
+    // One row between the nose and the collar.
+    fillFaceRect(buf, mouthX, mouthY, 5, 1, mouth);
+    if (state !== "wide") fillFaceRect(buf, mouthX + 1, mouthY, 3, 1, teeth);
+  } else if (state === "wide") {
+    fillFaceRect(buf, mouthX + 1, mouthY, 2, 2, mouth);
+  } else {
+    fillFaceRect(buf, mouthX, mouthY, 4, 1, teeth);
+    fillFaceRect(buf, mouthX, mouthY + 1, 4, 1, mouth);
+  }
+}
+
 /**
  * Stamps §2.5 bucket-scaled expressive NPC faces strictly inside the detected
  * skin region of front-facing keeper/wall/excluder/manager heads.
@@ -466,14 +537,22 @@ export const NPC_HEAD_SKIN_BOXES: Readonly<Record<string, Readonly<Record<FaceBu
   def_recoil: { 44: [3, 7, 8, 11], 68: [3, 11, 11, 18], 96: [4, 15, 15, 25] },
   def_hands_hips: { 44: [9, 14, 4, 7], 68: [13, 22, 6, 10], 96: [17, 30, 8, 15] },
   exc_lie: { 44: [5, 10, 5, 10], 68: [7, 15, 8, 17], 96: [10, 22, 11, 24] },
+  def_tackle_beaten: { 44: [5, 10, 5, 10], 68: [7, 15, 8, 17], 96: [10, 22, 11, 24] },
+  def_tackle: { 44: [5, 9, 7, 12], 68: [9, 16, 11, 19], 96: [13, 22, 16, 26] },
   ref_duck: { 44: [8, 12, 5, 7], 68: [12, 20, 6, 11], 96: [16, 27, 8, 15] },
   ready_0: { 44: [30, 35, 14, 16], 68: [46, 55, 22, 26], 96: [65, 78, 29, 37] },
   lie_beaten_l: { 44: [16, 21, 35, 40], 68: [24, 32, 54, 63], 96: [34, 46, 76, 89] },
   lie_beaten_r: { 44: [44, 49, 35, 40], 68: [69, 77, 54, 63], 96: [97, 109, 76, 89] },
+  // The keeper of #3 only: the band search below takes the raised glove of this frame for his head.
+  grounded_land_slide_r: { 44: [45, 49, 33, 38], 68: [69, 76, 52, 60], 96: [98, 107, 73, 83] },
 };
 
 /** Rear-facing poses never get a face. */
-export const NPC_REAR_FACING_POSES: ReadonlySet<string> = new Set(["def_look_back", "mgr_turn"]);
+export const NPC_REAR_FACING_POSES: ReadonlySet<string> = new Set([
+  "def_look_back", "mgr_turn",
+  // PB05c S8 (#2 first shooter): npc-shoot.png is rear art only.
+  "def_shoot_plant", "def_shoot_swing", "def_shoot_contact", "def_shoot_follow",
+]);
 
 /**
  * Frames without a measured box that still show a front face. They locate the
@@ -485,6 +564,8 @@ const NPC_BAND_FACE_FRAMES: ReadonlySet<string> = new Set([
   "mgr_hands_head_0", "mgr_hands_head_1",
   // Keeper beaten / recovery frames keep their despair face through the post-goal beat.
   "kneel_beaten", "beaten", "land_slide_l", "land_slide_r", "get_up_l", "get_up_r",
+  // PB05c S8: the keeper rushing out at #3 faces the camera (only that clip uses the run).
+  "rush_0",
   // Owner 2026-12-20 (#9 pass-in): the passer keeps his face through the chip.
   "def_pass_plant", "def_pass_swing", "def_pass_contact", "def_pass_follow",
 ]);

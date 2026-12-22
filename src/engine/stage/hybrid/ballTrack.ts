@@ -5,7 +5,7 @@
  * Segments, in wall-clock order:
  * 1. approach      [0, contact)            `sampleHybridBallApproach`: `sampleBallApproach` (`via`,
  *                                          `approachFromBallStart`), or a teammate pass-in for the
- *                                          clips in `HYBRID_APPROACH_OVERRIDES` (#6 and #9)
+ *                                          clips in `HYBRID_APPROACH_OVERRIDES` (#1, #2, #6 and #9)
  * 2. strike_hold   [contact, flightStart)  flight sampler at progress 0 (ball on the boot)
  * 3. flight        [flightStart, impact)   `sampleHybridBallFlight` (warped; D2a curl override)
  * 4. impact_hold   [impact, impact + stop) after-impact sampler, frozen at the target
@@ -172,55 +172,72 @@ export function sampleHybridBallFlight(timeline: BackViewAnimationTimeline, time
   return { ...legacy, xM: hybridCurlLateralXM(override, entry, timeline.ballTarget.xM, legacy.xM, t) };
 }
 
-/**
- * Hybrid-only pre-contact approach override (owner request 2026-12-20 on #9: "the ball should not
- * drop out of the sky"). A visible squad teammate (`passerId`, authored in the clip's squad spec)
- * stands with the ball at his boot and chips it to the striker.
- *
- * The ball rests on the turf until release. Horizontal travel is linear.
- * For an elevated header, fit the parabola through both heights with a
- * descending arrival. Contact, hold and subsequent flight remain production.
- */
-export interface HybridApproachOverride {
-  /** Squad actor id of the passer; `squadSampler` gives him the pass poses timed on `releaseMs`. */
+/** A teammate plays the ball to the striker, or shoots into the keeper's parry.
+ * Only front-facing passes may be mirrored. Rear shots carry a shirt number. */
+export type HybridApproachOverride = {
   readonly passerId: string;
-  /** Wall ms the passer's boot meets the ball (before contact: wall = anim clock there). */
+  /** Wall and animation time agree up to release, before any parry stop. */
   readonly releaseMs: number;
-  /** Ball rest point at the passer's boot (m, on the turf). */
   readonly from: { readonly xM: number; readonly zM: number };
-  /** Apex height of the chip (m). */
   readonly apexYM: number;
-}
+} & (
+  | { readonly pose: "pass"; readonly mirror: boolean; readonly arrival: "contact" }
+  | {
+      readonly pose: "shoot"; readonly mirror: false; readonly arrival: "parry";
+      /** The keeper's gloves at the parry. The production waypoint is 1 m below them on screen. */
+      readonly parryAt: PitchPoint;
+    }
+);
 
-/**
- * Both passers face the camera and kick toward screen left. #6 starts
- * from the right of the diving striker and lofts the ball over the marker.
- * #9 still uses the original turf-to-turf parabola.
- */
 export const HYBRID_APPROACH_OVERRIDES: Readonly<Partial<Record<GoalAnimationId, HybridApproachOverride>>> = {
-  inside_box_acrobatic_header_chip: { passerId: "t2h_far", releaseMs: 200, from: { xM: 1.38, zM: 11.13 }, apexYM: 2.24 },
-  outside_box_edge_half_volley: { passerId: "t3v_layoff", releaseMs: 270, from: { xM: 1.95, zM: 17.8 }, apexYM: 1.6 },
+  tap_in_back_post: {
+    passerId: "t1b_square", pose: "pass", mirror: true, arrival: "contact",
+    releaseMs: 167, from: { xM: -1.45, zM: 3.32 }, apexYM: 0.17,
+  },
+  tap_in_rebound_poach: {
+    passerId: "t1p_shooter", pose: "shoot", mirror: false, arrival: "parry",
+    releaseMs: 233, from: { xM: 2.06, zM: 4.31 }, apexYM: 1.52,
+    parryAt: { xM: 1.42, yM: 1.5, zM: 0.9 },
+  },
+  inside_box_acrobatic_header_chip: {
+    passerId: "t2h_far", pose: "pass", mirror: false, arrival: "contact",
+    releaseMs: 200, from: { xM: 1.38, zM: 11.13 }, apexYM: 2.24,
+  },
+  outside_box_edge_half_volley: {
+    passerId: "t3v_layoff", pose: "pass", mirror: false, arrival: "contact",
+    releaseMs: 270, from: { xM: 1.95, zM: 17.8 }, apexYM: 1.6,
+  },
 };
 
 /** Approach sampler for the hybrid path: the override where one exists, else the production approach. */
 export function sampleHybridBallApproach(timeline: BackViewAnimationTimeline, timeMs: number): PitchPoint {
   const override = HYBRID_APPROACH_OVERRIDES[timeline.id];
   if (!override) return sampleBallApproach(timeline, timeMs);
-  const { ballStart, contactTimeMs } = timeline;
-  if (timeMs >= contactTimeMs) return ballStart;
+  // The parry moves to the gloves. Its time, the keeper's hold and the rebound's end stay production.
+  const { approach } = timeline;
+  const parryAtMs = override.arrival === "parry" ? approach?.via?.[0]?.atMs : undefined;
+  const via = override.arrival === "parry" && parryAtMs !== undefined
+    ? { atMs: parryAtMs, to: override.parryAt }
+    : undefined;
+  if (approach && via && timeMs >= via.atMs) {
+    return sampleBallApproach({ ...timeline, approach: { ...approach, via: [via] } }, timeMs);
+  }
+  if (timeMs >= timeline.contactTimeMs) return timeline.ballStart;
+  const target = via?.to ?? timeline.ballStart;
+  const arrivalMs = via?.atMs ?? timeline.contactTimeMs;
   const y0 = HYBRID_BALL_RADIUS_M;
   const { from, releaseMs, apexYM } = override;
   if (timeMs <= releaseMs) return { xM: from.xM, yM: y0, zM: from.zM };
-  const u = (timeMs - releaseMs) / (contactTimeMs - releaseMs);
+  const u = (timeMs - releaseMs) / (arrivalMs - releaseMs);
   // In vertex form, the two horizontal distances to the apex are
   // proportional to the square roots of the corresponding height drops.
-  const curvature = ballStart.yM === y0
+  const curvature = target.yM === y0
     ? 4 * (apexYM - y0)
-    : (Math.sqrt(apexYM - y0) + Math.sqrt(apexYM - ballStart.yM)) ** 2;
+    : (Math.sqrt(apexYM - y0) + Math.sqrt(apexYM - target.yM)) ** 2;
   return {
-    xM: from.xM + (ballStart.xM - from.xM) * u,
-    yM: y0 + (ballStart.yM - y0) * u + curvature * u * (1 - u),
-    zM: from.zM + (ballStart.zM - from.zM) * u,
+    xM: from.xM + (target.xM - from.xM) * u,
+    yM: y0 + (target.yM - y0) * u + curvature * u * (1 - u),
+    zM: from.zM + (target.zM - from.zM) * u,
   };
 }
 

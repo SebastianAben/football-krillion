@@ -14,6 +14,8 @@ import type {
   OptionAStrikerFrameId,
 } from "../../src/engine/stage/optionAFrameIds";
 import type { NpcPassFrame } from "../../src/engine/stage/npcPass";
+import type { NpcShootFrame } from "../../src/engine/stage/npcShoot";
+import type { StrikerSmallOnlyFrame } from "../../src/engine/stage/strikerSmall";
 
 export {
   OPTION_A_KEEPER_FRAME_IDS,
@@ -48,8 +50,11 @@ export interface CrescentSpec {
   readonly behindOnly?: boolean;
 }
 
-export interface StrikerFrameBakeSpec {
-  readonly id: OptionAStrikerFrameId;
+/** Main-sheet frames plus the poses only `striker-small.png` has. */
+export type StrikerBakeFrameId = OptionAStrikerFrameId | StrikerSmallOnlyFrame;
+
+export interface StrikerFrameBakeSpec<Id extends StrikerBakeFrameId = OptionAStrikerFrameId> {
+  readonly id: Id;
   readonly squash: readonly [dW: number, dH: number];
   readonly source:
     | { readonly kind: "lab"; readonly action: LabActionId; readonly tMs: number }
@@ -718,15 +723,43 @@ export const STRIKER_BAKE_SPECS: readonly StrikerFrameBakeSpec[] = [
   { id: "bicycle_shift", squash: [0, 0], source: { kind: "lab", action: "bicycle", tMs: 250 } },
 ];
 
-const STRIKER_SPEC_BY_ID = new Map<OptionAStrikerFrameId, StrikerFrameBakeSpec>(
-  STRIKER_BAKE_SPECS.map((s) => [s.id, s])
+/**
+ * Poses of #3 "The Wait" (`striker-small.png` only: the 116 px sheets must not change). Yaw 180 faces
+ * the camera; seen from the front the foot on the ball is his left, on the right of the screen.
+ */
+const waitPose = (id: StrikerSmallOnlyFrame, row: string): StrikerFrameBakeSpec<StrikerSmallOnlyFrame> =>
+  ({ id, squash: [0, 0], ground: true, source: { kind: "authored", pose: parsePoseRow(row) } });
+export const STRIKER_SMALL_POSE_SPECS: readonly StrikerFrameBakeSpec<StrikerSmallOnlyFrame>[] = [
+  waitPose("line_brake", "-0.06 | 8,0,-3 6 2 4 | 20,0,-48 44 16,0,52 44 | 26,0,-6 -34 12 | 30,0,8 -78 20"),
+  waitPose("sole_stop", "-0.03 | -2,0,-3 -4 0 10 | 0,0,-40 30 0,0,44 30 | 4,0,-5 -10 4 | 45,0,16 -63 20"),
+  waitPose("turn_back", "-0.03 | -3,34,0 -4 -2 0,-10,0 | -14,0,-34 40 14,0,34 36 | 8,0,-6 -14 6 | 42,0,16 -62 20"),
+  waitPose("turn_side", "-0.03 | -4,90,0 -4 -2 0,-30,0 | -30,0,-20 50 30,0,20 40 | 14,0,-4 -20 6 | 0,0,6 -52 6"),
+  waitPose("turn_front", "-0.02 | -1,142,-2 0 0 -2,-16,0 | -26,0,-38 72 -20,0,38 72 | 44,0,-34 -66 20 | 0,0,5 -6 2"),
+  waitPose("line_wait", "0 | 0,180,-3 2 2 -6,0,4 | -10,0,-56 30,0,92 -10,0,56 30,0,-92 | 58,0,-14 -78 20 | 0,0,5 -2 0"),
+  waitPose("line_glance", "0 | 0,176,-5 2 3 -4,-34,3 | -10,0,-56 30,0,92 -10,0,56 30,0,-92 | 56,0,-15 -76 20 | 0,0,7 -2 0"),
+  waitPose("line_shrug_rise", "0 | 0,180,-3 3 3 -8,0,6 | -14,0,-42 40,0,-44 -14,0,42 40,0,44 | 58,0,-14 -78 20 | 0,0,5 -2 0"),
+  waitPose("line_shrug", "0 | 0,180,-3 4 4 -10,0,8 | 0,0,-34 0,0,-84 0,0,34 0,0,84 | 58,0,-14 -78 20 | 0,0,5 -2 0"),
+  waitPose("heel_load", "-0.03 | 4,180,-3 4 2 -4,-14,0 | -10,0,-46 30 -20,0,40 30 | 76,0,-12 -56 16 | 4,0,5 -10 4"),
+  waitPose("heel_hit", "-0.04 | -8,180,0 -6 -2 10,-20,0 | 20,0,-52 24 -26,0,40 30 | -8,0,-12 -46 -10 | 10,0,5 -18 8"),
+  waitPose("heel_follow", "-0.05 | -12,180,0 -10 -4 12,-20,0 | 20,0,-60 24 -30,0,46 30 | -30,0,-10 -66 -20 | 12,0,5 -20 8"),
+  waitPose("arms_rise", "-0.01 | -2,180,0 2 4 -8 | 0,0,-62 24 0,0,62 24 | 2,0,-9 -10 2 | 5,0,8 -8 3"),
+  waitPose("arms_wide", "0 | 0,180,0 6 8 -14 | 0,0,-96 8 0,0,96 8 | 4,0,-9 -6 2 | 4,0,9 -6 2"),
+  waitPose("arms_wide_high", "0 | 2,180,0 8 10 -20 | 0,0,-112 14 0,0,112 14 | 4,0,-9 -6 2 | 4,0,9 -6 2"),
+];
+
+const STRIKER_SPEC_BY_ID = new Map<StrikerBakeFrameId, StrikerFrameBakeSpec<StrikerBakeFrameId>>(
+  [...STRIKER_BAKE_SPECS, ...STRIKER_SMALL_POSE_SPECS].map((s) => [s.id, s])
 );
 
+export function strikerFrameSpec(id: StrikerBakeFrameId): StrikerFrameBakeSpec<StrikerBakeFrameId> {
+  return STRIKER_SPEC_BY_ID.get(id)!;
+}
+
 export function resolveStrikerFramePose(
-  id: OptionAStrikerFrameId,
+  id: StrikerBakeFrameId,
   skin: LabSkinId
 ): { readonly pose: LabRigPose; readonly labAction?: LabActionId; readonly labTMs?: number } {
-  const spec = STRIKER_SPEC_BY_ID.get(id)!;
+  const spec = strikerFrameSpec(id);
   switch (spec.source.kind) {
     case "lab": {
       const pose = evaluatePoseAtTime(spec.source.action, spec.source.tMs, skin, false);
@@ -770,6 +803,25 @@ export const NPC_PASS_BAKE_SPECS: readonly { readonly id: NpcPassFrame; readonly
   { id: "pass_contact", pose: passRow("-0.05 | 8,YAW,-2 6 4 6 | 10,0,-56 30 0,0,48 30 | 12,0,-6 -20 8 | 40,0,4 -26 10") },
   // Follow-through: kicking leg up and across, body back, arms balancing.
   { id: "pass_follow", pose: passRow("-0.02 | 10,YAW,4 8 4 -6 | 0,0,-40 20 0,0,36 20 | 6,0,-6 -8 4 | 62,0,4 -18 6") },
+];
+
+/**
+ * PB05c S8 (#2 `tap_in_rebound_poach`, first shooter): an outfield NPC strikes at goal with the RIGHT
+ * foot, seen from BEHIND on the keeper rig (pelvis yaw 0 = back square to the camera, + = turned
+ * toward screen left). Baked into npc-shoot.png (src/engine/stage/npcShoot.ts). Rear art is never
+ * mirrored: the right foot stays screen right.
+ */
+const SHOOT_YAW_DEG = 26;
+const shootRow = (row: string) => parsePoseRow(row.replace(/YAW/g, String(SHOOT_YAW_DEG)));
+export const NPC_SHOOT_BAKE_SPECS: readonly { readonly id: NpcShootFrame; readonly pose: AuthoredPoseDef }[] = [
+  // Plant: left foot beside the ball, right heel drawn up behind (toward the camera), arms out.
+  { id: "shoot_plant", pose: shootRow("-0.08 | -8,YAW,5 -14,-4,3 -6,-4,0 14,2,0 | 22,0,-52 34 -44,0,34 48 | 20,0,-6 -30 12 | -40,0,14 -96 -26") },
+  // Swing: hips open, knee driving through, shin still trailing.
+  { id: "shoot_swing", pose: shootRow("-0.08 | -8,YAW,4 -14,0,3 -6,0,0 14,0,0 | 8,0,-60 28 -24,0,42 42 | 18,0,-6 -28 10 | 12,0,14 -78 -22") },
+  // Contact: laces through the ball, leg long and wide of the planted one, chest over it.
+  { id: "shoot_contact", pose: shootRow("-0.06 | -4,YAW,6 -10,4,4 -4,4,0 14,-2,0 | -14,0,-58 26 14,0,44 34 | 10,0,-6 -18 8 | 38,0,24 -14 -24") },
+  // Follow-through: kicking leg high and swung across, so shin and boot clear the left hip.
+  { id: "shoot_follow", pose: shootRow("-0.02 | 4,YAW,0 -2,2,-2 0,2,0 6,0,2 | -22,0,-58 30 10,0,62 26 | 2,0,-6 -8 -8 | 66,0,-36 -14 -14") },
 ];
 
 export const KEEPER_BAKE_SPECS: readonly KeeperFrameBakeSpec[] = [

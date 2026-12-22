@@ -27,6 +27,8 @@ const PURE_MODULES = [
   "ballClearance",
   "ballTrack",
   "cameraPresets",
+  // Owner 2026-12-22: hybrid-only striker and keeper beats for #3 ("The Wait").
+  "clipActing",
   "clipAnchors",
   "clipDirector",
   "constraintHarness",
@@ -40,20 +42,25 @@ const PURE_MODULES = [
   "npcBodyVolumes",
   "perspectiveLod",
   "pitchMarkings",
+  // Owner 2026-12-22: rivals pick a kit that differs from the equipped skin.
+  "rivalKit",
   "screenMath",
   "squadSampler",
   "squadTypes",
+  // Owner 2026-12-22: hybrid-only staging for #3 (the ball waits on the line).
+  "stagingOverrides",
   // Owner 2026-12-20: hybrid-only striker lead-in for #9 (no chest trap before the half volley).
   "strikerLeadIn",
   "types",
 ] as const;
 
-/** Wave A and B per-clip squad specs (`hybrid/clips/`). */
+/** Wave A through C per-clip squad specs (`hybrid/clips/`). */
 const CLIP_MODULES = [
   "index", "insideBoxAcrobaticHeaderChip", "insideBoxNearPostDrive", "insideBoxPenaltyFinesse",
   "missFingertipSave", "missHitTheWoodwork", "missSkiedOverTheBar",
   "outsideBoxDippingKnuckleball", "outsideBoxEdgeHalfVolley", "outsideBoxTopBinsCurler",
   "screamerBananaTrivelaRocket", "screamerBicycleScorpionKick", "screamerThunderbastard",
+  "tapInBackPost", "tapInGoalLineWalkIn", "tapInReboundPoach",
 ] as const;
 
 /** Static loaders (Vite cannot analyse a templated dynamic import). */
@@ -61,6 +68,7 @@ const LOADERS: Readonly<Record<(typeof PURE_MODULES)[number], () => Promise<unkn
   ballClearance: () => import("@/engine/stage/hybrid/ballClearance"),
   ballTrack: () => import("@/engine/stage/hybrid/ballTrack"),
   cameraPresets: () => import("@/engine/stage/hybrid/cameraPresets"),
+  clipActing: () => import("@/engine/stage/hybrid/clipActing"),
   clipAnchors: () => import("@/engine/stage/hybrid/clipAnchors"),
   clipDirector: () => import("@/engine/stage/hybrid/clipDirector"),
   faceOverlay: () => import("@/engine/stage/hybrid/faceOverlay"),
@@ -77,6 +85,8 @@ const LOADERS: Readonly<Record<(typeof PURE_MODULES)[number], () => Promise<unkn
   npcBodyVolumes: () => import("@/engine/stage/hybrid/npcBodyVolumes"),
   perspectiveLod: () => import("@/engine/stage/hybrid/perspectiveLod"),
   pitchMarkings: () => import("@/engine/stage/hybrid/pitchMarkings"),
+  rivalKit: () => import("@/engine/stage/hybrid/rivalKit"),
+  stagingOverrides: () => import("@/engine/stage/hybrid/stagingOverrides"),
   screenMath: () => import("@/engine/stage/hybrid/screenMath"),
   types: () => import("@/engine/stage/hybrid/types"),
 };
@@ -84,7 +94,7 @@ const LOADERS: Readonly<Record<(typeof PURE_MODULES)[number], () => Promise<unkn
 const FORBIDDEN_PACKAGES = /^(pixi\.js|three|react|react-dom|next)(\/|$)/;
 
 describe("PB05c S1: pure hybrid modules", () => {
-  it("src/engine/stage/hybrid/ holds exactly the S1 + S3 + S5 pure module set", () => {
+  it("src/engine/stage/hybrid/ holds exactly the expected pure module set", () => {
     const files = readdirSync(HYBRID_DIR).filter((name) => /\.(ts|tsx)$/.test(name)).sort();
     expect(files).toEqual(PURE_MODULES.map((name) => `${name}.ts`));
     const dirs = readdirSync(HYBRID_DIR, { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => entry.name);
