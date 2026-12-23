@@ -543,8 +543,8 @@ export const NPC_HEAD_SKIN_BOXES: Readonly<Record<string, Readonly<Record<FaceBu
   ready_0: { 44: [30, 35, 14, 16], 68: [46, 55, 22, 26], 96: [65, 78, 29, 37] },
   lie_beaten_l: { 44: [16, 21, 35, 40], 68: [24, 32, 54, 63], 96: [34, 46, 76, 89] },
   lie_beaten_r: { 44: [44, 49, 35, 40], 68: [69, 77, 54, 63], 96: [97, 109, 76, 89] },
-  // The keeper of #3 only: the band search below takes the raised glove of this frame for his head.
-  grounded_land_slide_r: { 44: [45, 49, 33, 38], 68: [69, 76, 52, 60], 96: [98, 107, 73, 83] },
+  land_slide_l: { 44: [16, 20, 33, 38], 68: [25, 32, 52, 60], 96: [36, 45, 73, 83] },
+  land_slide_r: { 44: [45, 49, 33, 38], 68: [69, 76, 52, 60], 96: [98, 107, 73, 83] },
 };
 
 /** Rear-facing poses never get a face. */

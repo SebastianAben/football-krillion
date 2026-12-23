@@ -90,21 +90,26 @@ function drawSegment(buf: PixelBuffer, seg: ScreenSegment, originY: number, hex:
  * Redraws `buf` (row 0 = screen row `originY`) for `cam`: transparent above the ad-board row,
  * production turf below, hybrid clipped markings on top.
  */
-export function renderHybridPitchBuffer(buf: PixelBuffer, theme: ThemeId, cam: Lens, originY: number): void {
+export function renderHybridPitchBuffer(buf: PixelBuffer, theme: ThemeId, cam: Lens, originY: number, halfway=false): void {
   const boards = hybridAdBoardRows(cam);
   renderBackViewPitchBuffer(buf, theme, { ...cam, backdropOffsetY: 0 }, {
     originY,
     transparentAboveY: boards.bottom,
     skipMarkings: true,
+    highCamera:halfway,
   });
   const chalk = MATCHDAY_RAMPS.pitch_line_chalk[2];
   const shade = theme === "christmas" ? CHRISTMAS_RAMPS.xmas_snow_pitch[1] : null;
-  const segments = computeHybridMarkingSegments(cam);
+  const segments = computeHybridMarkingSegments(cam,halfway);
   if (shade) {
     // Snow pitch: a 1 px packed-snow shadow under each line keeps chalk readable on white turf.
     for (const seg of segments) drawSegment(buf, { ...seg, y0: seg.y0 + 1, y1: seg.y1 + 1 }, originY, shade);
   }
   for (const seg of segments) drawSegment(buf, seg, originY, chalk);
+  if(halfway){
+    const centre=computeHybridPenaltySpot(cam,52.5);
+    if(centre) buf.fillRect(centre.x,centre.y-originY,centre.w,centre.h,chalk);
+  }
   const spot = computeHybridPenaltySpot(cam);
   if (spot && spot.y - originY >= 0) buf.fillRect(spot.x, spot.y - originY, spot.w, spot.h, chalk);
 }

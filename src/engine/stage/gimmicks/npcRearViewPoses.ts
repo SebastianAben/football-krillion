@@ -36,12 +36,11 @@ export function isNpcShootPose(pose: NpcPoseId): pose is NpcShootPoseId {
 /**
  * Opaque height (px) per bucket = the shipped front art each rear pose stands in for (def_ready =
  * keeper `ready_0`, def_close_run_* = `rush_0`, def_look_back = `watch_up`), so perspective
- * sizing, PAR boxes and the pose tables stay valid when a player turns round. b14 / b20 of
- * ready / run keep the same height ratios; look is the measured front def_look_back at every bucket.
+ * sizing, PAR boxes and the pose tables stay valid when a player turns round. The small poses match their front crops too.
  */
 export const NPC_REAR_VIEW_HEIGHT_PX: Readonly<Record<NpcRearViewHeightKey, Readonly<Record<KeeperSizeBucket, number>>>> = {
-  ready: { 14: 12, 20: 18, 30: 27, 44: 39, 68: 60, 96: 84 },
-  run: { 14: 12, 20: 17, 30: 26, 44: 38, 68: 57, 96: 80 },
+  ready: { 14: 14, 20: 19, 30: 27, 44: 39, 68: 60, 96: 84 },
+  run: { 14: 13, 20: 18, 30: 26, 44: 38, 68: 57, 96: 80 },
   look: { 14: 15, 20: 20, 30: 29, 44: 42, 68: 64, 96: 90 },
   // npc-shoot.png, measured on the shipped sheet.
   def_shoot_plant: { 14: 14, 20: 19, 30: 29, 44: 41, 68: 63, 96: 89 },

@@ -128,7 +128,7 @@ export function clipProjectGroundSegment(cam: HybridPitchCamera, a: GroundPoint,
 }
 
 /** World polylines of every painted landmark (IFAB dimensions shared with the projector). */
-export function hybridPitchMarkingPolylines(): ReadonlyArray<ReadonlyArray<GroundPoint>> {
+export function hybridPitchMarkingPolylines(halfway = false): ReadonlyArray<ReadonlyArray<GroundPoint>> {
   const arc: GroundPoint[] = [];
   // Penalty arc (the D): the part of the 9.15 m circle round the spot outside the 16.5 m line.
   const halfAngle = Math.acos((BOX_Z_M - PENALTY_SPOT_Z_M) / PENALTY_ARC_R_M);
@@ -138,23 +138,50 @@ export function hybridPitchMarkingPolylines(): ReadonlyArray<ReadonlyArray<Groun
     arc.push({ xM: PENALTY_ARC_R_M * Math.sin(theta), zM: PENALTY_SPOT_Z_M + PENALTY_ARC_R_M * Math.cos(theta) });
   }
   return [
-    [{ xM: -PITCH_HALF_WIDTH_M, zM: 0 }, { xM: PITCH_HALF_WIDTH_M, zM: 0 }],
     [
-      { xM: -SIX_YARD_HALF_W_M, zM: 0 }, { xM: -SIX_YARD_HALF_W_M, zM: SIX_YARD_Z_M },
-      { xM: SIX_YARD_HALF_W_M, zM: SIX_YARD_Z_M }, { xM: SIX_YARD_HALF_W_M, zM: 0 },
+      { xM: -PITCH_HALF_WIDTH_M, zM: 0 },
+      { xM: PITCH_HALF_WIDTH_M, zM: 0 },
     ],
     [
-      { xM: -BOX_HALF_W_M, zM: 0 }, { xM: -BOX_HALF_W_M, zM: BOX_Z_M },
-      { xM: BOX_HALF_W_M, zM: BOX_Z_M }, { xM: BOX_HALF_W_M, zM: 0 },
+      { xM: -SIX_YARD_HALF_W_M, zM: 0 },
+      { xM: -SIX_YARD_HALF_W_M, zM: SIX_YARD_Z_M },
+      { xM: SIX_YARD_HALF_W_M, zM: SIX_YARD_Z_M },
+      { xM: SIX_YARD_HALF_W_M, zM: 0 },
+    ],
+    [
+      { xM: -BOX_HALF_W_M, zM: 0 },
+      { xM: -BOX_HALF_W_M, zM: BOX_Z_M },
+      { xM: BOX_HALF_W_M, zM: BOX_Z_M },
+      { xM: BOX_HALF_W_M, zM: 0 },
     ],
     arc,
+    ...(halfway
+      ? [
+          [
+            { xM: -PITCH_HALF_WIDTH_M, zM: 52.5 },
+            { xM: PITCH_HALF_WIDTH_M, zM: 52.5 },
+          ],
+          Array.from({ length: 73 }, (_, i) => ({
+            xM: 9.15 * Math.sin((i / 36) * Math.PI),
+            zM: 52.5 + 9.15 * Math.cos((i / 36) * Math.PI),
+          })),
+          [
+            { xM: -PITCH_HALF_WIDTH_M, zM: 0 },
+            { xM: -PITCH_HALF_WIDTH_M, zM: 105 },
+          ],
+          [
+            { xM: PITCH_HALF_WIDTH_M, zM: 0 },
+            { xM: PITCH_HALF_WIDTH_M, zM: 105 },
+          ],
+        ]
+      : []),
   ];
 }
 
 /** All landmark segments for this camera, near-plane clipped and projected. */
-export function computeHybridMarkingSegments(cam: HybridPitchCamera): ScreenSegment[] {
+export function computeHybridMarkingSegments(cam: HybridPitchCamera,halfway=false): ScreenSegment[] {
   const out: ScreenSegment[] = [];
-  for (const line of hybridPitchMarkingPolylines()) {
+  for (const line of hybridPitchMarkingPolylines(halfway)) {
     for (let i = 1; i < line.length; i += 1) {
       const seg = clipProjectGroundSegment(cam, line[i - 1]!, line[i]!);
       if (seg) out.push(seg);
@@ -164,9 +191,9 @@ export function computeHybridMarkingSegments(cam: HybridPitchCamera): ScreenSegm
 }
 
 /** Penalty spot as a small projected ground rect (null when behind the camera). */
-export function computeHybridPenaltySpot(cam: HybridPitchCamera) {
-  if (cam.camZ - PENALTY_SPOT_Z_M < NEAR_PLANE_M) return null;
-  const p = projectGround(cam, { xM: 0, zM: PENALTY_SPOT_Z_M });
+export function computeHybridPenaltySpot(cam: HybridPitchCamera,zM=PENALTY_SPOT_Z_M) {
+  if (cam.camZ - zM < NEAR_PLANE_M) return null;
+  const p = projectGround(cam, { xM: 0, zM });
   const w = Math.max(2, Math.round(0.22 * p.scale));
   const h = Math.max(1, Math.round(w / 2));
   return { x: p.x - Math.floor(w / 2), y: p.y - Math.floor(h / 2), w, h };

@@ -11,10 +11,12 @@
  * the hybrid runs (no silent legacy fallback) and #10 must pass through its dolly; a control run
  * with an empty rollout must also reproduce the golden list (the harness itself is faithful).
  */
+import {sceneSheets} from "./sceneHarness";
+import { HYBRID_SCENES } from "@/engine/stage/hybrid/scenes";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { GOAL_ANIMATIONS, type GoalAnimationId } from "@/contracts/game";
+import { GOAL_ANIMATION_LIST, GOAL_ANIMATIONS, type GoalAnimationId } from "@/contracts/game";
 import { HYBRID_CLIPS, isHybridClip, resolveHybridDebugFlags } from "@/engine/stage/hybrid/hybridRollout";
 import type { ModularSpriteRigSpec } from "@/contracts/skins";
 import type { LoadedOptionAAtlasSources, OptionAAtlasManifest } from "@/engine/stage/optionAAtlas";
@@ -175,6 +177,8 @@ async function runClip(
   let maxBytes = 0;
   try {
     await controller.init(document.createElement("div"));
+    const scene=hybrid && HYBRID_SCENES[animationId];
+    if(scene) controller["sceneLibrary"]={[animationId]:sceneSheets(scene)};
     controller.dispatch({
       type: "PLAY_ANIMATION",
       animationId,
@@ -196,6 +200,13 @@ async function runClip(
       const stillPlaying = controller.getPlayback().status === "playing";
       const inEpilogue = controller.getState().phase === "celebrating";
       if (inEpilogue) epilogueTicks += 1;
+      if(scene && (stillPlaying || inEpilogue)){
+        expect(controller["hybridDirector"]?.sceneActive).toBe(true);
+        expect(controller["keeperCamContainer"]?.visible).toBe(false);
+        expect(controller["keeperSprite"]?.visible).toBe(false);
+        expect(controller["ballSprite"]?.visible).toBe(false);
+        expect(controller["strikerSprite"]?.visible).toBe(false);
+      }
       if ((stillPlaying || inEpilogue) && animationId.startsWith("outside_box_") && tickMs >= reactionAtMs) {
         // Check the rendered anchor, including the host's underlying lateral run and frozen epilogue.
         const striker = controller["strikerSprite"]!;
@@ -271,16 +282,20 @@ const WAVE_B = [
 ] as const;
 /** Clip and the squad size it draws. */
 const WAVE_C = [["tap_in_back_post", 5], ["tap_in_rebound_poach", 5], ["tap_in_goal_line_walk_in", 2]] as const;
-const LIVE: readonly GoalAnimationId[] = [...CLIPS, ...WAVE_A, ...WAVE_B, ...WAVE_C.map(([clip]) => clip)];
+const WAVE_D = [
+  "half_field_center_circle_lob", "half_field_halfway_meteor_strike", "half_field_no_look_rabona_wonder",
+] as const;
+const LIVE: readonly GoalAnimationId[] = [...CLIPS, ...WAVE_A, ...WAVE_B, ...WAVE_C.map(([clip]) => clip), ...WAVE_D];
 const CASES = CLIPS.flatMap((clip) =>
   (["striker", "bear"] as const).flatMap((rig) => [false, true].map((rm) => [clip, rig, rm] as const)));
 
 describe("PB05c S6/S7 C12: hybrid director event parity on the real controller", () => {
-  it("routes only the fifteen approved Wave A, B and C clips by default and keeps QA overrides additive", () => {
+  it("routes all eighteen approved clips by default and keeps QA overrides additive", () => {
     expect(HYBRID_CLIPS).toEqual(new Set(LIVE));
+    expect(HYBRID_CLIPS.size).toBe(GOAL_ANIMATION_LIST.length);
     const debug = resolveHybridDebugFlags("?debug=1&hybrid=half_field_center_circle_lob");
-    expect(isHybridClip("half_field_center_circle_lob", debug.override)).toBe(true);
-    expect(isHybridClip("half_field_center_circle_lob", null)).toBe(false);
+    expect(isHybridClip("half_field_center_circle_lob", debug.override, new Set())).toBe(true);
+    expect(isHybridClip("half_field_no_look_rabona_wonder", debug.override, new Set())).toBe(false);
     expect(resolveHybridDebugFlags("?hybrid=all").override).toBeNull();
     for (const id of LIVE) {
       expect(isHybridClip(id, debug.override)).toBe(true);
@@ -353,6 +368,19 @@ describe("PB05c S6/S7 C12: hybrid director event parity on the real controller",
     }, 60_000,
   );
 
+  for (const scene of Object.values(HYBRID_SCENES))
+    for (const rig of ["striker", "bear"] as const)
+      for (const rm of [true, false]) {
+        it(`scene ${scene.clip} ${rig} RM ${rm} retains all C12 events through the epilogue`, async () => {
+          const run = await runClip(scene.clip, rig, rm, true);
+          expect(run.hybridEveryTick).toBe(true);
+          expect(run.legacyAfterEnd).toBe(true);
+          expect(run.epilogueTicks).toBeGreaterThan(0);
+          if (scene.clip === "half_field_center_circle_lob") expect(run.maxHumans).toBe(6);
+          expect(run.maxHumans).toBeGreaterThan(0);
+          expect(strip(run.events)).toEqual(goldenFor(scene.clip, rig, rm));
+        }, 60000);
+      }
   // #15 is a golden clip with a real celebration epilogue (cues past durationMs): the hybrid
   // director must stay active through the epilogue and still reproduce every event (no squad yet).
   it.each([false, true])("epilogue: half_field_no_look_rabona_wonder / RM %s stays hybrid through the epilogue, golden events", async (rm) => {

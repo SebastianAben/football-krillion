@@ -114,7 +114,8 @@ export interface GimmickTextureAtlas {
   /** Keeper gimmick frame (real keeper kit, bottle / cocoa mug prop) for a keeper size bucket. */
   readonly getKeeperGimmickTexture: (
     pose: KeeperGimmickPoseId,
-    bucket: KeeperSizeBucket
+    bucket: KeeperSizeBucket,
+    hybrid?: boolean
   ) => NpcSpriteTextureEntry;
   /**
    * Fixed-size actors (pigeon/robin, drone, cat). `pxPerM` is the projected scale at the actor;
@@ -1169,6 +1170,20 @@ function proceduralSkeleton(frameId: NpcBaseFrameId): { s: Skeleton; cls: Option
       const centred = mapSkeleton(s, ([x, y]) => [x + 0.0, y]);
       return { s: frameId.endsWith("_r") ? mirrorSkeleton(centred) : centred, cls: "LYING" };
     }
+    // Small shot fallback if the optional sheet failed to load. Keep the planted left
+    // foot and draw the right heel rising, striking, then crossing the standing leg.
+    case "shoot_plant":
+    case "shoot_swing":
+    case "shoot_contact":
+    case "shoot_follow": {
+      const leg = {
+        shoot_plant: { knR: [0.1, 0.32], anR: [0.24, 0.18] },
+        shoot_swing: { knR: [0.17, 0.28], anR: [0.32, 0.33] },
+        shoot_contact: { knR: [0.16, 0.29], anR: [0.26, 0.08] },
+        shoot_follow: { knR: [-0.16, 0.4], anR: [-0.34, 0.31] },
+      } as const;
+      return { s: { ...u, ...leg[frameId], haL: [-0.32, 0.61], haR: [0.31, 0.66] }, cls: "UPRIGHT" };
+    }
     // Headless fallback for npc-pass.png (front view, right foot = screen left).
     case "pass_plant":
       return { s: { ...u, elL: [-0.2, 0.7], haL: [-0.3, 0.66], elR: [0.22, 0.68], haR: [0.3, 0.6], knL: [-0.04, 0.3], anL: [0.02, 0.16] }, cls: "UPRIGHT" };
@@ -1951,10 +1966,55 @@ export function buildNpcSpriteBuffer(
   opts: NpcSpriteBuildOptions = {}
 ): NpcSpriteBufferEntry {
   if (isNpcFixedSizePose(pose)) return buildNpcFixedSpriteBuffer(pose, theme, "large");
+  const entry = buildHumanSpriteBuffer(pose, bucket, theme, source, opts);
+  // Only explicit hybrid facings. Host/legacy textures never request a facing.
+  if (bucket <= 20 && (opts.back !== undefined || opts.rearView)) {
+    const span = SMALL_HEAD_ROWS[pose]?.[bucket === 14 ? 0 : 1];
+    if (span) {
+      const [x, y] = span;
+      const tone = opts.skinToneIdx ?? 0;
+      const back = opts.rearView || opts.back;
+      const hair = HAIR_TONES[opts.hairToneIdx ?? tone];
+      const skin = SKIN_TONES[tone];
+      entry.buffer.setPixel(x, y, back ? hair[2] : skin[4]);
+      entry.buffer.setPixel(x + 1, y, back ? hair[1] : skin[3]);
+    }
+  }
+  return entry;
+}
+
+// Left edge of the two-pixel face/nape in the shipped, cropped b14 and b20 frames.
+// Hands touching the head can swallow the entire face during material labelling.
+// The shot sheet supplies a hair cap by default, so only an explicit front view needs skin.
+type SmallHeadRow = readonly [x: number, y: number];
+const SMALL_HEAD_ROWS: Partial<Record<NpcHumanPoseId, readonly [SmallHeadRow, SmallHeadRow]>> = {
+  def_recoil: [[1, 4], [1, 4]],
+  def_sprawl: [[1, 1], [1, 1]],
+  def_slide: [[1, 1], [1, 1]],
+  def_tackle: [[1, 1], [1, 1]],
+  def_tackle_beaten: [[1, 1], [1, 1]],
+  exc_lie: [[1, 1], [1, 1]],
+  exc_look: [[1, 1], [1, 1]],
+  exc_facepalm: [[1, 1], [1, 1]],
+  mgr_hands_head_0: [[4, 2], [6, 3]],
+  mgr_hands_head_1: [[5, 3], [7, 4]],
+  ref_card_lost_1: [[3, 2], [4, 3]],
+  def_pass_contact: [[5, 2], [7, 2]],
+  def_shoot_plant: [[4, 2], [6, 2]],
+  def_shoot_swing: [[4, 2], [6, 2]],
+  def_shoot_contact: [[4, 2], [5, 2]],
+  def_shoot_follow: [[5, 2], [8, 2]],
+};
+
+function buildHumanSpriteBuffer(
+  pose: NpcHumanPoseId, bucket: KeeperSizeBucket, theme: ThemeId,
+  source: NpcKeeperSheetSource | null, opts: NpcSpriteBuildOptions,
+): NpcSpriteBufferEntry {
   if (isNpcShootPose(pose)) return buildNpcShootSpriteBuffer(pose, bucket, theme, source, opts);
   if (opts.rearView === true && hasNpcRearView(pose)) return buildNpcRearViewSpriteBuffer(pose, bucket, theme, opts);
   const baseRecipe = HUMAN_RECIPES[pose as NpcHumanPoseId];
-  const recipe = opts.back === undefined ? baseRecipe : { ...baseRecipe, back: opts.back };
+  const back = bucket <= 20 && opts.rearView ? true : opts.back;
+  const recipe = back === undefined ? baseRecipe : { ...baseRecipe, back };
   const role = opts.roleOverride ?? getNpcRoleForPose(pose);
   const paletteRole = paletteRoleOf(role);
   const tone = opts.skinToneIdx ?? 0;
@@ -1976,9 +2036,23 @@ export function buildKeeperGimmickSpriteBuffer(
   pose: KeeperGimmickPoseId,
   bucket: KeeperSizeBucket,
   theme: ThemeId,
-  source: NpcKeeperSheetSource | null
+  source: NpcKeeperSheetSource | null,
+  hybrid = false,
 ): NpcSpriteBufferEntry {
-  return buildFromRecipe(KEEPER_RECIPES[pose], "keeper", bucket, theme, source, 0);
+  const entry = buildFromRecipe(KEEPER_RECIPES[pose], "keeper", bucket, theme, source, 0);
+  // The raised glove merges with the head on the two small atlases, so drawProp
+  // cannot locate the bottle. Attach a tiny tilted drink to the mouth instead.
+  if (hybrid && bucket <= 20 && pose === "drink_0") {
+    const x = entry.anchorPxX + 1;
+    const y = bucket === 14 ? 2 : 3;
+    const tones = theme === "christmas" ? MUG_BODY : BOTTLE_BODY;
+    const buf = entry.buffer;
+    buf.fillRect(x, y, 3, 2, OUTLINE_HEX);
+    buf.fillRect(x + 1, y - 1, 2, 2, tones[1]);
+    buf.setPixel(x + 1, y - 1, tones[2]);
+    buf.setPixel(x, y, theme === "christmas" ? tones[0] : MATCHDAY_RAMPS.keeper_kit_teal[3]);
+  }
+  return entry;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -2328,6 +2402,18 @@ function rearPalette(role: PaletteRole, opts: Pick<NpcSpriteBuildOptions, "skinT
   };
 }
 
+/** Scene-only outfield poses use the same keeper material IDs as the pass/shot sheets. */
+export function buildSceneNpcBuffer(
+  cell: PixelBuffer, ax: number, bucket: KeeperSizeBucket, theme: ThemeId, opts: NpcSpriteBuildOptions,
+): NpcSpriteBufferEntry {
+  const role = paletteRoleOf(opts.roleOverride ?? "defender");
+  const labels = labelKeeperFrame(cell, "UPRIGHT");
+  shrinkGloves(cell, labels, bucket >= 96 ? 2 : bucket >= 44 ? 1 : 0);
+  const out = recolorFrame(cell, labels, rearPalette(role, opts), opts.back === true);
+  applyRoleDetails(out, labels, role, theme, bucket, ax, true, opts.back === true);
+  return finalizeSpriteBuffer(out, ax);
+}
+
 /**
  * Rear-view shot pose (PB05c S8, #2 first shooter): npc-shoot.png cell through the usual label ->
  * recolour -> details -> crop pipeline. Always rear art, so `back` / `rearView` are irrelevant and it
@@ -2341,7 +2427,8 @@ function buildNpcShootSpriteBuffer(
   opts: NpcSpriteBuildOptions,
 ): NpcSpriteBufferEntry {
   const frameId = pose.slice("def_".length) as NpcShootFrame;
-  const frame = source ? cutNpcSheetFrame(source.npcShootSheet, npcShootCell(frameId, bucket), bucket) : null;
+  const baked = source ? cutNpcSheetFrame(source.npcShootSheet, npcShootCell(frameId, bucket), bucket) : null;
+  const frame = baked ?? (bucket <= 20 ? drawProceduralBaseFrame(frameId, bucket) : null);
   if (!frame) {
     const standIn = pose === "def_shoot_plant" || pose === "def_shoot_swing" ? "def_close_run_0" : "def_ready";
     return buildNpcRearViewSpriteBuffer(standIn, bucket, theme, opts);
@@ -2932,13 +3019,15 @@ export function buildGimmickTextureAtlas(
 
   const getKeeperGimmickTexture = (
     pose: KeeperGimmickPoseId,
-    bucket: KeeperSizeBucket
+    bucket: KeeperSizeBucket,
+    hybrid = false,
   ): NpcSpriteTextureEntry => {
     assertAlive();
-    const key = `${pose}|${bucket}`;
+    const smallDrink = hybrid && pose === "drink_0" && bucket <= 20;
+    const key = `${pose}|${bucket}${smallDrink ? "|drink" : ""}`;
     const hit = keeperCache.get(key);
     if (hit) return hit;
-    const entry = toEntry(buildKeeperGimmickSpriteBuffer(pose, bucket, theme, optionAKeeperSource));
+    const entry = toEntry(buildKeeperGimmickSpriteBuffer(pose, bucket, theme, optionAKeeperSource, hybrid));
     keeperCache.set(key, entry);
     return entry;
   };

@@ -1739,6 +1739,7 @@ export interface BackViewPitchBufferOptions {
   readonly transparentAboveY?: number;
   /** Skip the built-in chalk lines (the hybrid draws near-plane-clipped markings instead). */
   readonly skipMarkings?: boolean;
+  readonly highCamera?: boolean;
 }
 
 export function renderBackViewPitchBuffer(
@@ -1813,7 +1814,7 @@ export function renderBackViewPitchBuffer(
     let shaft1L = 1;
     let shaft1R = -1;
     const s0 = BACKVIEW_FLOODLIGHT_SHAFTS[0]!;
-    if (zM >= s0.zFar && zM <= s0.zNear) {
+    if (!options.highCamera && zM >= s0.zFar && zM <= s0.zNear) {
       const t = (zM - s0.zFar) / (s0.zNear - s0.zFar);
       const xl = s0.xFarL + (s0.xNearL - s0.xFarL) * t;
       const xr = s0.xFarR + (s0.xNearR - s0.xFarR) * t;
@@ -1821,7 +1822,7 @@ export function renderBackViewPitchBuffer(
       shaft0R = Math.round(VIEWPORT_WIDTH / 2 + (xr - cam.camX) * pxPerM);
     }
     const s1 = BACKVIEW_FLOODLIGHT_SHAFTS[1]!;
-    if (zM >= s1.zFar && zM <= s1.zNear) {
+    if (!options.highCamera && zM >= s1.zFar && zM <= s1.zNear) {
       const t = (zM - s1.zFar) / (s1.zNear - s1.zFar);
       const xl = s1.xFarL + (s1.xNearL - s1.xFarL) * t;
       const xr = s1.xFarR + (s1.xNearR - s1.xFarR) * t;
@@ -2106,12 +2107,13 @@ export function renderBackViewGoalBuffers(
   theme: ThemeId,
   cam: Pick<BackViewCamera, "camX" | "camY" | "camZ" | "focalLength" | "horizonY">,
   rattleX = 0,
-  rattleY = 0
+  rattleY = 0,
+  scene = false
 ): void {
   backBuf.clear();
   frontBuf.clear();
 
-  const originY = BACKVIEW_GOAL_CANVAS_Y;
+  const originY = scene ? 0 : BACKVIEW_GOAL_CANVAS_Y;
   const hw = GOAL_HALF_WIDTH_M;
   const h = GOAL_HEIGHT_M;
   const d = GOAL_DEPTH_M;
@@ -2135,7 +2137,7 @@ export function renderBackViewGoalBuffers(
   const isWinter = theme === "christmas";
 
   // 1. Back Layer: Net lattice (or 25% Bayer tint at long range >33m) + rear stanchions
-  const nodeSpacingPx = 100 / Math.max(1, cam.camZ);
+  const nodeSpacingPx = (scene ? cam.focalLength/4 : 100) / Math.max(1, cam.camZ);
   if (nodeSpacingPx < 3.0) {
     // Spec §2.6.3 far fallback: static 25% Bayer tint, zero sub-3px moiré flicker
     if (backLTop.visible && backRTop.visible && backLBase.visible && backRBase.visible) {
@@ -2279,7 +2281,7 @@ export function renderBackViewGoalBuffers(
   }
 
   // 2. Front Layer: Left Post, Right Post, Crossbar (100% flush with goal-line row!)
-  const w = Math.max(1, Math.round(48 / Math.max(1, cam.camZ)));
+  const w = Math.max(1, Math.round((scene ? cam.focalLength*0.12 : 48) / Math.max(1, cam.camZ)));
   const bandPx = Math.max(2, Math.round(0.25 * frontLBase.scale));
   const postBaseY = frontLBase.screenY - originY + rattleY;
   const barBottomY = frontLTop.screenY - originY + rattleY;
@@ -2347,7 +2349,8 @@ export function renderBackViewGoal3D(
   theme: ThemeId,
   cam: Pick<BackViewCamera, "camX" | "camY" | "camZ" | "focalLength" | "horizonY">,
   rattleX = 0,
-  rattleY = 0
+  rattleY = 0,
+  scene = false
 ): void {
   renderBackViewGoalBuffers(
     goalTextures.back.buf,
@@ -2356,7 +2359,8 @@ export function renderBackViewGoal3D(
     theme,
     cam,
     rattleX,
-    rattleY
+    rattleY,
+    scene
   );
   flushPixelSurface(goalTextures.back);
   flushPixelSurface(goalTextures.front);

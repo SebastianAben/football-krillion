@@ -98,12 +98,13 @@ describe("PB05c S1: pure hybrid modules", () => {
     const files = readdirSync(HYBRID_DIR).filter((name) => /\.(ts|tsx)$/.test(name)).sort();
     expect(files).toEqual(PURE_MODULES.map((name) => `${name}.ts`));
     const dirs = readdirSync(HYBRID_DIR, { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => entry.name);
-    expect(dirs).toEqual(["clips"]);
+    expect(dirs.sort()).toEqual(["clips", "scenes"]);
     const clipFiles = readdirSync(join(HYBRID_DIR, "clips")).filter((name) => /\.(ts|tsx)$/.test(name)).sort();
     expect(clipFiles).toEqual(CLIP_MODULES.map((name) => `${name}.ts`));
   });
 
   const extraPure = [
+    ...readdirSync(join(HYBRID_DIR, "scenes")).filter(name => name.endsWith(".ts")).map(name => join(HYBRID_DIR, "scenes", name)),
     ...CLIP_MODULES.map((name) => join(HYBRID_DIR, "clips", `${name}.ts`)),
     // S3: the rear-view metadata split out of the Pixi-backed npcSpriteFactory.
     join(SRC_ROOT, "engine/stage/gimmicks/npcRearViewPoses.ts"),

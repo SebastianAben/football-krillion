@@ -13,6 +13,9 @@
  * may not import (spec §1.2 import trap), so callers inject them (`providers`). Without a keeper
  * provider the keeper is checked as its foot point (as the lab's dolly check does).
  */
+import { HYBRID_SCENES,sampleScene } from "./scenes";
+import { pitchPoint,sceneBallDepth,sceneDepth } from "./scenes/types";
+import { placeBody,type Geometry } from "./scenes/geometry";
 import { GOAL_ANIMATIONS } from "@/contracts/game";
 import {
   computeAnimClockMs,
@@ -43,7 +46,7 @@ import {
   HYBRID_ACTOR_HEIGHT_M,
   resolveHybridKeeperLod,
   hybridDrawScale,
-  HYBRID_UPRIGHT_REFERENCE_PX,
+  NPC_POSE_HEIGHT_PX,
   selectHybridArtBucket,
   stepHybridNpcLod,
   HYBRID_NPC_DRAW_SCALE_WINDOW,
@@ -71,9 +74,25 @@ export const HYBRID_KEEPER_MAX_DRAW_SCALE = 1.1;
 /** Fixed cosmetic seed (same as the C12 golden list). */
 export const HYBRID_HARNESS_SEED = 42;
 
+export interface SceneActorDraw extends ScreenBox {
+  lod: HybridNpcLodState;
+  drawScale: number;
+  icon?: ScreenBox;
+  mirrored: boolean;
+  zIndex: number;
+}
 export interface HybridHarnessProviders {
+  /** Inject the real renderer at each 60 Hz/anchor tick, never Pixi in this module. */
+  scene?: {
+    geometry: Geometry;
+    draw: (wallMs: number) => { bodies: ReadonlyMap<string, SceneActorDraw>; icons: readonly ScreenBox[] };
+  };
   /** Renderer-exact striker box at this tick (feet anchored on the hybrid projection), or null. */
-  readonly strikerBox?: (sample: BackViewAnimationSample, camera: HybridCameraState, wallMs: number) => ScreenBox | null;
+  readonly strikerBox?: (
+    sample: BackViewAnimationSample,
+    camera: HybridCameraState,
+    wallMs: number
+  ) => ScreenBox | null;
   /** Renderer-exact keeper box at this tick, or null to fall back to the foot point. */
   readonly keeperBox?: (sample: BackViewAnimationSample, camera: HybridCameraState) => ScreenBox | null;
 }
@@ -150,6 +169,9 @@ export interface HybridHarnessReport {
     readonly minDrawScale: number;
     readonly maxDrawScale: number;
     readonly maxHeightErrorPx: number;
+    readonly heightTarget:string;
+    readonly heightByActor:Readonly<Record<string,number>>;
+    readonly frozenSwaps:readonly string[];
     readonly hitStopSwaps: number;
     readonly quickReversals: number;
     readonly keeperMaxDrawScale: number;
@@ -184,7 +206,11 @@ export function runHybridClipHarness(input: HybridHarnessInput): HybridHarnessRe
   const anchors = resolveHybridClipAnchors(timeline, reducedMotion);
   const squadCtx = createHybridSquadContext(spec, timeline, reducedMotion);
   const gimmickCtx = createHybridGimmickContext(timeline, spec.gimmick);
-  const camAt = (ms: number) => evaluateHybridClipCamera(preset, timeline, anchors, rig, ms, policy);
+  const scene = HYBRID_SCENES[spec.clip];
+  if (scene && !providers.scene) throw new Error("Scene harness requires baked geometry and a renderer");
+  const sceneAt = (ms: number) => (scene ? sampleScene(scene, timeline, ms, rig, reducedMotion) : undefined);
+  const camAt = (ms: number) =>
+    sceneAt(ms)?.frame.camera ?? evaluateHybridClipCamera(preset, timeline, anchors, rig, ms, policy);
   const wide = camAt(0);
   const violations: string[] = [];
   const exception = (target: string) =>
@@ -235,6 +261,9 @@ export function runHybridClipHarness(input: HybridHarnessInput): HybridHarnessRe
   let minScale = Infinity;
   let maxScale = -Infinity;
   let maxHeightErr = 0;
+  let heightTarget="";
+  const heightByActor:Record<string,number>={};
+  const frozenSwaps:string[]=[];
   let hitStopSwaps = 0;
   let quickReversals = 0;
   let keeperMaxScale = 0;
@@ -248,7 +277,7 @@ export function runHybridClipHarness(input: HybridHarnessInput): HybridHarnessRe
   let previousLabel: HybridCameraState["presetLabel"] | null = null;
   const lodStates = new Map<string, HybridNpcLodState>();
   const lastSwap = new Map<string, { from: HybridArtBucket; atMs: number }>();
-  const impactSightPoints: PitchPoint[] = [timeline.ballTarget];
+  const impactSightPoints: PitchPoint[] = [scene ? pitchPoint(scene.impact) : timeline.ballTarget];
   const delayedNet = timeline.rebound?.via.find(({ atMs }) => atMs === timeline.netDelayMs);
   if (delayedNet) impactSightPoints.push(delayedNet.to);
   const inHitStop = (ms: number) =>
@@ -267,23 +296,39 @@ export function runHybridClipHarness(input: HybridHarnessInput): HybridHarnessRe
 
   for (const t of tickTimes(timeline, anchors.wall)) {
     ticksChecked += 1;
-    const camera = camAt(t);
-    const sample = sampleHybridClipFrame(timeline, t, reducedMotion, camera);
-    const dolly = camera.presetLabel !== "wide";
+    const shot = sceneAt(t);
+    const frame = shot?.frame;
+    const camera = frame?.camera ?? camAt(t);
+    const render = frame ? providers.scene!.draw(t) : undefined;
+    const actual = render?.bodies;
+    const sample = sampleHybridClipFrame(timeline, t, reducedMotion, camera, shot);
+    const goalCamera = frame?.goalZM ? { ...camera, camZ: camera.camZ - frame.goalZM } : camera;
+    const dolly = frame ? camera.presetLabel === "dolly" : camera.presetLabel !== "wide";
     if (dolly) dollyTicks += 1;
     const containSquad = !dolly || spec.dollyContainment === "full_squad";
     const sx = reducedMotion ? 0 : sample.camera.shakeOffsetX;
     const sy = reducedMotion ? 0 : sample.camera.shakeOffsetY;
     const label = `t=${t.toFixed(1)}${dolly ? `(${camera.presetLabel})` : ""}`;
 
-    const squad = sampleHybridSquadActors(squadCtx, t, camera);
-    const gimmicks = sampleHybridGimmickHumans(gimmickCtx, t, sample.animClockMs, camera.camZ, reducedMotion, HYBRID_HARNESS_SEED, camera);
+    const squad = frame?.actors ?? sampleHybridSquadActors(squadCtx, t, camera);
+    const gimmicks = frame ? [] : sampleHybridGimmickHumans(gimmickCtx, t, sample.animClockMs, camera.camZ, reducedMotion, HYBRID_HARNESS_SEED, camera);
     const drawn: DrawnHuman[] = [];
     for (const actor of [...squad, ...gimmicks]) {
-      const box = hybridFieldActorBox(actor, camera, wide);
+      const estimated = hybridFieldActorBox(actor, camera, wide);
+      const sprite = actual?.get(actor.id);
+      const box = sprite
+        ? {
+            ...estimated,
+            ...sprite,
+            culled: false,
+            offCanvas: sprite.right < 0 || sprite.left > 640 || sprite.top > 360 || sprite.bottom < 0,
+          }
+        : actual
+          ? { ...estimated, culled: true }
+          : estimated;
       const kind = squad.includes(actor as HybridSquadActorSample) ? "squad" : isWall(actor) ? "wall" : "gimmick";
       // C6: rear art and its number are never mirrored.
-      if (actor.rearView && actor.mirror) {
+      if (actor.rearView && (actor.mirror || sprite?.mirrored)) {
         c6 += 1;
         violations.push(`C6 ${actor.id} mirrored rear art ${label}`);
       }
@@ -306,7 +351,7 @@ export function runHybridClipHarness(input: HybridHarnessInput): HybridHarnessRe
     // C1 humans + icons (wide ticks, and dolly ticks when the clip keeps the squad contained).
     const icons: { id: string; box: ScreenBox; squad: boolean }[] = [];
     for (const { actor, box, kind } of drawn) {
-      if (actor.icon) icons.push({ id: actor.id, box: hybridIconBox(box, actor.icon, actor.iconSizePx), squad: kind === "squad" });
+      if (actor.icon) icons.push({ id: actor.id, box: actual?.get(actor.id)?.icon ?? hybridIconBox(box, actor.icon, actor.iconSizePx), squad: kind === "squad" });
       if (!containSquad) continue;
       const over = hybridRectOverflowPx(box, sx, sy);
       worstByTarget[actor.id] = Math.max(worstByTarget[actor.id] ?? -Infinity, over);
@@ -326,21 +371,24 @@ export function runHybridClipHarness(input: HybridHarnessInput): HybridHarnessRe
     }
 
     // C1b: goal frame, ball, keeper inside the PAR on every tick (dolly included).
-    goalPx = Math.max(goalPx, hybridRectOverflowPx(hybridGoalFrameBox(camera), sx, sy));
+    goalPx = Math.max(goalPx, hybridRectOverflowPx(hybridGoalFrameBox(goalCamera), sx, sy));
     const ball = sample.ball;
     if (ball.visible) {
-      ballPx = Math.max(ballPx, hybridRectOverflowPx(hybridBallBox(ball.position, camera, ball.sizePx), sx, sy));
+      ballPx = Math.max(ballPx, hybridRectOverflowPx(hybridBallBox(ball.position, camera, frame?.ball.sizePx ?? ball.sizePx), sx, sy));
     }
     const keeperProjected = projectPitch(sample.keeper.position, camera);
-    const keeperBox = providers.keeperBox?.(sample, camera) ?? {
+    const keeperDraw = frame && placeBody(providers.scene!.geometry,"keeper",frame.keeper,camera,rig);
+    if (frame && !keeperDraw) violations.push("C1b keeper missing "+label);
+    const keeperBox = keeperDraw?.box ?? providers.keeperBox?.(sample, camera) ?? {
       left: keeperProjected.screenX, right: keeperProjected.screenX, top: keeperProjected.screenY, bottom: keeperProjected.screenY,
     };
     keeperPx = Math.max(keeperPx, hybridRectOverflowPx(keeperBox, sx, sy));
     const keeperScale = projectPitch({ ...sample.keeper.position, yM: 0 }, camera).scale;
-    keeperMaxScale = Math.max(keeperMaxScale, resolveHybridKeeperLod(keeperScale).drawScale);
+    keeperMaxScale = Math.max(keeperMaxScale, keeperDraw?.scale ?? resolveHybridKeeperLod(keeperScale).drawScale);
 
     // Striker (renderer-exact box from the provider): wide ticks only; the dolly is a fly-past.
-    const strikerBox = providers.strikerBox?.(sample, camera, t) ?? null;
+    const strikerBox = frame ? placeBody(providers.scene!.geometry,"striker",frame.striker,camera,rig)?.box : providers.strikerBox?.(sample, camera, t) ?? null;
+    if (frame && !dolly && !strikerBox) violations.push("C1 striker missing "+label);
     if (strikerBox && !dolly) {
       const over = hybridRectOverflowPx(strikerBox, sx, sy);
       if (over <= 0 && strikerFirstInsideMs === null) strikerFirstInsideMs = t;
@@ -351,7 +399,7 @@ export function runHybridClipHarness(input: HybridHarnessInput): HybridHarnessRe
     }
 
     // C2 keeper-mouth coverage.
-    const mouth = hybridGoalMouthRect(camera);
+    const mouth = hybridGoalMouthRect(goalCamera);
     const squadBoxes = drawn.filter((d) => d.kind === "squad").map((d) => d.box);
     const otherGimmickBoxes = drawn.filter((d) => d.kind === "gimmick").map((d) => d.box);
     const wallBoxes = drawn.filter((d) => d.kind === "wall").map((d) => d.box);
@@ -408,15 +456,23 @@ export function runHybridClipHarness(input: HybridHarnessInput): HybridHarnessRe
       if (actor.id.startsWith("gimmick_")) continue;
       const scale = projectPitch(ground(actor.xM, actor.zM), camera).scale;
       const wideBucket = selectHybridArtBucket("npc", projectPitch(ground(actor.xM, actor.zM), wide).scale);
-      const state = stepHybridNpcLod(lodStates.get(actor.id) ?? null, scale, t, { initial: wideBucket, frozen: inHitStop(t), cut: cutTick });
+      const sprite = actual?.get(actor.id);
+      const state = sprite?.lod ?? stepHybridNpcLod(lodStates.get(actor.id) ?? null, scale, t, { initial: wideBucket, frozen: inHitStop(t), cut: cutTick });
       lodStates.set(actor.id, state);
-      const drawScale = hybridDrawScale("npc", state.bucket, scale);
+      const drawScale = sprite?.drawScale ?? hybridDrawScale("npc", state.bucket, scale);
       minScale = Math.min(minScale, drawScale);
       maxScale = Math.max(maxScale, drawScale);
       // Upright (def_ready) drawn height on the bucket the stepper chose vs the true height.
-      const heightErr = Math.abs(Math.round(HYBRID_UPRIGHT_REFERENCE_PX.npc[state.bucket] * drawScale) - HYBRID_ACTOR_HEIGHT_M * scale);
-      maxHeightErr = Math.max(maxHeightErr, heightErr);
-      if (state.swapped && inHitStop(t)) hitStopSwaps += 1;
+      const heightErr = Math.abs(Math.round(NPC_POSE_HEIGHT_PX.def_ready![state.bucket] * drawScale) - HYBRID_ACTOR_HEIGHT_M * scale);
+      heightByActor[actor.id] = Math.max(heightByActor[actor.id] ?? 0, heightErr);
+      if (heightErr > maxHeightErr) {
+        maxHeightErr = heightErr;
+        heightTarget = actor.id + "@" + label;
+      }
+      if (state.swapped && inHitStop(t)) {
+        hitStopSwaps += 1;
+        frozenSwaps.push(actor.id + "@" + label);
+      }
       if (state.swapped && !state.forced) {
         const last = lastSwap.get(actor.id);
         if (last && last.from === state.bucket && t - last.atMs < 300) quickReversals += 1;
@@ -428,15 +484,20 @@ export function runHybridClipHarness(input: HybridHarnessInput): HybridHarnessRe
     // C7 budget.
     maxHumans = Math.max(maxHumans, drawn.length);
     maxSquadIcons = Math.max(maxSquadIcons, icons.filter((icon) => icon.squad).length);
+    // Include icons drawn by scene bodies in both the total budget and C10.
+    render?.icons.forEach((box,i)=>icons.push({id:"scene:"+i,box,squad:false}));
     maxTotalIcons = Math.max(maxTotalIcons, icons.length);
 
     // C9 painter's order: the ball never sorts behind a figure on its own depth; icons above their actor.
     for (const { actor } of drawn) {
       if (Math.round(ball.position.zM * 100) === Math.round(actor.zM * 100) &&
-          hybridDepthKey(ball.position.zM, "ball") <= hybridDepthKey(actor.zM)) c9 += 1;
+          (frame ? sceneBallDepth(frame) <= actual!.get(actor.id)!.zIndex : hybridDepthKey(ball.position.zM, "ball") <= hybridDepthKey(actor.zM))) c9 += 1;
       if (actor.icon && hybridDepthKey(actor.zM, "icon") <= hybridDepthKey(actor.zM)) c9 += 1;
     }
 
+    if(frame) for (const kind of ["striker","keeper"] as const) {
+      if (frame.ball.behind!==kind && sceneDepth(frame.ball.z)===sceneDepth(frame[kind].z) && sceneBallDepth(frame)<=sceneDepth(frame[kind].z)) c9++;
+    }
     // C10 icon non-overlap.
     for (let i = 0; i < icons.length; i += 1) {
       for (let j = i + 1; j < icons.length; j += 1) {
@@ -449,21 +510,37 @@ export function runHybridClipHarness(input: HybridHarnessInput): HybridHarnessRe
 
     // C11 reactions never precede the crossing (turn/duck/flinch/block), flinch inside its window.
     const a = computeAnimClockMs(timeline, t, reducedMotion);
-    for (const actor of squad) {
-      const specActor = spec.actors.find((entry) => entry.id === actor.id)!;
-      if (specActor.team !== "rival" || specActor.reaction === "watch") continue;
-      if (a >= anchors.anim.post + specActor.postDelayMs) continue;
-      const cross = actor.crossAnimMs;
-      const reacting = actor.pose === "def_look_back" || actor.pose === "ref_duck";
-      if (!reacting) continue;
-      const early = cross === null || a < cross - HYBRID_REACTION_EARLIEST_MS;
-      const flinchOut = specActor.reaction === "flinch" && actor.pose === "ref_duck" && cross !== null &&
-        (a < cross - HYBRID_FLINCH_LEAD_MS || a >= cross + HYBRID_FLINCH_HOLD_MS);
-      if (early || flinchOut) {
-        c11 += 1;
-        violations.push(`C11 ${actor.id} ${actor.pose} at anim ${a.toFixed(1)} vs crossing ${cross?.toFixed(1)} ${label}`);
+    if (frame)
+      for (const actor of frame.actors) {
+        if (actor.team !== "rival" || (actor.pose !== "def_look_back" && actor.pose !== "ref_duck")) continue;
+        const check = sceneAt(t + HYBRID_REACTION_EARLIEST_MS)!.frame;
+        const rival = check.actors.find((a) => a.id === actor.id);
+        if (!rival || check.ball.z > rival.zM) {
+          c11++;
+          violations.push("C11 " + actor.id + " before crossing " + label);
+        }
       }
-    }
+    else
+      for (const actor of squad as readonly HybridSquadActorSample[]) {
+        const specActor = spec.actors.find((entry) => entry.id === actor.id)!;
+        if (specActor.team !== "rival" || specActor.reaction === "watch") continue;
+        if (a >= anchors.anim.post + specActor.postDelayMs) continue;
+        const cross = actor.crossAnimMs;
+        const reacting = actor.pose === "def_look_back" || actor.pose === "ref_duck";
+        if (!reacting) continue;
+        const early = cross === null || a < cross - HYBRID_REACTION_EARLIEST_MS;
+        const flinchOut =
+          specActor.reaction === "flinch" &&
+          actor.pose === "ref_duck" &&
+          cross !== null &&
+          (a < cross - HYBRID_FLINCH_LEAD_MS || a >= cross + HYBRID_FLINCH_HOLD_MS);
+        if (early || flinchOut) {
+          c11 += 1;
+          violations.push(
+            `C11 ${actor.id} ${actor.pose} at anim ${a.toFixed(1)} vs crossing ${cross?.toFixed(1)} ${label}`
+          );
+        }
+      }
   }
 
   // C4 sweep over the whole ball track.
@@ -472,16 +549,43 @@ export function runHybridClipHarness(input: HybridHarnessInput): HybridHarnessRe
     startMs: 0,
     endMs: timeline.durationMs,
     stepMs,
-    ballAt: (ms) => sampleHybridBallTrack(timeline, ms, reducedMotion),
+    ballAt: (ms) => {
+      const track = sampleHybridBallTrack(timeline, ms, reducedMotion);
+      const ball = sceneAt(ms)?.frame.ball;
+      return ball ? { ...track, position: pitchPoint(ball), visible: ball.visible } : track;
+    },
     bodiesAt: (ms) => {
+      const frame = sceneAt(ms)?.frame;
+      if (frame)
+        return frame.actors.map((a) => ({
+          id: a.id,
+          xM: a.xM,
+          zM: a.zM,
+          pose: a.pose,
+          liftM: a.liftPx / Math.max(1e-6, projectPitch(ground(a.xM, a.zM), frame.camera).scale),
+        }));
       const camera = camAt(ms);
       const bodies: ClearanceBody[] = [];
       for (const actor of sampleHybridSquadActors(squadCtx, ms, camera)) {
         const scale = projectPitch(ground(actor.xM, actor.zM), camera).scale;
-        bodies.push({ id: actor.id, xM: actor.xM, zM: actor.zM, pose: actor.pose, liftM: Math.max(actor.liftM, actor.liftPx / Math.max(1e-6, scale)) });
+        bodies.push({
+          id: actor.id,
+          xM: actor.xM,
+          zM: actor.zM,
+          pose: actor.pose,
+          liftM: Math.max(actor.liftM, actor.liftPx / Math.max(1e-6, scale)),
+        });
       }
       const anim = computeAnimClockMs(timeline, ms, reducedMotion);
-      for (const actor of sampleHybridGimmickHumans(gimmickCtx, ms, anim, camera.camZ, reducedMotion, HYBRID_HARNESS_SEED, camera)) {
+      for (const actor of sampleHybridGimmickHumans(
+        gimmickCtx,
+        ms,
+        anim,
+        camera.camZ,
+        reducedMotion,
+        HYBRID_HARNESS_SEED,
+        camera
+      )) {
         bodies.push({ id: actor.id, xM: actor.xM, zM: actor.zM, pose: actor.pose, liftM: actor.liftM });
       }
       return bodies;
@@ -576,7 +680,7 @@ export function runHybridClipHarness(input: HybridHarnessInput): HybridHarnessRe
       reboundSamplesBehindLine: sweep.reboundSamplesBehindLine,
       hopCappedSlots: gimmickCtx.cappedSlots.size,
     },
-    c5: { minDrawScale: minScale, maxDrawScale: maxScale, maxHeightErrorPx: maxHeightErr, hitStopSwaps, quickReversals, keeperMaxDrawScale: keeperMaxScale },
+    c5: { minDrawScale: minScale, maxDrawScale: maxScale, maxHeightErrorPx: maxHeightErr, heightTarget,heightByActor,frozenSwaps,hitStopSwaps, quickReversals, keeperMaxDrawScale: keeperMaxScale },
     c6: { violations: c6 },
     c7: { maxHumans, maxSquadIcons, maxTotalIcons },
     c9: { violations: c9 },

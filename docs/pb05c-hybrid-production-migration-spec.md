@@ -65,6 +65,10 @@ The lab drifted from the production contract in several places. The default belo
 | Rival kit | (2026-12-22) **Approved.** Rivals wear red, yellow or blue, picked against the equipped skin (§5.3). |
 | Q13d | (2026-12-23) **#3 C2 striker pin approved**: 15.4 % at t0 (exceeds Q13 only in reduced motion) and 44.1 % mean post-kick, both rigs. The striker waits and celebrates on the goal line. The squad alone stays under Q13. |
 | S8 rollout | (2026-12-23) **#1–#3 live.** 15 clips hybrid; only #13–#15 (S9) remain legacy. |
+| Keeper landing face | (2026-12-23) **Approved** for the 11 live clips: `land_slide_l/r` get measured head boxes, so the face no longer lands on a glove (b68/b96) or thigh (b44). |
+| S9 concepts | (2026-12-23) **#13 A "Kejar Bola", #14 C "He Caught It!" plus a stadium blackout, #15 C "The Selfie" with a calmer camera** (the owner found the prototype camera slightly odd). PRD §4.3 updated. #14 may cut straight to the goal under reduced motion (exception to D6). |
+| S9 pins | (2026-12-23) **Approved**: the measured C1, C1b and C5 limits of #13–#15 in `tests/engine/pb05c/scene13.test.ts`, `scene14.test.ts` and `scene15.test.ts`. #13 trims side players on phones (up to 47 px, 100 px in reduced motion) and leaves the striker off screen for about 2 s. #14 and #15 only exceed the frame as listed there. |
+| S9 rollout | (2026-12-23) **#13–#15 live.** All 18 clips are hybrid. The legacy director stays as fallback until S12. |
 
 Model routing override (owner, 2026-12-22): Read "gemini-neon" in §7 as `antigravity/gemini-4-neon` or `codex/gpt-6.3-astra` (engine) and Design/visual as `claudeAgent/claude-opus-5-6`. Light slices may go to `codex/gpt-6.2-sol` after planning by gpt-6.3-astra (medium).
 
@@ -170,7 +174,7 @@ Rules:
     end(): void;
   }
   ```
-  `StadiumStageController` emits events and picks `LegacyBackViewDirector` or `HybridDirector` per `PLAY_ANIMATION`. The live set `HYBRID_CLIPS` contains #7, #10, #11 and #12. The QA override `/?debug=1&hybrid=all` adds all remaining clips. Tests can inject an empty `hybridRollout` to exercise the legacy director. S12 removes the legacy director.
+  `StadiumStageController` emits events and picks `LegacyBackViewDirector` or `HybridDirector` per `PLAY_ANIMATION`. The live set `HYBRID_CLIPS` contains all 18 clips since S9. The QA override `/?debug=1&hybrid=all` forces every clip. Tests can inject an empty `hybridRollout` to exercise the legacy director. S12 removes the legacy director.
 - **Event and timing contract (unchanged):** `STAGE_IMPACT` at `GOAL_ANIMATIONS[id].impactAtMs`, kick contact at `contactTimeMs`, completion at `durationMs`, `touch` events, `stage_cue` keys, celebration epilogue ≤ 1000 ms and instant skip. `useMatchFlow` keeps calling `getBackViewTimeline` for its fallback timers. Test: for every clip and rig, the hybrid director emits the same event sequence and timestamps as the legacy director (golden list).
 - **Lab as staging:** the lab gets an "Hybrid Production" tab that mounts the real `HybridDirector` + `hybridRenderer` (PixiJS, like `ProductionClipInspector`), with the lab controls (scrubber, 0.35×, human/bear, reduced motion, phone crop, silhouette, debug overlay) for all 18 clips. The owner can approve individual clips for `HYBRID_CLIPS` during a wave.
 

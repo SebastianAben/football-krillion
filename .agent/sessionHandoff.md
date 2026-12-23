@@ -32,7 +32,7 @@
 
 ## 0s. PB05c S6 Wave A & S7 Wave B — selesai dan aktif (22 Desember 2026)
 
-- **Status terkini:** pemilik menyetujui Wave B 22 Des (visual #4–#6 & #16–#18, plus pengecualian C1: tiga pemain pendukung per klip #4–#6 hanya terlihat di layar lebar). S7 mengaktifkan 12 klip: #4–#12, #16–#18. Sejak S8 (di bawah) aktif 15 klip; belum hybrid hanya #13–#15 (S9). Catatan "menunggu review" di bawah adalah riwayat.
+- **Status terkini:** pemilik menyetujui Wave B 22 Des (visual #4–#6 & #16–#18, plus pengecualian C1: tiga pemain pendukung per klip #4–#6 hanya terlihat di layar lebar). S7 mengaktifkan 12 klip: #4–#12, #16–#18. Sejak S9 (di bawah) seluruh 18 klip aktif. Catatan "menunggu review" di bawah adalah riwayat.
 - **Belum diputuskan/diuji:** Q10 transisi lensa (hard cut vs blend 200 ms); uji perangkat fisik PB05; interpretasi panduan kurasi trivia (pertanyaan "permanen" tanpa pinjaman; halaman skuad/profil klub sah sebagai bukti; HOLD hanya untuk sengketa jendela transfer) menunggu konfirmasi pemilik; HOLD Liverpool, Man City, West Ham.
 - **Preferensi pemilik dari review:** pemain harus menyebar, bukan bergerombol; NPC dan striker harus proporsional (`plantScale` ≥ 55 px/m); asal bola harus terlihat (umpan dari rekan yang tampak, juga di HP).
 
@@ -60,7 +60,7 @@
 
 ### PB05c S8 — Wave C selesai dan aktif (23 Desember 2026)
 
-- **Status:** disetujui pemilik 23 Desember 2026 dan aktif di `HYBRID_CLIPS` (15 klip). Hanya #13–#15 yang masih legacy.
+- **Status:** disetujui pemilik 23 Desember 2026 dan aktif di `HYBRID_CLIPS` (15 klip saat itu; #13–#15 menyusul di S9).
 - **#1:** `t1b_square` (kiri, terlihat di HP) mengumpan mendatar pada 167 ms, kontak tetap 500 ms. Pose `def_pass_*` dicerminkan (art depan tanpa nomor).
 - **#2:** `t1p_shooter` menembak pada 233 ms dengan pose belakang baru `def_shoot_*` (`npc-shoot.png`, `src/engine/stage/npcShoot.ts`). Kiper menepis pada 500 ms, striker menyambar pada 833 ms. Titik tepisan hybrid dipindah dari (0,5; 0,5; 0,9) ke sarung tangan kiper (1,42; 1,5; 0,9) lewat `parryAt` di `hybrid/ballTrack.ts`, karena di jalur produksi bola lewat di bawah tangan. Waktu, titik kontak, golden dan legacy tetap.
 - **#3:** lihat konsep A di bawah. Striker memakai sprite native kecil (`striker-small.png/json`) karena art 116 px lebih tinggi dari mistar.
@@ -76,6 +76,53 @@
 - **Verifikasi revisi:** `tsc --noEmit`, `pnpm lint`, `pnpm test` lulus (61 file / 1.472 tes); 0 error konsol. Bukti: `/private/tmp/fk-pb05c-s8/r2-*`, `kits-1.png`, `kits-10.png`.
 - **Verifikasi PM (putaran pertama):** `tsc --noEmit`, `pnpm lint`, `pnpm test` lulus (60 file / 1.457 tes); 0 error konsol di Chrome headless, human dan bear, plus RM bear. Enam sheet lama tidak berubah di git. Bukti: `/private/tmp/fk-pb05c-s8/` (`before/`, `after/`, `after-phone/`, `after-phone-rm/`, `parry2/`).
 - **Berikutnya:** S9 (#13–#15) di thread baru. Cek juga bug wajah kiper di sarung tangan pada klip lain.
+
+### PB05c S9 — Fondasi engine T5 (23 Desember 2026)
+
+- **Status** — S9 masih berjalan. Perubahan hanya fondasi. Cerita, kamera, lintasan, squad #13–#15 dan rollout belum diubah. 15 klip aktif tetap sama.
+- **NPC** — `hybrid/perspectiveLod.ts`, `hybrid/constraintHarness.ts`, `gimmicks/npcRearViewPoses.ts` dan `npcSpriteFactory.ts` memakai tinggi opak pose b14/b20. Berdiri 14/19 px, lari 13/18 px. Pose tembak kecil mendukung arah depan eksplisit dan empat fase saat sheet tambahan gagal dimuat. Batas konservatif slider #9 tetap berlaku.
+- **Gimmick** — `hybridPixi/hybridDirector.ts` dan `hybridRenderer.ts` menjaga skala setelah pembulatan dan menggambar wasit sampai keluar layar. Di ujung fly-past saat proyeksi melampaui b96 × 1,25, ukuran ditahan di batas itu. `stadiumStageController.ts` memakai LOD hybrid untuk kiper override, menyelaraskan bayangan, ikon dan urutan di jaring, serta mengatur ukuran botol, kartu dan kucing di kamera lebar. KEEPER CAM tetap b44. Kucing tetap milik host. Tombol **Force cat** di `HybridProductionTab.tsx` hanya tampil untuk T5 dan bertahan lewat scrub.
+- **Verifikasi** — tes baru `t5SmallNpc.test.ts` dan `t5Gimmicks.test.ts`. `pnpm typecheck`, `pnpm lint` dan `pnpm test` lulus (64 file, 1.550 tes, tanpa perubahan golden/hash atau tes lama). Buffer tekstur dan posisi NPC di renderer 15 klip aktif × 2 rig × 2 mode gerak identik dengan sebelum perubahan. Ini belum perbandingan piksel seluruh canvas. Bukti di `/private/tmp/fk-pb05c-s9/engine/`, termasuk `npc-b14-b20.png` 4× nearest, serta QA Chrome 1280×800 dan 390×844.
+- **Berikutnya** — uji C1–C12 dan visual setelah staging S9 tersedia. Belum diuji di HP fisik, profil 60 FPS dan build produksi belum dijalankan pada sesi ini.
+
+### PB05c S9 — Konsep #13–#15 dipilih pemilik (23 Desember 2026)
+
+- **Keputusan pemilik** — #13 A "Kejar Bola"; #14 C "He Caught It!" ditambah efek blackout; #15 C "The Selfie", tetapi gerak kameranya terasa aneh dan harus diperbaiki. PRD §4.3 Tier 5 dan spec §0a sudah diperbarui. #14 di reduced motion boleh memotong langsung ke gawang.
+- **Wajah kiper mendarat: disetujui dan diterapkan** — kotak kepala `land_slide_l/r` di `faceOverlay.ts` menggantikan `grounded_land_slide_r`; tes `tests/engine/pb05c/keeperLandingFace.test.ts`. Klip terdampak: #1, #2, #4–#7, #9, #11, #12, #16, #17.
+- **Status** — #13, #14, #15 disetujui pemilik dan aktif 23 Desember 2026. Lihat "S9 selesai dan aktif" di bawah.
+- **Diagnosis kamera #15** — dolly-zoom: skala gawang 6,3→19,4 sementara striker dikunci 48 px/m, ditambah horizon, tinggi, dan arah kamera ikut bergeser.
+- **Berkas konsep** — `/private/tmp/fk-pb05c-s9/c13|c14|c15/`: `concept-*.gif`, `report.md`, patch prototipe. Alat: `cap.cjs`, `sheet.py`, `gif.py` di folder induk. Lab: `next dev -p 33<NN>`, lalu `?c=<huruf>`.
+- **Risiko produksi bersama** — perubahan gambar gawang, lapangan, garis tengah, dan papan LED harus dibatasi ke T5; 15 klip aktif diperiksa ulang per piksel.
+- **Verifikasi PM atas fondasi engine** — kanvas 15 klip aktif × 2 rig × gerak normal/dikurangi (1.276 frame) dibandingkan dengan `abd6d6c`. Selisih di #8, #10 dan #17 berasal dari efek acak yang juga muncul di commit lama. `typecheck`, lint, 64 file / 1.550 tes lulus (sebelum perbaikan wajah).
+
+### PB05c S9 — Scene bersama dan #13 A “Kejar Bola” (23 Desember 2026)
+
+- **Status** — #13 aktif dengan sheet khusus. Keputusan konsep terbaru di spec §0a menggantikan rekomendasi di atas.
+- **Arsitektur** — `hybrid/scenes/` menyampel jam klip dan jam animasi. `hybridPixi/scenes/` menangani sprite dan efek per klip. Director dan controller mempertahankan event produksi, kucing, tema Natal dan epilog. Gambar lapangan tinggi, marka tengah, lensa gawang dan urutan LED khusus scene. Sheet opsional dimuat saat inisialisasi hanya untuk klip hybrid yang dipilih. Bila sheet gagal, preset hybrid biasa tetap tersedia.
+- **#13** — botol terbang 12–19 px dengan garis luar. Kamera kembali 2450–3030 ms (prototipe 2530–2900). Akting, lintasan dan kamera memakai wall clock seperti prototipe. Gerak dikurangi memakai satu kamera diam. Sebagian pemain samping terpotong di HP. Striker keluar saat kamera mengejar bola.
+- **Disetujui pemilik 23 Desember 2026** — batas terukur di `tests/engine/pb05c/scene13.test.ts`, kedua rig. C1 pemain m0/m1/m2/r0/r1/r2 melampaui PAR 3/29/6/47/34/42 px normal dan 47/98/0/24/51/100 px RM. Ikon r0/r1/r2 14/28/82 px RM. Formasi menyebar di kedua sisi lingkaran tengah. C1b gawang/bola/kiper 86/130/65,18 px normal dan 75/144/70,62 px RM karena lintasan tinggi dan lensa melihat ke atas PAR. C5 selisih tinggi maksimum per pemain dalam urutan sama 9,02/8,88/6,65/14,08/2,13/4,86 px saat kamera melintas. Bucket b96 ditahan pada 1,25×. Tidak ada pin C5 di RM. Harness tetap melaporkan pelanggaran mentah.
+- **Bukti** — `/private/tmp/fk-pb05c-s9/prod13/` berisi rekaman Chrome 60 Hz, GIF dan sheet 100 ms untuk kedua rig di 1280×800 dan 390×844 (normal, RM dan Natal normal). Konsol bersih. 78 frame desktop manusia dari #1/#3/#5/#7/#9/#11/#16/#18 identik per piksel dengan working tree awal. Bake ulang 10 berkas lama dan 4 berkas baru identik per byte. `pnpm typecheck`, `pnpm lint` dan `pnpm test` lulus (66 file, 1.579 tes), termasuk C12 #13 kedua rig × dua mode sampai epilog. Belum menguji iPhone fisik, profil FPS langsung atau build produksi.
+- **Berikutnya** — panduan kerja per klip di `/private/tmp/fk-pb05c-s9/PORTING.md`.
+
+### PB05c S9 — #14 dan #15 (23 Desember 2026)
+
+- **#14 C + blackout** (`scene14`) — lampu meredup 260–580 ms saat bola mengisi tenaga, bola lepas di 600, tangkapan 1300, melewati garis 1867, bangga dalam gelap, lampu menyala 2200–2440 dan memperlihatkan gawang, bola jatuh, lesu, potongan 2700. Gawang memudar saat ia bangga dan muncul bersama lampu. Tint selalu dikembalikan (tes replay, seek, pause, ganti klip, dispose). Reduced motion: redup separuh, potongan langsung ke gawang di 1300 (disetujui pemilik).
+- **#15 C, kamera diam** (`scene15`) — dolly-zoom dihapus, gawang tetap 14 px/m, hanya guncangan kecil. Kartu foto adalah tangkapan scene di `still.atMs`, aman untuk seek langsung, tidak menutup banner atau tombol di 390×844 dan desktop (gambar `prod15/game/`). Cadangan kamera dorongan halus 1,2×: `c15/concept-e.gif`.
+- **Perbaikan PM setelah port** — bola #14 hilang satu frame di 1867 karena kiper dan bola pindah ke balik jaring pada tick berbeda (ada tes regresi). Kucing punya `catSpot` per scene: sebelumnya di luar layar pada #14 dan ±9 px pada #15.
+- **Disetujui pemilik 23 Desember 2026** — pin di `scene14.test.ts` dan `scene15.test.ts`. #14 normal: C1b gawang 79 px, kiper 6,41 px; C5 pemain yang dilewati kamera berhenti membesar di 1,25× (selisih sampai 79,7 px saat keluar layar). #14 RM: gawang 20, kiper 2,41, ikon wasit/r3/m3 7/14/14 px; striker dan pemain tidak tergambar selama potongan ke gawang (87 sampel). #15: gawang 32, bola 106,5, kiper 20, rekan m11/m9 19/15 px (RM 28/106,5/19/17/13), semua ke arah atas.
+- **Verifikasi PM** — 1.914 frame dari 15 klip aktif dibandingkan dengan keadaan sebelum fondasi: selisih hanya efek acak bawaan #8, #10, #17. Konsol rekaman bersih, `typecheck` dan lint lulus, `next build` lulus di salinan proyek. Tes: 68 file / 1.638 tes; saat mesin sibuk beberapa tes piksel lama kena batas waktu 5/20 detik dan lulus bila dijalankan terpisah. `flash.py` (alat kasar) #14: 9,3 % area di atas 3 kedipan/detik, RM 2,0 %.
+- **Belum diuji** — iPhone fisik, FPS langsung, alat uji fotosensitif resmi.
+- **Bukti** — `/private/tmp/fk-pb05c-s9/final/` (GIF kecepatan asli, rekaman normal dan RM, tema Natal, kucing).
+
+### PB05c S9 — selesai dan aktif (23 Desember 2026)
+
+- **Status** — pemilik menyetujui visual #13–#15 (termasuk kamera diam #15) dan semua pengecualian bingkai. `HYBRID_CLIPS` berisi seluruh 18 klip. Pipeline lama tetap ada sebagai cadangan sampai S12.
+- **Perbaikan bersama saat aktivasi** — guncangan kamera mengubah batas bawah jendela, dan `hybridRenderer.ts` membuat ulang kanvas lapangan (640×~247) setiap kali. Sekarang kanvas dipakai ulang selama barisnya cukup. Dijaga tes "applies visuals once per rAF" di `stadiumStageLifecycle.test.tsx`, yang kini berjalan lewat #14 hybrid.
+- **Tes** — tes "3 klip lain identik byte dengan rollout kosong" diganti dengan pemeriksaan bahwa tidak ada klip tersisa di director lama. Golden dan hash tidak berubah. `typecheck`, lint, 68 file / 1.638 tes lulus (`--testTimeout=120000`), `next build` lulus di salinan proyek.
+- **Verifikasi di game** — #13–#15 dimainkan lewat `/` tanpa flag di 390×844 dan 1280×800; director hybrid dan scene khusus aktif. 1.914 frame 15 klip lama dibandingkan dengan sebelum aktivasi: selisih hanya variasi acak bawaan #8 (3–8 px) dan #10; rekaman ulang #8 dengan kode yang sama juga menghasilkan dua versi. Gambar di `/private/tmp/fk-pb05c-s9/live/`.
+- **Untuk S11** — sheet scene (±380 KB PNG) dimuat saat boot sebelum gambar stadion, belum paralel.
+- **Belum diuji** — iPhone fisik, FPS langsung, alat uji fotosensitif resmi untuk #14.
+- **Berikutnya** — S10 (skin beruang di Locker Room, `SET_SKIN`, skin teal vs kiper), S11 performa, S12 hapus pipeline lama, lalu bug hunt 3 agent. Masing-masing butuh persetujuan pemilik.
 
 ## 0q. PB03a Merge & PB05c S2/S3 (19 Desember 2026)
 

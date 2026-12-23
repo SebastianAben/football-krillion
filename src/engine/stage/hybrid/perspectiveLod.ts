@@ -9,18 +9,12 @@ import { selectBallSizePx, type KeeperSizeBucket } from "../pitchProjection";
 
 /** Every actor is drawn as a 1.85 m tall figure: upright screen height = 1.85 * proj.scale. */
 export const HYBRID_ACTOR_HEIGHT_M = 1.85;
-export type HybridArtBucket = 30 | 44 | 68 | 96;
-type NpcArtBucket = 30 | 44 | 68 | 96;
+export type HybridArtBucket = KeeperSizeBucket;
 export type HybridSpriteFamily = "keeper" | "npc";
-/**
- * LOD art per family. Both families use atlas b30 (27 px upright, every frame present) so far
- * figures (T4 keeper ~22-32 px, box players ~24-32 px) are drawn near native size instead of a
- * 0.55-0.8x nearest-neighbour downscale of b44 that drops outline rows.
- * Atlas b20 is skipped: it lacks ready_1 / save_stretch_*. NPC faces start at b44.
- */
+// Lab keeper callers require the full atlas. Production uses resolveHybridKeeperLod below.
 const HYBRID_ART_BUCKETS: Readonly<Record<HybridSpriteFamily, readonly HybridArtBucket[]>> = {
   keeper: [30, 44, 68, 96],
-  npc: [30, 44, 68, 96],
+  npc: [14, 20, 30, 44, 68, 96],
 };
 
 /**
@@ -28,60 +22,62 @@ const HYBRID_ART_BUCKETS: Readonly<Record<HybridSpriteFamily, readonly HybridArt
  * NPC `def_ready` buffer. The bucket only picks which art to cache; the draw scale is
  * `1.85 * proj.scale / reference`, so the on-screen size is perspective-true for any bucket.
  */
-export const HYBRID_UPRIGHT_REFERENCE_PX: {
-  readonly keeper: Readonly<Record<HybridArtBucket, number>>;
-  readonly npc: Readonly<Record<NpcArtBucket, number>>;
-} = {
-  keeper: { 30: 27, 44: 39, 68: 60, 96: 84 },
-  npc: { 30: 27, 44: 39, 68: 60, 96: 84 },
-};
+const LAB_UPRIGHT_PX = { 30: 27, 44: 39, 68: 60, 96: 84 } as const;
+export const HYBRID_UPRIGHT_REFERENCE_PX = { keeper: LAB_UPRIGHT_PX, npc: LAB_UPRIGHT_PX } as const;
+const UPRIGHT_PX = { 14: 14, 20: 19, ...LAB_UPRIGHT_PX } as const;
 
 function uprightReference(family: HybridSpriteFamily, bucket: HybridArtBucket): number {
-  return family === "keeper"
-    ? HYBRID_UPRIGHT_REFERENCE_PX.keeper[bucket]
-    : HYBRID_UPRIGHT_REFERENCE_PX.npc[bucket as NpcArtBucket];
+  return bucket === 14 || bucket === 20 ? UPRIGHT_PX[bucket] : HYBRID_UPRIGHT_REFERENCE_PX[family][bucket];
 }
 
 /**
  * Measured opaque heights of the NPC poses (cropped buffers built by npcSpriteFactory from the
  * shipped keeper sheet; verified against the real art by the "squad NPC art" test).
  */
-export const NPC_POSE_HEIGHT_PX: Readonly<Record<string, Readonly<Record<NpcArtBucket, number>>>> = {
-  def_ready: { 30: 27, 44: 39, 68: 60, 96: 84 },
-  def_linked: { 30: 29, 44: 41, 68: 63, 96: 88 },
-  def_recoil: { 30: 31, 44: 43, 68: 66, 96: 93 },
-  def_hop_load: { 30: 24, 44: 35, 68: 53, 96: 74 },
-  def_hop_air: { 30: 32, 44: 45, 68: 70, 96: 97 },
-  def_look_back: { 30: 29, 44: 42, 68: 64, 96: 90 },
-  def_hands_hips: { 30: 29, 44: 42, 68: 64, 96: 90 },
-  def_close_run_0: { 30: 26, 44: 38, 68: 57, 96: 80 },
-  def_close_run_1: { 30: 26, 44: 38, 68: 57, 96: 80 },
-  def_block: { 30: 29, 44: 41, 68: 63, 96: 88 },
-  mgr_hands_head_0: { 30: 29, 44: 41, 68: 65, 96: 89 },
-  mgr_hands_head_1: { 30: 30, 44: 42, 68: 66, 96: 90 },
+export const NPC_POSE_HEIGHT_PX: Readonly<Record<string, Readonly<Record<HybridArtBucket, number>>>> = {
+  def_ready: UPRIGHT_PX,
+  def_linked: { 14: 14, 20: 19, 30: 29, 44: 41, 68: 63, 96: 88 },
+  def_recoil: { 14: 15, 20: 21, 30: 31, 44: 43, 68: 66, 96: 93 },
+  def_hop_load: { 14: 12, 20: 16, 30: 24, 44: 35, 68: 53, 96: 74 },
+  def_hop_air: { 14: 16, 20: 22, 30: 32, 44: 45, 68: 70, 96: 97 },
+  def_look_back: { 14: 15, 20: 20, 30: 29, 44: 42, 68: 64, 96: 90 },
+  def_hands_hips: { 14: 15, 20: 20, 30: 29, 44: 42, 68: 64, 96: 90 },
+  def_close_run_0: { 14: 13, 20: 18, 30: 26, 44: 38, 68: 57, 96: 80 },
+  def_close_run_1: { 14: 13, 20: 18, 30: 26, 44: 38, 68: 57, 96: 80 },
+  def_block: { 14: 14, 20: 19, 30: 29, 44: 41, 68: 63, 96: 88 },
+  mgr_hands_head_0: { 14: 15, 20: 20, 30: 29, 44: 41, 68: 65, 96: 89 },
+  mgr_hands_head_1: { 14: 16, 20: 21, 30: 30, 44: 42, 68: 66, 96: 90 },
   // hop_load base slumped by the renderer's [4, -8] seated squash.
-  def_sit_dazed: { 30: 16, 44: 27, 68: 45, 96: 66 },
+  def_sit_dazed: { 14: 8, 20: 8, 30: 16, 44: 27, 68: 45, 96: 66 },
   // PB05c S8 (#3): the sliding defender (= exc_look / exc_lie base frames, in kit).
-  def_tackle: { 30: 15, 44: 19, 68: 29, 96: 40 },
-  def_tackle_beaten: { 30: 12, 44: 16, 68: 25, 96: 33 },
-  exc_lie: { 30: 12, 44: 16, 68: 25, 96: 33 },
+  def_sprawl: { 14: 7, 20: 9, 30: 12, 44: 16, 68: 25, 96: 33 },
+  def_slide: { 14: 8, 20: 10, 30: 15, 44: 19, 68: 29, 96: 40 },
+  def_tackle: { 14: 8, 20: 10, 30: 15, 44: 19, 68: 29, 96: 40 },
+  def_tackle_beaten: { 14: 7, 20: 9, 30: 12, 44: 16, 68: 25, 96: 33 },
+  exc_lie: { 14: 7, 20: 9, 30: 12, 44: 16, 68: 25, 96: 33 },
   // PB05c S3: the Excluder's reaction poses (t3_free_kick_wall gimmick on the hybrid path).
-  exc_look: { 30: 15, 44: 19, 68: 29, 96: 40 },
-  exc_facepalm: { 30: 12, 44: 16, 68: 25, 96: 33 },
-  ref_duck: { 30: 24, 44: 35, 68: 53, 96: 74 },
+  exc_look: { 14: 8, 20: 10, 30: 15, 44: 19, 68: 29, 96: 40 },
+  exc_facepalm: { 14: 7, 20: 9, 30: 12, 44: 16, 68: 25, 96: 33 },
+  ref_watch_0: { 14: 15, 20: 20, 30: 29, 44: 42, 68: 64, 96: 90 },
+  ref_watch_1: { 14: 15, 20: 20, 30: 29, 44: 42, 68: 63, 96: 88 },
+  ref_blast_0: { 14: 14, 20: 19, 30: 29, 44: 41, 68: 63, 96: 88 },
+  ref_blast_1: { 14: 14, 20: 19, 30: 29, 44: 41, 68: 63, 96: 88 },
+  ref_card_lost_0: { 14: 15, 20: 20, 30: 29, 44: 42, 68: 64, 96: 90 },
+  ref_card_lost_1: { 14: 15, 20: 20, 30: 29, 44: 41, 68: 65, 96: 91 },
+  ref_duck: { 14: 12, 20: 16, 30: 24, 44: 35, 68: 53, 96: 74 },
   // Owner 2026-12-20 (#9 pass-in): npc-pass.png chip poses.
-  def_pass_plant: { 30: 28, 44: 40, 68: 61, 96: 86 },
-  def_pass_swing: { 30: 28, 44: 40, 68: 62, 96: 86 },
-  def_pass_contact: { 30: 30, 44: 43, 68: 66, 96: 93 },
-  def_pass_follow: { 30: 30, 44: 43, 68: 66, 96: 92 },
+  def_pass_plant: { 14: 14, 20: 19, 30: 28, 44: 40, 68: 61, 96: 86 },
+  def_pass_swing: { 14: 14, 20: 19, 30: 28, 44: 40, 68: 62, 96: 86 },
+  def_pass_contact: { 14: 15, 20: 20, 30: 30, 44: 43, 68: 66, 96: 93 },
+  def_pass_follow: { 14: 15, 20: 20, 30: 30, 44: 43, 68: 66, 96: 92 },
   // PB05c S8 (#2 first shooter): npc-shoot.png rear shot poses (= NPC_REAR_VIEW_HEIGHT_PX rows).
-  def_shoot_plant: { 30: 29, 44: 41, 68: 63, 96: 89 },
-  def_shoot_swing: { 30: 28, 44: 41, 68: 63, 96: 89 },
-  def_shoot_contact: { 30: 29, 44: 41, 68: 63, 96: 89 },
-  def_shoot_follow: { 30: 28, 44: 40, 68: 62, 96: 87 },
+  def_shoot_plant: { 14: 14, 20: 19, 30: 29, 44: 41, 68: 63, 96: 89 },
+  def_shoot_swing: { 14: 14, 20: 19, 30: 28, 44: 41, 68: 63, 96: 89 },
+  def_shoot_contact: { 14: 14, 20: 19, 30: 29, 44: 41, 68: 63, 96: 89 },
+  def_shoot_follow: { 14: 14, 20: 19, 30: 28, 44: 40, 68: 62, 96: 87 },
 };
 /** Torso half-width (px) through the waist band, measured on def_ready / def_linked. */
-const NPC_TORSO_HALF_WIDTH_PX: Readonly<Record<NpcArtBucket, number>> = { 30: 4, 44: 5, 68: 8, 96: 10 };
+const NPC_TORSO_HALF_WIDTH_PX: Readonly<Record<HybridArtBucket, number>> = { 14: 2, 20: 3, 30: 4, 44: 5, 68: 8, 96: 10 };
 
 /** LOD art bucket for the true projected height: nearest (log) for NPCs, no-upscale for the keeper. */
 export function selectHybridArtBucket(
@@ -187,14 +183,17 @@ export function hybridSpriteRect(
 
 /** Rendered opaque height (px) of an NPC pose, including its integer squash. */
 export function hybridNpcRenderedHeightPx(pose: string, scale: number, squashH = 0, previous?: HybridArtBucket): number {
-  const bucket = selectHybridArtBucket("npc", scale, previous) as NpcArtBucket;
-  const native = (NPC_POSE_HEIGHT_PX[pose] ?? NPC_POSE_HEIGHT_PX.def_ready!)[bucket] + squashH;
+  const bucket = selectHybridArtBucket("npc", scale, previous);
+  // #9's approved C2/C3 pins measure the closing-pair slider with a conservative
+  // upright box. The squad slide uses def_tackle / def_tackle_beaten at every size.
+  const closingPair = bucket >= 30 && (pose === "def_slide" || pose === "def_sprawl");
+  const native = (closingPair ? UPRIGHT_PX : NPC_POSE_HEIGHT_PX[pose] ?? UPRIGHT_PX)[bucket] + squashH;
   return Math.round(native * hybridDrawScale("npc", bucket, scale));
 }
 
 /** Rendered torso half-width (px) of an NPC at this scale. */
 export function hybridNpcHalfWidthPx(scale: number, previous?: HybridArtBucket): number {
-  const bucket = selectHybridArtBucket("npc", scale, previous) as NpcArtBucket;
+  const bucket = selectHybridArtBucket("npc", scale, previous);
   return NPC_TORSO_HALF_WIDTH_PX[bucket] * hybridDrawScale("npc", bucket, scale);
 }
 
@@ -218,8 +217,9 @@ export const HYBRID_STRIKER_DRAWN_HEIGHT_PX = 116;
 /** Production keeper LOD includes the two small atlases omitted in the lab (§2.3). */
 export function resolveHybridKeeperLod(scale: number): { bucket: KeeperSizeBucket; drawScale: number } {
   const height = HYBRID_ACTOR_HEIGHT_M * scale;
-  if (height <= 14 * 1.1) return { bucket: 14, drawScale: height / 14 };
-  if (height <= 19 * 1.1) return { bucket: 20, drawScale: height / 19 };
+  for (const bucket of [14, 20] as const) {
+    if (height <= UPRIGHT_PX[bucket] * 1.1) return { bucket, drawScale: height / UPRIGHT_PX[bucket] };
+  }
   const bucket = selectHybridArtBucket("keeper", scale);
   return { bucket, drawScale: hybridDrawScale("keeper", bucket, scale) };
 }

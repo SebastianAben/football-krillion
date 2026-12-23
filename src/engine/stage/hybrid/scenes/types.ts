@@ -1,0 +1,54 @@
+import type { GoalAnimationId } from "@/contracts/game";
+import type { NpcRole, ShockIconId } from "../../gimmicks/gimmickTypes";
+import type { HybridCameraState, HybridFieldActorSample, HybridRigKind } from "../types";
+
+export interface SceneClock {
+  wallMs: number;
+  animMs: number;
+  reducedMotion: boolean;
+  rig: HybridRigKind;
+}
+export interface Point {
+  x: number;
+  y: number;
+  z: number;
+}
+export type Face = "none" | "calm" | "shut" | "wide" | "grin" | "happy" | "focus" | "despair";
+export interface SceneBody extends Point {
+  frame: string;
+  face: Face;
+  lookDir?: -1 | 0 | 1;
+  icon?: ShockIconId | null;
+  inNet?: boolean;
+  heightPx?: number;
+  shadowWidthM?: number;
+}
+export interface SceneActor extends HybridFieldActorSample {
+  role?: NpcRole;
+  /** Optional keeper-sheet pose. pose remains the physical pose for C4. */
+  nativeFrame?: string;
+}
+export interface SceneFrame {
+  camera: HybridCameraState;
+  striker: SceneBody;
+  keeper: SceneBody;
+  ball: Point & { sizePx: number; visible: boolean; spin: number; glow?: boolean; behind?: "keeper" | "striker" };
+  actors: readonly SceneActor[];
+  props: readonly (Point & { kind: string; rot: number })[];
+  goalZM?: number;
+}
+export interface HybridScene {
+  clip: GoalAnimationId;
+  sheet: string;
+  impact: Point;
+  /** One picture of the clip at `atMs`, wanted by the effects from `fromMs` on, however that tick was reached (#15). */
+  still?: { atMs: number; fromMs: number };
+  /** Where the stadium cat sits down, if the sampler's own spot (1.8, 8) is out of this scene's picture. */
+  catSpot?: { x: number; z: number };
+  sample(clock: SceneClock): SceneFrame;
+}
+export const pitchPoint = ({ x, y, z }: Point) => ({ xM: x, yM: y, zM: z });
+export const sceneDepth = (z: number) => Math.round(z * 100) * 10;
+export function sceneBallDepth({ ball, keeper, striker }: SceneFrame) {
+  return ball.behind ? sceneDepth((ball.behind === "keeper" ? keeper : striker).z) - 1 : sceneDepth(ball.z) + 4;
+}

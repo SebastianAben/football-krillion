@@ -52,6 +52,10 @@ import {
   type CharacterRigInstance,
   type MatIdValue,
 } from "../../src/prototypes/animation-lab/optionBThreeRig";
+import poses13 from "./poses13";
+import poses14 from "./poses14";
+import poses15 from "./poses15";
+
 import type { LabSkinId } from "../../src/prototypes/animation-lab/types";
 import {
   KEEPER_BAKE_SPECS,
@@ -70,6 +74,7 @@ import {
   strikerFrameSpec,
   slerpRigPoses,
   type AuthoredPoseDef,
+  type StrikerBakeFrameId,
   type CrescentSpec,
   type OptionAKeeperFrameId,
   type OptionAStrikerFrameId,
@@ -2143,6 +2148,174 @@ class OptionABakerSession {
     };
   }
 
+  /** Isolated scene sheets. The shared atlas always bakes in its own session. */
+  bakeScene(
+    {
+      keeper: authored,
+      reuseKeeper = [],
+      keeperBuckets = [96, 68, 56, 44, 36, 30],
+      striker,
+      reuse,
+      heights,
+    }: ScenePoses,
+    keeperHexes: readonly string[]
+  ) {
+    const out: Record<string, unknown> = {};
+    const fullPxPerM = this.calibrateBakePxPerM(DEFAULT_CELL, DEFAULT_CELL / 2, DEFAULT_CELL - 26);
+    const warn: string[] = [];
+    const keeper: [string, AuthoredPoseDef, boolean][] = authored.map(([id, pose]) => [id, pose, false]);
+    for (const id of reuseKeeper) {
+      const frame = KEEPER_BAKE_SPECS.find((f) => f.id === id)!;
+      const source = frame.source;
+      const base = source.kind === "pixel_mirror" ? KEEPER_BAKE_SPECS.find((f) => f.id === source.of)!.source : source;
+      if (base.kind !== "authored") throw new Error("Expected authored keeper frame " + id);
+      keeper.push([id, base.pose, source.kind === "pixel_mirror"]);
+    }
+    if (!keeper.length || (!striker.length && !reuse.length) || !heights.length)
+      throw new Error("Scene requires both sheets");
+    // Keeper
+    const M = { cellW: 176, cellH: 160, ax: 88, ay: 128 };
+    const base = this.calibrateKeeperMasterPxPerM(144, 112, 72, 98);
+    const kSheet = new PixelBuffer(keeper.length * M.cellW, keeperBuckets.length * M.cellH);
+    const kMeta: Record<string, Record<string, unknown>> = {};
+    const allowed = new Set<string>([...keeperHexes.map((h) => h.toUpperCase()), OPTION_A_OUTLINE_HEX]);
+    keeperBuckets.forEach((bucket, row) => {
+      const ppm = (base * bucket) / 96;
+      this.configureOrthoCamera(M.cellW, M.cellH, M.ax, M.ay, ppm);
+      const shot = () =>
+        resolveIdGridToPixelBuffer(
+          downsampleGbufByMode(this.renderRigToSupersampledGbuf(this.keeperRig, M.cellW, M.cellH), M.cellW, M.cellH),
+          KEEPER_PALETTE_RAMPS
+        );
+      const readySpec = KEEPER_BAKE_SPECS.find((s) => s.id === "ready_0")!;
+      if (readySpec.source.kind !== "authored") throw new Error("ready_0");
+      this.applyPoseClampedToGround(this.keeperRig, authoredToRigPose(readySpec.source.pose));
+      const feet = measureOpaqueBounds(shot()).maxY;
+      keeper.forEach(([id, pose, mirror], i) => {
+        this.applyPoseClampedToGround(this.keeperRig, authoredToRigPose(pose));
+        const pb = measureOpaqueBounds(shot());
+        this.keeperRig.root.position.y = (pb.maxY - feet) / ppm / Math.cos(PITCH_RAD);
+        this.keeperRig.root.updateMatrixWorld(true);
+        const buf = mirror ? flipPixelBufferHorizontal(shot()) : shot();
+        cleanAndReapplyOutline(buf);
+        this.assertStrictPalette(buf, allowed, `keeper:${bucket}:${id}`);
+        const b = measureOpaqueBounds(buf);
+        if (b.minX < 2 || b.minY < 2 || b.maxX > M.cellW - 3 || b.maxY > M.cellH - 3)
+          warn.push(`clip keeper ${id} ${bucket}`);
+        kSheet.blitFrom(buf, 0, 0, M.cellW, M.cellH, i * M.cellW, row * M.cellH);
+        const pt = (o: THREE.Object3D) => {
+          const v = this.projectObjectToCell(o, M.cellW, M.cellH);
+          return [Math.round((mirror ? M.cellW - 1 - v.x : v.x) - M.ax), Math.round(v.y - M.ay)];
+        };
+        (kMeta[id] ??= {})[String(bucket)] = {
+          rect: [i * M.cellW, row * M.cellH, M.cellW, M.cellH],
+          bbox: [b.minX, b.minY, b.maxX, b.maxY],
+          feet: feet + 1 - M.ay,
+          gl: pt(this.keeperRig.gloveLProbe),
+          gr: pt(this.keeperRig.gloveRProbe),
+          head: pt(this.keeperRig.foreheadProbe),
+        };
+      });
+    });
+    out.keeper = { w: kSheet.width, rgba: uint8ArrayToBase64(kSheet.data), meta: { cell: M, frames: kMeta } };
+    // Striker
+    const cell = 176,
+      ax = 88,
+      ay = 150;
+    const jersey = new Set(
+      PALETTE_RAMPS[MAT_ID.KIT_CORAL].map((h) => {
+        const c = hexToRgb(h);
+        return packRgbKey(c.r, c.g, c.b);
+      })
+    );
+    const ids: string[] = [...reuse, ...striker.map(([id]) => id)];
+    const own = new Map(striker);
+
+    const sSheet = new PixelBuffer(ids.length * cell, heights.length * 2 * cell);
+    const sMeta: Record<string, unknown> = {};
+    heights.forEach((height, hi) => {
+      const scale = height / 116;
+      const ppm = fullPxPerM * scale;
+      this.configureOrthoCamera(cell, cell, ax, ay, ppm);
+      (["human_10", "bear_9"] as const).forEach((skin, si) => {
+        const rig = skin === "bear_9" ? this.bearRig : this.humanRig;
+        this.applyPoseClampedToGround(rig, resolveStrikerFramePose("idle_0", skin).pose);
+        const sole = this.minSoleWorldY(rig);
+        ids.forEach((id, i) => {
+          const mine = own.get(id);
+          const spec = mine ? null : strikerFrameSpec(id as StrikerBakeFrameId);
+          const pose = mine ? authoredToRigPose(mine) : resolveStrikerFramePose(id as StrikerBakeFrameId, skin).pose;
+          this.applyPoseClampedToGround(rig, pose);
+          const shift = mine || spec!.ground ? sole - this.minSoleWorldY(rig) : 0;
+          this.applyStrikerPose(rig, pose, undefined, shift);
+          const buf = resolveIdGridToPixelBuffer(
+            downsampleGbufByMode(this.renderRigToSupersampledGbuf(rig, cell, cell), cell, cell),
+            PALETTE_RAMPS
+          );
+          const backDot = new THREE.Vector3(0, 0, 1)
+            .transformDirection(rig.bones.chest.matrixWorld)
+            .normalize()
+            .dot(this.orthoCam.position.clone().normalize());
+          const probeX = Math.round(this.projectObjectToCell(rig.chestBackProbe, cell, cell).x);
+          const torso = this.renderTorsoMask(rig, cell, 0, 0);
+          cleanAndReapplyOutline(buf);
+          const b = measureOpaqueBounds(buf);
+          if (b.minX < 2 || b.minY < 2 || b.maxX > cell - 3) warn.push(`clip striker ${id} ${height}`);
+          const back = new Uint8Array(cell * cell);
+          for (let k = 0; k < back.length; k += 1) {
+            const [r, g, bb, a] = buf.getRgba(k % cell, Math.floor(k / cell));
+            if (torso[k] && a >= 128 && jersey.has(packRgbKey(r, g, bb))) back[k] = 1;
+          }
+          const full = height === 116;
+          const dw = full ? 17 : 11,
+            dh = full ? 9 : 7;
+          const pair = height === 56 ? 9 : dw;
+          const top = this.measureMaskTop(back, cell, probeX);
+          const nx = probeX,
+            ny = (top ?? 60) + Math.max(1, Math.round(3 * scale));
+          let n = 0;
+          for (let y = ny; y < ny + dh; y += 1)
+            for (let x = nx - (pair >> 1); x <= nx + (pair >> 1); x += 1) n += back[y * cell + x] ?? 0;
+          const cov = n / ((2 * (pair >> 1) + 1) * dh);
+          const showNumber = backDot >= NUMBER_SHOW_BACK_DOT && cov > 0.75;
+          const mx = nx - NUMBER_MASK_HALF_W,
+            my = ny - NUMBER_MASK_ABOVE;
+          const rows: string[] = [];
+          for (let y = my; y < my + NUMBER_MASK_H; y += 1) {
+            let bits = 0n;
+            for (let x = mx; x < mx + NUMBER_MASK_W; x += 1) bits = (bits << 1n) | (back[y * cell + x] ? 1n : 0n);
+            rows.push(bits.toString(16).padStart(Math.ceil(NUMBER_MASK_W / 4), "0"));
+          }
+          const y0 = (hi * 2 + si) * cell;
+          sSheet.blitFrom(buf, 0, 0, cell, cell, i * cell, y0);
+          const pt = (o: THREE.Object3D) => {
+            const v = this.projectObjectToCell(o, cell, cell);
+            return [Math.round(v.x - ax), Math.round(v.y - ay)];
+          };
+          sMeta[`${si ? "bear" : "striker"}:${height}:${id}`] = {
+            rect: [i * cell, y0, cell, cell],
+            bbox: [b.minX, b.minY, b.maxX, b.maxY],
+            nx,
+            ny,
+            showNumber,
+            numberShear: 0,
+            numberNarrow: height === 56 || cov < 0.9,
+            numberMask: { x: mx, y: my, w: NUMBER_MASK_W, h: NUMBER_MASK_H, rows },
+            stripeX: probeX,
+            contact: null,
+            gl: pt(rig.gloveLProbe),
+            gr: pt(rig.gloveRProbe),
+            head: pt(rig.foreheadProbe),
+            front: backDot < 0,
+          };
+        });
+      });
+    });
+    out.striker = { w: sSheet.width, rgba: uint8ArrayToBase64(sSheet.data), meta: sMeta };
+    out.warn = warn;
+    return out;
+  }
+
   dispose(): void {
     for (const rig of [this.humanRig, this.bearRig, this.keeperRig]) {
       for (const d of rig.disposables) d.dispose();
@@ -2153,8 +2326,29 @@ class OptionABakerSession {
   }
 }
 
+type ScenePoses = {
+  reuseKeeper?: readonly OptionAKeeperFrameId[];
+  keeperBuckets?: readonly number[];
+  keeper: readonly (readonly [string, AuthoredPoseDef])[];
+  striker: readonly (readonly [string, AuthoredPoseDef])[];
+  reuse: readonly StrikerBakeFrameId[];
+  heights: readonly number[];
+};
+const scenePoses: Record<number, ScenePoses | null> = { 13: poses13, 14: poses14, 15: poses15 };
+window.__bakeScene = (id, palette) => {
+  const poses = scenePoses[id];
+  if (!poses) return null;
+  const session = new OptionABakerSession();
+  try {
+    return session.bakeScene(poses, palette);
+  } finally {
+    session.dispose();
+  }
+};
+
 declare global {
   interface Window {
+    __bakeScene: (id: number, palette: string[]) => unknown;
     __optionABakerReady?: boolean;
     __bakeOptionA?: (keeperSampledHexes: string[]) => BakePayload;
   }

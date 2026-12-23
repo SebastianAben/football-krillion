@@ -7,6 +7,8 @@
  * Clips without an authored squad spec play with what exists (camera, ball, keeper, gimmick
  * humans); `squadAuthored` tells the lab to label them.
  */
+import { HYBRID_SCENES, sampleScene, type SceneSample } from "../hybrid/scenes";
+import type { HybridScene } from "../hybrid/scenes/types";
 import type { GoalAnimationId } from "@/contracts/game";
 import type { ModularSpriteRigSpec } from "@/contracts/skins";
 import type { BackViewAnimationSample, BackViewAnimationTimeline, StrikerRigKind } from "../backViewTimeline";
@@ -33,7 +35,7 @@ import type { ClipGimmickAttachment, ClipSquadSpec } from "../hybrid/squadTypes"
 import type { CameraPreset, HybridCameraState, ReducedMotionCameraPolicy } from "../hybrid/types";
 import { pickRivalKit, type RivalKit } from "../hybrid/rivalKit";
 import { isOptionAStripedKit } from "../optionAAtlas";
-import type { HybridRenderActor, HybridRenderer } from "./hybridRenderer";
+import type { HybridRenderActor, HybridRenderer, HybridRenderFrame } from "./hybridRenderer";
 import { PlaceholderNumberSource, type ShirtNumberSource } from "./shirtNumberLayer";
 
 export interface HybridDirectorSettings {
@@ -62,6 +64,7 @@ interface ClipState {
   readonly timeline: BackViewAnimationTimeline;
   readonly preset: CameraPreset;
   readonly anchors: HybridClipAnchors;
+  readonly scene?: HybridScene;
   readonly spec: ClipSquadSpec | null;
   readonly squad: HybridSquadContext | null;
   readonly gimmicks: HybridGimmickContext;
@@ -79,6 +82,10 @@ function attachmentFor(clip: GoalAnimationId, spec: ClipSquadSpec | null): ClipG
 export class HybridDirector implements ClipDirector {
   readonly kind = "hybrid" as const;
   private state: ClipState | null = null;
+  private draw: SceneSample | undefined;
+  get sceneActive() {return !!this.state?.scene;}
+  get catSpot() {return this.state?.scene?.catSpot;}
+  get goalZM() {return this.draw?.frame.goalZM ?? 0;}
   private camera: HybridCameraState | null = null;
   private lastLabel: HybridCameraState["presetLabel"] | null = null;
   private lastStrikerSelection: OptionAFrameSelection | null = null;
@@ -94,7 +101,7 @@ export class HybridDirector implements ClipDirector {
 
   /** True when the playing clip has an authored squad spec (S3/S6-S9). */
   get squadAuthored(): boolean {
-    return (this.state?.spec ?? null) !== null;
+    return this.sceneActive || (this.state?.spec ?? null) !== null;
   }
 
   get currentCamera(): HybridCameraState | null {
@@ -121,13 +128,37 @@ export class HybridDirector implements ClipDirector {
       mates: spec ? spec.actors.filter((a) => a.team === "mate").map((a) => a.id) : [],
       rivals: spec ? spec.actors.filter((a) => a.team === "rival").map((a) => a.id) : [],
     });
-    const wideCamera = evaluateHybridClipCamera(preset, timeline, anchors, rig, timeline.contactTimeMs, this.settings.reducedMotionPolicy);
-    this.state = { clip, rig, seed, reducedMotion, timeline, preset, anchors, spec, squad, gimmicks, numbers, wideCamera };
+    const scene = HYBRID_SCENES[clip] && this.renderer?.hasScene(clip) ? HYBRID_SCENES[clip] : undefined;
+    const wideCamera = scene
+      ? sampleScene(scene, timeline, 0, rig, reducedMotion).frame.camera
+      : evaluateHybridClipCamera(
+          preset,
+          timeline,
+          anchors,
+          rig,
+          timeline.contactTimeMs,
+          this.settings.reducedMotionPolicy
+        );
+    this.state = {
+      clip,
+      rig,
+      seed,
+      reducedMotion,
+      timeline,
+      preset,
+      anchors,
+      spec,
+      squad,
+      gimmicks,
+      numbers,
+      wideCamera,
+      scene,
+    };
     this.camera = null;
     this.lastLabel = null;
     this.lastStrikerSelection = null;
     this.frozenAt = null;
-    this.renderer?.beginClip(`${clip}|${rig}|${equipped?.jerseyPrimaryHex ?? ATLAS_KIT_HEX}|${reducedMotion}`);
+    this.renderer?.beginClip(`${clip}|${rig}|${equipped?.jerseyPrimaryHex ?? ATLAS_KIT_HEX}|${reducedMotion}`,scene);
     this.schedulePrewarm();
   }
 
@@ -142,9 +173,10 @@ export class HybridDirector implements ClipDirector {
   sample(elapsedMs: number): BackViewAnimationSample {
     const s = this.state;
     if (!s) throw new Error("HybridDirector.sample before begin");
-    const camera = this.cameraAt(elapsedMs);
+    this.draw = s.scene ? sampleScene(s.scene,s.timeline,elapsedMs,s.rig,s.reducedMotion) : undefined;
+    const camera = this.draw?.frame.camera ?? this.cameraAt(elapsedMs);
     this.camera = camera;
-    return sampleHybridClipFrame(s.timeline, elapsedMs, s.reducedMotion, camera);
+    return sampleHybridClipFrame(s.timeline, elapsedMs, s.reducedMotion, camera, this.draw);
   }
 
   /** The trail follows the same flight override and lens as the ball. */
@@ -172,6 +204,13 @@ export class HybridDirector implements ClipDirector {
   actorsAt(elapsedMs: number, animClockMs: number, camera: HybridCameraState): HybridRenderActor[] {
     const s = this.state;
     if (!s) return [];
+    if (s.scene) {
+      const frame =
+        this.draw?.wallMs === elapsedMs
+          ? this.draw.frame
+          : sampleScene(s.scene, s.timeline, elapsedMs, s.rig, s.reducedMotion).frame;
+      return frame.actors.map((a) => ({ ...a, kind: a.role ? "gimmick" : "squad" }));
+    }
     const out: HybridRenderActor[] = [];
     if (s.squad) {
       for (const a of sampleHybridSquadActors(s.squad, elapsedMs, camera)) out.push({ ...a, kind: "squad" });
@@ -200,11 +239,13 @@ export class HybridDirector implements ClipDirector {
       : sample.ball.projected.screenX > sample.striker.projected.screenX
         ? 1
         : -1;
-    this.renderer.render({
+    const frame: HybridRenderFrame = {
       camera,
       wideCamera: s.wideCamera,
+      halfField: s.clip.startsWith("half_field_"),
       actors: this.actorsAt(at, sample.animClockMs, camera),
-      strikerZ: sample.striker.position.zM,
+      scene:this.draw ? {...this.draw,rigSpec:this.getRig()} : undefined,
+      strikerZ: this.draw ? Infinity : sample.striker.position.zM,
       striker: this.lastStrikerSelection
         ? {
             frameId: this.lastStrikerSelection.frameId,
@@ -216,7 +257,7 @@ export class HybridDirector implements ClipDirector {
             lookDir,
           }
         : null,
-      keeper: context.keeperOverrideActive || !sample.keeper.projected.visible
+      keeper: this.draw || context.keeperOverrideActive || !sample.keeper.projected.visible
         ? null
         : {
             position: sample.keeper.position,
@@ -233,9 +274,21 @@ export class HybridDirector implements ClipDirector {
       windowBottom: context.windowBottom,
       reducedMotion: s.reducedMotion,
       silhouette: this.settings.silhouette,
-      ball: { position: sample.ball.position, visible: sample.ball.visible, sizePx: sample.ball.sizePx },
+      ball: { position: sample.ball.position, visible: sample.ball.visible, sizePx: this.draw?.frame.ball.sizePx ?? sample.ball.sizePx },
       worldOffset: context.worldOffset,
-    });
+    };
+    const still = s.scene?.still;
+    if (s.scene && still && at >= still.fromMs && this.renderer.wantsStill) {
+      const shot = sampleScene(s.scene, s.timeline, still.atMs, s.rig, s.reducedMotion);
+      this.renderer.renderStill({
+        ...frame,
+        camera: shot.frame.camera,
+        actors: this.actorsAt(still.atMs, shot.animMs, shot.frame.camera),
+        scene: { ...shot, rigSpec: this.getRig() },
+        nowMs: still.atMs,
+      });
+    }
+    this.renderer.render(frame);
   }
 
   /** Mates wear the equipped skin's jersey; the rivals' kit is chosen against it. */
@@ -252,6 +305,7 @@ export class HybridDirector implements ClipDirector {
 
   end(): void {
     this.cancelPrewarm();
+    this.draw=undefined;
     this.state = null;
     this.camera = null;
     this.lastStrikerSelection = null;

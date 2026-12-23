@@ -890,7 +890,7 @@ export function solveOptionAAirborneContactLifts(
   return result;
 }
 
-async function loadImageToPixelBufferRaw(src: string): Promise<PixelBuffer | null> {
+export async function loadImageToPixelBufferRaw(src: string): Promise<PixelBuffer | null> {
   if (typeof window === "undefined" || typeof document === "undefined") {
     return null;
   }

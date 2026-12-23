@@ -13,6 +13,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { GOAL_ANIMATION_LIST, GOAL_ANIMATIONS, type GoalAnimationId, type ThemeId } from "@/contracts/game";
 import { getBackViewTimeline } from "@/engine/stage/backViewTimeline";
+import { HYBRID_SCENES } from "@/engine/stage/hybrid/scenes";
 import { HYBRID_CLIP_SQUADS } from "@/engine/stage/hybrid/clips";
 import { HYBRID_CLIPS } from "@/engine/stage/hybrid/hybridRollout";
 import type { ReducedMotionCameraPolicy } from "@/engine/stage/hybrid/types";
@@ -31,10 +32,11 @@ const SKINS = { human: HUMAN_SKIN, bear: BEAR_SKIN, imp: IMP_SKIN, wildcat: WILD
 const SKIN_LABELS = { human: "Human", bear: "Bear", imp: "Red kit", wildcat: "Striped kit" } as const;
 type SkinKey = keyof typeof SKINS;
 
-const AUTHORED = new Set(Object.keys(HYBRID_CLIP_SQUADS) as GoalAnimationId[]);
+const AUTHORED = new Set(Object.keys({...HYBRID_CLIP_SQUADS,...HYBRID_SCENES}) as GoalAnimationId[]);
 
 /** Pinned deviations + framing exceptions the spec declares (owner-visible, measured). */
 function pinLabel(clip: GoalAnimationId): string {
+  if (HYBRID_SCENES[clip]) return " · framing pins approved (see spec §0a)";
   const spec = HYBRID_CLIP_SQUADS[clip];
   const pins = [
     ...(spec?.pinnedDeviations ?? []).map((p) => `${p.constraint} ${p.target}${p.rig ? ` (${p.rig})` : ""}`),
@@ -55,6 +57,7 @@ interface TabSettings {
   readonly debugOverlay: boolean;
   readonly phoneCrop: boolean;
   readonly silhouette: boolean;
+  readonly forceCatCameo: boolean;
 }
 
 const INITIAL: TabSettings = {
@@ -69,6 +72,7 @@ const INITIAL: TabSettings = {
   debugOverlay: false,
   phoneCrop: false,
   silhouette: false,
+  forceCatCameo: false,
 };
 
 const buttonClass =
@@ -117,6 +121,7 @@ export function HybridProductionTab() {
       pointsAwarded: 0,
       skinBonusPoints: 0,
       cosmeticSeed: 42,
+      forceCatCameo: settingsRef.current.forceCatCameo,
     });
   }, []);
 
@@ -201,7 +206,7 @@ export function HybridProductionTab() {
     setSettings(next);
     const controller = controllerRef.current;
     if (!controller) return;
-    const restart = patch.clip !== undefined || patch.skin !== undefined || patch.theme !== undefined || patch.reducedMotion !== undefined;
+    const restart = patch.clip !== undefined || patch.skin !== undefined || patch.theme !== undefined || patch.reducedMotion !== undefined || patch.forceCatCameo !== undefined;
     if (patch.speed !== undefined) controller.setDebugTimeScale(next.speed);
     if (patch.debugOverlay !== undefined || patch.phoneCrop !== undefined) {
       controller.setHybridOptions({ debugOverlay: next.debugOverlay, phoneCrop: next.phoneCrop });
@@ -258,8 +263,9 @@ export function HybridProductionTab() {
     play(controller, settingsRef.current.clip);
   }, [play]);
 
-  const authored = AUTHORED.has(settings.clip);
   const info = readout.info;
+  const fallback = HYBRID_SCENES[settings.clip] && info?.animationId === settings.clip && !info.squadAuthored;
+  const authored = AUTHORED.has(settings.clip);
   const stats = info?.stats ?? null;
 
   return (
@@ -292,7 +298,7 @@ export function HybridProductionTab() {
             data-testid="hybrid-squad-status"
             className={`w-fit rounded-chip border px-2 py-1 text-xs font-semibold ${authored ? "border-emerald text-emerald" : "border-coral text-coral"}`}
           >
-            {authored ? `Squad authored${pinLabel(settings.clip)}` : "Squad not authored yet: camera, ball, keeper and gimmick humans only"}
+            {fallback ? "Scene art unavailable · using standard camera and actors" : authored ? `Squad authored${pinLabel(settings.clip)}` : "Squad not authored yet: camera, ball, keeper and gimmick humans only"}
           </p>
         </div>
 
@@ -404,6 +410,10 @@ export function HybridProductionTab() {
           <div className="flex flex-wrap gap-1.5">
             <Toggle label="Debug boxes" testId="hybrid-debug" on={settings.debugOverlay} onClick={() => update({ debugOverlay: !settings.debugOverlay })} />
             <Toggle label="Phone crop" testId="hybrid-phone-crop" on={settings.phoneCrop} onClick={() => update({ phoneCrop: !settings.phoneCrop })} />
+            {settings.clip.startsWith("half_field_") && (
+              <Toggle label="Force cat" testId="hybrid-force-cat" on={settings.forceCatCameo}
+                onClick={() => update({ forceCatCameo: !settings.forceCatCameo })} />
+            )}
             <Toggle label="Silhouette" on={settings.silhouette} onClick={() => update({ silhouette: !settings.silhouette })} />
           </div>
 

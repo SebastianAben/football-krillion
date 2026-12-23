@@ -195,7 +195,7 @@ interface TickProbe {
 
 async function runClip(
   animationId: GoalAnimationId,
-  options: { readonly hybrid: boolean | "live"; readonly reducedMotion?: boolean },
+  options: { readonly hybrid: boolean; readonly reducedMotion?: boolean },
   onTick: (probe: TickProbe) => void,
 ): Promise<void> {
   bootMocks();
@@ -203,8 +203,8 @@ async function runClip(
     pauseOnHidden: false,
     reducedMotion: options.reducedMotion ?? false,
     equippedRig: HUMAN_RIG,
-    hybridClips: options.hybrid === true ? new Set([animationId]) : null,
-    hybridRollout: options.hybrid === false ? new Set() : undefined,
+    hybridClips: options.hybrid ? new Set([animationId]) : null,
+    hybridRollout: options.hybrid ? undefined : new Set(),
   });
   try {
     await controller.init(document.createElement("div"));
@@ -236,10 +236,10 @@ const LEGACY_CLIPS: readonly GoalAnimationId[] = [
   "miss_fingertip_save",
 ];
 
-async function legacyFingerprint(clips = LEGACY_CLIPS, hybrid: false | "live" = false): Promise<string> {
+async function legacyFingerprint(): Promise<string> {
   const hash = createHash("sha256");
-  for (const clip of clips) {
-    await runClip(clip, { hybrid }, ({ tickIndex, host }) => {
+  for (const clip of LEGACY_CLIPS) {
+    await runClip(clip, { hybrid: false }, ({ tickIndex, host }) => {
       expect(host.getHybridDebugInfo().active).toBe(false);
       const ball = host.ballSprite!;
       const shadow = host.ballShadowSprite!;
@@ -257,11 +257,9 @@ async function legacyFingerprint(clips = LEGACY_CLIPS, hybrid: false | "live" = 
 }
 
 describe("PB05c ball readability: legacy director output is unchanged", () => {
-  it("keeps the other 3 clips byte-identical to an empty rollout", async () => {
-    const legacy = GOAL_ANIMATION_LIST.map(({ id }) => id).filter((id) => !HYBRID_CLIPS.has(id));
-    expect(legacy).toHaveLength(3);
-    expect(await legacyFingerprint(legacy, "live")).toBe(await legacyFingerprint(legacy));
-  }, 120_000);
+  it("leaves no clip on the legacy director in the live rollout", () => {
+    expect(GOAL_ANIMATION_LIST.filter(({ id }) => !HYBRID_CLIPS.has(id))).toEqual([]);
+  });
 
   it("ball sprite, shadow, trail and world-FX graphics hash to the pre-change recording (empty rollout)", async () => {
     const first = await legacyFingerprint();

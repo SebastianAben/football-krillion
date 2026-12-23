@@ -97,6 +97,10 @@ Untuk memperkuat drama, humor sepak bola, dan rasa "spesial" saat pemain menemuk
 - **Tier 5 — *Half Field Shot / One in a Krillion* (100 pts):**
   - **Kiper "Off His Line" (Sedang Minum Botol Air):** Di awal klip lingkaran tengah, kiper terlihat santai terlalu maju atau sedang mengambil botol minum di dekat tiang, lalu panik *sprint* mundur hingga terjungkal ke dalam jaring saat bola *lob* melambung melewatinya.
   - **Wasit Kena Hempasan Angin + Kembang Api *Krillion*:** Saat *Meteor Strike* / *Rabona Wonder* melesat, bola melewati wasit NPC di tengah lapangan sampai rambut/peluitnya berkibar, kiper terdorong angin ke belakang jaring, disusul ledakan kembang api/konfeti stadion.
+  - **Konsep klip yang dipilih pemilik (23 Desember 2026, jalur hybrid):**
+    - *Center-Circle Lob* — "Kejar Bola": kamera terbang mengikuti bola. Kiper yang sedang minum sadar terlambat, lari dan melompat tetapi kalah, terduduk di garis gawang, lalu botol yang ia lempar jatuh ke kepalanya. Ini menggantikan "terjungkal ke dalam jaring" untuk klip ini.
+    - *Halfway Meteor Strike* — "He Caught It!" + *blackout*: energi meteor menyedot cahaya stadion, pemain dan wasit tumbang bergantian, dan kiper maju lalu **menangkap** meteor. Ia terdorong melewati garis gawang sambil memegang bola, jadi tetap **gol**. Ini menggantikan "kiper terdorong angin ke belakang jaring" untuk klip ini. *Reduced motion* boleh memotong langsung ke gawang (pengecualian dari kamera lebar) karena cerita kiper tidak terbaca dari jauh.
+    - *No-Look / Rabona Wonder* — "The Selfie": setelah rabona striker berpose selfie membelakangi gawang, dan golnya menjadi latar foto yang muncul di akhir klip.
   - **Easter Egg Langka — Kucing Stadion (*Pitch Invader*):** Peluang acak kecil muncul kucing pixel berlari santai melintas di tepi kotak penalti saat *Half Field Shot* terjadi.
 
 ### 4.4 Sistem Selebrasi Pasca-Gol (*Tiered & Per-Skin Signature Celebrations*)

@@ -338,6 +338,22 @@ async function main() {
     }
 
     console.log("[bake-option-a] Running 4x supersampled Material-ID bake...");
+    mkdirSync(OUTPUT_DIR, { recursive: true });
+    for (const id of [13, 14, 15]) {
+      if (process.env.SCENE && process.env.SCENE !== String(id)) continue;
+      const result = await cdp.evaluate(`window.__bakeScene(${id}, ${JSON.stringify(keeperHexes)})`);
+      if (!result) continue;
+      if (result.warn.length) throw new Error(result.warn.join(", "));
+      for (const kind of ["keeper", "striker"]) {
+        const sheet = result[kind];
+        if (!sheet) continue;
+        const rgba = Buffer.from(sheet.rgba, "base64");
+        const stem = join(OUTPUT_DIR, `scene${id}-${kind}`);
+        writeFileSync(stem + ".png", encodeRgbaPng(sheet.w, rgba.length / (4 * sheet.w), rgba));
+        writeFileSync(stem + ".json", JSON.stringify(sheet.meta) + "\n");
+      }
+    }
+    if (process.env.SCENE) return;
     const payload = await cdp.evaluate(
       `window.__bakeOptionA(${JSON.stringify(keeperHexes)})`
     );

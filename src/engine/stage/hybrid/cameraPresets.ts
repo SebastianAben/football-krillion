@@ -1,4 +1,6 @@
 /** PB05c §2. Pure camera and framing solution, separate from the live director. */
+import type { SceneSample } from "./scenes";
+import { pitchPoint } from "./scenes/types";
 import type { GoalAnimationId } from "@/contracts/game";
 import { createBackViewCamera, STRIKER_CAM_GAP_M, REDUCED_MOTION_DOLLY_BALL_GAP_M } from "../backViewCamera";
 import {
@@ -453,8 +455,31 @@ export function sampleHybridClipFrame(
   wallMs: number,
   reducedMotion: boolean,
   camera: HybridCameraState,
+  scene?: SceneSample,
 ) {
-  const sample = sampleResolvedTimeline(timeline, wallMs, reducedMotion, camera);
+  const sample = sampleResolvedTimeline(timeline, wallMs, reducedMotion, scene?.frame.camera ?? camera);
+  if (scene) {
+    const { striker, keeper, ball } = scene.frame;
+    const position = (body: typeof ball | typeof keeper) => {
+      const position = pitchPoint(body);
+      return { position, projected: projectPitch(position, sample.camera) };
+    };
+    // The legacy host's discrete size remains a valid fallback. Scene art uses frame.ball.sizePx.
+    return {
+      ...sample,
+      scene,
+      striker: { ...sample.striker, ...position(striker), visible: false },
+      keeper: { ...sample.keeper, ...position(keeper), bobY: 0 },
+      ball: {
+        ...sample.ball,
+        ...position(ball),
+        visible: ball.visible,
+        trailStyle: "none" as const,
+        hasLightning: false,
+      },
+      netImpactPosition: pitchPoint(scene.impact),
+    };
+  }
   const { entryMs = 0, exitMs } = HYBRID_LENS_INTENTS[timeline.id];
   const last = reducedMotion ? exitMs?.wide : exitMs?.dolly;
   const inShot = wallMs >= entryMs && (last === undefined || wallMs < last);
