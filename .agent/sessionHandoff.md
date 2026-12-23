@@ -147,6 +147,20 @@
 - **Wajah kecewa di #16–#18 (disetujui pemilik)** — pose `dejected_slump` dan `dejected_hands_head` dulu tergambar tanpa mata dan mulut (beruang hanya punya hidung). `stampStrikerDejectedFace` di `faceOverlay.ts` menggambarnya untuk manusia dan beruang; dijaga `dejectedFace.test.ts`.
 - **Berikutnya** — S11 (performa, termasuk memuat sheet scene secara paralel), S12 (hapus pipeline lama), lalu bug hunt 3 agent. Masing-masing butuh persetujuan pemilik.
 
+### PB05c S11 — selesai, disetujui pemilik (24 Desember 2026)
+
+- **Hasil** — Chrome desktop, CPU diperlambat 4×, 390×844, Matchday, halaman baru untuk tiap klip, 18 klip, nilai terbaik dari 2 kali ukur. Jeda saat klip dimulai rata-rata 148 → 49 ms (terburuk 208 → 66). Frame di atas 16,7 ms 144 → 9. Frame terburuk 83 → 35 ms. Desktop 1280×800 Natal: 118 → 18 ms, 128 → 3 frame. Putaran kedua klip yang sama: tidak ada frame di atas 16,7 ms.
+- **Memuat halaman** (median 3 kali, CPU 4×) — stadion muncul 11,6 → 9,0 detik di 1,6 Mbps, 3,3 → 2,6 detik di 9 Mbps, 1,5 → 1,3 detik tanpa batas jaringan.
+- **Sebab utama** — `npcSpriteFactory.ts` menganalisis gambar dasar yang sama untuk setiap warna kulit, baju dan rambut. Hasil analisis kini disimpan (`preparedFrame`, batas 8 MB, yang paling lama tidak dipakai dibuang dulu). Isi `lab` di cache tidak boleh ditulis.
+- **Perubahan lain** — rumput digambar per rentang, bukan per piksel. Persiapan tekstur berhenti tiap 2 ms dan mencakup scene #13–#15. Sheet selebrasi dan pose pembuka disiapkan saat halaman senggang (`scheduleIdlePrewarm`). Gambar latar dan atlas dimuat bersamaan.
+- **Sheet #13–#15 dimuat setelah stadion tampil.** Bila klipnya diminta lebih dulu, klip menunggu dan `getPlayback()` melaporkan `booting`. Bila sheet gagal, klip memakai preset biasa seperti sebelumnya.
+- **Tampilan tidak berubah** — 9.880 sprite dan 5.400 gambar lapangan sama byte dengan kode lama. 8.172 frame permainan (18 klip, dua tema, RM di Matchday) juga sama. #8, #10 dan #17 punya variasi bawaan antarputaran. Setiap framenya cocok dengan salah satu dari 5 putaran kode lama.
+- **Tes** — `stagePerformance.test.ts` (sidik jari dari kode lama) dan `stageLoading.test.ts` baru. `hybridBallReadability.test.ts` kini menunggu sheet scene, literal hash tetap. Typecheck, lint, 78 file / 1.695 tes lulus, `next build` lulus di salinan.
+- **Sengaja tidak dikerjakan** — halaman atlas dan `renderer.prepare`: paling banyak 14 draw call per frame dan 1,2 MB tekstur NPC per klip, jauh di bawah batas.
+- **Belum** — iPhone 13 fisik dan Safari. #14 paling berat karena apinya digambar ulang tiap frame (rata-rata 6–7 ms pada CPU 4×).
+- **Bukti** — `/private/tmp/fk-s11/` (`final-phone.txt`, `final-desktop-xmas.txt`, `bench.py`, `load.cjs`, `same.cjs`).
+- **Berikutnya** — S12 (hapus pipeline lama), lalu bug hunt 3 agent. Masing-masing butuh persetujuan pemilik.
+
 ## 0q. PB03a Merge & PB05c S2/S3 (19 Desember 2026)
 
 - **PB03a:** 82 soal teraudit digabung ke dataset **v1.1.0** (117 soal, 1.386 jawaban, 870 entitas; per kategori player 18, country 17, club 15, manager 14, stadium 13, tournament 12, trophy 12, record 12, **transfer 4**). Montpellier kanonis "Montpellier" (alias "Montpellier HSC"). `ENFORCE_PB03A_STAGE_ONE` masih nonaktif: butuh ≥4 soal transfer lagi dari 8 hold B09 yang menunggu keputusan aturan pengguna (pemain akademi/U23; pemain dibeli lalu langsung dipinjamkan). Diverifikasi PM (hitungan dataset + tes server 60/60).

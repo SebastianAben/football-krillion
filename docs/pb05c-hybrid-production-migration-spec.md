@@ -69,6 +69,7 @@ The lab drifted from the production contract in several places. The default belo
 | S9 concepts | (2026-12-23) **#13 A "Kejar Bola", #14 C "He Caught It!" plus a stadium blackout, #15 C "The Selfie" with a calmer camera** (the owner found the prototype camera slightly odd). PRD §4.3 updated. #14 may cut straight to the goal under reduced motion (exception to D6). |
 | S9 pins | (2026-12-23) **Approved**: the measured C1, C1b and C5 limits of #13–#15 in `tests/engine/pb05c/scene13.test.ts`, `scene14.test.ts` and `scene15.test.ts`. #13 trims side players on phones (up to 47 px, 100 px in reduced motion) and leaves the striker off screen for about 2 s. #14 and #15 only exceed the frame as listed there. |
 | S9 rollout | (2026-12-23) **#13–#15 live.** All 18 clips are hybrid. The legacy director stays as fallback until S12. |
+| S11 profile | (2026-12-23) Desktop proxy, 4× CPU, 390×844, fresh page per clip: clip start 148 → 49 ms on average (worst 66), frames over 16.7 ms across 18 clips 144 → 9 (worst 35 ms), none on a replay. At most 106 NPC keys, 1.2 MB of NPC textures and 14 draw calls per frame, so atlas pages and `renderer.prepare` (§6.1) were skipped. **Open gap:** no iPhone 13 profile yet. |
 
 Model routing override (owner, 2026-12-22): Read "gemini-neon" in §7 as `antigravity/gemini-4-neon` or `codex/gpt-6.3-astra` (engine) and Design/visual as `claudeAgent/claude-opus-5-6`. Light slices may go to `codex/gpt-6.2-sol` after planning by gpt-6.3-astra (medium).
 

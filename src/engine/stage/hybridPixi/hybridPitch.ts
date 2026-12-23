@@ -25,7 +25,7 @@ import type { HybridCameraState } from "../hybrid/types";
 import { GOAL_ANIMATION_LIST } from "@/contracts/game";
 import { HORIZON_Y } from "../pitchProjection";
 import { renderBackViewPitchBuffer, type PixelBuffer } from "../pixelArtFactory";
-import { CHRISTMAS_RAMPS, MATCHDAY_RAMPS } from "../stagePalette";
+import { CHRISTMAS_RAMPS, MATCHDAY_RAMPS, hexToRgb } from "../stagePalette";
 
 export const HYBRID_AD_BOARD_Z_M = -4.5;
 export const HYBRID_AD_BOARD_H_M = 0.9;
@@ -76,13 +76,13 @@ function drawSegment(buf: PixelBuffer, seg: ScreenSegment, originY: number, hex:
   const dy = seg.y1 - seg.y0;
   const steps = Math.min(4000, Math.max(Math.abs(dx), Math.abs(dy)));
   const horizontal = Math.abs(dx) >= Math.abs(dy);
+  const { r, g, b } = hexToRgb(hex);
   for (let i = 0; i <= steps; i += 1) {
     const u = steps === 0 ? 0 : i / steps;
     const x = Math.round(seg.x0 + dx * u);
     const y = Math.round(seg.y0 + dy * u) - originY;
     if (x < -2 || x >= buf.width + 2 || y < 0 || y >= buf.height) continue;
-    if (horizontal) buf.fillRect(x, y, 1, seg.thicknessPx, hex);
-    else buf.fillRect(x, y, seg.thicknessPx, 1, hex);
+    for (let t = 0; t < seg.thicknessPx; t += 1) buf.setRgba(horizontal ? x : x + t, horizontal ? y + t : y, r, g, b);
   }
 }
 

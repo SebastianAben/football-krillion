@@ -24,6 +24,8 @@ export interface SceneSheets extends Geometry {
 }
 export type SceneLibrary = Partial<Record<GoalAnimationId, SceneSheets>>;
 
+export const isSceneClip = (clip: GoalAnimationId): boolean => HYBRID_SCENES[clip] !== undefined;
+
 /** Load only for enabled directors. A missing pair leaves the entire clip on its ordinary preset. */
 export async function loadSceneLibrary(enabled: (clip: GoalAnimationId) => boolean): Promise<SceneLibrary> {
   const library: SceneLibrary = {};

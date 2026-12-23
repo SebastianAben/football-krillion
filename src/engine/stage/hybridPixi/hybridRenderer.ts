@@ -22,7 +22,7 @@ import type { HybridScene,SceneActor } from "../hybrid/scenes/types";
 import { sceneEffects,type SceneLibrary } from "./scenes";
 import { SceneRenderer } from "./scenes/sceneRenderer";
 import type { SceneDraw } from "./scenes/types";
-export {loadSceneLibrary,type SceneLibrary} from "./scenes";
+export {isSceneClip,loadSceneLibrary,type SceneLibrary} from "./scenes";
 import { Container, Graphics, Sprite, Texture } from "pixi.js";
 import type { ThemeId } from "@/contracts/game";
 import { buildSceneNpcBuffer, buildNpcSpriteBuffer, type NpcKitOverride, type NpcSkinToneIdx } from "../gimmicks/npcSpriteFactory";
@@ -350,6 +350,7 @@ export class HybridRenderer {
 
   /** Theme / sky / atlas can change between clips (SET_THEME and SET_SKIN wait for the clip end). */
   setOptions(options: HybridRendererOptions): void {
+    if (options.atlas !== this.options.atlas) this.numberAnchors.clear();
     const themeChanged = options.theme !== this.options.theme || options.atlas !== this.options.atlas;
     this.options = { ...options, textures: this.textures, glyphs: this.glyphs };
     if (themeChanged) this.releaseCaches();
@@ -774,10 +775,7 @@ export class HybridRenderer {
     const sheets = this.scene?.sheets;
     const cell = actor.nativeFrame && sheets?.keeper.frames[actor.nativeFrame]?.[bucket];
     if (cell && sheets) {
-      const [x, y, w, h] = cell.rect;
-      const raw = new PixelBuffer(w, h);
-      raw.blitFrom(sheets.keeperSheet, x, y, w, h, 0, 0);
-      const built = buildSceneNpcBuffer(raw, sheets.keeper.cell.ax, bucket, theme, {
+      const built = buildSceneNpcBuffer(sheets.keeperSheet, cell.rect, sheets.keeper.cell.ax, bucket, theme, {
         ...opts,
         roleOverride: actor.role ?? "defender",
       });
@@ -1153,19 +1151,33 @@ export class HybridRenderer {
     this.npcEntries.clear();
     this.keeperEntries.clear();
     this.strikerFaceEntries.clear();
-    this.numberAnchors.clear();
   }
 
-  /** Builds every NPC texture `actors` will need at `camera` (prewarm; no sprite writes). */
-  prewarm(actors: readonly HybridRenderActor[], camera: HybridCameraState, wideCamera: HybridCameraState, teamKit: NpcKitOverride, rivalKit: NpcKitOverride): void {
+  /** Same for a scene's striker and keeper. */
+  prewarmScene(draw: NonNullable<HybridRenderFrame["scene"]>): void {
+    this.scene?.prewarm({ ...draw, theme: this.options.theme });
+  }
+
+  /**
+   * Builds the NPC textures `actors` will need at `camera` (prewarm; no sprite writes). Returns false
+   * when `deadline` (performance.now() ms) stopped it early: call again to go on where it stopped.
+   */
+  prewarm(
+    actors: readonly HybridRenderActor[], camera: HybridCameraState, wideCamera: HybridCameraState,
+    teamKit: NpcKitOverride, rivalKit: NpcKitOverride, deadline = Infinity,
+  ): boolean {
     for (const actor of actors) {
       const ground = { xM: actor.xM, yM: 0, zM: actor.zM };
       const proj = projectPitch(ground, camera);
       if (!proj.visible) continue;
       const initial = selectHybridArtBucket("npc", projectPitch(ground, wideCamera).scale);
       const bucket = stepHybridNpcLod(null, proj.scale, 0, { initial }).bucket;
-      if (this.npcEntries.size >= HYBRID_NPC_TEXTURE_KEY_CAP) return;
+      const known = this.npcEntries.size;
+      if (known >= HYBRID_NPC_TEXTURE_KEY_CAP) return true;
       this.npcEntry(actor, bucket, actor.team === "mate" ? teamKit : rivalKit, false);
+      // Stop only after real work, so every call gets further even when the deadline has passed.
+      if (this.npcEntries.size > known && performance.now() >= deadline) return false;
     }
+    return true;
   }
 }

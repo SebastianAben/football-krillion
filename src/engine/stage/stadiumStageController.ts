@@ -44,6 +44,7 @@ import {
 } from "./gimmicks/sampleGimmicks";
 import {
   buildGimmickTextureAtlas,
+  buildNpcSpriteBuffer,
   destroyGimmickTextureAtlas,
   isNpcFixedSizePose,
   type GimmickTextureAtlas,
@@ -63,7 +64,7 @@ import {
 } from "./hybridBallLook";
 import { isHybridClip, type HybridClipOverride } from "./hybrid/hybridRollout";
 import { HybridDirector, type HybridDirectorSettings } from "./hybridPixi/hybridDirector";
-import { HybridRenderer, loadSceneLibrary, type SceneLibrary, type HybridRenderStats } from "./hybridPixi/hybridRenderer";
+import { HybridRenderer, isSceneClip, loadSceneLibrary, type SceneLibrary, type HybridRenderStats } from "./hybridPixi/hybridRenderer";
 import { productionNpcRect, resolveProductionNpcLod, shouldCullProductionNpc } from "./productionNpcLod";
 import type { KeeperPose, TrailStyle } from "./animationTimeline";
 import {
@@ -379,7 +380,7 @@ export class StadiumStageController {
   private isContextLost = false;
   private contextCanvas: HTMLCanvasElement | null = null;
   private contextLossTimer: ReturnType<typeof setTimeout> | null = null;
-  private mirroredPrewarmCancel: (() => void) | null = null;
+  private idlePrewarmCancel: (() => void) | null = null;
   private presentDirty = true;
 
   private state: StageControllerState;
@@ -515,6 +516,7 @@ export class StadiumStageController {
   private hybridDebugOverlay: boolean;
   private hybridPhoneCrop = false;
   private sceneLibrary:SceneLibrary = {};
+  private scenesLoading = false;
   private sceneGoal: StadiumThemeTextures["goal"] | null = null;
   private get sceneActive() { return this.clipDirector.kind==="hybrid" && this.hybridDirector?.sceneActive===true; }
   private hybridRenderer: HybridRenderer | null = null;
@@ -574,7 +576,7 @@ export class StadiumStageController {
     ) {
       return { status: "unavailable" };
     }
-    if (!this.isInitialized) {
+    if (!this.isInitialized || this.pendingAnimation) {
       return { status: "booting" };
     }
     const animation = this.activeAnimation;
@@ -668,22 +670,19 @@ export class StadiumStageController {
           return;
         }
 
-        const loadedOptionA = USE_OPTION_A_STAGE_ATLAS
-          ? await loadOptionAAtlasSources()
-          : null;
+        const [loadedOptionA, backdropArt] = await Promise.all([
+          USE_OPTION_A_STAGE_ATLAS ? loadOptionAAtlasSources() : null,
+          loadRealStageArtSources({ includeLegacyActors: !USE_OPTION_A_STAGE_ATLAS }),
+        ]);
 
         if (this.isDestroyed) {
           return;
         }
 
-        if(loadedOptionA) {
-          const scenes=await loadSceneLibrary(id=>isHybridClip(id,this.hybridOverride,this.hybridRollout));
-          if(this.isDestroyed) return;
-          this.sceneLibrary=scenes;
-        }
-        const loadedArt = await loadRealStageArtSources({
-          includeLegacyActors: loadedOptionA === null,
-        });
+        // The Option A atlas failed: the old actor sheets stand in for it.
+        const loadedArt = USE_OPTION_A_STAGE_ATLAS && !loadedOptionA
+          ? await loadRealStageArtSources({ includeLegacyActors: true })
+          : backdropArt;
 
         if (this.isDestroyed) {
           return;
@@ -736,14 +735,9 @@ export class StadiumStageController {
         this.isInitialized = true;
         this.state = markStageReady(this.state, this.detectRendererBackend(app));
         this.syncTickerRunning();
+        if (loadedOptionA) this.loadScenes();
 
-        const pendingAnimation = this.pendingAnimation;
-        this.pendingAnimation = null;
-        if (pendingAnimation) {
-          this.dispatch(pendingAnimation);
-        } else {
-          this.emitState();
-        }
+        if (!this.playPendingAnimation()) this.emitState();
       } catch (err) {
         this.teardown();
         if (this.isDestroyed) {
@@ -768,18 +762,43 @@ export class StadiumStageController {
     return this.getCanvas();
   }
 
+  /** The sheets of #13-#15 load behind the first picture, so the stadium shows up sooner. */
+  private loadScenes(): void {
+    this.scenesLoading = true;
+    void loadSceneLibrary((id) => this.isHybrid(id)).then((scenes) => {
+      this.scenesLoading = false;
+      if (this.isDestroyed) return;
+      this.sceneLibrary = { ...scenes, ...this.sceneLibrary };
+      this.playPendingAnimation();
+    });
+  }
+
+  private playPendingAnimation(): boolean {
+    const pending = this.pendingAnimation;
+    this.pendingAnimation = null;
+    if (pending) this.dispatch(pending);
+    return pending !== null;
+  }
+
+  /** A clip cannot start before the stage is up, nor before its own scene sheets are in. */
+  private isWaitingForArt(animationId: GoalAnimationId): boolean {
+    if (!this.isInitialized) return true;
+    return this.scenesLoading && isSceneClip(animationId) && this.isHybrid(animationId) && !this.sceneLibrary[animationId];
+  }
+
+  private isHybrid(animationId: GoalAnimationId): boolean {
+    return isHybridClip(animationId, this.hybridOverride, this.hybridRollout);
+  }
+
   dispatch(command: StageCommand): void {
     if (this.isDestroyed) {
       return;
     }
-    if (!this.isInitialized) {
-      if (command.type === "PLAY_ANIMATION") {
-        this.pendingAnimation = command;
-        return;
-      }
-      if (command.type === "RESET_STAGE" || command.type === "SET_PHASE") {
-        this.pendingAnimation = null;
-      }
+    if (command.type === "PLAY_ANIMATION") {
+      this.pendingAnimation = this.isWaitingForArt(command.animationId) ? command : null;
+      if (this.pendingAnimation) return;
+    } else if (command.type === "RESET_STAGE" || command.type === "SET_PHASE") {
+      this.pendingAnimation = null;
     }
     // The director still owns the squad and scene textures after the complete event.
     // Keep the whole clip (including a paused celebration) on one kit and theme.
@@ -865,25 +884,39 @@ export class StadiumStageController {
     }
   }
 
-  private cancelMirroredOptionAPrewarm(): void {
-    if (this.mirroredPrewarmCancel) {
-      this.mirroredPrewarmCancel();
-      this.mirroredPrewarmCancel = null;
+  private cancelIdlePrewarm(): void {
+    if (this.idlePrewarmCancel) {
+      this.idlePrewarmCancel();
+      this.idlePrewarmCancel = null;
     }
   }
 
-  private scheduleMirroredOptionAPrewarm(): void {
-    this.cancelMirroredOptionAPrewarm();
+  /**
+   * Prepares what a clip will ask for later, one piece per idle moment: the equipped kit's extra
+   * sheets, then the players' figures that stand in nearly every opening shot.
+   */
+  private scheduleIdlePrewarm(step = 0): void {
+    this.cancelIdlePrewarm();
     const cache = this.optionAStrikerCache;
     if (!cache || this.isDestroyed) {
       return;
     }
     const rig = this.state.equippedRig;
-    if (cache.has(rig, true)) {
-      return;
-    }
+    const steps = [
+      () => cache.getOrBuild(rig, true),
+      () => cache.getOrBuild(rig, false).getKneeSlideFrame("load"),
+      () => cache.getOrBuild(rig, true).getKneeSlideFrame("load"),
+      () => cache.getOrBuild(rig, false).getBackflipFrame(0),
+      ...([44, 68, 96] as const).flatMap((bucket) =>
+        (["def_ready", "def_close_run_0"] as const).flatMap((pose) =>
+          [false, true].map((rearView) => () => {
+            buildNpcSpriteBuffer(pose, bucket, "matchday", this.optionAAtlas, { rearView });
+          })
+        )
+      ),
+    ];
     const runPrewarm = () => {
-      this.mirroredPrewarmCancel = null;
+      this.idlePrewarmCancel = null;
       if (
         this.isDestroyed ||
         this.isContextLost ||
@@ -892,7 +925,8 @@ export class StadiumStageController {
       ) {
         return;
       }
-      cache.getOrBuild(rig, true);
+      steps[step]!();
+      if (step + 1 < steps.length) this.scheduleIdlePrewarm(step + 1);
     };
     const g = globalThis as unknown as {
       requestIdleCallback?: (
@@ -903,12 +937,12 @@ export class StadiumStageController {
     };
     if (typeof g.requestIdleCallback === "function") {
       const id = g.requestIdleCallback(runPrewarm, { timeout: 1000 });
-      this.mirroredPrewarmCancel = () => {
+      this.idlePrewarmCancel = () => {
         g.cancelIdleCallback?.(id);
       };
     } else {
       const id = setTimeout(runPrewarm, 50);
-      this.mirroredPrewarmCancel = () => {
+      this.idlePrewarmCancel = () => {
         clearTimeout(id);
       };
     }
@@ -916,7 +950,7 @@ export class StadiumStageController {
 
   private teardown(): void {
     this.clearContextLossTimer();
-    this.cancelMirroredOptionAPrewarm();
+    this.cancelIdlePrewarm();
     if (this.contextCanvas) {
       this.contextCanvas.removeEventListener(
         "webglcontextlost",
@@ -1530,7 +1564,7 @@ export class StadiumStageController {
         this.strikerTextures = null;
       }
       this.presentDirty = true;
-      this.scheduleMirroredOptionAPrewarm();
+      this.scheduleIdlePrewarm();
       const oldKeeper = this.changeKeeperKit();
       this.restoreIdleStrikerAfterSkinChange();
       // After the idle frame has put the keeper in his new kit.
@@ -1967,7 +2001,7 @@ export class StadiumStageController {
 
   /** PB05c: the hybrid director for hybrid clips (when the scene exists), else legacy. */
   private selectClipDirector(animationId: GoalAnimationId): ClipDirector {
-    if (!isHybridClip(animationId, this.hybridOverride, this.hybridRollout)) return this.legacyDirector;
+    if (!this.isHybrid(animationId)) return this.legacyDirector;
     const director = this.ensureHybridDirector();
     return director ?? this.legacyDirector;
   }

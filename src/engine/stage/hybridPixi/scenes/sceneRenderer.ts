@@ -227,15 +227,11 @@ export class SceneRenderer implements SceneTools {
     );
   }
 
-  private body(kind: "keeper" | "striker", draw: SceneDraw) {
-    const { frame, rig, rigSpec, wallMs } = draw;
-    const b = frame[kind];
-    const at = placeBody(this.sheets, kind, b, frame.camera, rig);
-    if (!at) return null;
-    const { bucket, m, key, ax, ay, p, head } = at;
-    const layer = (b.inNet ?? b.z < -0.1) ? this.host.behindGoal! : this.host.onPitch;
-    const z = sceneDepth(b.z);
-    const t = this.texture([kind, key, b.face, b.lookDir].join(":"), () => {
+  private bodyTexture(kind: "keeper" | "striker", draw: SceneDraw, at: NonNullable<ReturnType<typeof placeBody>>): Texture {
+    const { rig, rigSpec } = draw;
+    const b = draw.frame[kind];
+    const { bucket, m, key, ax, ay } = at;
+    return this.texture([kind, key, b.face, b.lookDir].join(":"), () => {
       const [x, y, w, h] = m.rect;
       let buf: PixelBuffer;
       if (kind === "keeper") {
@@ -258,6 +254,25 @@ export class SceneRenderer implements SceneTools {
         );
       return buf;
     });
+  }
+
+  /** Builds the two bodies' textures for a later moment, without drawing them. */
+  prewarm(draw: SceneDraw): void {
+    for (const kind of ["striker", "keeper"] as const) {
+      const at = placeBody(this.sheets, kind, draw.frame[kind], draw.frame.camera, draw.rig);
+      if (at) this.bodyTexture(kind, draw, at);
+    }
+  }
+
+  private body(kind: "keeper" | "striker", draw: SceneDraw) {
+    const { frame, rig, wallMs } = draw;
+    const b = frame[kind];
+    const at = placeBody(this.sheets, kind, b, frame.camera, rig);
+    if (!at) return null;
+    const { p, head } = at;
+    const layer = (b.inNet ?? b.z < -0.1) ? this.host.behindGoal! : this.host.onPitch;
+    const z = sceneDepth(b.z);
+    const t = this.bodyTexture(kind, draw, at);
     this.shadow(b.x, b.z, b.y, b.shadowWidthM ?? 0.72, frame.camera);
     const sprite = this.sprite(layer, t, at.x, at.y, z, at.scale);
     if (b.icon) {

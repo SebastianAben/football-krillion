@@ -1771,29 +1771,29 @@ export function renderBackViewPitchBuffer(
   const trampledRgb = hexToRgb(CHRISTMAS_RAMPS.xmas_snow_pitch[1]);
 
   const kConst = cam.focalLength * cam.camY; // 1160
-  const data = buf.data;
   const width = buf.width;
   const height = buf.height;
+  const px = new Uint32Array(buf.data.buffer, buf.data.byteOffset, width * height);
+  const pack = ({ r, g, b }: ReturnType<typeof hexToRgb>): number =>
+    new Uint32Array(new Uint8ClampedArray([r, g, b, 255]).buffer)[0]!;
+  const [apron, stripeA, stripeB, litA, litB, trampled] = [
+    apronRgb, stripeARgb, stripeBRgb, litARgb, litBRgb, trampledRgb,
+  ].map(pack) as [number, number, number, number, number, number];
 
   // 1. Scanline mowing stripes, apron, trampled winter goalmouth, and diagonal floodlight shafts
   for (let localY = 0; localY < height; localY += 1) {
-    const rowOffset = localY * width * 4;
+    const row = localY * width;
     const screenY = originY + localY;
     const dy = screenY - cam.horizonY;
 
     if (screenY < transparentAboveY) {
-      data.fill(0, rowOffset, rowOffset + width * 4);
+      px.fill(0, row, row + width);
       continue;
     }
 
+    // Whole row in the apron colour first; the pitch is painted over it in spans.
+    px.fill(apron, row, row + width);
     if (dy <= 0) {
-      for (let x = 0; x < width; x += 1) {
-        const i = rowOffset + x * 4;
-        data[i] = apronRgb.r;
-        data[i + 1] = apronRgb.g;
-        data[i + 2] = apronRgb.b;
-        data[i + 3] = 255;
-      }
       continue;
     }
 
@@ -1801,6 +1801,9 @@ export function renderBackViewPitchBuffer(
     const zM = cam.camZ - depthM;
     const bandHeightRows = (kConst * MOW_STRIPE_Z_M) / (depthM * depthM);
     const isApronDepth = zM < -MOW_STRIPE_Z_M || bandHeightRows < 2;
+    if (isApronDepth) {
+      continue;
+    }
     const stripeParity = ((Math.floor(zM / MOW_STRIPE_Z_M) % 2) + 2) % 2;
 
     const pxPerM = dy / cam.camY;
@@ -1843,44 +1846,24 @@ export function renderBackViewPitchBuffer(
       : -1;
 
     const bayerRow = BAYER_4X4[screenY % 4]!;
-    const baseRgb = isApronDepth
-      ? apronRgb
-      : stripeParity === 0
-        ? stripeARgb
-        : stripeBRgb;
-    const litRgb = stripeParity === 0 ? litARgb : litBRgb;
-
-    for (let x = 0; x < width; x += 1) {
-      let col = baseRgb;
-      if (x < leftTouchX || x > rightTouchX) {
-        col = apronRgb;
-      } else if (!isApronDepth) {
-        const bayerVal = bayerRow[x % 4]!;
-        const inS0 =
-          shaft0L <= shaft0R &&
-          x >= shaft0L &&
-          (x <= shaft0R - 2 || (x <= shaft0R && bayerVal < 8));
-        const inS1 =
-          shaft1L <= shaft1R &&
-          x >= shaft1L &&
-          (x <= shaft1R - 2 || (x <= shaft1R && bayerVal < 8));
-
-        if (inS0 || inS1) {
-          col = litRgb;
-        } else if (inTrampledZ && x >= trampledL && x <= trampledR) {
-          const nearEdge = x < trampledL + 2 || x > trampledR - 2;
-          if (!nearEdge || bayerVal < 8) {
-            col = trampledRgb;
-          }
-        }
-      }
-
-      const i = rowOffset + x * 4;
-      data[i] = col.r;
-      data[i + 1] = col.g;
-      data[i + 2] = col.b;
-      data[i + 3] = 255;
+    const lo = Math.max(0, leftTouchX);
+    const hi = Math.min(width - 1, rightTouchX);
+    if (hi < lo) {
+      continue;
     }
+    px.fill(stripeParity === 0 ? stripeA : stripeB, row + lo, row + hi + 1);
+
+    // Later spans win: trampled snow under the floodlight shafts. Edge pixels are dithered.
+    const span = (from: number, to: number, solidFrom: number, solidTo: number, colour: number): void => {
+      const x1 = Math.min(hi, to);
+      for (let x = Math.max(lo, from); x <= x1; x += 1) {
+        if ((x >= solidFrom && x <= solidTo) || bayerRow[x % 4]! < 8) px[row + x] = colour;
+      }
+    };
+    if (inTrampledZ) span(trampledL, trampledR, trampledL + 2, trampledR - 2, trampled);
+    const lit = stripeParity === 0 ? litA : litB;
+    span(shaft0L, shaft0R, shaft0L, shaft0R - 2, lit);
+    span(shaft1L, shaft1R, shaft1L, shaft1R - 2, lit);
   }
 
   if (options.skipMarkings) {

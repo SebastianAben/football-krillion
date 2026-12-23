@@ -707,8 +707,10 @@ function materialBounds(
   filter?: (x: number, y: number) => boolean
 ): PixelBounds | null {
   const b: PixelBounds = { minX: lab.w, minY: lab.h, maxX: -1, maxY: -1, count: 0, sumX: 0, sumY: 0 };
+  let wanted = 0;
+  for (const m of mats) wanted |= 1 << m;
   for (let i = 0; i < lab.w * lab.h; i += 1) {
-    if (!mats.includes(lab.mat[i]!)) continue;
+    if (!((wanted >> lab.mat[i]!) & 1)) continue;
     const x = i % lab.w;
     const y = (i - x) / lab.w;
     if (filter && !filter(x, y)) continue;
@@ -1288,6 +1290,58 @@ function acquireBaseFrame(
   return drawProceduralBaseFrame(frameId, bucket);
 }
 
+/**
+ * A base frame after every edit that does not depend on theme, kit, tone or hair. Segmenting and
+ * measuring a frame costs far more than recolouring it, and one clip asks for the same frame in
+ * many looks. Shared between builds: nothing may write to `lab` once it is in the cache.
+ */
+interface PreparedFrame {
+  readonly lab: NpcLabelMap;
+  readonly figure: FigureGeometry;
+  readonly axPx: number;
+  readonly upright: boolean;
+}
+
+/** Least recently used frames go first. One b96 frame is about 80 KB. */
+const PREPARED_FRAME_BUDGET_BYTES = 8 * 1024 * 1024;
+const preparedFrames = new Map<string, PreparedFrame>();
+let preparedBytes = 0;
+/** Sheets are told apart by identity; the id keeps the cache from holding a dropped sheet. */
+const sheetIds = new WeakMap<object, number>();
+let nextSheetId = 1;
+
+function sheetId(sheet: object | null): number {
+  if (!sheet) return 0;
+  let id = sheetIds.get(sheet);
+  if (id === undefined) {
+    id = nextSheetId++;
+    sheetIds.set(sheet, id);
+  }
+  return id;
+}
+
+function preparedFrame(
+  key: string,
+  build: () => { readonly lab: NpcLabelMap; readonly axPx: number; readonly cls: OptionAKeeperFrameClass }
+): PreparedFrame {
+  const hit = preparedFrames.get(key);
+  if (hit) {
+    preparedFrames.delete(key);
+    preparedFrames.set(key, hit);
+    return hit;
+  }
+  const { lab, axPx, cls } = build();
+  const made: PreparedFrame = { lab, figure: measureFigure(lab, axPx), axPx, upright: isUprightClass(cls) };
+  preparedFrames.set(key, made);
+  preparedBytes += lab.mat.length * 2;
+  for (const [oldKey, old] of preparedFrames) {
+    if (preparedBytes <= PREPARED_FRAME_BUDGET_BYTES) break;
+    preparedFrames.delete(oldKey);
+    preparedBytes -= old.lab.mat.length * 2;
+  }
+  return made;
+}
+
 function flipBaseFrame(frame: BaseKeeperFrame): void {
   const src = frame.buf;
   const out = new PixelBuffer(src.width, src.height);
@@ -1426,6 +1480,8 @@ function applyFacepalm(frame: BaseKeeperFrame, lab: NpcLabelMap, bucket: KeeperS
   repairOutline(frame.buf);
 }
 
+const gloveShrinkPasses = (bucket: KeeperSizeBucket): number => (bucket >= 96 ? 2 : bucket >= 44 ? 1 : 0);
+
 /** Keeper gloves are oversized for bare hands: shave `iterations` px off their silhouette. */
 function shrinkGloves(buf: PixelBuffer, lab: NpcLabelMap, iterations: number): void {
   const w = lab.w;
@@ -1562,42 +1618,46 @@ function paletteFor(role: PaletteRole, tone: NpcSkinToneIdx): RolePalette {
 const SKIN5_TO_4 = [0, 0, 1, 2, 3] as const;
 const SKIN5_TO_HAIR = [0, 1, 1, 2, 3] as const;
 
-function recolorFrame(src: PixelBuffer, lab: NpcLabelMap, pal: RolePalette, back: boolean): PixelBuffer {
-  const out = new PixelBuffer(src.width, src.height);
-  for (let i = 0; i < lab.w * lab.h; i += 1) {
-    const m = lab.mat[i]!;
-    if (m === MAT_NONE) continue;
-    const band = lab.band[i]!;
-    let hex: string;
-    switch (m) {
-      case MAT_SHIRT:
-        hex = pal.shirt[Math.min(3, band)]!;
-        break;
-      case MAT_SOCK:
-        hex = pal.sock[Math.min(3, band)]!;
-        break;
-      case MAT_SHORTS:
-        hex = pal.shorts[Math.min(3, band)]!;
-        break;
-      case MAT_BOOT:
-        hex = pal.boot[Math.min(3, band)]!;
-        break;
-      case MAT_FACE:
-        hex = back ? pal.hair[SKIN5_TO_HAIR[Math.min(4, band)]!]! : pal.skin[Math.min(4, band)]!;
-        break;
-      case MAT_LEG:
-        hex = pal.legs ? pal.legs[SKIN5_TO_4[Math.min(4, band)]!]! : pal.skin[Math.min(4, band)]!;
-        break;
-      case MAT_GLOVE:
-        hex = pal.glove[Math.min(4, band)]!;
-        break;
-      case MAT_HAIR:
-        hex = pal.hair[Math.min(3, band)]!;
-        break;
-      default:
-        hex = OUTLINE_HEX;
+/** Bands run 0..4, so a (material, band) pair indexes a small table of packed RGBA pixels. */
+const BAND_COUNT = 5;
+
+function paletteHex(m: number, band: number, pal: RolePalette, back: boolean): string {
+  switch (m) {
+    case MAT_SHIRT:
+      return pal.shirt[Math.min(3, band)]!;
+    case MAT_SOCK:
+      return pal.sock[Math.min(3, band)]!;
+    case MAT_SHORTS:
+      return pal.shorts[Math.min(3, band)]!;
+    case MAT_BOOT:
+      return pal.boot[Math.min(3, band)]!;
+    case MAT_FACE:
+      return back ? pal.hair[SKIN5_TO_HAIR[band]!]! : pal.skin[band]!;
+    case MAT_LEG:
+      return pal.legs ? pal.legs[SKIN5_TO_4[band]!]! : pal.skin[band]!;
+    case MAT_GLOVE:
+      return pal.glove[band]!;
+    case MAT_HAIR:
+      return pal.hair[Math.min(3, band)]!;
+    default:
+      return OUTLINE_HEX;
+  }
+}
+
+function recolorFrame(lab: NpcLabelMap, pal: RolePalette, back: boolean): PixelBuffer {
+  const out = new PixelBuffer(lab.w, lab.h);
+  const rgba = new Uint8ClampedArray((MAT_HAIR + 1) * BAND_COUNT * 4);
+  for (let m = MAT_OUTLINE; m <= MAT_HAIR; m += 1) {
+    for (let band = 0; band < BAND_COUNT; band += 1) {
+      const { r, g, b } = hexToRgb(paletteHex(m, band, pal, back));
+      rgba.set([r, g, b, 255], (m * BAND_COUNT + band) * 4);
     }
-    out.setPixel(i % lab.w, Math.floor(i / lab.w), hex);
+  }
+  const table = new Uint32Array(rgba.buffer);
+  const px = new Uint32Array(out.data.buffer);
+  for (let i = 0; i < px.length; i += 1) {
+    const m = lab.mat[i]!;
+    if (m !== MAT_NONE) px[i] = table[m * BAND_COUNT + Math.min(BAND_COUNT - 1, lab.band[i]!)]!;
   }
   return out;
 }
@@ -1626,15 +1686,13 @@ function topEdge(lab: NpcLabelMap, i: number): boolean {
 /** Role costume details that are regions, not hex swaps (bib, trim, scarf, coat, caps). */
 function applyRoleDetails(
   out: PixelBuffer,
-  lab: NpcLabelMap,
+  frame: PreparedFrame,
   role: PaletteRole,
   theme: ThemeId,
   bucket: KeeperSizeBucket,
-  axPx: number,
-  upright: boolean,
   back: boolean
 ): void {
-  const g = measureFigure(lab, axPx);
+  const { lab, figure: g, upright } = frame;
   const w = lab.w;
   const n = w * lab.h;
   const set = (i: number, hex: string): void => out.setPixel(i % w, Math.floor(i / w), hex);
@@ -1734,13 +1792,11 @@ function paintLens(buf: PixelBuffer, cx: number, cy: number, r: number): void {
 
 function drawProp(
   out: PixelBuffer,
-  lab: NpcLabelMap,
+  g: FigureGeometry,
   kind: PropRecipeKind,
   bucket: KeeperSizeBucket,
-  theme: ThemeId,
-  axPx: number
+  theme: ThemeId
 ): void {
-  const g = measureFigure(lab, axPx);
   const b = bucket;
   const head = g.head;
   const winter = theme === "christmas";
@@ -1841,12 +1897,13 @@ function finalizeSpriteBuffer(buf: PixelBuffer, axPx: number): NpcSpriteBufferEn
   let maxX = -1;
   let maxY = -1;
   for (let y = 0; y < buf.height; y += 1) {
+    const row = y * buf.width;
     for (let x = 0; x < buf.width; x += 1) {
-      if (!isOpaque(buf, x, y)) continue;
+      if (buf.data[(row + x) * 4 + 3]! < 128) continue;
       if (x < minX) minX = x;
       if (x > maxX) maxX = x;
       if (y < minY) minY = y;
-      if (y > maxY) maxY = y;
+      maxY = y;
     }
   }
   if (maxX < 0) {
@@ -1887,26 +1944,30 @@ function buildFromRecipe(
   tone: NpcSkinToneIdx,
   paletteOverride?: RolePalette
 ): NpcSpriteBufferEntry {
-  const frame = acquireBaseFrame(source, recipe.base, bucket);
-  if (recipe.mirror) flipBaseFrame(frame);
-  let lab = labelKeeperFrame(frame.buf, frame.cls);
   const isKeeper = paletteRole === "keeper";
-  if (recipe.arms) {
-    applyArmGesture(frame, lab, recipe.arms, bucket, isKeeper, recipe.armLift === true);
-    lab = labelKeeperFrame(frame.buf, frame.cls);
-  }
-  if (recipe.facepalm) {
-    applyFacepalm(frame, lab, bucket);
-    lab = labelKeeperFrame(frame.buf, frame.cls);
-  }
-  if (!isKeeper) {
-    shrinkGloves(frame.buf, lab, bucket >= 96 ? 2 : bucket >= 44 ? 1 : 0);
-  }
-  const upright = isUprightClass(frame.cls);
+  const key = [
+    sheetId(source), recipe.base, bucket, recipe.mirror === true, recipe.arms ?? "", recipe.armLift === true,
+    recipe.facepalm === true, isKeeper,
+  ].join("|");
+  const frame = preparedFrame(key, () => {
+    const base = acquireBaseFrame(source, recipe.base, bucket);
+    if (recipe.mirror) flipBaseFrame(base);
+    let lab = labelKeeperFrame(base.buf, base.cls);
+    if (recipe.arms) {
+      applyArmGesture(base, lab, recipe.arms, bucket, isKeeper, recipe.armLift === true);
+      lab = labelKeeperFrame(base.buf, base.cls);
+    }
+    if (recipe.facepalm) {
+      applyFacepalm(base, lab, bucket);
+      lab = labelKeeperFrame(base.buf, base.cls);
+    }
+    if (!isKeeper) shrinkGloves(base.buf, lab, gloveShrinkPasses(bucket));
+    return { lab, axPx: base.axPx, cls: base.cls };
+  });
   const back = recipe.back === true;
-  const out = recolorFrame(frame.buf, lab, paletteOverride ?? paletteFor(paletteRole, tone), back);
-  applyRoleDetails(out, lab, paletteRole, theme, bucket, frame.axPx, upright, back);
-  if (recipe.prop) drawProp(out, lab, recipe.prop, bucket, theme, frame.axPx);
+  const out = recolorFrame(frame.lab, paletteOverride ?? paletteFor(paletteRole, tone), back);
+  applyRoleDetails(out, frame, paletteRole, theme, bucket, back);
+  if (recipe.prop) drawProp(out, frame.figure, recipe.prop, bucket, theme);
   if (recipe.net) overlayNet(out, bucket);
   return finalizeSpriteBuffer(out, frame.axPx);
 }
@@ -2404,13 +2465,21 @@ function rearPalette(role: PaletteRole, opts: Pick<NpcSpriteBuildOptions, "skinT
 
 /** Scene-only outfield poses use the same keeper material IDs as the pass/shot sheets. */
 export function buildSceneNpcBuffer(
-  cell: PixelBuffer, ax: number, bucket: KeeperSizeBucket, theme: ThemeId, opts: NpcSpriteBuildOptions,
+  sheet: PixelBuffer, rect: readonly [x: number, y: number, w: number, h: number], ax: number,
+  bucket: KeeperSizeBucket, theme: ThemeId, opts: NpcSpriteBuildOptions,
 ): NpcSpriteBufferEntry {
   const role = paletteRoleOf(opts.roleOverride ?? "defender");
-  const labels = labelKeeperFrame(cell, "UPRIGHT");
-  shrinkGloves(cell, labels, bucket >= 96 ? 2 : bucket >= 44 ? 1 : 0);
-  const out = recolorFrame(cell, labels, rearPalette(role, opts), opts.back === true);
-  applyRoleDetails(out, labels, role, theme, bucket, ax, true, opts.back === true);
+  const [x, y, w, h] = rect;
+  const frame = preparedFrame(["scene", sheetId(sheet), x, y, w, h, ax, bucket].join("|"), () => {
+    const cell = new PixelBuffer(w, h);
+    cell.blitFrom(sheet, x, y, w, h, 0, 0);
+    const lab = labelKeeperFrame(cell, "UPRIGHT");
+    shrinkGloves(cell, lab, gloveShrinkPasses(bucket));
+    return { lab, axPx: ax, cls: "UPRIGHT" };
+  });
+  const back = opts.back === true;
+  const out = recolorFrame(frame.lab, rearPalette(role, opts), back);
+  applyRoleDetails(out, frame, role, theme, bucket, back);
   return finalizeSpriteBuffer(out, ax);
 }
 
@@ -2427,32 +2496,35 @@ function buildNpcShootSpriteBuffer(
   opts: NpcSpriteBuildOptions,
 ): NpcSpriteBufferEntry {
   const frameId = pose.slice("def_".length) as NpcShootFrame;
-  const baked = source ? cutNpcSheetFrame(source.npcShootSheet, npcShootCell(frameId, bucket), bucket) : null;
-  const frame = baked ?? (bucket <= 20 ? drawProceduralBaseFrame(frameId, bucket) : null);
-  if (!frame) {
+  const baked = Boolean(source?.npcShootSheet && npcShootCell(frameId, bucket));
+  if (!baked && bucket > 20) {
     const standIn = pose === "def_shoot_plant" || pose === "def_shoot_swing" ? "def_close_run_0" : "def_ready";
     return buildNpcRearViewSpriteBuffer(standIn, bucket, theme, opts);
   }
-  const lab = labelKeeperFrame(frame.buf, frame.cls);
-  shrinkGloves(frame.buf, lab, bucket >= 96 ? 2 : bucket >= 44 ? 1 : 0);
-  // Same hair clumps as the procedural rear heads, laid on the baked cap.
-  const hair = bucket >= 44 ? materialBounds(lab, [MAT_HAIR]) : null;
-  if (hair) {
-    const [hx, hy] = [(hair.minX + hair.maxX + 1) / 2, (hair.minY + hair.maxY + 1) / 2];
-    const [rx, ry] = [(hair.maxX - hair.minX + 1) / 2, (hair.maxY - hair.minY + 1) / 2];
-    for (let i = 0; i < lab.w * lab.h; i += 1) {
-      if (lab.mat[i] !== MAT_HAIR) continue;
-      const x = i % lab.w;
-      lab.band[i] = rearHairBand((x + 0.5 - hx) / rx, ((i - x) / lab.w + 0.5 - hy) / ry, rearHairClumps(bucket));
+  const frame = preparedFrame(["shoot", baked ? sheetId(source) : 0, frameId, bucket].join("|"), () => {
+    const base = acquireBaseFrame(baked ? source : null, frameId, bucket);
+    const lab = labelKeeperFrame(base.buf, base.cls);
+    shrinkGloves(base.buf, lab, gloveShrinkPasses(bucket));
+    // Same hair clumps as the procedural rear heads, laid on the baked cap.
+    const hair = bucket >= 44 ? materialBounds(lab, [MAT_HAIR]) : null;
+    if (hair) {
+      const [hx, hy] = [(hair.minX + hair.maxX + 1) / 2, (hair.minY + hair.maxY + 1) / 2];
+      const [rx, ry] = [(hair.maxX - hair.minX + 1) / 2, (hair.maxY - hair.minY + 1) / 2];
+      for (let i = 0; i < lab.w * lab.h; i += 1) {
+        if (lab.mat[i] !== MAT_HAIR) continue;
+        const x = i % lab.w;
+        lab.band[i] = rearHairBand((x + 0.5 - hx) / rx, ((i - x) / lab.w + 0.5 - hy) / ry, rearHairClumps(bucket));
+      }
     }
-  }
+    return { lab, axPx: base.axPx, cls: "UPRIGHT" };
+  });
   const role = paletteRoleOf(opts.roleOverride ?? getNpcRoleForPose(pose));
-  const out = recolorFrame(frame.buf, lab, rearPalette(role, opts), false);
-  applyRoleDetails(out, lab, role, theme, bucket, frame.axPx, true, false);
+  const out = recolorFrame(frame.lab, rearPalette(role, opts), false);
+  applyRoleDetails(out, frame, role, theme, bucket, false);
   if (opts.shirtNumber !== undefined && bucket >= 96) {
     const { nx, ny } = NPC_SHOOT_NUMBER_B96[frameId];
     const pad = framePad(bucket);
-    stampRearDigits(out, lab, nx + pad, ny + pad, bucket, opts.shirtNumber);
+    stampRearDigits(out, frame.lab, nx + pad, ny + pad, bucket, opts.shirtNumber);
   }
   return finalizeSpriteBuffer(out, frame.axPx);
 }
@@ -2469,11 +2541,13 @@ export function buildNpcRearViewSpriteBuffer(
   opts: Pick<NpcSpriteBuildOptions, "skinToneIdx" | "roleOverride" | "kit" | "hairToneIdx" | "shirtNumber"> = {}
 ): NpcSpriteBufferEntry {
   const base = rearBaseFrame(pose, bucket);
-  const lab = labelKeeperFrame(base.frame.buf, base.frame.cls);
+  const frame = preparedFrame(["rear", pose, bucket].join("|"), () => ({
+    lab: labelKeeperFrame(base.frame.buf, base.frame.cls), axPx: base.frame.axPx, cls: "UPRIGHT",
+  }));
   const role = paletteRoleOf(opts.roleOverride ?? getNpcRoleForPose(pose));
-  const out = recolorFrame(base.frame.buf, lab, rearPalette(role, opts), false);
-  applyRoleDetails(out, lab, role, theme, bucket, base.frame.axPx, true, false);
-  if (opts.shirtNumber !== undefined && bucket >= 96) stampRearShirtNumber(out, lab, base, bucket, opts.shirtNumber);
+  const out = recolorFrame(frame.lab, rearPalette(role, opts), false);
+  applyRoleDetails(out, frame, role, theme, bucket, false);
+  if (opts.shirtNumber !== undefined && bucket >= 96) stampRearShirtNumber(out, frame.lab, base, bucket, opts.shirtNumber);
   return finalizeSpriteBuffer(out, base.frame.axPx);
 }
 
@@ -3109,18 +3183,3 @@ export function destroyGimmickTextureAtlas(atlas: GimmickTextureAtlas | null): v
 
 /** Keeper size buckets an NPC texture may be requested at (re-exported for integrators/tests). */
 export const NPC_SIZE_BUCKETS: readonly KeeperSizeBucket[] = KEEPER_SIZE_BUCKETS;
-
-/** @internal debug */
-export function __npcDebug(source: NpcKeeperSheetSource, frameId: OptionAKeeperFrameId, bucket: KeeperSizeBucket): unknown {
-  const f = acquireBaseFrame(source, frameId, bucket);
-  const lab = labelKeeperFrame(f.buf, f.cls);
-  const g = measureFigure(lab, f.axPx);
-  const L = ".ODSKBFLGH";
-  const rows: string[] = [];
-  for (let y = 0; y < lab.h; y += 1) {
-    let r = "";
-    for (let x = 0; x < lab.w; x += 1) r += L[lab.mat[y * lab.w + x]!];
-    if (r.replace(/\./g, "")) rows.push(String(y).padStart(3) + " " + r);
-  }
-  return { ax: f.axPx, torso: [g.torsoX0, g.torsoX1], shirtTop: g.shirtTopY, shorts: g.shorts, rows };
-}

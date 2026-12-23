@@ -216,6 +216,8 @@ async function runClip(
       skinBonusPoints: 0,
       cosmeticSeed: 42,
     });
+    // #13-#15 wait for their scene sheets (none here: they fall back to the ordinary preset).
+    await vi.waitFor(() => expect(controller.getPlayback().status).toBe("playing"));
     const host = controller as unknown as HostInternals;
     for (let tickIndex = 0; tickIndex < 400; tickIndex += 1) {
       pixi.tick({ deltaMS: TICK_MS, FPS: 60 });

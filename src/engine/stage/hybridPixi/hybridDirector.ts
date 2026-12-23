@@ -321,23 +321,24 @@ export class HybridDirector implements ClipDirector {
     this.renderer?.endClip();
   }
 
-  /** Builds the clip's squad textures in small chunks while the clip starts (lab `prewarmSquad`). */
+  /** Builds the clip's body textures in small chunks while the clip starts (lab `prewarmSquad`). */
   private schedulePrewarm(): void {
     const s = this.state;
     const renderer = this.renderer;
-    if (!s || !renderer || !s.squad || typeof setTimeout !== "function") return;
+    if (!s || !renderer || !(s.squad || s.scene) || typeof setTimeout !== "function") return;
     const ticks = hybridClipTickTimesMs(s.timeline.durationMs);
-    const { teamKit, rivalKit } = this.kits();
+    const { teamKit, rivalKit, keeperKit } = this.kits();
     let i = 0;
     const step = () => {
       this.prewarmTimer = null;
       if (this.state !== s) return;
-      const started = Date.now();
-      while (i < ticks.length && Date.now() - started < 2) {
+      const deadline = performance.now() + 2;
+      while (i < ticks.length && performance.now() < deadline) {
         const t = ticks[i]!;
-        const camera = this.cameraAt(t);
-        renderer.prewarm(this.actorsAt(t, t, camera), camera, s.wideCamera, teamKit, rivalKit);
-        i += 3;
+        const shot = s.scene && sampleScene(s.scene, s.timeline, t, s.rig, s.reducedMotion);
+        if (shot) renderer.prewarmScene({ ...shot, rigSpec: this.getRig(), keeperKit });
+        const camera = shot?.frame.camera ?? this.cameraAt(t);
+        if (renderer.prewarm(this.actorsAt(t, t, camera), camera, s.wideCamera, teamKit, rivalKit, deadline)) i += 3;
       }
       if (i < ticks.length) this.prewarmTimer = setTimeout(step, 0);
     };
