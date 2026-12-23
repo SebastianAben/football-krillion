@@ -1,5 +1,7 @@
 "use client";
 
+import { useRef, useState } from "react";
+import type { ThemeId } from "@/contracts/game";
 import {
   resolveEffectiveSkinBonuses,
   type SkinCategory,
@@ -7,12 +9,20 @@ import {
 } from "@/contracts/skins";
 import { cleanFixtureSkinName } from "@/components/match/EquippedStrikerPlate";
 import { SKIN_RARITY_TOKENS, tintedChipBackground } from "@/ui/tokens";
-import { RoadmapNote } from "./RoadmapNote";
+import {
+  LockerRoomCanvas,
+  ShirtThumbnail,
+  useDevicePixelRatio,
+  type LockerRoomCanvasHandle,
+} from "./LockerRoomCanvas";
 
 export interface LockerRoomPreviewProps {
   readonly skins: readonly SkinDefinition[];
   readonly equippedSkin: SkinDefinition;
   readonly onSelectSkin: (skin: SkinDefinition) => void;
+  readonly theme: ThemeId;
+  /** System or in-app setting, already resolved by the shell. */
+  readonly reducedMotion: boolean;
 }
 
 const CATEGORY_LABELS: Readonly<Record<SkinCategory, string>> = {
@@ -26,114 +36,144 @@ export function LockerRoomPreview({
   skins,
   equippedSkin,
   onSelectSkin,
+  theme,
+  reducedMotion,
 }: LockerRoomPreviewProps) {
+  const roomRef = useRef<LockerRoomCanvasHandle | null>(null);
+  const dpr = useDevicePixelRatio();
   const casualBonuses = resolveEffectiveSkinBonuses("casual", equippedSkin);
 
+  // Say the new skin once per change, wherever the change came from, and nothing on arrival.
+  const [announcedId, setAnnouncedId] = useState(equippedSkin.id);
+  const [announcement, setAnnouncement] = useState("");
+  if (announcedId !== equippedSkin.id) {
+    setAnnouncedId(equippedSkin.id);
+    setAnnouncement(`${cleanFixtureSkinName(equippedSkin.name)} equipped`);
+  }
+
+  const handlePress = (skin: SkinDefinition) => {
+    if (skin.id === equippedSkin.id) roomRef.current?.acknowledge();
+    onSelectSkin(skin);
+  };
+
   return (
-    <div className="flex flex-col gap-3">
-      <div className="flex items-center justify-between gap-2 border-b border-line pb-2.5">
-        <h2 className="font-display text-display-1 text-gold uppercase">
-          Locker Room
-        </h2>
-        <span className="notch-chip border border-line-strong bg-raised px-2 py-0.5 text-xs font-semibold text-fg-secondary">
-          Sample skins
-        </span>
+    <section className="locker" aria-labelledby="locker-room-title">
+      <div className="locker__room">
+        <LockerRoomCanvas
+          ref={roomRef}
+          skins={skins}
+          equippedId={equippedSkin.id}
+          theme={theme}
+          reducedMotion={reducedMotion}
+          dpr={dpr}
+        />
       </div>
 
-      <div className="grid grid-cols-2 gap-2">
-        {skins.map((skin) => {
-          const rarity = SKIN_RARITY_TOKENS[skin.rarity];
-          const isEquipped = skin.id === equippedSkin.id;
-          const cleanName = cleanFixtureSkinName(skin.name);
+      <div className="locker__side">
+        <div className="locker__head">
+          <h2
+            id="locker-room-title"
+            className="locker__title font-display text-display-1 leading-none text-gold uppercase"
+          >
+            Locker Room
+          </h2>
+          <span className="notch-chip border border-line-strong bg-raised px-2 py-0.5 text-xs font-semibold text-fg-secondary">
+            Sample skins
+          </span>
+        </div>
 
-          return (
-            <button
+        <div className="locker__cards">
+          {skins.map((skin) => (
+            <SkinCard
               key={skin.id}
-              type="button"
-              onClick={() => onSelectSkin(skin)}
-              aria-pressed={isEquipped}
-              data-testid={`skin-card-${skin.id}`}
-              className={`tactile-press relative flex min-h-24 flex-col items-start justify-between rounded-control text-left ${
-                rarity.hasGradientFrame && isEquipped
-                  ? "rarity-ur-frame p-[2px]"
-                  : "p-2.5"
-              }`}
-              style={
-                rarity.hasGradientFrame && isEquipped
-                  ? undefined
-                  : {
-                      borderWidth:
-                        rarity.frameTreatment === "solid-1" ? "1px" : "2px",
-                      borderStyle: "solid",
-                      borderColor: isEquipped
-                        ? rarity.colorVar
-                        : "var(--fk-border-subtle)",
-                      backgroundColor: isEquipped
-                        ? tintedChipBackground(rarity.colorVar)
-                        : "var(--fk-bg-raised)",
-                    }
-              }
+              skin={skin}
+              dpr={dpr}
+              isEquipped={skin.id === equippedSkin.id}
+              onPress={handlePress}
+            />
+          ))}
+        </div>
+
+        <div className="space-y-0.5 rounded-control border border-line bg-raised px-3 py-1.5 text-xs">
+          <p className="locker__perk font-semibold text-emerald">
+            In Casual:{" "}
+            {casualBonuses.length > 0
+              ? casualBonuses.map((b) => b.description).join(" · ")
+              : "No bonus"}
+          </p>
+          <p className="text-fg-secondary">In Daily and Ranked: cosmetic only</p>
+        </div>
+
+        <p className="text-xs text-fg-muted">Category filters arrive in PB08.</p>
+      </div>
+
+      <p role="status" aria-live="polite" className="sr-only">
+        {announcement}
+      </p>
+    </section>
+  );
+}
+
+function SkinCard({
+  skin,
+  dpr,
+  isEquipped,
+  onPress,
+}: {
+  readonly skin: SkinDefinition;
+  readonly dpr: number;
+  readonly isEquipped: boolean;
+  readonly onPress: (skin: SkinDefinition) => void;
+}) {
+  const rarity = SKIN_RARITY_TOKENS[skin.rarity];
+
+  return (
+    <button
+      type="button"
+      onClick={() => onPress(skin)}
+      aria-pressed={isEquipped}
+      data-testid={`skin-card-${skin.id}`}
+      className={`locker-card tactile-press ${
+        isEquipped && rarity.hasGradientFrame ? "rarity-ur-frame" : ""
+      }`}
+      style={
+        isEquipped && !rarity.hasGradientFrame
+          ? { backgroundColor: rarity.colorVar }
+          : undefined
+      }
+    >
+      <span
+        className="locker-card__face"
+        style={
+          isEquipped
+            ? { backgroundColor: tintedChipBackground(rarity.colorVar) }
+            : undefined
+        }
+      >
+        <span className="locker-card__peg">
+          <ShirtThumbnail skin={skin} dpr={dpr} />
+          {isEquipped ? <span className="locker-card__equipped">Equipped</span> : null}
+        </span>
+        <span className="flex min-w-0 flex-1 flex-col gap-1">
+          <span className="flex items-center justify-between gap-1">
+            <span
+              className="font-display text-display-1 leading-none"
+              style={{ color: rarity.colorVar }}
             >
-              <div
-                className={`flex h-full w-full flex-col justify-between gap-1 rounded-[4px] ${
-                  rarity.hasGradientFrame && isEquipped
-                    ? "bg-raised p-2"
-                    : ""
-                }`}
-              >
-                <div className="flex w-full items-center justify-between gap-1">
-                  <span
-                    className="font-display text-display-1 leading-none"
-                    style={{ color: rarity.colorVar }}
-                  >
-                    {rarity.glyph} {skin.rarity}
-                  </span>
-                  <span className="tabular text-xs font-bold text-fg-secondary">
-                    #{skin.rig.jerseyNumber ?? "—"}
-                  </span>
-                </div>
-
-                <div>
-                  <p className="truncate text-sm font-semibold text-fg">
-                    {cleanName}
-                  </p>
-                  <p className="text-xs text-fg-muted">
-                    {CATEGORY_LABELS[skin.category]}
-                  </p>
-                </div>
-
-                {isEquipped ? (
-                  <span
-                    className="notch-chip inline-flex self-start border px-1.5 py-0.5 text-[11px] font-semibold"
-                    style={{
-                      color: "var(--fk-emerald)",
-                      borderColor: "var(--fk-emerald)",
-                      backgroundColor: tintedChipBackground("var(--fk-emerald)"),
-                    }}
-                  >
-                    Equipped
-                  </span>
-                ) : null}
-              </div>
-            </button>
-          );
-        })}
-      </div>
-
-      {/* Equipped Skin Perks Summary */}
-      <div className="space-y-1 rounded-control border border-line bg-raised p-3 text-xs">
-        <p className="font-semibold text-emerald">
-          In Casual:{" "}
-          {casualBonuses.length > 0
-            ? casualBonuses.map((b) => b.description).join(" · ")
-            : "No bonus"}
-        </p>
-        <p className="text-fg-secondary">
-          In Daily and Ranked: cosmetic only
-        </p>
-      </div>
-
-      <RoadmapNote text="Category filters, 96×128 portraits and animation previews arrive in PB08." />
-    </div>
+              <span aria-hidden="true">{rarity.glyph}</span> {skin.rarity}
+            </span>
+            <span className="tabular text-xs font-bold text-fg-secondary">
+              #{skin.rig.jerseyNumber ?? "—"}
+            </span>
+          </span>
+          <span className="line-clamp-2 text-sm leading-tight font-semibold text-fg">
+            {cleanFixtureSkinName(skin.name)}
+          </span>
+          <span className="line-clamp-2 text-xs leading-tight text-fg-muted">
+            {CATEGORY_LABELS[skin.category]}
+          </span>
+        </span>
+      </span>
+    </button>
   );
 }

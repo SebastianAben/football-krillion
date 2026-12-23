@@ -1,0 +1,135 @@
+import { StrictMode, useState } from "react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { LockerRoomPreview } from "@/components/tabs/LockerRoomPreview";
+import type { SkinDefinition } from "@/contracts/skins";
+import { SYNTHETIC_FIXTURE_SKINS as skins } from "@/repositories/local";
+
+const engine = vi.hoisted(() => ({
+  mount: vi.fn(),
+  rooms: [] as {
+    equip: ReturnType<typeof vi.fn>;
+    update: ReturnType<typeof vi.fn>;
+    dispose: ReturnType<typeof vi.fn>;
+  }[],
+}));
+
+vi.mock("@/engine/locker/player", () => ({ mountLocker: engine.mount }));
+
+const [playmaker, bear, imp, wildcat] = skins as readonly [
+  SkinDefinition, SkinDefinition, SkinDefinition, SkinDefinition,
+];
+const card = (skin: SkinDefinition) => screen.getByTestId(`skin-card-${skin.id}`);
+const live = () => engine.rooms.at(-1)!;
+
+const onSelect = vi.fn();
+
+function Harness({ theme = "matchday", reduced = false }: {
+  readonly theme?: "matchday" | "christmas";
+  readonly reduced?: boolean;
+}) {
+  const [skin, setSkin] = useState<SkinDefinition>(playmaker);
+  return (
+    <>
+      <button type="button" onClick={() => setSkin(imp)}>Imp from elsewhere</button>
+      <LockerRoomPreview
+        skins={skins}
+        equippedSkin={skin}
+        onSelectSkin={(next) => { onSelect(next.id); setSkin(next); }}
+        theme={theme}
+        reducedMotion={reduced}
+      />
+    </>
+  );
+}
+
+beforeEach(() => {
+  engine.rooms.length = 0;
+  engine.mount.mockReset().mockImplementation(() => {
+    const room = { ready: Promise.resolve([]), equip: vi.fn(), update: vi.fn(), dispose: vi.fn() };
+    engine.rooms.push(room);
+    return room;
+  });
+  onSelect.mockClear();
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
+});
+
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
+
+it("equips on tap, plays the change once and announces it once", () => {
+  render(<Harness />);
+  const status = screen.getByRole("status");
+  expect(status.textContent).toBe("");
+  expect(card(playmaker).getAttribute("aria-pressed")).toBe("true");
+  expect(live().equip).not.toHaveBeenCalled();
+
+  fireEvent.click(card(bear));
+  expect(onSelect).toHaveBeenCalledWith(bear.id);
+  expect(live().equip.mock.calls).toEqual([[bear.id]]);
+  expect(card(bear).getAttribute("aria-pressed")).toBe("true");
+  expect(card(playmaker).getAttribute("aria-pressed")).toBe("false");
+  expect(screen.getAllByText("Equipped")).toHaveLength(1);
+  expect(status.textContent).toBe("Bear #10 equipped");
+  expect(screen.getByText(/In Casual: \+6% Casual Score Bonus/)).toBeTruthy();
+
+  for (const skin of [imp, wildcat, bear, wildcat]) fireEvent.click(card(skin));
+  expect(live().equip.mock.calls.flat()).toEqual([bear, imp, wildcat, bear, wildcat].map((s) => s.id));
+  expect(engine.mount).toHaveBeenCalledTimes(1);
+  expect(card(wildcat).className).toContain("rarity-ur-frame");
+});
+
+it("pats the chest when the equipped card is tapped again", () => {
+  render(<Harness />);
+  fireEvent.click(card(playmaker));
+  expect(live().equip.mock.calls).toEqual([[playmaker.id]]);
+  expect(screen.getByRole("status").textContent).toBe("");
+});
+
+it("shows a skin that was changed somewhere else", () => {
+  render(<Harness />);
+  fireEvent.click(screen.getByText("Imp from elsewhere"));
+  expect(live().equip.mock.calls).toEqual([[imp.id]]);
+  expect(screen.getByRole("status").textContent).toBe("Crimson Imp equipped");
+});
+
+it("passes theme and motion changes to the same room", () => {
+  const view = render(<Harness />);
+  view.rerender(<Harness theme="christmas" />);
+  expect(live().update).toHaveBeenLastCalledWith(expect.objectContaining({ theme: "christmas", reduced: false }));
+  view.rerender(<Harness theme="christmas" reduced />);
+  expect(live().update).toHaveBeenLastCalledWith(expect.objectContaining({ theme: "christmas", reduced: true }));
+  expect(engine.mount).toHaveBeenCalledTimes(1);
+});
+
+it("disposes every room it mounts, also in StrictMode", () => {
+  const view = render(<StrictMode><Harness /></StrictMode>);
+  expect(engine.rooms).toHaveLength(2);
+  expect(engine.rooms[0]!.dispose).toHaveBeenCalledTimes(1);
+  fireEvent.click(card(bear));
+  expect(engine.rooms[0]!.equip).not.toHaveBeenCalled();
+  expect(live().equip.mock.calls).toEqual([[bear.id]]);
+  view.unmount();
+  expect(engine.rooms.map((room) => room.dispose.mock.calls.length)).toEqual([1, 1]);
+});
+
+it("keeps the cards working when the picture cannot start", () => {
+  const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+  engine.mount.mockImplementation(() => { throw new Error("no canvas"); });
+  render(<Harness />);
+  expect(warn).toHaveBeenCalledTimes(1);
+  fireEvent.click(card(bear));
+  expect(card(bear).getAttribute("aria-pressed")).toBe("true");
+  expect(screen.getByRole("status").textContent).toBe("Bear #10 equipped");
+});
+
+it("keeps the picture out of the accessibility tree and the product copy in place", () => {
+  render(<Harness />);
+  expect(screen.getByTestId("locker-room-canvas").getAttribute("aria-hidden")).toBe("true");
+  expect(screen.getByRole("heading", { name: "Locker Room" })).toBeTruthy();
+  expect(screen.getByText("Sample skins")).toBeTruthy();
+  expect(screen.getByText("In Daily and Ranked: cosmetic only")).toBeTruthy();
+  expect(screen.getByText("Category filters arrive in PB08.")).toBeTruthy();
+});

@@ -124,6 +124,16 @@
 - **Belum diuji** — iPhone fisik, FPS langsung, alat uji fotosensitif resmi untuk #14.
 - **Berikutnya** — S10 (skin beruang di Locker Room, `SET_SKIN`, skin teal vs kiper), S11 performa, S12 hapus pipeline lama, lalu bug hunt 3 agent. Masing-masing butuh persetujuan pemilik.
 
+### Locker Room — "Four Pegs", disetujui pemilik (23 Desember 2026)
+
+- **Permintaan pemilik** — Locker Room harus seperti ruang ganti sungguhan: karakter duduk dengan animasi, dan klik skin mengganti skin karakter yang duduk. Dikerjakan sebelum S10. Konsep digabung dari Opus ("Four Pegs") dan Astra. Rancangan: `/private/tmp/fk-locker/SPEC.md`.
+- **Seni** — `scripts/locker/` (`bake.mjs`, `poses.mjs`, `room.py`) membuat `public/art/locker/` (±127 KB, 2 rig, 40 sel, maks. 76×124 px). Bake ulang butuh Playwright eksternal (`PLAYWRIGHT_PATH`), Python, NumPy dan Pillow. Sheet pertandingan tidak berubah.
+- **Mesin** — `src/engine/locker/`: `layout` (skala bilangan bulat, `side` = lebar panel), `motion` (napas, aksi kecil, ganti skin di balik handuk, klik terakhir menang), `renderer` (Canvas 2D, tanpa `ctx.filter` karena Safari), `player` (loop 12 fps, berhenti saat tab ditinggal atau tersembunyi).
+- **Halaman** — `LockerRoomPreview.tsx`, `LockerRoomCanvas.tsx`, `lockerRoomView.ts`, CSS `.locker*`. Klik tetap langsung memakai skin. Imp dan Wildcat memakai tubuh manusia seperti di pertandingan; kepala khusus tetap PB07. Filter kategori tetap PB08.
+- **Verifikasi PM** — 8 ukuran layar × 2 tema di Chrome, konsol bersih, `typecheck` dan lint lulus, 73 file / 1.669 tes lulus, `next build` lulus di salinan proyek. Gambar di `/private/tmp/fk-locker/final/`.
+- **Belum diuji** — Safari dan HP fisik.
+- **Status** — disetujui pemilik 23 Desember 2026. Berikutnya S10.
+
 ## 0q. PB03a Merge & PB05c S2/S3 (19 Desember 2026)
 
 - **PB03a:** 82 soal teraudit digabung ke dataset **v1.1.0** (117 soal, 1.386 jawaban, 870 entitas; per kategori player 18, country 17, club 15, manager 14, stadium 13, tournament 12, trophy 12, record 12, **transfer 4**). Montpellier kanonis "Montpellier" (alias "Montpellier HSC"). `ENFORCE_PB03A_STAGE_ONE` masih nonaktif: butuh ≥4 soal transfer lagi dari 8 hold B09 yang menunggu keputusan aturan pengguna (pemain akademi/U23; pemain dibeli lalu langsung dipinjamkan). Diverifikasi PM (hitungan dataset + tes server 60/60).

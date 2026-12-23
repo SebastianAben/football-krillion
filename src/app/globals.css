@@ -800,6 +800,212 @@ body {
   background: var(--fk-bg-base);
 }
 
+/* ---------- Locker Room ----------
+   Portrait: room on top, cards below. Landscape: room left, cards right.
+   Desktop landscape: the room fills the page and the cards float in a panel. */
+.shell-page--locker {
+  padding: 0;
+  --locker-ceiling: #0F0F15;
+}
+
+:root[data-theme="christmas"] .shell-page--locker { --locker-ceiling: #07070E; }
+
+.locker {
+  position: relative;
+  min-height: 100%;
+  padding-bottom: calc(var(--fk-nav-reserve) + 8px);
+}
+
+/* The ceiling colour continues behind the header, so the picture has no hard top edge. */
+.locker__room {
+  padding-top: var(--fk-hud-bottom);
+  background: var(--locker-ceiling);
+}
+
+.locker__view {
+  position: relative;
+  overflow: hidden;
+  height: clamp(300px, calc(100svh - 376px - var(--fk-safe-top) - var(--fk-safe-bottom)), 468px);
+}
+
+.locker__view > canvas {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  display: block;
+  image-rendering: pixelated;
+}
+
+.locker__side {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 720px;
+  margin-inline: auto;
+  padding: 8px calc(12px + var(--fk-safe-right)) 0 calc(12px + var(--fk-safe-left));
+}
+
+.locker__head {
+  position: absolute;
+  top: calc(var(--fk-hud-bottom) + 12px);
+  right: calc(12px + var(--fk-safe-right));
+  left: calc(12px + var(--fk-safe-left));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.locker__title {
+  padding: 5px 8px;
+  background: var(--fk-scrim);
+}
+
+.locker__cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+/* A short room has no free wall for the title, so it moves above the cards. */
+@media (max-height: 759px) and (orientation: portrait) {
+  .locker__head { position: static; }
+  .locker__title { padding: 0; background: none; }
+}
+
+@media (min-width: 768px) and (min-height: 900px) and (orientation: portrait) {
+  .locker__view { height: 496px; }
+  .locker__side { gap: 12px; padding-top: 16px; }
+  .locker__cards { gap: 12px; }
+}
+
+@media (min-width: 960px) and (min-height: 1100px) and (orientation: portrait) {
+  .locker__view { height: 720px; }
+}
+
+@media (orientation: landscape) {
+  .locker {
+    display: grid;
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr) clamp(236px, 40.3%, 340px);
+    height: 100%;
+    min-height: 0;
+    padding-bottom: var(--fk-nav-reserve);
+  }
+  .locker__room {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    padding-left: var(--fk-safe-left);
+  }
+  .locker__view { flex: 1; height: auto; min-height: 0; }
+  .locker__side {
+    width: 100%;
+    margin: var(--fk-hud-bottom) 0 0;
+    padding: 8px calc(10px + var(--fk-safe-right)) 10px 10px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .locker__head { position: static; }
+  .locker__title { padding: 0; background: none; }
+  .locker__cards { grid-template-columns: repeat(auto-fit, minmax(148px, 1fr)); }
+  /* Two lines for every skin, so the panel keeps its size when the perk text changes. */
+  .locker__perk { min-height: 2lh; }
+}
+
+@media (min-width: 1024px) and (orientation: landscape) {
+  .locker { grid-template-columns: minmax(0, 1fr); }
+  .locker__room { grid-area: 1 / 1; }
+  .locker__side {
+    position: absolute;
+    top: calc(var(--fk-hud-bottom) + 24px);
+    right: calc(24px + var(--fk-safe-right));
+    width: 304px;
+    max-height: calc(100% - var(--fk-hud-bottom) - var(--fk-nav-reserve) - 48px);
+    margin: 0;
+    padding: 12px;
+    gap: 10px;
+    border: 1px solid var(--fk-border-subtle);
+    background: var(--fk-dock-bg);
+  }
+  .locker__cards { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+}
+
+/* The outer box is the rarity frame (a solid colour, or the UR gradient); the face sits inside. */
+.locker-card {
+  display: flex;
+  min-width: 0;
+  min-height: 80px;
+  padding: 2px;
+  border-radius: var(--radius-control);
+  background-color: var(--fk-border-subtle);
+  text-align: left;
+}
+
+.locker-card__face {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px 4px 6px;
+  border-radius: calc(var(--radius-control) - 2px);
+  background-color: var(--fk-bg-raised);
+}
+
+.locker-card__peg {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: flex-start;
+  justify-content: center;
+  width: 54px;
+  height: 68px;
+  padding-top: 3px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: var(--fk-bg-base);
+}
+
+.locker-card__shirt {
+  flex: none;
+  width: 46px;
+  height: 60px;
+  image-rendering: pixelated;
+}
+
+.locker-card__equipped {
+  position: absolute;
+  inset: auto 0 0;
+  background: var(--fk-emerald);
+  color: var(--fk-emerald-ink);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 16px;
+  text-align: center;
+}
+
+@media (max-width: 1023px) and (orientation: landscape) {
+  .locker-card__face { gap: 6px; padding-inline: 5px; }
+  .locker-card__peg { width: 50px; }
+}
+
+@media (min-width: 1024px) and (orientation: landscape) {
+  .locker-card { min-height: 84px; }
+}
+
+@media (max-height: 700px) {
+  .locker-card { min-height: 72px; }
+  .locker-card__face { padding-block: 2px; }
+  .locker-card__peg { height: 64px; padding-top: 2px; }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .locker-card:not([aria-pressed="true"]):hover .locker-card__face {
+    background-color: var(--fk-bg-overlay);
+  }
+}
+
 .stage-debug {
   position: fixed;
   z-index: var(--z-debug);

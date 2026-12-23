@@ -155,6 +155,7 @@ Syarat sebuah PBI berstatus `done`:
 
 ### `PB08` — Locker Room & Gacha System (F2P, Pity & Jersey Shards)
 - **Status:** `planned`
+- **Dimajukan, 23 Desember 2026:** ruang ganti bergambar, karakter duduk, dan pergantian skin untuk 4 skin contoh sudah dibuat atas permintaan pemilik dan disetujui. Filter kategori, gacha dan shard tetap di PB08.
 - **Dependency:** `PB03`, `PB07`
 - **Skill Prioritas:** `game-balance-analysis`, `game-design-review`, `emil-design-eng`, `choreograph`, `ui-sound-design`.
 - **Deliverable:** Halaman Locker Room (filter 4 kategori, equip, preview animasi), sistem Gacha server-side (Single/10x pull, Epic+ guarantee per 10 pull, Hard Pity Legendary 50 pull, konversi duplikat → *Jersey Shards* + *Shard Shop*), dan animasi reveal gacha.

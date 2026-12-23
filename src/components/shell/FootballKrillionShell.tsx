@@ -1090,16 +1090,20 @@ export function FootballKrillionShell({
             }
             onToast={showToast}
           />
+        ) : activeTab === "locker_room" ? (
+          <div key="locker_room" className="shell-page shell-page--locker">
+            <LockerRoomPreview
+              skins={SYNTHETIC_FIXTURE_SKINS}
+              equippedSkin={equippedSkin}
+              onSelectSkin={handleSelectSkin}
+              theme={theme}
+              reducedMotion={effectiveReducedMotion}
+            />
+          </div>
         ) : (
           <div className="shell-page">
             <div className="mx-auto w-full max-w-[720px] lg:max-w-[1200px]">
-              {activeTab === "locker_room" ? (
-                <LockerRoomPreview
-                  skins={SYNTHETIC_FIXTURE_SKINS}
-                  equippedSkin={equippedSkin}
-                  onSelectSkin={handleSelectSkin}
-                />
-              ) : activeTab === "gacha" ? (
+              {activeTab === "gacha" ? (
                 <GachaPreview />
               ) : (
                 <LeaderboardPreview matchRepo={matchRepo} refreshKey={leaderboardRefreshKey} />
