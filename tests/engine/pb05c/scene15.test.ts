@@ -102,8 +102,8 @@ describe("The Selfie: staging", () => {
       }
       expect(striker.scale).toBe(1);
       const { frame: pose, face, lookDir = 0 } = frame.striker;
-      // No-look: from just before the kick to the end his face is turned to the viewer.
-      if (ms >= 500) expect(face).not.toBe("none");
+      // Seen from behind until the ball has gone; from the hop round to the end his face is on us.
+      expect(face === "none", `${ms}`).toBe(ms < 950);
       const key = pose + face + lookDir;
       if (seen.has(key)) continue;
       seen.add(key);

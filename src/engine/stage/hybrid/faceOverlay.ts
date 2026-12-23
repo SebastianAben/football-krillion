@@ -400,6 +400,32 @@ export function isStrikerSmallFrontFrame(id: string): id is StrikerSmallFrontFra
   return id in STRIKER_SMALL_FRONT_FACE;
 }
 
+/** The two poses after a miss, in cell pixels: left eye, right eye, eye row, mouth column (null: no room) and row. */
+const DEJECTED_FACE: Record<string, Record<"striker" | "bear", readonly [number, number, number, number | null, number]>> = {
+  dejected_slump: { striker: [84, 90, 66, 86, 70], bear: [83, 90, 64, 86, 73] },
+  dejected_hands_head: { striker: [85, 91, 53, 87, 57], bear: [83, 91, 51, null, 0] },
+};
+export const isDejectedFrame = (id: string): boolean => id in DEJECTED_FACE;
+
+/** Sad face of a missed shot: pupils together, brows up in the middle, mouth turned down. */
+export function stampStrikerDejectedFace(buf: PixelBuffer, frame: string, isBear: boolean): void {
+  const spot = DEJECTED_FACE[frame]?.[isBear ? "bear" : "striker"];
+  if (!spot) return;
+  const [eyeL, eyeR, eyeY, mouthX, mouthY] = spot;
+  const { ink, eyeWhite, bearEye, bearGlint, humanBrow, mouth } = HYBRID_FACE_HEX;
+  for (const [x, inner] of [[eyeL, 1], [eyeR, 0]] as const) {
+    fillFaceRect(buf, x, eyeY, 2, 2, isBear ? bearEye : ink);
+    if (isBear) setFacePixel(buf, x, eyeY, bearGlint);
+    else fillFaceRect(buf, x + 1 - inner, eyeY, 1, 2, eyeWhite);
+    setFacePixel(buf, x + inner, eyeY - 2, isBear ? ink : humanBrow);
+    setFacePixel(buf, x + 1 - inner, eyeY - 1, isBear ? ink : humanBrow);
+  }
+  if (mouthX === null) return;
+  fillFaceRect(buf, mouthX, mouthY, 4, 1, mouth);
+  setFacePixel(buf, mouthX - 1, mouthY + 1, mouth);
+  setFacePixel(buf, mouthX + 4, mouthY + 1, mouth);
+}
+
 /** Front face on a small striker cell. `none` leaves the cell untouched. */
 export function stampStrikerSmallFrontFace(
   buf: PixelBuffer, frame: StrikerSmallFrontFrame, state: StrikerFaceState, isBear: boolean, ballDir: -1 | 0 | 1 = 0,

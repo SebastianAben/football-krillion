@@ -1,6 +1,7 @@
 import { Container, Sprite, Texture } from "pixi.js";
 import { PixelBuffer } from "../../pixelArtFactory";
 import { projectPitch } from "../../pitchProjection";
+import { dressKeeper } from "../../keeperKit";
 import { recolorOptionAFrameBuffer } from "../../optionAAtlas";
 import { buildHybridShadowEllipse } from "../fxSprites";
 import type { HybridCameraState } from "../../hybrid/types";
@@ -240,6 +241,7 @@ export class SceneRenderer implements SceneTools {
       if (kind === "keeper") {
         buf = new PixelBuffer(w, h);
         buf.blitFrom(this.sheets.keeperSheet, x, y, w, h, 0, 0);
+        dressKeeper(buf, draw.keeperKit ?? null);
       } else
         buf = recolorOptionAFrameBuffer(this.sheets.strikerSheet, this.sheets.striker[key]!, w, rigSpec, {
           smallArt: bucket < 100,

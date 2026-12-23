@@ -1,3 +1,4 @@
+import { buildSkyGlow } from "./skyGlow";
 import { CanvasSource, Texture, TextureSource } from "pixi.js";
 import type { ThemeId } from "@/contracts/game";
 import type { ModularSpriteRigSpec } from "@/contracts/skins";
@@ -779,6 +780,8 @@ export interface StrikerRigTextures {
 export interface StadiumThemeTextures {
   readonly backdrop: Texture;
   readonly skyTopHex: string;
+  /** Aurora that carries on above the backdrop (null when nothing reaches its top edge). */
+  readonly skyGlow: Texture | null;
   pitch: DynamicPixelSurface;
   readonly goal: DynamicBackViewGoalTextures;
   readonly auroraFlash: Texture | null;
@@ -1513,7 +1516,7 @@ function buildBackViewKeeperAtlas(
 function buildBackViewBackdropTexture(
   theme: ThemeId,
   backdropPng: PixelBuffer | null
-): { readonly texture: Texture; readonly skyTopHex: string } {
+): { readonly texture: Texture; readonly skyTopHex: string; readonly skyGlow: Texture | null } {
   const buf = new PixelBuffer(STAGE_LOGICAL_WIDTH, HORIZON_Y);
   if (backdropPng) {
     const copyW = Math.min(STAGE_LOGICAL_WIDTH, backdropPng.width);
@@ -1523,7 +1526,7 @@ function buildBackViewBackdropTexture(
     const skyTopHex = `#${r.toString(16).padStart(2, "0")}${g
       .toString(16)
       .padStart(2, "0")}${b.toString(16).padStart(2, "0")}`.toUpperCase();
-    return { texture: buf.toTexture(), skyTopHex };
+    return { texture: buf.toTexture(), skyTopHex, skyGlow: theme === "christmas" ? buildSkyGlow(buf, [r, g, b]).toTexture() : null };
   }
 
   // Headless fallback
@@ -1534,7 +1537,7 @@ function buildBackViewBackdropTexture(
   buf.fillRect(0, 0, STAGE_LOGICAL_WIDTH, 88, sky[1]);
   buf.fillRect(0, 88, STAGE_LOGICAL_WIDTH, 74, MATCHDAY_RAMPS.stand_concrete[1]);
   buf.fillRect(0, 162, STAGE_LOGICAL_WIDTH, 14, MATCHDAY_RAMPS.led_board_off[0]);
-  return { texture: buf.toTexture(), skyTopHex: sky[1] };
+  return { texture: buf.toTexture(), skyTopHex: sky[1], skyGlow: null };
 }
 
 export function createDynamicPixelSurface(
@@ -2845,7 +2848,7 @@ export function buildStadiumThemeTextures(
     theme === "christmas"
       ? artSources.christmasBackdrop
       : artSources.matchdayBackdrop;
-  const { texture: backdrop, skyTopHex } = buildBackViewBackdropTexture(
+  const { texture: backdrop, skyTopHex, skyGlow } = buildBackViewBackdropTexture(
     theme,
     bgPng
   );
@@ -2873,6 +2876,7 @@ export function buildStadiumThemeTextures(
   return {
     backdrop,
     skyTopHex,
+    skyGlow,
     pitch: createDynamicPixelSurface(
       STAGE_LOGICAL_WIDTH,
       Math.max(BACKVIEW_PITCH_HEIGHT, options.pitchHeight ?? BACKVIEW_PITCH_HEIGHT)
@@ -2922,6 +2926,7 @@ export function destroyStadiumThemeTextures(
   };
 
   push(textures.backdrop);
+  push(textures.skyGlow);
   push(textures.pitch.texture);
   push(textures.goal.back.texture);
   push(textures.goal.front.texture);

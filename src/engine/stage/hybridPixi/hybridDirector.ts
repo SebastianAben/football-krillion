@@ -34,6 +34,7 @@ import { createHybridSquadContext, sampleHybridSquadActors, type HybridSquadCont
 import type { ClipGimmickAttachment, ClipSquadSpec } from "../hybrid/squadTypes";
 import type { CameraPreset, HybridCameraState, ReducedMotionCameraPolicy } from "../hybrid/types";
 import { pickRivalKit, type RivalKit } from "../hybrid/rivalKit";
+import { pickKeeperKit, type KeeperKit } from "../keeperKit";
 import { isOptionAStripedKit } from "../optionAAtlas";
 import type { HybridRenderActor, HybridRenderer, HybridRenderFrame } from "./hybridRenderer";
 import { PlaceholderNumberSource, type ShirtNumberSource } from "./shirtNumberLayer";
@@ -49,6 +50,8 @@ export interface HybridDirectorSettings {
 /** Kit + number baked into the Option A striker atlas (no equipped rig yet). */
 const ATLAS_KIT_HEX = "#E84C3D";
 const ATLAS_JERSEY_NUMBER = 10;
+/** Worn by no scene actor (#13-#15), so it is always free. */
+const SCENE_SPARE_NUMBER = 14;
 
 export const DEFAULT_HYBRID_DIRECTOR_SETTINGS: HybridDirectorSettings = {
   reducedMotionPolicy: "hold_wide",
@@ -209,7 +212,13 @@ export class HybridDirector implements ClipDirector {
         this.draw?.wallMs === elapsedMs
           ? this.draw.frame
           : sampleScene(s.scene, s.timeline, elapsedMs, s.rig, s.reducedMotion).frame;
-      return frame.actors.map((a) => ({ ...a, kind: a.role ? "gimmick" : "squad" }));
+      const taken = this.getRig()?.jerseyNumber ?? ATLAS_JERSEY_NUMBER;
+      return frame.actors.map((a) => ({
+        ...a,
+        kind: a.role ? "gimmick" : "squad",
+        // Scenes carry their own numbers: a mate must not share the equipped skin's.
+        shirtNumber: a.team === "mate" && a.shirtNumber === taken ? SCENE_SPARE_NUMBER : a.shirtNumber,
+      }));
     }
     const out: HybridRenderActor[] = [];
     if (s.squad) {
@@ -244,7 +253,7 @@ export class HybridDirector implements ClipDirector {
       wideCamera: s.wideCamera,
       halfField: s.clip.startsWith("half_field_"),
       actors: this.actorsAt(at, sample.animClockMs, camera),
-      scene:this.draw ? {...this.draw,rigSpec:this.getRig()} : undefined,
+      scene:this.draw ? {...this.draw,rigSpec:this.getRig(),keeperKit:this.kits().keeperKit} : undefined,
       strikerZ: this.draw ? Infinity : sample.striker.position.zM,
       striker: this.lastStrikerSelection
         ? {
@@ -284,19 +293,19 @@ export class HybridDirector implements ClipDirector {
         ...frame,
         camera: shot.frame.camera,
         actors: this.actorsAt(still.atMs, shot.animMs, shot.frame.camera),
-        scene: { ...shot, rigSpec: this.getRig() },
+        scene: { ...shot, rigSpec: this.getRig(), keeperKit: this.kits().keeperKit },
         nowMs: still.atMs,
       });
     }
     this.renderer.render(frame);
   }
 
-  /** Mates wear the equipped skin's jersey; the rivals' kit is chosen against it. */
-  private kits(): { readonly teamKit: { readonly primaryHex: string }; readonly rivalKit: RivalKit } {
+  /** Mates wear the equipped skin's jersey; the rivals' and the keeper's kits are chosen against it. */
+  private kits(): { readonly teamKit: { readonly primaryHex: string }; readonly rivalKit: RivalKit; readonly keeperKit: KeeperKit } {
     const rig = this.getRig();
     const primaryHex = rig?.jerseyPrimaryHex ?? ATLAS_KIT_HEX;
     const team = rig && isOptionAStripedKit(rig) ? [primaryHex, rig.jerseySecondaryHex] : [primaryHex];
-    return { teamKit: { primaryHex }, rivalKit: pickRivalKit(team) };
+    return { teamKit: { primaryHex }, rivalKit: pickRivalKit(team), keeperKit: pickKeeperKit(rig) };
   }
 
   skipToEpilogueEnd(): void {

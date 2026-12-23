@@ -11,6 +11,7 @@
  * the hybrid runs (no silent legacy fallback) and #10 must pass through its dolly; a control run
  * with an empty rollout must also reproduce the golden list (the harness itself is faithful).
  */
+import { bootMocks, pixi } from "./controllerHarness";
 import {sceneSheets} from "./sceneHarness";
 import { HYBRID_SCENES } from "@/engine/stage/hybrid/scenes";
 import { readFileSync } from "node:fs";
@@ -24,47 +25,6 @@ import { PixelBuffer } from "@/engine/stage/pixelArtFactory";
 import { StadiumStageController, type StageAnimationEvent } from "@/engine/stage/stadiumStageController";
 import { SYNTHETIC_FIXTURE_SKINS } from "@/repositories/local/syntheticFixtures";
 import { decodeShippedRgbaPng } from "../decodeTestPng";
-
-const pixi = vi.hoisted(() => ({ tick: vi.fn() }));
-const loaders = vi.hoisted(() => ({ art: vi.fn(), optionA: vi.fn() }));
-
-vi.mock("pixi.js", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("pixi.js")>();
-  return {
-    ...actual,
-    Application: class {
-      readonly stage = new actual.Container();
-      readonly canvas = document.createElement("canvas");
-      renderer: { name: string; resize: () => void; render: () => void; background: { color: number } } | undefined;
-      readonly ticker = {
-        started: false,
-        maxFPS: 60,
-        start: () => { this.ticker.started = true; },
-        stop: () => { this.ticker.started = false; },
-        add: (tick: typeof pixi.tick) => { pixi.tick.mockImplementation(tick); },
-        remove: vi.fn(),
-      };
-      async init() {
-        this.renderer = { name: "webgl", resize() {}, render() {}, background: { color: 0 } };
-      }
-      render() {}
-      destroy(options: { removeView: boolean }, stageOptions: { children: boolean }) {
-        if (options.removeView) this.canvas.remove();
-        this.stage.destroy(stageOptions);
-      }
-    },
-  };
-});
-
-vi.mock("@/engine/stage/pixelArtFactory", async (importOriginal) => ({
-  ...await importOriginal<typeof import("@/engine/stage/pixelArtFactory")>(),
-  loadRealStageArtSources: loaders.art,
-}));
-
-vi.mock("@/engine/stage/optionAAtlas", async (importOriginal) => ({
-  ...await importOriginal<typeof import("@/engine/stage/optionAAtlas")>(),
-  loadOptionAAtlasSources: loaders.optionA,
-}));
 
 interface GoldenEvent {
   readonly type: string;
@@ -122,17 +82,6 @@ function atlas(): LoadedOptionAAtlasSources {
   return atlasCache;
 }
 
-function bootMocks() {
-  loaders.art.mockResolvedValue({});
-  loaders.optionA.mockResolvedValue(atlas());
-  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation((() => ({
-    createImageData: (width: number, height: number) => ({ data: new Uint8ClampedArray(width * height * 4) }),
-    putImageData() {},
-    drawImage() {},
-    imageSmoothingEnabled: false,
-  })) as unknown as HTMLCanvasElement["getContext"]);
-}
-
 afterEach(() => {
   vi.restoreAllMocks();
 });
@@ -156,7 +105,7 @@ async function runClip(
   reducedMotion: boolean,
   hybrid: boolean,
 ): Promise<RunResult> {
-  bootMocks();
+  bootMocks(atlas());
   const recorded: Array<{ event: StageAnimationEvent; tickMs: number; phase: "clip" | "epilogue" }> = [];
   let tickMs = 0;
   let phase: "clip" | "epilogue" = "clip";

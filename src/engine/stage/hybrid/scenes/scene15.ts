@@ -127,13 +127,14 @@ const LOCK: Record<HybridRigKind, Offsets> = {
     p_vee: [-13, -3], p_vee1: [-13, -4],
   },
 };
-/** [ms, frame, face, eyes]. The faces are drawn by the scene effects, from the kick on. */
+/** [ms, frame, face, eyes]. The faces are drawn by the scene effects. */
 const ACTING: readonly (readonly [number, string, Face, (-1 | 0 | 1)?])[] = [
   ...["k0", "k1", "k2", "k3", "k4", "k5", "k6", "k7"].map((f, i) => [Math.round(i * 58.4), f, "none"] as const),
-  [467, "n_load", "focus"],
-  [600, "n_load2", "grin"],
-  [683, "n_hit", "grin"],
-  [817, "n_follow", "grin"],
+  // He strikes it with his back to us; the face comes round with the hop.
+  [467, "n_load", "none"],
+  [600, "n_load2", "none"],
+  [683, "n_hit", "none"],
+  [817, "n_follow", "none"],
   [950, "n_cross", "grin"],
   [1033, "n_side", "grin"],
   [1100, "n_front", "grin", -1],

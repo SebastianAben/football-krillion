@@ -27,11 +27,14 @@ import { Container, Graphics, Sprite, Texture } from "pixi.js";
 import type { ThemeId } from "@/contracts/game";
 import { buildSceneNpcBuffer, buildNpcSpriteBuffer, type NpcKitOverride, type NpcSkinToneIdx } from "../gimmicks/npcSpriteFactory";
 import type { NpcPoseId, NpcRole, ShockIconId } from "../gimmicks/gimmickTypes";
+import { dressKeeper, type KeeperKit } from "../keeperKit";
 import { hybridBallBox, hybridGoalFrameBox, type ScreenBox } from "../hybrid/framingCheck";
 import {
   isStrikerSmallFrontFrame,
   stampNpcPoseFace,
   stampStrikerCheekReveal,
+  isDejectedFrame,
+  stampStrikerDejectedFace,
   stampStrikerFrontFace,
   stampStrikerSmallFrontFace,
 } from "../hybrid/faceOverlay";
@@ -110,6 +113,8 @@ export interface HybridRendererOptions {
   readonly scenes?:SceneLibrary;
   readonly theme: ThemeId;
   readonly skyTopHex: string;
+  /** Aurora above the backdrop picture; stands on its top edge. */
+  readonly skyGlow?: Texture | null;
   readonly atlas: LoadedOptionAAtlasSources | null;
   readonly textures?: HybridTextureFactory;
   readonly glyphs?: ShirtNumberGlyphs;
@@ -160,6 +165,8 @@ export interface HybridRenderFrame {
   readonly teamKit: NpcKitOverride;
   /** Rivals' kit from the clash guard; omitted = the legacy slate kit. */
   readonly rivalKit?: NpcKitOverride;
+  /** His second kit when the team wears teal or green; omitted = his own teal. */
+  readonly keeperKit?: KeeperKit;
   readonly nowMs: number;
   /** Hit-stop: no LOD swap (C5). */
   readonly frozen: boolean;
@@ -532,6 +539,8 @@ export class HybridRenderer {
       this.sky.clear();
       // Tall lenses lift the stands off the top edge: fill the night sky above the PNG.
       if (backdropY > -64) this.sky.rect(0, -128, 640, backdropY + 131).fill(hexToNumber(this.options.skyTopHex));
+      const glow = this.options.skyGlow;
+      if (glow && backdropY > 0) this.sky.texture(glow, 0xffffff, 0, backdropY - glow.height);
     }
   }
 
@@ -901,7 +910,7 @@ export class HybridRenderer {
       return null;
     }
     const { bucket, drawScale } = resolveHybridKeeperLod(proj.scale);
-    const entry = this.keeperEntry(k.frameId, bucket, k.face, frame.silhouette === true);
+    const entry = this.keeperEntry(k.frameId, bucket, k.face, frame.silhouette === true, frame.keeperKit ?? null);
     if (!entry) return null;
     const isBeaten =
       k.frameId.startsWith("lie_beaten") ||
@@ -982,12 +991,15 @@ export class HybridRenderer {
       return;
     }
     const smallFrame = this.options.atlas?.strikerSmall && sf.small ? sf.small : null;
-    if (smallFrame ? smallFrame.face === "none" || !isStrikerSmallFrontFrame(smallFrame.frame) : sf.face === "none") {
+    // After a miss the pose itself carries the mood, whatever the face schedule says.
+    const dejected = !smallFrame && isDejectedFrame(sf.frameId);
+    if (smallFrame ? smallFrame.face === "none" || !isStrikerSmallFrontFrame(smallFrame.frame) : sf.face === "none" && !dejected) {
       this.strikerFace.visible = false;
       return;
     }
     const isFrontCell =
       smallFrame !== null ||
+      dejected ||
       sf.frameId === "swagger_0" ||
       sf.frameId === "swagger_1" ||
       sf.frameId === "celebrate_point" ||
@@ -1050,6 +1062,8 @@ export class HybridRenderer {
     const stamped = base.clone();
     if (acting) {
       if (isStrikerSmallFrontFrame(acting.frame)) stampStrikerSmallFrontFace(stamped, acting.frame, acting.face, sf.isBear, acting.look);
+    } else if (isDejectedFrame(sf.frameId)) {
+      stampStrikerDejectedFace(stamped, sf.frameId, sf.isBear);
     } else if (isFrontCell) {
       stampStrikerFrontFace(stamped, sf.face, sf.isBear, sf.lookDir);
     } else if (sf.cheekCols === 4 || sf.cheekCols === 7) {
@@ -1061,8 +1075,8 @@ export class HybridRenderer {
     return patch;
   }
 
-  private keeperEntry(frameId: string, bucket: KeeperSizeBucket, faceState: NpcFaceState, silhouette: boolean): KeeperEntry | null {
-    const key = `${frameId}:${bucket}:${faceState}:${silhouette ? 1 : 0}`;
+  private keeperEntry(frameId: string, bucket: KeeperSizeBucket, faceState: NpcFaceState, silhouette: boolean, kit: KeeperKit): KeeperEntry | null {
+    const key = `${frameId}:${bucket}:${faceState}:${silhouette ? 1 : 0}:${kit ?? ""}`;
     const hit = this.keeperEntries.get(key);
     if (hit) return hit;
     const atlas = this.options.atlas!;
@@ -1073,6 +1087,7 @@ export class HybridRenderer {
     const [rx, ry, rw, rh] = rect;
     const raw = new PixelBuffer(rw, rh);
     raw.blitFrom(atlas.keeperSheet, rx, ry, rw, rh, 0, 0);
+    dressKeeper(raw, kit);
     let face: NativePatch | null = null;
     if (!silhouette && faceState !== "none") {
       const stamped = raw.clone();

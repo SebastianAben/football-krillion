@@ -24,6 +24,11 @@ const SIDE: Record<HybridRigKind, Features> = { striker: [-5, 0, 0, -3, 4], bear
 export function scene15Face(frame: string, rig: HybridRigKind, face: Face, look: number): Pixels[] {
   if (face === "none") return [];
   const [eyeL, eyeR, y, mx, my] = (frame === "n_side" ? SIDE : FRONT)[rig];
+  // The turn passes through a profile: one eye, and for the human the corner of his mouth.
+  if (frame === "n_cross")
+    return rig === "bear"
+      ? [[-1, -4, 2, 3, "#0E1528"], [0, -4, 1, 1, "#F4F8FF"]]
+      : [[-4, 1, 2, 2, "#F4F8FF"], [-3, 1, 1, 2, "#0E1528"], [-4, 0, 2, 1, "#33201C"], [-3, 5, 2, 1, "#54161F"]];
   const ink = "#0E1528",
     mouth = "#54161F",
     teeth = "#FAFAE0",

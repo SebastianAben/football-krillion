@@ -138,6 +138,7 @@ import {
   type OptionAKeeperAtlasTextures,
   type OptionAWrapTailTextureSet,
 } from "./optionAAtlas";
+import { dressKeeper, pickKeeperKit, type KeeperKit } from "./keeperKit";
 import {
   CHRISTMAS_RAMPS,
   MATCHDAY_RAMPS,
@@ -401,6 +402,7 @@ export class StadiumStageController {
   private optionAAtlas: LoadedOptionAAtlasSources | null = null;
   private optionAStrikerCache: OptionAStrikerTextureCache | null = null;
   private optionAKeeperAtlas: OptionAKeeperAtlasTextures | null = null;
+  private keeperKit: KeeperKit = null;
   private optionAWrapTail: OptionAWrapTailTextureSet | null = null;
 
   // Hybrid integer / sharp-bilinear present pipeline (§4.2) + PB05a windowed overscan (§2.8)
@@ -691,7 +693,7 @@ export class StadiumStageController {
         this.optionAAtlas = loadedOptionA;
         if (loadedOptionA) {
           this.optionAStrikerCache = new OptionAStrikerTextureCache(loadedOptionA);
-          this.optionAKeeperAtlas = buildOptionAKeeperAtlasTextures(loadedOptionA);
+          this.changeKeeperKit();
           this.optionAWrapTail = buildOptionAWrapTailTextures();
         }
         app.canvas.className = "stage-canvas";
@@ -779,18 +781,16 @@ export class StadiumStageController {
         this.pendingAnimation = null;
       }
     }
-    if (command.type === "SET_THEME" && this.activeAnimation) {
+    // The director still owns the squad and scene textures after the complete event.
+    // Keep the whole clip (including a paused celebration) on one kit and theme.
+    const clipInProgress = this.activeAnimation || this.epilogue;
+    if (command.type === "SET_THEME" && clipInProgress) {
       this.pendingTheme = command.theme;
       return;
     }
-    if (command.type === "SET_SKIN") {
-      // Every frame reads `state.equippedRig` (texture cache + rig kind + solved timeline), so
-      // the state must not change mid-clip: defer like SET_THEME and apply in resetActorsToRest.
-      if (this.activeAnimation) {
-        this.pendingSkin = command;
-        return;
-      }
-      this.pendingSkin = null;
+    if (command.type === "SET_SKIN" && clipInProgress) {
+      this.pendingSkin = command;
+      return;
     }
 
     const prev = this.state;
@@ -798,10 +798,8 @@ export class StadiumStageController {
 
     if (this.isInitialized) {
       if (command.type === "SET_THEME" && prev.theme !== this.state.theme) {
-        this.cutEpilogueIfActive();
         this.applyThemeChange(this.state.theme);
       } else if (command.type === "SET_SKIN") {
-        this.cutEpilogueIfActive();
         this.rebuildStrikerAssets();
       } else if (command.type === "SET_PAUSED") {
         this.syncTickerRunning();
@@ -1098,6 +1096,7 @@ export class StadiumStageController {
           .clear()
           .rect(0, skyTopY, STAGE_LOGICAL_WIDTH, 6 - skyTopY)
           .fill(hexToNumber(this.themeTextures.skyTopHex));
+        this.drawSkyGlow(skyTopY, this.themeTextures.skyGlow);
       }
     }
 
@@ -1404,6 +1403,7 @@ export class StadiumStageController {
         .clear()
         .rect(0, skyTopY, STAGE_LOGICAL_WIDTH, 6 - skyTopY)
         .fill(hexToNumber(next.skyTopHex));
+      this.drawSkyGlow(skyTopY, next.skyGlow);
     }
     if (this.backdropSprite) {
       this.backdropSprite.texture = next.backdrop;
@@ -1483,6 +1483,24 @@ export class StadiumStageController {
     destroyHybridFarBallTextures(held.textures);
   }
 
+  /** Tall windows see over the backdrop picture: its aurora carries on up there. */
+  private drawSkyGlow(skyTopY: number, glow: Texture | null): void {
+    if (glow && skyTopY < -16) this.skyTopFillGraphics?.texture(glow, 0xffffff, 0, -glow.height);
+  }
+
+  /** Dresses the keeper against the equipped skin. Returns the atlas it replaced, for the caller to destroy. */
+  private changeKeeperKit(): OptionAKeeperAtlasTextures | null {
+    const sources = this.optionAAtlas;
+    const kit = pickKeeperKit(this.state.equippedRig);
+    if (!sources || (this.optionAKeeperAtlas && kit === this.keeperKit)) return null;
+    const old = this.optionAKeeperAtlas;
+    const keeperSheet = kit ? sources.keeperSheet.clone() : sources.keeperSheet;
+    dressKeeper(keeperSheet, kit);
+    this.optionAKeeperAtlas = buildOptionAKeeperAtlasTextures({ ...sources, keeperSheet });
+    this.keeperKit = kit;
+    return old;
+  }
+
   private rebuildStrikerAssets(): void {
     const bearActive = isBearRig(this.state.equippedRig);
 
@@ -1513,7 +1531,10 @@ export class StadiumStageController {
       }
       this.presentDirty = true;
       this.scheduleMirroredOptionAPrewarm();
+      const oldKeeper = this.changeKeeperKit();
       this.restoreIdleStrikerAfterSkinChange();
+      // After the idle frame has put the keeper in his new kit.
+      oldKeeper?.destroy();
       return;
     }
 
@@ -1961,6 +1982,7 @@ export class StadiumStageController {
     const options = {
       theme: this.state.theme,
       skyTopHex: this.themeTextures?.skyTopHex ?? "#0D1729",
+      skyGlow: this.themeTextures?.skyGlow ?? null,
       atlas: this.optionAAtlas,
       scenes:this.sceneLibrary,
       hostIcon: (icon: ShockIconId,phase:0|1=0) => this.gimmickAtlas?.icons[icon]?.[phase] ?? null,

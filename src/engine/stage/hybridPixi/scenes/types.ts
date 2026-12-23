@@ -2,6 +2,7 @@ import type { Container, Sprite, Texture } from "pixi.js";
 import type { ThemeId } from "@/contracts/game";
 import type { ModularSpriteRigSpec } from "@/contracts/skins";
 import type { HybridRendererHost } from "../hybridRenderer";
+import type { KeeperKit } from "../../keeperKit";
 import type { SceneClock, SceneFrame } from "../../hybrid/scenes/types";
 import type { placeBody } from "../../hybrid/scenes/geometry";
 import type { PixelBuffer } from "../../pixelArtFactory";
@@ -9,6 +10,7 @@ import type { PixelBuffer } from "../../pixelArtFactory";
 export interface SceneDraw extends SceneClock {
   frame: SceneFrame;
   rigSpec: ModularSpriteRigSpec | null;
+  keeperKit?: KeeperKit;
   theme: ThemeId;
 }
 export interface SceneFxContext extends SceneDraw {

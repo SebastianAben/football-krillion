@@ -134,6 +134,19 @@
 - **Belum diuji** — Safari dan HP fisik.
 - **Status** — disetujui pemilik 23 Desember 2026. Berikutnya S10.
 
+### PB05c S10 — selesai, disetujui pemilik (23 Desember 2026)
+
+- **Bug 1: selebrasi terpotong** — mengganti skin atau tema saat selebrasi langsung memotongnya (contoh: foto selfie #15 hilang). `stadiumStageController.ts` sekarang menunda `SET_SKIN` dan `SET_THEME` sampai selebrasi selesai (paling lama 1.000 ms, `CELEBRATION_EPILOGUE_MAX_MS`), lalu menerapkannya di `resetActorsToRest`.
+- **Bug 2: nomor kembar** — dengan Crimson Imp #7, satu rekan setim di #13 dan #15 juga memakai #7, karena scene T5 membawa nomor sendiri. `hybridDirector.ts` memberi rekan itu nomor cadangan 14. Skin #10 dan #19 tidak berubah karena tidak ada rekan bernomor itu.
+- **Tes** — `hybridSkinLifecycle.test.ts`, `keeperKit.test.ts` (baru) dan `controllerHarness.ts` (harness bersama). Tes "no-look" di `scene15.test.ts` diganti sesuai permintaan pemilik soal arah kepala. `typecheck`, lint, 76 file / 1.688 tes lulus (`--testTimeout=120000`), `next build` lulus di salinan proyek. Golden dan hash tidak berubah.
+- **Verifikasi di game lewat Locker Room (Chrome, tema Natal)** — skin beruang di 18 klip pada 1280×800 dan 390×844; Imp, Wildcat dan Playmaker di #1, #7, #13, #15 pada 1280×800. Gambar: `/private/tmp/fk-s10/sheet-*.png`.
+- **Belum diuji** — HP fisik, Safari, dan tema Matchday untuk rangkaian gambar ini.
+- **Aurora (disetujui pemilik)** — tepi atas aurora di #8, #16, #18 terpotong lurus. `skyGlow.ts` melanjutkan sinarnya 60 px di atas gambar latar sampai pudar; hanya tema Natal.
+- **Kiper B1 (dipilih pemilik)** — `src/engine/stage/keeperKit.ts`: kiper memakai ungu `#7D26F0` hanya bila baju skin teal/hijau (hue OKLab 120–225, chroma ≥ 0,05; kedua warna untuk baju bergaris). Berlaku di klip biasa, scene T5, dan posisi diam; berganti saat skin diganti. Empat skin contoh tetap melihat kiper teal. Laporan: `/private/tmp/fk-s10-teal/report.md`.
+- **Rabona #15 (permintaan pemilik)** — kepala striker dulu diputar ±150° ke kamera saat menendang. Sekarang ia menendang membelakangi kamera dan menoleh bertahap saat berbalik (`poses15.ts`, sheet `scene15-striker` di-bake ulang dengan `SCENE=15 node scripts/bake-option-a.mjs`). Waktu, kaki, bola dan kamera sama. GIF: `/private/tmp/fk-s10/rabona-*.gif`.
+- **Wajah kecewa di #16–#18 (disetujui pemilik)** — pose `dejected_slump` dan `dejected_hands_head` dulu tergambar tanpa mata dan mulut (beruang hanya punya hidung). `stampStrikerDejectedFace` di `faceOverlay.ts` menggambarnya untuk manusia dan beruang; dijaga `dejectedFace.test.ts`.
+- **Berikutnya** — S11 (performa, termasuk memuat sheet scene secara paralel), S12 (hapus pipeline lama), lalu bug hunt 3 agent. Masing-masing butuh persetujuan pemilik.
+
 ## 0q. PB03a Merge & PB05c S2/S3 (19 Desember 2026)
 
 - **PB03a:** 82 soal teraudit digabung ke dataset **v1.1.0** (117 soal, 1.386 jawaban, 870 entitas; per kategori player 18, country 17, club 15, manager 14, stadium 13, tournament 12, trophy 12, record 12, **transfer 4**). Montpellier kanonis "Montpellier" (alias "Montpellier HSC"). `ENFORCE_PB03A_STAGE_ONE` masih nonaktif: butuh ≥4 soal transfer lagi dari 8 hold B09 yang menunggu keputusan aturan pengguna (pemain akademi/U23; pemain dibeli lalu langsung dipinjamkan). Diverifikasi PM (hitungan dataset + tes server 60/60).
