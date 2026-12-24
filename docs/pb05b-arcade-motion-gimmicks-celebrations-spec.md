@@ -28,7 +28,7 @@ Numbers in this section were **measured**, not estimated: a throwaway vitest scr
 | Shake = `trauma²`, `MAX_SHAKE_X = 8`, `MAX_SHAKE_Y = 6`, `TRAUMA_DECAY_PER_SEC = 1.6`, summed sines at 1.7/2.3 × 30 rad/s, rounded to integers, decayed on **unscaled** time. Reduced motion zeroes shake and zoom. | `cameraController.ts`, `backViewCamera.ts` |
 | Reduced-motion hit-stop cap `REDUCED_HIT_STOP_CAP_MS = 83`. | `backViewTimeline.ts` |
 | Draw order is static: sky → backdrop → pitch → shadows → goal back net → ball-behind-goal → goal front → keeper → ball-in-front → striker → world FX → screen overlays. | `buildSceneGraph` |
-| A perimeter LED band already exists: `ledPulseSprite` (640×14 at screen `y = 162 + backdropOffsetY`), built by `buildLedPulseBanner(text, hex)` with the 3×5 font (A–Z, 0–9, `!`, space), pulsing 250 ms on / 250 ms off / 250 ms on. Today it says `SCREAMER!` / `HALF FIELD SHOT!`. | `pixelArtFactory.ts`, controller §8b |
+| A perimeter LED band already exists: `ledPulseSprite` (640×14 at screen `y = 162 + backdropOffsetY`), built by `buildLedPulseBanner(text, hex)` with the 3×5 font (A–Z, 0–9, `!`, space), pulsing 250 ms on / 250 ms off / 250 ms on. Today it says `SCREAMER!` / `HALF FIELD SHOT!`. Since 2026-12-24 it stands behind the goal and every player, and the text repeats along the whole board. | `pixelArtFactory.ts`, controller §8b |
 | Fireworks exist as two screen-space rings (`spawnFireworkRing`, 420 ms) gated on `timeline.fireworks` (Meteor only) and off in reduced motion. | controller |
 | `fxParticles` are plain objects pushed per spawn (`this.fxParticles.push({...})`); world FX are redrawn with `Graphics`. | controller `stepFxParticles`, `renderWorldAndScreenFx` |
 | On `sample.completed` the controller calls `resetActorsToRest()` and emits `complete`. The UI then moves `reveal_playing → reveal_holding` (`revealHoldMs 2000`, `skipGuardMs 400`). `advancePrompt` dispatches `RESET_STAGE` **only** from `reveal_playing`. | controller §3j, `useMatchFlow.ts`, `timing.ts` |
@@ -591,7 +591,7 @@ Measured readability on the main view: keeper 19 px at 1350 ms (camZ 43.9), 28 p
   - Today `fireworks: true` is set only on the meteor; the rabona gets the same flag through the gimmick plan, not by editing `ANIMATION_TIMELINES`.
 - Confetti rain: starts at `impactAt + 300` and continues through the celebration (Part C).
 
-**Winter:** a snow swirl of 16 flakes streams along the ball path past the referee, and the existing `aurora_sleigh` FX stays.
+**Winter:** a snow swirl of 16 flakes streams along the ball path past the referee, and the existing `aurora_sleigh` FX stays. Since 2026-12-24 Santa crosses the visible window once during the celebration, just under the score bar (hidden where only grass shows there), and the aurora flash lights the stands behind the goal and the players.
 **Reduced motion:**
 - Referee: `ref_blast_0` held, no flutter alternation, card shown resting on the turf (no flight).
 - Keeper: blown back as a 2-frame swap (`brace_wind` → `tangled_net`) with no arc.

@@ -673,7 +673,16 @@ export interface LoadedStageArtSources {
   readonly keeperFrontview: PixelBuffer | null;
 }
 
+/**
+ * Mirrored columns outside both sides of every full-width picture. Camera shake moves the world
+ * sideways, and where the window shows all 640 columns that used to bare the canvas behind it.
+ * The sprites carry the same pivot, so column 0 stays at x 0.
+ */
+export const STAGE_EDGE_PAD = 8;
+
 export interface DynamicPixelSurface {
+  /** Mirrored columns on each side of `buf` in the canvas. */
+  readonly edgePad: number;
   readonly canvas: HTMLCanvasElement;
   readonly buf: PixelBuffer;
   readonly texture: Texture;
@@ -802,7 +811,8 @@ export interface StadiumThemeTextures {
   readonly snowPuff: readonly Texture[];
   readonly snowPuffSmall: readonly Texture[];
   readonly postSpark: readonly Texture[];
-  readonly sleighSilhouette: Texture;
+  /** Santa's sleigh, two gallop frames. */
+  readonly sleigh: readonly [Texture, Texture];
 }
 
 async function loadImageToPixelBuffer(
@@ -1526,7 +1536,7 @@ function buildBackViewBackdropTexture(
     const skyTopHex = `#${r.toString(16).padStart(2, "0")}${g
       .toString(16)
       .padStart(2, "0")}${b.toString(16).padStart(2, "0")}`.toUpperCase();
-    return { texture: buf.toTexture(), skyTopHex, skyGlow: theme === "christmas" ? buildSkyGlow(buf, [r, g, b]).toTexture() : null };
+    return { texture: toEdgePaddedTexture(buf), skyTopHex, skyGlow: theme === "christmas" ? toEdgePaddedTexture(buildSkyGlow(buf, [r, g, b])) : null };
   }
 
   // Headless fallback
@@ -1537,23 +1547,23 @@ function buildBackViewBackdropTexture(
   buf.fillRect(0, 0, STAGE_LOGICAL_WIDTH, 88, sky[1]);
   buf.fillRect(0, 88, STAGE_LOGICAL_WIDTH, 74, MATCHDAY_RAMPS.stand_concrete[1]);
   buf.fillRect(0, 162, STAGE_LOGICAL_WIDTH, 14, MATCHDAY_RAMPS.led_board_off[0]);
-  return { texture: buf.toTexture(), skyTopHex: sky[1], skyGlow: null };
+  return { texture: toEdgePaddedTexture(buf), skyTopHex: sky[1], skyGlow: null };
 }
 
 export function createDynamicPixelSurface(
   width: number,
-  height: number
+  height: number,
+  edgePad = 0
 ): DynamicPixelSurface {
   const buf = new PixelBuffer(width, height);
   const canvas = document.createElement("canvas");
-  canvas.width = width;
+  canvas.width = width + edgePad * 2;
   canvas.height = height;
   const ctx = canvas.getContext("2d");
   let imageData: ImageData | null = null;
   if (ctx) {
     ctx.imageSmoothingEnabled = false;
-    imageData = ctx.createImageData(width, height);
-    imageData.data.set(buf.data);
+    imageData = ctx.createImageData(canvas.width, height);
     ctx.putImageData(imageData, 0, 0);
   }
   const texture = new Texture({
@@ -1563,7 +1573,7 @@ export function createDynamicPixelSurface(
       resolution: 1,
     }),
   });
-  return { canvas, buf, texture, ctx, imageData };
+  return { edgePad, canvas, buf, texture, ctx, imageData };
 }
 
 export function flushPixelSurface(surface: DynamicPixelSurface): void {
@@ -1571,9 +1581,32 @@ export function flushPixelSurface(surface: DynamicPixelSurface): void {
   if (!ctx || !imageData) {
     return;
   }
-  imageData.data.set(surface.buf.data);
+  if (surface.edgePad === 0) imageData.data.set(surface.buf.data);
+  else copyWithMirroredEdges(surface.buf, imageData.data, surface.edgePad);
   ctx.putImageData(imageData, 0, 0);
   surface.texture.source.update();
+}
+
+function copyWithMirroredEdges(src: PixelBuffer, out: Uint8ClampedArray, pad: number): void {
+  const w = src.width;
+  const from = new Uint32Array(src.data.buffer, src.data.byteOffset, w * src.height);
+  const to = new Uint32Array(out.buffer, out.byteOffset, (w + pad * 2) * src.height);
+  for (let y = 0; y < src.height; y += 1) {
+    const s = y * w;
+    const d = y * (w + pad * 2) + pad;
+    to.set(from.subarray(s, s + w), d);
+    for (let i = 0; i < pad; i += 1) {
+      to[d - 1 - i] = from[s + i]!;
+      to[d + w + i] = from[s + w - 1 - i]!;
+    }
+  }
+}
+
+/** A still full-width picture with the mirrored columns of `STAGE_EDGE_PAD`. */
+function toEdgePaddedTexture(src: PixelBuffer): Texture {
+  const out = new PixelBuffer(src.width + STAGE_EDGE_PAD * 2, src.height);
+  copyWithMirroredEdges(src, out.data, STAGE_EDGE_PAD);
+  return out.toTexture();
 }
 
 // ============================================================================
@@ -2721,16 +2754,25 @@ function buildAuroraFlashOverlay(): Texture {
       buf.setPixel(x, y, hex, 190);
     }
   }
-  return buf.toTexture();
+  return toEdgePaddedTexture(buf);
 }
 
-function buildLedPulseBanner(text: string, colorHex: string): Texture {
-  const buf = new PixelBuffer(STAGE_LOGICAL_WIDTH, 14);
-  buf.fillRect(0, 0, STAGE_LOGICAL_WIDTH, 14, "#0F121C", 230);
-  buf.fillRect(0, 0, STAGE_LOGICAL_WIDTH, 1, colorHex, 255);
-  buf.fillRect(0, 13, STAGE_LOGICAL_WIDTH, 1, colorHex, 255);
-  const phrase = `  ${text} * ${text} * ${text} * ${text} * `;
-  buf.drawPixelText3x5(8, 4, phrase, colorHex);
+/** The perimeter boards with `text` running round all of them, one copy centred behind the goal. */
+export function buildLedPulseBanner(
+  text: string,
+  colorHex: string,
+  look: { readonly bgHex?: string; readonly bgAlpha?: number; readonly rimHex?: string } = {}
+): Texture {
+  const width = STAGE_LOGICAL_WIDTH + STAGE_EDGE_PAD * 2;
+  const buf = new PixelBuffer(width, 14);
+  const rim = look.rimHex ?? colorHex;
+  buf.fillRect(0, 0, width, 14, look.bgHex ?? "#0F121C", look.bgAlpha ?? 230);
+  buf.fillRect(0, 0, width, 1, rim, 255);
+  buf.fillRect(0, 13, width, 1, rim, 255);
+  const phrase = `${text} * `;
+  const step = phrase.length * 4;
+  const centred = Math.round(width / 2 - (text.length * 4 - 1) / 2);
+  for (let x = (centred % step) - step; x < width; x += step) buf.drawPixelText3x5(x, 4, phrase, colorHex);
   return buf.toTexture();
 }
 
@@ -2778,37 +2820,86 @@ function buildPostSparkTextures(): readonly Texture[] {
   });
 }
 
-function buildSleighSilhouetteTexture(): Texture {
-  const buf = new PixelBuffer(56, 20);
-  const body = CHRISTMAS_RAMPS.xmas_night_sky[0];
-  const rim = CHRISTMAS_RAMPS.xmas_snowflake[0];
+const REINDEER_BODY = [
+  ".t.t...........",
+  ".tt.t..........",
+  "..ttt..........",
+  "..bbb..........",
+  "nbbbbb.........",
+  "bbbbbbb......w.",
+  "....bbbbbbbbbb.",
+  "....bbbbbbbbbb.",
+  "....bbbbbbbbbb.",
+  "....sbbbbbbss..",
+];
+const REINDEER_LEGS = [
+  ["...ss.s...s.ss.", "..ss..s...s..ss", ".s....s..s....s"],
+  ["....ss.....ss..", "...ss.....ss...", "....s......s..."],
+];
+const SANTA_SLEIGH = [
+  "..........rrr.........",
+  ".........rrrrr........",
+  "........wwwwwwr.......",
+  "........ffffw.w.......",
+  "........fwwwww........",
+  ".......rwwwwwrr..gg...",
+  "......rrrwwwrrr.gggg..",
+  ".....wwrrrrrrrrgggggg.",
+  "y....wwrrrrrrrrgggggg.",
+  "yy...eeeeeeeeeeeeeeey.",
+  ".ee.eeeeeeeeeeeeeeeee.",
+  ".eeeeeeeeeeeeeeeeeee..",
+  "..yyyyyyyyyyyyyyyyyy..",
+  "...eeeeeeeeeeeeeeee...",
+  "....y.....y.....y.....",
+  "y...y.....y.....y...y.",
+  ".yyyyyyyyyyyyyyyyyyyy.",
+];
 
-  buf.fillRect(38, 10, 14, 5, body);
-  buf.fillRect(46, 6, 6, 4, body);
-  buf.fillRect(40, 7, 5, 3, body);
-  buf.drawLine(36, 17, 54, 17, body, 1);
-  buf.setPixel(35, 16, body);
-  buf.drawLine(39, 15, 39, 17, body, 1);
-  buf.drawLine(50, 15, 50, 17, body, 1);
-  buf.drawLine(4, 12, 38, 12, rim, 1);
-
-  for (const rx of [4, 12, 20, 28]) {
-    buf.fillRect(rx, 11, 5, 3, body);
-    buf.fillRect(rx - 1, 9, 2, 3, body);
-    buf.setPixel(rx - 2, 7, body);
-    buf.setPixel(rx, 7, body);
-    buf.setPixel(rx, 14, body);
-    buf.setPixel(rx + 4, 14, body);
-  }
-
-  for (let x = 1; x < 55; x += 1) {
-    for (let y = 1; y < 19; y += 1) {
-      if (buf.hasPixel(x, y) && !buf.hasPixel(x, y - 1)) {
-        buf.setPixel(x, y - 1, rim);
-      }
+/**
+ * Santa flies in front of the dark stands as often as in front of the sky, so he is lit art with a
+ * dark outline: a plain silhouette is lost there.
+ */
+function buildSleighTextures(): readonly [Texture, Texture] {
+  const ink: Readonly<Record<string, string>> = {
+    t: "#E0C08A",
+    b: "#B0743C",
+    s: "#7A4A26",
+    n: CHRISTMAS_RAMPS.xmas_fairy_crimson[0],
+    w: CHRISTMAS_RAMPS.xmas_snowflake[2],
+    r: CHRISTMAS_RAMPS.xmas_candy_crimson[2],
+    f: "#F0B48C",
+    g: "#C98A3C",
+    e: CHRISTMAS_RAMPS.xmas_pine_tree[3],
+    y: CHRISTMAS_RAMPS.xmas_fairy_gold[0],
+  };
+  const frame = (beat: 0 | 1): Texture => {
+    const buf = new PixelBuffer(82, 22);
+    const stamp = (rows: readonly string[], x0: number, y0: number) =>
+      rows.forEach((row, y) =>
+        [...row].forEach((key, x) => {
+          if (ink[key]) buf.setPixel(x0 + x, y0 + y, ink[key]);
+        })
+      );
+    stamp([...REINDEER_BODY, ...REINDEER_LEGS[beat]!], 1, 4 + beat);
+    stamp([...REINDEER_BODY, ...REINDEER_LEGS[1 - beat]!].map((row) => row.replace("n", "s")), 18, 5 - beat);
+    stamp(SANTA_SLEIGH, 38, 2);
+    const outline: [number, number][] = [];
+    for (let y = 0; y < buf.height; y += 1)
+      for (let x = 0; x < 62; x += 1)
+        if (!buf.hasPixel(x, y) && (buf.hasPixel(x - 1, y) || buf.hasPixel(x + 1, y) || buf.hasPixel(x, y - 1) || buf.hasPixel(x, y + 1)))
+          outline.push([x, y]);
+    for (const [x, y] of outline) buf.setPixel(x, y, CHRISTMAS_RAMPS.xmas_pine_tree[0]);
+    // Reins, and the glitter the runners leave behind.
+    buf.drawLine(7, 10 + beat, 22, 13 - beat, CHRISTMAS_RAMPS.xmas_fairy_gold[0]);
+    buf.drawLine(24, 11 - beat, 43, 9, CHRISTMAS_RAMPS.xmas_fairy_gold[0]);
+    for (const [x, y, big] of [[63, 17, 1], [66, 13, 0], [69, 18, 1], [73, 15, 0], [77, 18, 0], [80, 14, 0]] as const) {
+      const at = x + beat * 2;
+      buf.fillRect(at - 1, y - beat, big ? 2 : 1, big ? 2 : 1, CHRISTMAS_RAMPS.xmas_fairy_gold[(x + beat) % 2]!);
     }
-  }
-  return buf.toTexture();
+    return buf.toTexture();
+  };
+  return [frame(0), frame(1)];
 }
 
 export interface BuildStadiumThemeTexturesOptions {
@@ -2862,7 +2953,8 @@ export function buildStadiumThemeTextures(
     skyGlow,
     pitch: createDynamicPixelSurface(
       STAGE_LOGICAL_WIDTH,
-      Math.max(BACKVIEW_PITCH_HEIGHT, options.pitchHeight ?? BACKVIEW_PITCH_HEIGHT)
+      Math.max(BACKVIEW_PITCH_HEIGHT, options.pitchHeight ?? BACKVIEW_PITCH_HEIGHT),
+      STAGE_EDGE_PAD
     ),
     goal: {
       back: createDynamicPixelSurface(
@@ -2893,7 +2985,7 @@ export function buildStadiumThemeTextures(
     snowPuff: buildSnowPuffTextures(false),
     snowPuffSmall: buildSnowPuffTextures(true),
     postSpark: buildPostSparkTextures(),
-    sleighSilhouette: buildSleighSilhouetteTexture(),
+    sleigh: buildSleighTextures(),
   };
 }
 
@@ -2925,7 +3017,7 @@ export function destroyStadiumThemeTextures(
   push(textures.snowFar);
   push(textures.snowMid);
   push(textures.snowNear);
-  push(textures.sleighSilhouette);
+  for (const t of textures.sleigh) push(t);
 
   for (const t of textures.snowPuff) push(t);
   for (const t of textures.snowPuffSmall) push(t);

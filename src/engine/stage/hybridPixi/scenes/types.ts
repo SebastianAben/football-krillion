@@ -12,6 +12,8 @@ export interface SceneDraw extends SceneClock {
   rigSpec: ModularSpriteRigSpec | null;
   keeperKit?: KeeperKit;
   theme: ThemeId;
+  /** Clip clock that keeps running after `wallMs` stops on the last frame. */
+  fxMs?: number;
 }
 export interface SceneFxContext extends SceneDraw {
   keeper: ReturnType<typeof placeBody>;

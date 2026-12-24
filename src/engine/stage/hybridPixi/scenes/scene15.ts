@@ -329,7 +329,7 @@ export const createScene15Fx: SceneFxFactory = (tools) => {
       if (ledHole.parent !== ledPulse.parent) {
         ledPulse.parent.addChild(ledHole);
         const post = (xM: number) => projectPitch({ xM, yM: 0, zM: 0 }, context.frame.camera).screenX;
-        ledHole.clear().rect(0, 0, post(-3.66) - 1, 360).rect(post(3.66) + 2, 0, 640, 360).fill(0xffffff);
+        ledHole.clear().rect(-8, 0, post(-3.66) + 7, 360).rect(post(3.66) + 2, 0, 648, 360).fill(0xffffff);
       }
       ledPulse.mask = ledHole;
     },

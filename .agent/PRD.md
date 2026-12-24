@@ -185,7 +185,7 @@ Semua skin dibangun di atas **Modular Layered 64-Bit Sprite Rig** (layer tubuh/a
 
 Aktif sebagai tema musiman default saat periode Desember/Natal dan dapat di-toggle manual di Pengaturan:
 - **Stadion Musim Dingin 64-Bit:** Rumput bersalju tipis, **bola sepak oranye/merah hi-vis**, salju pixel turun halus, *fairy lights* di tribun, pohon Natal pixel, dan aksen *candy cane* pada tiang gawang.
-- **Efek Gol Spesial Natal:** Ledakan percikan salju + kembang api merah-emas pada *Screamer*; kilatan aurora borealis / siluet kereta Santa melintasi langit malam pada *Half Field Shot*.
+- **Efek Gol Spesial Natal:** Ledakan percikan salju + kembang api merah-emas pada *Screamer*; kilatan aurora borealis di atas tribun saat gol dan kereta Santa berwarna yang melintas saat selebrasi pada *Half Field Shot*.
 - **UI & Audio Festive:** Aksen palet pine green, crimson, gold, dan frosted ice + opsi SFX lonceng & BGM chiptune musim dingin.
 - **Konten Natal:** *Christmas Limited Banner* (*Santa Bear #25*, *Festive Red Devil*, *Winter Liver Bird*, *Snowman Goalkeeper*) serta *Christmas Trivia Pack* (*Boxing Day Classics*, *Snow Match Legends*).
 

@@ -4,8 +4,8 @@
 | --- | --- |
 | Terakhir diperbarui | 24 Desember 2026 |
 | Branch aktif | `main` |
-| Fase saat ini | Phase 1 — `PB05c` S0–S12 selesai; bug hunt selesai, diperbaiki, dan di-commit (§0t); temuan visual A3–A5, A10–A12 disetujui untuk diperbaiki |
-| PBI berikutnya | Keputusan pemilik soal temuan visual §0t, uji perangkat fisik (`PB05`), lalu Phase 2 (`PB06`) |
+| Fase saat ini | Phase 1 — `PB05c` S0–S12 selesai; bug hunt selesai, diperbaiki, dan di-commit (§0t); temuan visual A3–A5, A10–A12 sudah diperbaiki dan di-commit |
+| PBI berikutnya | Uji perangkat fisik (`PB05`), lalu Phase 2 (`PB06`) |
 
 ---
 
@@ -18,9 +18,15 @@ Agent: opus 5.6 xhigh (A: stage, animasi, UI), astra (B: server, alur match), so
 - **Data dan penyimpanan:** dua alias stadion yang bisa dipilih tetapi ditolak; pengaturan saling menimpa; koin/suara antar tab; riwayat lokal rusak; batas memori.
 - **UI:** lobi HP landscape tidak menampilkan tombol Play; nama hasil terpotong di HP; Enter mengirim saran yang tidak dipilih; Enter ditahan melewati hasil; tombol Retry WebGL tertutup lobi; dua navigasi sekaligus di tablet; fokus keyboard hilang setelah keluar; target sentuh kecil; laporan jawaban gagal tanpa pesan.
 - **Stage:** lapangan kosong satu frame saat resize; reduced motion di tengah klip/selebrasi; kilat kontak hilang di 30 fps; status "error" setelah pulih.
-- **Menunggu keputusan pemilik (mengubah tampilan klip):** A3 papan LED menutupi pemain di #7, #8, #10–#12; A4 garis gelap tipis di tepi saat kamera berguncang; A5 kembang api Screamer Natal dan kereta Santa berada di luar layar; A10/A11 tulisan LED berupa kotak dan tidak penuh; A12 salinan confetti membeku setelah #13–#15.
+- **Temuan visual, diperbaiki dan disetujui pemilik (tes `tests/engine/pb05c/effectsInView.test.ts`):**
+  - A3: papan LED selalu di `npcBehindGoalLayer`, jadi di belakang gawang dan pemain di semua klip.
+  - A4: lapangan, tribun, dan LED punya 8 kolom cermin di kiri dan kanan (`STAGE_EDGE_PAD`, digeser dengan `pivot.x`). Pengukuran di 1280×720, 1920×1080, 844×390, dan 390×844: tidak ada tepi kosong lagi.
+  - A5: kembang api Screamer Natal memakai penempatan yang sama dengan selebrasi. Santa digambar ulang berwarna (disetujui pemilik, PRD §7 disesuaikan), melintas sekali saat selebrasi Half Field tepat di bawah HUD; di HP sebagian lewat di belakang papan hasil, dan di HP landscape #13 dan #15 ia tidak muncul karena di sana hanya terlihat rumput. Kilat aurora kini cahaya di atas tribun, di belakang pemain.
+  - A10/A11: satu pembuat papan LED (`buildLedPulseBanner`) dengan huruf 3×5 yang berulang sampai penuh.
+  - A12: salinan confetti beku dihapus; kembang api #14 berjalan sampai selesai.
+  - Perbandingan 8.172 frame per ukuran dengan `27a0d34` (390×844 dan 1280×800): yang berbeda hanya frame LED, efek Natal, confetti akhir, dan guncangan kamera.
 - **Sengaja ditunda ke fase database:** B11, B12, B14 (beberapa server berbagi satu file JSON) dan masa simpan laporan. Tidak diperbaiki: B8 (jalur lokal yang tidak dipakai aplikasi), B20 (teoretis), D8 (koin bila `/complete` Casual gagal).
-- **Tes:** 79 file, 1.654 tes lulus, termasuk dua kali saat CPU sengaja dibebani. Tes palet striker di `articulatedPixelRig` sempat melewati batas 20 s saat mesin sibuk; batasnya kini 60 s, asersi tidak berubah.
+- **Tes:** 80 file, 1.670 tes lulus. Sebelum perbaikan visual: 1.654 lulus, termasuk dua kali saat CPU sengaja dibebani. Tes palet striker di `articulatedPixelRig` sempat melewati batas 20 s saat mesin sibuk; batasnya kini 60 s, asersi tidak berubah.
 
 ## PB03a Tahap 1 — Persiapan kurasi (18 Desember 2026)
 

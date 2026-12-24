@@ -58,7 +58,7 @@ import { getOptionAKeeperFrameClass, type OptionAKeeperFrameId } from "../option
 import { applyPixelSquashAnchored, flipPixelBufferHorizontal } from "../optionAPixelOps";
 import { productionNpcRect } from "../productionNpcLod";
 import { projectPitch, type KeeperSizeBucket, type PitchPoint } from "../pitchProjection";
-import { createDynamicPixelSurface, flushPixelSurface, PixelBuffer, type DynamicPixelSurface } from "../pixelArtFactory";
+import { createDynamicPixelSurface, flushPixelSurface, PixelBuffer, STAGE_EDGE_PAD, type DynamicPixelSurface } from "../pixelArtFactory";
 import { hexToNumber, hexToRgb } from "../stagePalette";
 import type { HybridStrikerActing } from "../hybrid/clipActing";
 import { HYBRID_PRONE_POSES } from "../hybrid/npcBodyVolumes";
@@ -516,7 +516,8 @@ export class HybridRenderer {
     // Camera shake moves `windowBottom` every tick: 16 spare rows absorb it without a new canvas.
     if (!this.pitchSurface || this.pitchSurfaceOrigin !== origin || this.pitchSurface.buf.height < rows) {
       const old = this.pitchSurface;
-      this.pitchSurface = createDynamicPixelSurface(640, rows + 16);
+      this.pitchSurface = createDynamicPixelSurface(640, rows + 16, STAGE_EDGE_PAD);
+      this.host.pitch.pivot.x = STAGE_EDGE_PAD;
       this.pitchSurfaceOrigin = origin;
       if (old) this.destroyQueue.push(old.texture);
       this.pitchKey = "";
@@ -539,9 +540,9 @@ export class HybridRenderer {
       this.skyKey = skyKey;
       this.sky.clear();
       // Tall lenses lift the stands off the top edge: fill the night sky above the PNG.
-      if (backdropY > -64) this.sky.rect(0, -128, 640, backdropY + 131).fill(hexToNumber(this.options.skyTopHex));
+      if (backdropY > -64) this.sky.rect(-STAGE_EDGE_PAD, -128, 640 + STAGE_EDGE_PAD * 2, backdropY + 131).fill(hexToNumber(this.options.skyTopHex));
       const glow = this.options.skyGlow;
-      if (glow && backdropY > 0) this.sky.texture(glow, 0xffffff, 0, backdropY - glow.height);
+      if (glow && backdropY > 0) this.sky.texture(glow, 0xffffff, -STAGE_EDGE_PAD, backdropY - glow.height);
     }
   }
 

@@ -10,7 +10,7 @@ import {
   type OptionAKeeperFrameId,
 } from "../optionAFrameTimeline";
 import { KEEPER_SIZE_BUCKETS, type KeeperSizeBucket } from "../pitchProjection";
-import { PixelBuffer } from "../pixelArtFactory";
+import { PixelBuffer, buildLedPulseBanner } from "../pixelArtFactory";
 import {
   CHRISTMAS_RAMPS,
   MATCHDAY_RAMPS,
@@ -2947,35 +2947,13 @@ function drawKeeperCamBackdrop(theme: ThemeId): Texture {
 }
 
 function buildReactionLedBanner(text: string, hex: string, theme: ThemeId): Texture {
-  const buf = new PixelBuffer(640, 14);
-  const bg =
-    theme === "christmas"
-      ? CHRISTMAS_RAMPS.xmas_night_sky[0]
-      : MATCHDAY_RAMPS.night_sky[0];
-  const rim =
-    theme === "christmas" ? CHRISTMAS_RAMPS.xmas_candy_crimson[2] : hex;
-  const fill = theme === "christmas" ? "#FAAC38" : hex;
-  buf.fillRect(0, 0, 640, 14, bg);
-  buf.fillRect(0, 0, 640, 1, rim);
-  buf.fillRect(0, 13, 640, 1, rim);
-
-  // Crisp pixel blocks repeating across LED strip so it reads clearly at 640x360
-  const glyphs = text.length;
-  const stride = Math.max(48, glyphs * 6 + 18);
-  for (let bx = 12; bx < 620; bx += stride) {
-    for (let i = 0; i < glyphs; i += 1) {
-      const ch = text[i]!;
-      if (ch === " ") continue;
-      const gx = bx + i * 5;
-      buf.fillRect(gx, 4, 3, 6, fill);
-      if (ch === "!") {
-        buf.fillRect(gx + 1, 8, 1, 1, bg);
-      } else {
-        buf.setPixel(gx + 1, 6, bg);
-      }
-    }
-  }
-  return buf.toTexture();
+  return theme === "christmas"
+    ? buildLedPulseBanner(text, "#FAAC38", {
+        bgHex: CHRISTMAS_RAMPS.xmas_night_sky[0],
+        bgAlpha: 255,
+        rimHex: CHRISTMAS_RAMPS.xmas_candy_crimson[2],
+      })
+    : buildLedPulseBanner(text, hex, { bgHex: MATCHDAY_RAMPS.night_sky[0], bgAlpha: 255 });
 }
 
 function buildDustPuffTextures(theme: ThemeId): readonly Texture[] {

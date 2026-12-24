@@ -252,9 +252,7 @@ export const createScene14Fx: SceneFxFactory = (tools) => {
   const sparks = [named(world, "world_fx_graphics"), named(world, "world_fx_sprites")];
   const rings = named(host.screenOverlay, "screen_fx_fireworks");
   const edge = named(host.screenOverlay, "contact_edge_flash");
-  // Its first child is the Christmas aurora flash; Pixi labels a nameless sprite "Sprite".
-  const first = host.screenOverlay.children[0];
-  const aurora = first instanceof Sprite && (!first.label || first.label === "Sprite") ? first : null;
+  const aurora = named(world, "christmas_aurora_flash");
 
   function light({ wallMs: ms, reducedMotion: rm, frame, theme, keeperSprite, strikerSprite, ballSprite }: SceneFxContext) {
     const cam = frame.camera,
@@ -751,7 +749,7 @@ export const createScene14Fx: SceneFxFactory = (tools) => {
         smoke(cam, ms, rm);
       }
       if (frame.keeper.frame.startsWith("sit_")) tools.shadow(frame.keeper.x, frame.keeper.z - 0.4, 0, 1.75, cam);
-      fireworks(ms, rm);
+      fireworks(rm ? ms : (context.fxMs ?? ms), rm);
       sulk(context);
       for (const b of brushes) b.flush();
     },

@@ -105,6 +105,7 @@ import {
 import {
   BACKVIEW_GOAL_CANVAS_Y,
   BACKVIEW_PITCH_HEIGHT,
+  STAGE_EDGE_PAD,
   STAGE_LOGICAL_HEIGHT,
   STAGE_LOGICAL_WIDTH,
   buildHybridFarBallTextures,
@@ -233,9 +234,6 @@ interface ActiveStageAnimation {
   auroraFlashRemainingMs: number;
   crowdReactRemainingMs: number;
   crowdReactDir: -1 | 0 | 1;
-  sleighActive: boolean;
-  sleighX: number;
-  sleighPhase: number;
   trailTickCounter: number;
   trailPoints3D: PitchPoint[];
   keeperBucket: KeeperSizeBucket | null;
@@ -323,6 +321,9 @@ export const USE_OPTION_A_STAGE_ATLAS = true;
 
 const FIXED_TICK_MS = 1000 / 60;
 const FIXED_TICK_SEC = 1 / 60;
+/** Rows from the top of the visible window to just under the score bar, on every screen size. */
+const SLEIGH_BELOW_WINDOW_TOP = 40;
+const AURORA_FLASH_BELOW_WINDOW_TOP = 30;
 const HELD_STEP_TICKS = 5; // 12 fps held animation steps
 const FPS_SAMPLE_MS = 500;
 /** Where sampleGimmicks ends the cat's trot. */
@@ -1075,7 +1076,8 @@ export class StadiumStageController {
         const oldPitch = this.themeTextures.pitch;
         const nextPitch = createDynamicPixelSurface(
           STAGE_LOGICAL_WIDTH,
-          neededPitchH
+          neededPitchH,
+          STAGE_EDGE_PAD
         );
         this.themeTextures.pitch = nextPitch;
         // A clip draws its own pitch. The idle one is still blank here and comes back when it ends.
@@ -1092,7 +1094,7 @@ export class StadiumStageController {
         const skyTopY = Math.min(0, win.y - 16);
         this.skyTopFillGraphics
           .clear()
-          .rect(0, skyTopY, STAGE_LOGICAL_WIDTH, 6 - skyTopY)
+          .rect(-STAGE_EDGE_PAD, skyTopY, STAGE_LOGICAL_WIDTH + STAGE_EDGE_PAD * 2, 6 - skyTopY)
           .fill(hexToNumber(this.themeTextures.skyTopHex));
         this.drawSkyGlow(skyTopY, this.themeTextures.skyGlow);
       }
@@ -1155,10 +1157,12 @@ export class StadiumStageController {
     this.backdropSprite = new Sprite(Texture.EMPTY);
     this.backdropSprite.label = "backview_backdrop_640x176";
     this.backdropSprite.position.set(0, 0);
+    this.backdropSprite.pivot.x = STAGE_EDGE_PAD;
 
     this.pitchSprite = new Sprite(Texture.EMPTY);
     this.pitchSprite.label = "backview_pitch_3d_640x184";
     this.pitchSprite.position.set(0, HORIZON_Y);
+    this.pitchSprite.pivot.x = STAGE_EDGE_PAD;
 
     this.shadowsLayer = new Container();
     this.shadowsLayer.label = "contact_shadows_layer";
@@ -1283,10 +1287,27 @@ export class StadiumStageController {
     this.strikerWrapTailSprite.visible = false;
     this.strikerLayer.addChild(this.strikerSprite, this.strikerWrapTailSprite);
 
+    // Light over the stands: the pitch, the goal and the people are drawn on top of it.
+    this.auroraFlashSprite = new Sprite(Texture.EMPTY);
+    this.auroraFlashSprite.label = "christmas_aurora_flash";
+    this.auroraFlashSprite.pivot.x = STAGE_EDGE_PAD;
+    this.auroraFlashSprite.blendMode = "add";
+    this.auroraFlashSprite.visible = false;
+
+    // The perimeter boards stand behind the goal, so everybody on the pitch covers them.
+    this.ledPulseSprite = new Sprite(Texture.EMPTY);
+    this.ledPulseSprite.label = "led_boards";
+    this.ledPulseSprite.position.set(0, 162);
+    this.ledPulseSprite.pivot.x = STAGE_EDGE_PAD;
+    this.ledPulseSprite.zIndex = -1e6;
+    this.ledPulseSprite.visible = false;
+    this.npcBehindGoalLayer.addChildAt(this.ledPulseSprite, 0);
+
     // Exact Back-View draw order (PB04 §2.1 + PB05b §B.0.3 depth bands)
     this.worldContainer.addChild(
       this.skyTopFillGraphics,
       this.backdropSprite,
+      this.auroraFlashSprite,
       this.pitchSprite,
       this.shadowsLayer,
       this.npcBehindGoalLayer,
@@ -1305,17 +1326,9 @@ export class StadiumStageController {
     this.screenOverlayLayer = new Container();
     this.screenOverlayLayer.label = "screen_overlay_640x360";
 
-    this.auroraFlashSprite = new Sprite(Texture.EMPTY);
-    this.auroraFlashSprite.position.set(0, 0);
-    this.auroraFlashSprite.visible = false;
-
     this.sleighSprite = new Sprite(Texture.EMPTY);
-    this.sleighSprite.position.set(660, 26);
+    this.sleighSprite.label = "christmas_sleigh";
     this.sleighSprite.visible = false;
-
-    this.ledPulseSprite = new Sprite(Texture.EMPTY);
-    this.ledPulseSprite.position.set(0, 162);
-    this.ledPulseSprite.visible = false;
 
     this.snowLayer = new Container();
     this.snowLayer.label = "christmas_snow_layer";
@@ -1355,9 +1368,7 @@ export class StadiumStageController {
     this.letterboxGraphics = new Graphics();
 
     this.screenOverlayLayer.addChild(
-      this.auroraFlashSprite,
       this.sleighSprite,
-      this.ledPulseSprite,
       this.snowLayer,
       this.screenFxGraphics,
       this.impactFrameOverlay,
@@ -1399,7 +1410,7 @@ export class StadiumStageController {
       const skyTopY = Math.min(0, this.presentConfig.window.y - 16);
       this.skyTopFillGraphics
         .clear()
-        .rect(0, skyTopY, STAGE_LOGICAL_WIDTH, 6 - skyTopY)
+        .rect(-STAGE_EDGE_PAD, skyTopY, STAGE_LOGICAL_WIDTH + STAGE_EDGE_PAD * 2, 6 - skyTopY)
         .fill(hexToNumber(next.skyTopHex));
       this.drawSkyGlow(skyTopY, next.skyGlow);
     }
@@ -1420,7 +1431,7 @@ export class StadiumStageController {
       this.auroraFlashSprite.visible = false;
     }
     if (this.sleighSprite) {
-      this.sleighSprite.texture = next.sleighSilhouette;
+      this.sleighSprite.texture = next.sleigh[0];
       this.sleighSprite.visible = false;
     }
     if (this.ledPulseSprite) {
@@ -1483,7 +1494,7 @@ export class StadiumStageController {
 
   /** Tall windows see over the backdrop picture: its aurora carries on up there. */
   private drawSkyGlow(skyTopY: number, glow: Texture | null): void {
-    if (glow && skyTopY < -16) this.skyTopFillGraphics?.texture(glow, 0xffffff, 0, -glow.height);
+    if (glow && skyTopY < -16) this.skyTopFillGraphics?.texture(glow, 0xffffff, -STAGE_EDGE_PAD, -glow.height);
   }
 
   /** Dresses the keeper against the equipped skin. Returns the atlas it replaced, for the caller to destroy. */
@@ -1708,9 +1719,6 @@ export class StadiumStageController {
     }
     if (this.ledPulseSprite) {
       this.ledPulseSprite.visible = false;
-      if (this.ledPulseSprite.parent === this.npcBehindGoalLayer && this.screenOverlayLayer && this.snowLayer) {
-        this.screenOverlayLayer.addChildAt(this.ledPulseSprite, this.screenOverlayLayer.getChildIndex(this.snowLayer));
-      }
     }
     if (this.strikerSprite) {
       this.strikerSprite.tint = 0xffffff;
@@ -1933,9 +1941,6 @@ export class StadiumStageController {
       auroraFlashRemainingMs: 0,
       crowdReactRemainingMs: 0,
       crowdReactDir: 0,
-      sleighActive: false,
-      sleighX: 660,
-      sleighPhase: 0,
       trailTickCounter: 0,
       trailPoints3D: [],
       keeperBucket: initialSample.keeper.sizeBucket,
@@ -2649,17 +2654,6 @@ export class StadiumStageController {
           55
         );
       }
-
-      // Winter Half Field Shot sleigh_silhouette launch at strike
-      if (
-        this.state.theme === "christmas" &&
-        !reduced &&
-        sample.fxFlags.christmasSleighSilhouette
-      ) {
-        anim.sleighActive = true;
-        anim.sleighX = 660;
-        anim.sleighPhase = 0;
-      }
     }
 
     // 3c. Impact beat cues (emitted ONCE at exact impactAtMs!)
@@ -2773,12 +2767,14 @@ export class StadiumStageController {
             isMeteor && this.state.theme === "matchday",
             0
           );
+          if (!isMeteor) this.bringLastFireworkIntoView();
         } else if (anim.fireworksTriggeredCount === 1 && sinceImpact >= t2) {
           anim.fireworksTriggeredCount = 2;
           this.spawnFireworkRing(
             isMeteor && this.state.theme === "matchday",
             1
           );
+          if (!isMeteor) this.bringLastFireworkIntoView();
         }
       }
     }
@@ -2788,15 +2784,6 @@ export class StadiumStageController {
       this.netLattice,
       FIXED_TICK_SEC * sample.netTimeScale
     );
-
-    // 3g. Update sleigh silhouette simulation state across sky y 22..34
-    if (anim.sleighActive) {
-      anim.sleighX -= 5;
-      anim.sleighPhase += FIXED_TICK_SEC * 4;
-      if (anim.sleighX <= -60) {
-        anim.sleighActive = false;
-      }
-    }
 
     // 3h. Update Aurora flash, LED pulse, woodwork rattle, crowd reaction timers
     if (anim.auroraFlashRemainingMs > 0) {
@@ -2851,8 +2838,6 @@ export class StadiumStageController {
       anim.elapsedMs >= anim.celebrationPlan.startMs
     ) {
       anim.slideBaseX = sample.striker.projected.screenX;
-      // The second board pulse crosses the kneeling striker in #8's hybrid lens.
-      if (this.ledPulseSprite) this.npcBehindGoalLayer?.addChildAt(this.ledPulseSprite, 0);
       this.optionAStrikerCache?.getOrBuild(this.state.equippedRig, anim.slideBaseX > 320).getKneeSlideFrame("load");
     }
     const celebActive = sampleGenericCelebration(
@@ -3713,23 +3698,19 @@ export class StadiumStageController {
       ]) {
         if (sprite) sprite.visible = false;
       }
-      if (this.ledPulseSprite && this.npcBehindGoalLayer && this.ledPulseSprite.parent !== this.npcBehindGoalLayer)
-        this.npcBehindGoalLayer.addChildAt(this.ledPulseSprite, 0);
     } else {
       this.applyHostActors(sample, anim);
     }
 
     // 8b. Sync sleigh, aurora flash, and LED pulse sprites once per rAF
-    if (this.sleighSprite) {
-      const showSleigh = anim.sleighActive && anim.sleighX > -60;
-      this.sleighSprite.visible = showSleigh;
-      if (showSleigh) {
-        const sleighY = Math.round(26 + Math.sin(anim.sleighPhase) * 2);
-        this.sleighSprite.position.set(Math.round(anim.sleighX), sleighY);
-      }
-    }
+    this.placeSleigh(anim.outcome, anim.celebrationPlan, anim.elapsedMs);
     if (this.auroraFlashSprite) {
-      this.auroraFlashSprite.visible = anim.auroraFlashRemainingMs > 0;
+      const left = anim.auroraFlashRemainingMs;
+      this.auroraFlashSprite.visible = left > 0;
+      if (left > 0) {
+        this.auroraFlashSprite.y = this.presentConfig.window.y + AURORA_FLASH_BELOW_WINDOW_TOP;
+        this.auroraFlashSprite.alpha = left > 600 || left < 120 ? 0.2 : left < 260 ? 0.35 : 0.5;
+      }
     }
     if (this.ledPulseSprite) {
       const pulseOn =
@@ -4199,6 +4180,11 @@ export class StadiumStageController {
     // Hybrid clips keep their lens, pitch and squad through the epilogue: the squad plays its
     // post beats (mates celebrate, rivals slump) on the frozen clip camera.
     this.applyDirectorExtras(sample, ep.elapsedMs);
+    this.placeSleigh(ep.outcome, ep.plan, ep.elapsedMs);
+
+    // The clip's last picture of the particles stays behind in the world layer: they are drawn in
+    // the screen layer from here on.
+    this.worldFxGraphics?.clear();
 
     // Render active confetti particles & fireworks during epilogue
     if (this.screenFxGraphics) {
@@ -4729,15 +4715,50 @@ export class StadiumStageController {
     }
     run.celebrationFireworksFired |= 1 << slot;
     this.spawnFireworkRing(this.state.theme === "matchday", (slot % 2) as 0 | 1);
-    // The volley's own spots lie behind the score bar, and beside the picture on a phone. Bring it
-    // into view, over the stands: never lower than the boards, where it would cover the players.
-    const ring = this.fireworkRings.at(-1);
+    this.bringLastFireworkIntoView();
+  }
+
+  /** Top of the boards behind the goal through the clip's lens; null without one. */
+  private boardsTopY(): number | null {
     const camera = this.clipDirector?.currentCamera;
-    if (!ring || !camera) {
+    return camera ? projectPitch({ xM: 0, yM: 1, zM: 0 }, camera).screenY : null;
+  }
+
+  /**
+   * Santa crosses the visible window once while the scorer celebrates: just under the score bar,
+   * where a phone sees him too. Views that show only grass there go without him.
+   */
+  private placeSleigh(outcome: GoalOutcome, plan: CelebrationPlan | null, elapsedMs: number): void {
+    const sprite = this.sleighSprite;
+    if (!sprite) return;
+    const win = this.presentConfig.window;
+    const top = win.y + SLEIGH_BELOW_WINDOW_TOP;
+    const u = plan ? (elapsedMs - plan.startMs) / plan.durationMs : -1;
+    const boards = this.boardsTopY();
+    sprite.visible =
+      this.state.theme === "christmas" && !this.state.reducedMotion && outcome === "half_field" &&
+      u >= 0 && u < 1 && boards !== null && top < boards;
+    if (!sprite.visible) return;
+    const beat = Math.floor(elapsedMs / 100) % 2;
+    const frames = this.themeTextures?.sleigh;
+    if (frames) sprite.texture = frames[beat]!;
+    sprite.position.set(
+      Math.round(win.x + win.width - u * (win.width + sprite.width)),
+      top + Math.round(Math.sin(elapsedMs / 240) * 2)
+    );
+  }
+
+  /**
+   * The rings' own spots lie behind the score bar, and beside the picture on a phone. Bring the
+   * newest one into view, over the stands: never lower than the boards, where it would cover the players.
+   */
+  private bringLastFireworkIntoView(): void {
+    const ring = this.fireworkRings.at(-1);
+    const boardsTopY = this.boardsTopY();
+    if (!ring || boardsTopY === null) {
       return;
     }
     const win = this.presentConfig.window;
-    const boardsTopY = projectPitch({ xM: 0, yM: 1, zM: 0 }, camera).screenY;
     this.fireworkRings[this.fireworkRings.length - 1] = {
       ...ring,
       x: Math.max(win.x + 30, Math.min(win.x + win.width - 30, ring.x)),

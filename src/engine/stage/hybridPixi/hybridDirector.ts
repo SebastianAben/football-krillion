@@ -268,7 +268,7 @@ export class HybridDirector {
       wideCamera: s.wideCamera,
       halfField: s.clip.startsWith("half_field_"),
       actors: this.actorsAt(at, sample.animClockMs, camera),
-      scene:this.draw ? {...this.draw,rigSpec:this.getRig(),keeperKit:this.kits().keeperKit} : undefined,
+      scene:this.draw ? {...this.draw,fxMs:elapsedMs,rigSpec:this.getRig(),keeperKit:this.kits().keeperKit} : undefined,
       strikerZ: this.draw ? Infinity : sample.striker.position.zM,
       striker: this.lastStrikerSelection
         ? {
