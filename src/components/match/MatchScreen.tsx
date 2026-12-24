@@ -35,6 +35,7 @@ export interface MatchScreenProps {
   readonly dailyNow?: () => number;
   readonly dailyClockOffsetMs?: number;
   readonly dailyCompletedEntry?: DailyEntry | null;
+  readonly dailyInProgress?: boolean;
   readonly dailyStreak?: DailyStreakDisplay;
   readonly dailySummaryStreak?: FullTimeDailyStreak | null;
   readonly dailyNotice?: string | null;
@@ -77,6 +78,7 @@ export function MatchScreen({
   dailyNow,
   dailyClockOffsetMs,
   dailyCompletedEntry,
+  dailyInProgress,
   dailyStreak,
   dailySummaryStreak,
   dailyNotice,
@@ -100,7 +102,6 @@ export function MatchScreen({
   const fullTimeHeadingRef = useRef<HTMLHeadingElement | null>(null);
   const selectedModeCardRef = useRef<HTMLButtonElement | null>(null);
   const prevBeatRef = useRef(flow.ui.beat);
-  const enterPressedDuringLockRef = useRef(false);
   const flowRef = useRef(flow);
 
   const compact = viewportLayout?.isKeyboardOpen ?? false;
@@ -130,12 +131,12 @@ export function MatchScreen({
       nextBtnRef.current?.focus({ preventScroll: true });
     } else if (nextBeat === "summary" && prevBeat !== "summary") {
       fullTimeHeadingRef.current?.focus({ preventScroll: true });
-    } else if (nextBeat === "lobby" && prevBeat === "summary") {
+    } else if (nextBeat === "lobby" && prevBeat !== "lobby" && prevBeat !== "starting") {
       selectedModeCardRef.current?.focus({ preventScroll: true });
     }
   }, [flow.ui.beat, flow.ui.promptIndex, flow.ui.menuOpen]);
 
-  // Desktop "type-to-answer" & fresh-keydown Enter-bleed guard
+  // Desktop "type-to-answer" & held-Enter guard
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       const flow = flowRef.current;
@@ -161,40 +162,24 @@ export function MatchScreen({
         return;
       }
 
-      if (
-        event.key === "Enter" &&
-        (flow.ui.beat === "answering_typing" ||
-          flow.ui.beat === "answering_submitting")
-      ) {
-        enterPressedDuringLockRef.current = true;
-        return;
-      }
-
-      // Fresh keydown skip while reveal panel's Next button has focus
+      // Only a fresh press skips the result. A key still held down from Lock in repeats, and the
+      // browser would otherwise press the focused Next button with it.
       if (
         (event.key === "Enter" || event.key === " ") &&
-        !event.repeat &&
-        !enterPressedDuringLockRef.current &&
         (flow.ui.beat === "reveal_playing" ||
           flow.ui.beat === "reveal_holding") &&
         document.activeElement === nextBtnRef.current
       ) {
         event.preventDefault();
-        flow.advancePrompt(true);
-      }
-    };
-
-    const handleKeyUp = (event: KeyboardEvent) => {
-      if (event.key === "Enter") {
-        enterPressedDuringLockRef.current = false;
+        if (!event.repeat) {
+          flow.advancePrompt(true);
+        }
       }
     };
 
     window.addEventListener("keydown", handleKeyDown);
-    window.addEventListener("keyup", handleKeyUp);
     return () => {
       window.removeEventListener("keydown", handleKeyDown);
-      window.removeEventListener("keyup", handleKeyUp);
     };
   }, []);
 
@@ -208,7 +193,8 @@ export function MatchScreen({
   const promptPhase: PromptPhase = ui.beat === "preview" ? "preview" : "answering";
   const dockOpen = promptPhase === "preview" ||
     ui.beat === "answering_typing" || ui.beat === "answering_submitting";
-  const lobbyOpen = ui.beat === "lobby" || ui.beat === "starting";
+  const summaryOpen = ui.beat === "summary" || (ui.beat === "starting" && ui.restarting);
+  const lobbyOpen = !summaryOpen && (ui.beat === "lobby" || ui.beat === "starting");
   const lobbyPresent = useExitPresence(lobbyOpen ? true : null, 160);
   const visibleResult = ui.beat === "reveal_playing" || ui.beat === "reveal_holding"
     ? engine.lastResult
@@ -255,6 +241,7 @@ export function MatchScreen({
             dailyNow={dailyNow}
             dailyClockOffsetMs={dailyClockOffsetMs}
             dailyCompletedEntry={dailyCompletedEntry}
+            dailyInProgress={dailyInProgress}
             dailyStreak={dailyStreak}
             dailyNotice={dailyNotice}
             isStarting={ui.beat === "starting"}
@@ -370,7 +357,7 @@ export function MatchScreen({
       ) : null}
 
       {/* 3. Full Time Summary */}
-      {ui.beat === "summary" && engine.summary ? (
+      {summaryOpen && engine.summary ? (
         <FloatingPanel placement="summary">
           <FullTimeCard
             summary={engine.summary}

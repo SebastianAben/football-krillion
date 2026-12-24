@@ -91,6 +91,9 @@ export type MatchAction =
       readonly nowMs: number;
       readonly dailyDateUtc?: string | null;
       readonly answerDurationMs?: number;
+      /** A resumed match: the prompts already played, in order. */
+      readonly results?: readonly AnswerEvaluationResult[];
+      readonly currentPromptIndex?: number;
     }
   | {
       readonly type: "BEGIN_ANSWERING";
@@ -100,6 +103,7 @@ export type MatchAction =
       readonly type: "USE_HINT";
       readonly hintText?: string;
     }
+  | { readonly type: "HINT_SPENT" }
   | {
       readonly type: "SUBMIT_ANSWER";
       readonly evaluation: AnswerEvaluationResult;
@@ -232,6 +236,23 @@ export function toContractMatchState(
   };
 }
 
+/** Notes a clip the server chose, so the next local pick does not repeat it. */
+function rememberAnimation(
+  selector: AnimationSelectorState,
+  animationId: GoalAnimationId
+): AnimationSelectorState {
+  const animation = GOAL_ANIMATIONS[animationId];
+  return animation
+    ? {
+        lastVariant: animation.variant,
+        lastAnimationByOutcome: {
+          ...selector.lastAnimationByOutcome,
+          [animation.outcome]: animation.id,
+        },
+      }
+    : selector;
+}
+
 function resetToIdle(state: MatchEngineState): MatchEngineState {
   const base = createInitialMatchState({
     mode: state.mode,
@@ -262,13 +283,17 @@ export function matchReducer(
           ? action.answerDurationMs
           : getEffectiveAnswerDurationMs(action.mode, action.equippedSkin);
 
+      const results = action.results ?? [];
+      const baseScore = results.reduce((sum, r) => sum + r.basePoints, 0);
+      const skinBonusScore = results.reduce((sum, r) => sum + r.skinBonusPoints, 0);
+
       return {
         matchId: action.matchId,
         mode: action.mode,
         theme: action.theme,
         phase: "preview",
         prompts: action.prompts,
-        currentPromptIndex: 0,
+        currentPromptIndex: action.currentPromptIndex ?? 0,
         totalPrompts: action.prompts.length,
         equippedSkin: action.equippedSkin,
         skinBonusActive: isSkinBonusActive(action.mode),
@@ -278,13 +303,16 @@ export function matchReducer(
         hintUsed: false,
         activeHint: null,
         rarityUpgradeUsed: false,
-        playerSubmittedAnswer: false,
-        animationSelector: createAnimationSelectorState(),
-        results: [],
+        playerSubmittedAnswer: results.some((r) => !r.timedOut),
+        animationSelector: results.reduce(
+          (selector, r) => rememberAnimation(selector, r.animationId),
+          createAnimationSelectorState()
+        ),
+        results,
         lastResult: null,
-        baseScore: 0,
-        skinBonusScore: 0,
-        totalScore: 0,
+        baseScore,
+        skinBonusScore,
+        totalScore: baseScore + skinBonusScore,
         dailyDateUtc: action.dailyDateUtc ?? null,
         startedAtIso: new Date(action.nowMs).toISOString(),
         completedAtIso: null,
@@ -347,6 +375,11 @@ export function matchReducer(
       };
     }
 
+    // The server gave out the match's one hint, even if it arrived too late to show.
+    case "HINT_SPENT": {
+      return state.hintUsed ? state : { ...state, hintUsed: true };
+    }
+
     case "SUBMIT_ANSWER": {
       if (state.phase !== "answering") {
         return state;
@@ -373,13 +406,7 @@ export function matchReducer(
         const animation = serverAnim ?? fallbackAnim!.animation;
         const nextAnimationSelector = fallbackAnim
           ? fallbackAnim.nextState
-          : {
-              lastVariant: animation.variant,
-              lastAnimationByOutcome: {
-                ...state.animationSelector.lastAnimationByOutcome,
-                [animation.outcome]: animation.id,
-              },
-            };
+          : rememberAnimation(state.animationSelector, animation.id);
 
         const finalResult: AnswerEvaluationResult = {
           ...rawEval,

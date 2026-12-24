@@ -63,8 +63,15 @@ export interface ApiClientOptions {
   readonly fetchImpl?: typeof fetch;
 }
 
+/** A request that hangs must end in an error, or the match waits without ever offering Retry. */
+export const API_REQUEST_TIMEOUT_MS = 10_000;
+/** The current match and the few before it. Older ones are not read again in this session. */
+const MAX_REMEMBERED_MATCHES = 4;
+
 export interface ServerMatchTiming {
   readonly currentPromptIndex: number;
+  /** Server clock at the moment of the response. A retried advance returns the original, older deadlines. */
+  readonly serverNowIso?: string;
   readonly previewEndsAtIso: string;
   readonly answerDeadlineIso: string;
   readonly answerDurationMs: number;
@@ -110,6 +117,26 @@ export function getMatchClientHeaders(bridge: ApiMatchSessionBridge, matchId: st
   return clientId ? { "x-fk-client-id": clientId } : undefined;
 }
 
+/** Drops everything kept for older matches, so a long session does not grow. */
+export function forgetOldMatches(bridge: ApiMatchSessionBridge): void {
+  const matches = [...bridge.matchesById.values()];
+  for (const match of matches.slice(0, Math.max(0, matches.length - MAX_REMEMBERED_MATCHES))) {
+    const { matchId } = match;
+    const promptKey = makePromptListKey(match.prompts.map((prompt) => prompt.id));
+    bridge.matchesById.delete(matchId);
+    bridge.clientIdsByMatchId.delete(matchId);
+    bridge.timingsByMatchId.delete(matchId);
+    bridge.completionPromisesByMatchId.delete(matchId);
+    match.prompts.forEach((_, index) =>
+      bridge.evaluatedPromptKeys.delete(makeEvaluatedPromptKey(matchId, index))
+    );
+    if (bridge.matchIdByPromptKey.get(promptKey) === matchId) {
+      bridge.matchIdByPromptKey.delete(promptKey);
+      bridge.rareExamplesByPromptKey.delete(promptKey);
+    }
+  }
+}
+
 let defaultBridge: ApiMatchSessionBridge | null = null;
 
 export function getDefaultApiSessionBridge(): ApiMatchSessionBridge {
@@ -153,11 +180,27 @@ export async function apiRequest<T>(
     headers.set("Content-Type", "application/json");
   }
 
-  const response = await fetchFn(url, {
-    ...init,
-    headers,
-    cache: "no-store",
-  });
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), API_REQUEST_TIMEOUT_MS);
+  try {
+    return await readResponse<T>(
+      await fetchFn(url, { ...init, headers, cache: "no-store", signal: controller.signal }),
+      onResponse
+    );
+  } catch (error) {
+    if (controller.signal.aborted) {
+      throw new ApiRequestError(0, "REQUEST_TIMEOUT", "The server took too long to answer.");
+    }
+    throw error;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function readResponse<T>(
+  response: Response,
+  onResponse?: (response: Response) => void
+): Promise<T> {
 
   if (!response.ok) {
     let code = "REQUEST_FAILED";

@@ -754,7 +754,7 @@ Mirrored frames are used when `σ < 0` (they join `getMirroredOptionAFrameIds()`
 
 | ms | Frame | FX / cue |
 | --- | --- | --- |
-| 0–233 | `shrug_wide` (shoulders up) | confetti rain starts (if not already running from B.3.2); fireworks volley (3 rings, 0 / 180 / 360 ms) |
+| 0–233 | `shrug_wide` (shoulders up) | confetti rain starts (if not already running from B.3.2); fireworks volley (3 rings, 0 / 180 / 466 ms; since 2026-12-24 placed below the score bar and above the boards, so phones see them) |
 | 233–466 | `shrug_settle` | cue `cheer_swell` (T5 gain) |
 | 466–700 | `shrug_wide` | — |
 | 700–1400 | `shrug_settle` + breath `c1` | `firework_pop` ×3 follow the rings |

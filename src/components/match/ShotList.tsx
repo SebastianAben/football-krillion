@@ -289,7 +289,7 @@ export function ShotList({
                   <button
                     type="button"
                     onClick={() => onReport(idx)}
-                    className="inline-flex h-9 items-center gap-1.5 text-xs font-semibold text-fg-secondary underline underline-offset-2 hover:text-fg"
+                    className="inline-flex h-11 items-center gap-1.5 text-xs font-semibold text-fg-secondary underline underline-offset-2 hover:text-fg"
                   >
                     <Flag className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>Report missing answer</span>

@@ -16,8 +16,8 @@ export function getMatchClientId(request: NextRequest): string | undefined {
   return request.headers.get("x-fk-client-id") ?? request.nextUrl.searchParams.get("clientId") ?? undefined;
 }
 
-async function readJsonBody(request: Request): Promise<unknown> {
-  if (!request.body) throw new SyntaxError("Missing request body.");
+async function readBodyText(request: Request): Promise<string> {
+  if (!request.body) return "";
 
   const reader = request.body.getReader();
   const decoder = new TextDecoder();
@@ -34,18 +34,25 @@ async function readJsonBody(request: Request): Promise<unknown> {
       }
       body += decoder.decode(value, { stream: true });
     }
-    return JSON.parse(body + decoder.decode());
+    return body + decoder.decode();
   } finally {
     reader.releaseLock();
   }
 }
 
+/**
+ * Over real HTTP a request without a body still has a non-null, empty `request.body` stream.
+ * Pass `optional` where the body may be left out, instead of testing `request.body`.
+ */
 export async function parseJsonObject(
-  request: Request
+  request: Request,
+  { optional = false }: { readonly optional?: boolean } = {}
 ): Promise<Record<string, unknown>> {
   let raw: unknown;
   try {
-    raw = await readJsonBody(request);
+    const text = await readBodyText(request);
+    if (optional && text.trim().length === 0) return {};
+    raw = JSON.parse(text);
   } catch (error) {
     if (isTriviaServiceError(error)) throw error;
     throw new TriviaServiceError(

@@ -25,13 +25,9 @@ export async function POST(
       );
     }
 
-    let forfeit: boolean | undefined;
-    if (request.body) {
-      const body = await parseJsonObject(request);
-      if (body.forfeit !== undefined && typeof body.forfeit !== "boolean") {
-        throw new TriviaServiceError(400, "INVALID_FORFEIT", "forfeit must be a boolean.");
-      }
-      forfeit = body.forfeit;
+    const { forfeit } = await parseJsonObject(request, { optional: true });
+    if (forfeit !== undefined && typeof forfeit !== "boolean") {
+      throw new TriviaServiceError(400, "INVALID_FORFEIT", "forfeit must be a boolean.");
     }
     const service = getServerTriviaService();
     const completed = service.completeMatch(trimmedId, { forfeit }, getMatchClientId(request));

@@ -32,16 +32,26 @@ describe("the keeper's second kit", () => {
       violet = own.clone(),
       same = own.clone();
     dressKeeper(same, null);
-    expect(same.data).toEqual(own.data);
+    expect(Buffer.compare(Buffer.from(same.data.buffer), Buffer.from(own.data.buffer))).toBe(0);
     dressKeeper(violet, "violet");
-    let changed = 0;
+    // Tally per colour first: an assertion for every pixel of a whole sheet is slow enough to time out.
+    let changed = 0, alphaChanged = 0;
+    const became = new Map<number, Set<number>>();
     for (let i = 0; i < own.data.length; i += 4) {
-      expect(violet.data[i + 3] === own.data[i + 3]).toBe(true);
+      if (violet.data[i + 3] !== own.data[i + 3]) alphaChanged += 1;
       if (!own.data[i + 3]) continue;
-      const hex = (d: PixelBuffer["data"]) => "#" + [0, 1, 2].map((k) => d[i + k]!.toString(16).padStart(2, "0")).join("");
-      if (hex(violet.data) !== hex(own.data)) changed += 1;
-      else if (isTealOrGreen(hex(own.data))) throw new Error(`${name} keeps ${hex(own.data)}`);
+      const rgb = (d: PixelBuffer["data"]) => (d[i]! << 16) | (d[i + 1]! << 8) | d[i + 2]!;
+      const from = rgb(own.data), to = rgb(violet.data);
+      if (from !== to) changed += 1;
+      let seen = became.get(from);
+      if (!seen) became.set(from, (seen = new Set()));
+      seen.add(to);
     }
+    const hex = (rgb: number) => "#" + rgb.toString(16).padStart(6, "0");
+    // Every teal pixel changes, always to the one violet of its shade. No other pixel changes.
+    const wrong = [...became].filter(([from, to]) => to.size !== 1 || isTealOrGreen(hex(from)) === to.has(from));
+    expect(wrong.map(([from, to]) => `${hex(from)} -> ${[...to].map(hex)}`)).toEqual([]);
+    expect(alphaChanged).toBe(0);
     expect(changed).toBeGreaterThan(100);
   });
 });

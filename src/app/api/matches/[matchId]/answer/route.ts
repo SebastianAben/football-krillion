@@ -1,4 +1,5 @@
 import type { NextRequest } from "next/server";
+import { MATCH_CONFIG } from "@/contracts/game";
 import {
   TriviaServiceError,
   getMatchClientId,
@@ -40,11 +41,11 @@ export async function POST(
         "rawInput must be a string."
       );
     }
-    if (body.rawInput.length > 200) {
+    if (body.rawInput.length > MATCH_CONFIG.maxAnswerLength) {
       throw new TriviaServiceError(
         400,
         "INPUT_TOO_LONG",
-        "rawInput must be 200 characters or fewer."
+        `rawInput must be ${MATCH_CONFIG.maxAnswerLength} characters or fewer.`
       );
     }
     if (body.timedOut !== undefined && typeof body.timedOut !== "boolean") {

@@ -13,6 +13,7 @@ import {
   type Ref,
   type ReactNode,
 } from "react";
+import { MATCH_CONFIG } from "@/contracts/game";
 import { KrillIcon } from "@/components/shell/KrillIcon";
 import type {
   AutocompleteSuggestion,
@@ -230,6 +231,11 @@ export function AnswerCombobox({
   };
 
   const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    // While an input method (Japanese, Chinese, Korean) is composing, its keys are not ours. 229 is Safari's.
+    if (event.nativeEvent.isComposing || event.keyCode === 229) {
+      return;
+    }
+
     if (!isInteractive) {
       if (event.key === "Enter" || event.key === " ") {
         event.preventDefault();
@@ -329,6 +335,10 @@ export function AnswerCombobox({
     ) => {
       const down = pointerDownRef.current;
       pointerDownRef.current = null;
+      // A touch that turns out not to be a tap must not leave a row chosen for Enter.
+      if (event.pointerType === "touch") {
+        setActiveIndex(null);
+      }
       if (!down || down.index !== index) {
         return;
       }
@@ -355,6 +365,11 @@ export function AnswerCombobox({
     },
     [onSubmitSuggestion]
   );
+
+  const handleRowPointerCancel = useCallback(() => {
+    pointerDownRef.current = null;
+    setActiveIndex(null);
+  }, []);
 
   const lockButtonState: "disabled" | "ready" | "locked" =
     isSubmitting || (isLocked && trimmed.length > 0) || substate === "correct" || substate === "wrong"
@@ -408,7 +423,11 @@ export function AnswerCombobox({
                 title={suggestion.entity.canonicalName}
                 onPointerDown={(e) => handleRowPointerDown(index, e)}
                 onPointerUp={(e) => handleRowPointerUp(index, suggestion, e)}
-                onMouseEnter={() => setActiveIndex(index)}
+                onPointerCancel={handleRowPointerCancel}
+                // Not onMouseEnter: that also fires when the list opens under a mouse at rest.
+                onMouseMove={(e) => {
+                  if (e.movementX !== 0 || e.movementY !== 0) setActiveIndex(index);
+                }}
                 className={`row flex h-11 cursor-pointer flex-col justify-center rounded-[4px] px-3 select-none ${
                   isActive
                     ? "border-l-2 border-l-gold bg-overlay pl-2.5"
@@ -486,6 +505,7 @@ export function AnswerCombobox({
             autoCapitalize="words"
             spellCheck={false}
             value={value}
+            maxLength={MATCH_CONFIG.maxAnswerLength}
             placeholder={isLocked ? "Get ready…" : "Type a name…"}
             readOnly={!isInteractive}
             onBeforeInput={handleBeforeInput}
@@ -556,7 +576,7 @@ export function AnswerCombobox({
           <button
             type="button"
             onClick={onRetrySubmit}
-            className="tactile-press notch-chip h-8 border border-danger bg-surface px-3 text-xs font-semibold text-fg"
+            className="tactile-press notch-chip h-11 border border-danger bg-surface px-4 text-xs font-semibold text-fg"
           >
             Retry
           </button>

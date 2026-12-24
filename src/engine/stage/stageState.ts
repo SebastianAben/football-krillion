@@ -67,7 +67,7 @@ export function markStageReady(
     rendererBackend,
     isReady: true,
     errorMessage: null,
-    phase: state.isPaused ? "paused" : state.phase === "booting" ? "idle" : state.phase,
+    phase: state.isPaused ? "paused" : state.phase === "booting" || state.phase === "error" ? "idle" : state.phase,
   };
 }
 

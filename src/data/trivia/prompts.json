@@ -4665,7 +4665,8 @@
           "canonicalName": "Soccer City",
           "aliases": [
             "FNB Stadium",
-            "First National Bank Stadium"
+            "First National Bank Stadium",
+            "Soccer City Stadium"
           ],
           "rarityTier": "screamer",
           "hintCountry": "South Africa",
@@ -5019,7 +5020,8 @@
           "aliases": [
             "Munich Allianz Arena",
             "Munich Football Arena",
-            "Fußball Arena München"
+            "Fußball Arena München",
+            "Football Arena Munich"
           ],
           "rarityTier": "inside_box",
           "hintCountry": "Germany",

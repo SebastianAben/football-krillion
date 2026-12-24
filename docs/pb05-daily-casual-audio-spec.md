@@ -51,7 +51,9 @@ The shell replaces the one-shot `dailyResetAtIso` state with a `useUtcDayClock()
 | --- | --- |
 | none | 201, creates the match, records the attempt `{ matchId, startedAtIso }` |
 | attempt exists, `summary !== null` | 409 `DAILY_ALREADY_PLAYED`, body `{ summary }` (lets a fresh device or a cleared cache rebuild the "complete" card) |
-| attempt exists, in progress | 409 `DAILY_IN_PROGRESS`, body `{ matchId }`. The client calls `POST /api/matches/{matchId}/complete` (**forfeit**: unanswered prompts count as misses, `totalPrompts` stays 7) and then shows the complete card. |
+| attempt exists, in progress | 409 `DAILY_IN_PROGRESS`, body `{ matchId }`. The client calls `POST /api/matches/{matchId}/resume` and continues at the server's current prompt. **Changed by the owner on 2026-12-24**; before that the client forfeited here. |
+
+**Resume.** An interrupted Daily (tab closed, reload, crash) can be continued the same UTC day; the lobby button reads `Resume Daily`. The clock never stops: a prompt that is still open keeps its original deadline, a prompt whose deadline passed is booked as a miss, and after an answered prompt the next one starts with a normal preview. If all 7 prompts were played, the client only calls `/complete`. Resume is Daily only and needs the same device id. A tab that fell behind another tab (`PROMPT_ALREADY_ANSWERED`, `PROMPT_MISMATCH`) catches up the same way. `Quit Daily` still forfeits.
 
 **Forfeit is a change to `completeMatch`** (today it summarizes only existing `results`): add `completeMatch(matchId, { forfeit: true })` that pads every unanswered prompt with a `miss` result (`timedOut: true`, 0 points) before building the summary, so `results.length === totalPrompts === 7` and the pip strip stays valid.
 
@@ -123,7 +125,7 @@ CTA bar: [ PLAY CASUAL ]  [ Share result ]         primary + secondary pair
 
 | Element | Spec |
 | --- | --- |
-| `Play Daily` | Calls `createMatch({mode:"daily", clientId})`. If 409 `DAILY_ALREADY_PLAYED` / `DAILY_IN_PROGRESS`, the card switches to State B with toast `You've already played today's Daily.` |
+| `Play Daily` | Calls `createMatch({mode:"daily", clientId})`. If 409 `DAILY_IN_PROGRESS`, the match resumes (§1.2). If 409 `DAILY_ALREADY_PLAYED`, the card switches to State B with toast `You've already played today's Daily.` |
 | `Play Casual` | Selects Casual (persists `lastMode`) **and** starts a Casual match in one tap. |
 | `Share result` | `formatMatchShareText` built from the stored entry (a `MatchSummary`-shaped adapter). Share flow per PB02 §1.8. Title stays `Football Krillion — Daily Challenge`; add `Daily #12` to the first line. |
 | Countdown | `Next Daily in HH:MM:SS` from `useUtcDayClock`. SR text updates once a minute only (`aria-live="off"` on the ticking span, separate visually hidden `Next Daily in 5 hours 12 minutes`). |
@@ -335,7 +337,7 @@ Device checks (not automatable, must be run and logged): §3.7 feel check, plus 
 
 | # | Question | Interim |
 | --- | --- | --- |
-| D1 | Daily lock at **creation** with quit/abandon = forfeit (resolves PB02 O2 for Daily)? | Yes, as §1.2. Alternative (lock at completion) leaks the pack. |
+| D1 | Daily lock at **creation** with quit = forfeit (abandon = resumable since 2026-12-24, §1.2) (resolves PB02 O2 for Daily)? | Yes, as §1.2. Alternative (lock at completion) leaks the pack. |
 | D2 | Guest `clientId` is a soft guard only. Acceptable until accounts? | Yes; hard guard keyed by `userId` in PB10/PB11. |
 | D3 | `DAILY_EPOCH_UTC` (which day is Daily #1)? | `2026-12-01` **PLACEHOLDER** (so 12 Dec = `Daily #12`, matching the mockups). |
 | D4 | Lobby CTA becomes mode-labelled (`Play Daily` / `Play Casual`), superseding PB02's `Kick off` for those modes and its "disable completed Daily" rule. | As §1.4 / §2.3. |

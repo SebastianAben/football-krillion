@@ -103,7 +103,8 @@ export function FullTimeCard({
     let rafId = 0;
 
     const tick = (now: number) => {
-      const t = Math.min(1, (now - start) / duration);
+      // The frame's timestamp can be older than start.
+      const t = Math.max(0, Math.min(1, (now - start) / duration));
       const eased = 1 - Math.pow(1 - t, 3);
       setDisplayedTotal(Math.round(target * eased));
       if (t < 1) {

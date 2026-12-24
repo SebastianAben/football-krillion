@@ -986,7 +986,7 @@ export type SoundMatchEvent =
   | { readonly type: "tick"; readonly secondsLeft: CountdownSecond }
   | { readonly type: "kick_contact"; readonly outcome: GoalOutcome }
   | { readonly type: "ball_touch" }
-  | { readonly type: "stage_cue"; readonly cueId: StageCueId }
+  | { readonly type: "stage_cue"; readonly cueId: StageCueId; readonly tier?: GoalTier }
   | { readonly type: "goal"; readonly tier: GoalTier }
   | { readonly type: "miss"; readonly animationId: GoalAnimationId | null };
 
@@ -1067,7 +1067,7 @@ export function playMatchSoundEvent(
       engine.play("ball_touch");
       break;
     case "stage_cue":
-      playStageCueSound(engine, event.cueId, { theme, tier });
+      playStageCueSound(engine, event.cueId, { theme, tier: event.tier ?? tier });
       break;
     case "goal":
       engine.play("net_swish");

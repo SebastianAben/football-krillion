@@ -23,6 +23,7 @@ export interface PlayLobbyProps {
   readonly dailyNow?: () => number;
   readonly dailyClockOffsetMs?: number;
   readonly dailyCompletedEntry?: DailyEntry | null;
+  readonly dailyInProgress?: boolean;
   readonly dailyStreak?: DailyStreakDisplay;
   readonly dailyNotice?: string | null;
   readonly isStarting: boolean;
@@ -45,6 +46,7 @@ export function PlayLobby({
   dailyNow,
   dailyClockOffsetMs,
   dailyCompletedEntry,
+  dailyInProgress = false,
   dailyStreak,
   dailyNotice,
   isStarting,
@@ -99,7 +101,9 @@ export function PlayLobby({
     selectedMode === "daily"
       ? isSelectedDailyComplete
         ? "Play Casual"
-        : "Play Daily"
+        : dailyInProgress
+          ? "Resume Daily"
+          : "Play Daily"
       : selectedMode === "casual"
         ? "Play Casual"
         : "Kick off";
@@ -158,6 +162,7 @@ export function PlayLobby({
             dailyNow={m === "daily" ? dailyNow : undefined}
             dailyClockOffsetMs={m === "daily" ? dailyClockOffsetMs : undefined}
             dailyCompletedEntry={m === "daily" ? dailyCompletedEntry : undefined}
+            dailyInProgress={m === "daily" && dailyInProgress}
             dailyStreak={m === "daily" ? dailyStreak : undefined}
             titleId={`fk-mode-title-${m}`}
             buttonRef={(el) => {
@@ -183,7 +188,7 @@ export function PlayLobby({
       ) : null}
 
       {/* Sticky Mode-Aware CTA bar */}
-      <div className="sticky bottom-0 z-10 -mx-3 mt-1 border-t border-line bg-surface px-3 py-2">
+      <div className="sticky -bottom-3 z-10 -mx-3 -mb-3 mt-1 border-t border-line bg-surface px-3 pt-2 pb-3">
         {isSelectedDailyComplete ? (
           <div className="grid grid-cols-2 gap-2">
             <button

@@ -12,6 +12,8 @@ export default defineConfig({
   test: {
     environment: "jsdom",
     globals: false,
+    // The pixel scans take seconds each when all files run at once.
+    testTimeout: 30_000,
     include: ["tests/**/*.test.{ts,tsx}", "src/**/*.test.{ts,tsx}"],
     exclude: ["node_modules", ".next"],
   },

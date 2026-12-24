@@ -223,6 +223,8 @@ interface ActiveStageAnimation {
   impactEmitted: boolean;
   netImpactApplied: boolean;
   fireworksTriggeredCount: number;
+  /** Bit per celebration firework slot that already burst. */
+  celebrationFireworksFired: number;
   squashTicksRemaining: number;
   squashKind: "none" | "h" | "v";
   woodworkRattleRemainingMs: number;
@@ -252,6 +254,8 @@ interface ActiveStageAnimation {
   readonly disableGimmicks: boolean;
   readonly emittedCueKeys: Set<string>;
   edgeFlashTicksRemaining: number;
+  /** Set until drawn once: at 30 fps the tick after the flash runs before the picture is made. */
+  edgeFlashPending: boolean;
   confettiSpawnAccumMs: number;
   slideBaseX: number | null;
   slideSprayTickCounter: number;
@@ -266,6 +270,7 @@ interface CelebrationEpilogueState {
   readonly endMs: number;
   readonly frozenSample: BackViewAnimationSample;
   readonly emittedCueKeys: Set<string>;
+  celebrationFireworksFired: number;
   confettiSpawnAccumMs: number;
   readonly slideBaseX: number | null;
 }
@@ -777,7 +782,11 @@ export class StadiumStageController {
       } else if (command.type === "SET_PAUSED") {
         this.syncTickerRunning();
       } else if (command.type === "SET_REDUCED_MOTION") {
-        this.cutEpilogueIfActive();
+        if (this.epilogue) {
+          this.cutEpilogueIfActive();
+          this.state = { ...completeStageAnimation(this.state), phase: "idle" };
+        }
+        this.clipDirector?.setReducedMotion(this.state.reducedMotion);
         this.cameraState = {
           ...this.cameraState,
           reducedMotion: this.state.reducedMotion,
@@ -1069,7 +1078,8 @@ export class StadiumStageController {
           neededPitchH
         );
         this.themeTextures.pitch = nextPitch;
-        if (this.pitchSprite) {
+        // A clip draws its own pitch. The idle one is still blank here and comes back when it ends.
+        if (this.pitchSprite && !this.clipDirector) {
           this.pitchSprite.texture = nextPitch.texture;
         }
         oldPitch.texture.destroy(true);
@@ -1914,6 +1924,7 @@ export class StadiumStageController {
       impactEmitted: false,
       netImpactApplied: false,
       fireworksTriggeredCount: 0,
+      celebrationFireworksFired: 0,
       squashTicksRemaining: 0,
       squashKind: "none",
       woodworkRattleRemainingMs: 0,
@@ -1943,6 +1954,7 @@ export class StadiumStageController {
       disableGimmicks: options.disableGimmicks ?? false,
       emittedCueKeys: new Set<string>(),
       edgeFlashTicksRemaining: 0,
+      edgeFlashPending: false,
       confettiSpawnAccumMs: 0,
       slideBaseX: null,
       slideSprayTickCounter: 0,
@@ -2377,7 +2389,8 @@ export class StadiumStageController {
       return;
     }
 
-    const dtMs = Math.min(50, ticker.deltaMS);
+    // One bad frame time would otherwise stop the clock for good.
+    const dtMs = ticker.deltaMS > 0 ? Math.min(50, ticker.deltaMS) : 0;
 
     if (this.reportFps) {
       this.fpsAccumMs += dtMs;
@@ -2480,15 +2493,7 @@ export class StadiumStageController {
             this.spawnConfettiParticles();
           }
         }
-        if (
-          !this.state.reducedMotion &&
-          this.celebrationScratch.fireworkSlot >= 0
-        ) {
-          this.spawnFireworkRing(
-            this.state.theme === "matchday",
-            (this.celebrationScratch.fireworkSlot % 2) as 0 | 1
-          );
-        }
+        this.spawnCelebrationFirework(ep);
       }
       for (let i = this.fxParticles.length - 1; i >= 0; i -= 1) {
         const p = this.fxParticles[i]!;
@@ -2882,8 +2887,10 @@ export class StadiumStageController {
         anim.outcome === "half_field")
     ) {
       anim.edgeFlashTicksRemaining = 1;
+      anim.edgeFlashPending = true;
     } else if (celebActive && this.celebrationScratch.roarPeakPulse) {
       anim.edgeFlashTicksRemaining = 1;
+      anim.edgeFlashPending = true;
     } else if (anim.edgeFlashTicksRemaining > 0) {
       anim.edgeFlashTicksRemaining -= 1;
     }
@@ -2896,6 +2903,9 @@ export class StadiumStageController {
         anim.confettiSpawnAccumMs -= 100;
         this.spawnConfettiParticles();
       }
+    }
+    if (celebActive) {
+      this.spawnCelebrationFirework(anim);
     }
     if (
       !reduced &&
@@ -2945,6 +2955,7 @@ export class StadiumStageController {
           frozenSample: sample,
           emittedCueKeys,
           confettiSpawnAccumMs,
+          celebrationFireworksFired: anim.celebrationFireworksFired,
           slideBaseX: anim.slideBaseX,
         };
         this.state = {
@@ -4046,7 +4057,9 @@ export class StadiumStageController {
     // 3. Contact / Roar 2px tier-colored edge flash around PB05a fit window (§A.6.4)
     if (this.edgeFlashGraphics) {
       this.edgeFlashGraphics.clear();
-      if (anim.edgeFlashTicksRemaining > 0 && !reduced) {
+      const flash = anim.edgeFlashTicksRemaining > 0 || anim.edgeFlashPending;
+      anim.edgeFlashPending = false;
+      if (flash && !reduced) {
         const win = this.presentConfig.window;
         const col = hexToNumber(
           getStageOutcomeHex(this.state.theme, anim.outcome)
@@ -4706,6 +4719,30 @@ export class StadiumStageController {
         maxLifeMs: 600,
       });
     }
+  }
+
+  /** Each slot of the celebration volley stays open for more than one tick and bursts once. */
+  private spawnCelebrationFirework(run: { celebrationFireworksFired: number }): void {
+    const slot = this.celebrationScratch.fireworkSlot;
+    if (slot < 0 || this.state.reducedMotion || (run.celebrationFireworksFired & (1 << slot)) !== 0) {
+      return;
+    }
+    run.celebrationFireworksFired |= 1 << slot;
+    this.spawnFireworkRing(this.state.theme === "matchday", (slot % 2) as 0 | 1);
+    // The volley's own spots lie behind the score bar, and beside the picture on a phone. Bring it
+    // into view, over the stands: never lower than the boards, where it would cover the players.
+    const ring = this.fireworkRings.at(-1);
+    const camera = this.clipDirector?.currentCamera;
+    if (!ring || !camera) {
+      return;
+    }
+    const win = this.presentConfig.window;
+    const boardsTopY = projectPitch({ xM: 0, yM: 1, zM: 0 }, camera).screenY;
+    this.fireworkRings[this.fireworkRings.length - 1] = {
+      ...ring,
+      x: Math.max(win.x + 30, Math.min(win.x + win.width - 30, ring.x)),
+      y: Math.max(ring.y, Math.min(win.y + 54, boardsTopY - 14)),
+    };
   }
 
   private spawnFireworkRing(matchdayPink: boolean, idx: 0 | 1): void {

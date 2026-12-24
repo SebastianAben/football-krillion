@@ -16,6 +16,8 @@ export type VerdictOutcomeKind = "correct" | "wrong" | "timeout";
 
 export interface MatchUiState {
   readonly beat: MatchUiBeat;
+  /** Starting again from Full Time: its card stays until the new match is there. */
+  readonly restarting: boolean;
   readonly promptIndex: number;
   readonly totalPrompts: number;
   readonly lastResolvedPromptIndex: number;
@@ -39,7 +41,12 @@ export interface MatchUiState {
 export type MatchUiAction =
   | { readonly type: "KICK_OFF_REQUESTED" }
   | { readonly type: "START_FAILED"; readonly message: string }
-  | { readonly type: "MATCH_STARTED"; readonly totalPrompts: number }
+  | {
+      readonly type: "MATCH_STARTED";
+      readonly totalPrompts: number;
+      /** Set when an interrupted match is picked up part-way. */
+      readonly promptIndex?: number;
+    }
   | { readonly type: "PREVIEW_ENDED"; readonly promptIndex: number }
   | { readonly type: "HIDE_KICKOFF_PLATE" }
   | {
@@ -82,6 +89,7 @@ export type MatchUiAction =
 export function createInitialMatchUiState(): MatchUiState {
   return {
     beat: "lobby",
+    restarting: false,
     promptIndex: 0,
     totalPrompts: 7,
     lastResolvedPromptIndex: -1,
@@ -155,6 +163,7 @@ export function matchUiReducer(
       return {
         ...createInitialMatchUiState(),
         beat: "starting",
+        restarting: state.beat === "summary",
       };
     }
 
@@ -176,7 +185,8 @@ export function matchUiReducer(
       return {
         ...createInitialMatchUiState(),
         beat: "preview",
-        promptIndex: 0,
+        promptIndex: action.promptIndex ?? 0,
+        lastResolvedPromptIndex: (action.promptIndex ?? 0) - 1,
         totalPrompts: Math.max(1, action.totalPrompts),
       };
     }

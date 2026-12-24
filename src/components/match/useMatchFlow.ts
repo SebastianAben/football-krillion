@@ -26,6 +26,7 @@ import { isSkinBonusActive, type SkinDefinition } from "@/contracts/skins";
 import type { StageCommand, StageCueId } from "@/contracts/stage";
 import type {
   AnswerEvaluationResult,
+  MatchState,
   MatchSummary,
   PromptCategory,
   TriviaPromptPublic,
@@ -37,6 +38,7 @@ import {
   hasAvailableMatchHint,
   matchReducer,
   rankAutocompleteSuggestions,
+  normalizeFootballText,
   selectNextGoalAnimation,
   type AutocompleteEntity,
   type AutocompleteSuggestion,
@@ -51,9 +53,7 @@ import type {
 } from "@/engine/stage/stadiumStageController";
 import {
   ApiRequestError,
-  DailyAlreadyPlayedError,
   DailyDateRolledError,
-  DailyInProgressError,
   type ServerMatchTiming,
 } from "@/repositories/api/apiClient";
 import {
@@ -97,7 +97,7 @@ export type MatchSoundEvent =
   | { readonly type: "tick"; readonly secondsLeft: 1 | 2 | 3 | 4 | 5 }
   | { readonly type: "kick_contact"; readonly outcome: GoalOutcome }
   | { readonly type: "ball_touch" }
-  | { readonly type: "stage_cue"; readonly cueId: StageCueId }
+  | { readonly type: "stage_cue"; readonly cueId: StageCueId; readonly tier?: GoalTier }
   | { readonly type: "goal"; readonly tier: GoalTier }
   | { readonly type: "miss"; readonly animationId: GoalAnimationId | null };
 
@@ -190,6 +190,34 @@ function buildResultAnnouncement(
   return `${title} ${result.basePoints} points${bonusPart}.${pickPart}`;
 }
 
+/** The server no longer has this match, or it was finished elsewhere (another tab). Retrying cannot help. */
+function isMatchGone(error: unknown): boolean {
+  return (
+    error instanceof ApiRequestError &&
+    (error.code === "MATCH_COMPLETED" || error.code === "MATCH_NOT_FOUND")
+  );
+}
+
+/** The server read the request and refused it. The same request would be refused again. */
+function isRefused(error: unknown): boolean {
+  return (
+    error instanceof ApiRequestError &&
+    error.status >= 400 &&
+    error.status < 500 &&
+    error.status !== 408 &&
+    error.status !== 429 &&
+    error.code !== "PREVIEW_ACTIVE"
+  );
+}
+
+/** The same Daily moved on somewhere else, such as a second tab. */
+function isOutOfStep(error: unknown): boolean {
+  return (
+    error instanceof ApiRequestError &&
+    (error.code === "PROMPT_ALREADY_ANSWERED" || error.code === "PROMPT_MISMATCH")
+  );
+}
+
 interface ServerTimedMatchRepository extends MatchRepository {
   advancePrompt?: (
     matchId: string,
@@ -202,6 +230,8 @@ interface ServerTimedMatchRepository extends MatchRepository {
  * Always anchors preview and answering deadlines monotonically to response arrival
  * (`performance.now()`) + authoritative durations so client wall-clock skew never
  * skips preview (409 PREVIEW_ACTIVE) or leaves input open past server cutoff.
+ * A retried advance returns the deadlines of the first one, so the time the server says
+ * has already passed is taken off. Both readings are from the server's own clock.
  */
 function resolvePerfDeadlines(
   timing: ServerMatchTiming | null,
@@ -218,7 +248,14 @@ function resolvePerfDeadlines(
     timing.answerDurationMs > 0
       ? timing.answerDurationMs
       : fallbackAnswerDurationMs;
-  const previewDeadlinePerfMs = nowPerf + MATCH_CONFIG.previewDurationMs;
+  const previewLeftMs = timing?.serverNowIso
+    ? Date.parse(timing.previewEndsAtIso) - Date.parse(timing.serverNowIso)
+    : NaN;
+  const previewDeadlinePerfMs =
+    nowPerf +
+    (Number.isFinite(previewLeftMs)
+      ? Math.min(MATCH_CONFIG.previewDurationMs, previewLeftMs)
+      : MATCH_CONFIG.previewDurationMs);
   return {
     previewDeadlinePerfMs,
     answerDeadlinePerfMs: previewDeadlinePerfMs + durationMs,
@@ -388,6 +425,8 @@ export function useMatchFlow({
   const uiRef = useRef(ui);
   const inputValueRef = useRef(inputValue);
   const answerDeadlineRef = useRef(answerDeadlinePerfMs);
+  const leaveDeadMatchRef = useRef<() => void>(() => {});
+  const resyncDailyRef = useRef<() => void>(() => {});
   const stageDispatchRef = useRef(stageDispatch);
   const getStagePlaybackRef = useRef(getStagePlayback);
   const onSelectModeRef = useRef(onSelectMode);
@@ -418,6 +457,15 @@ export function useMatchFlow({
 
   useEffect(() => () => {
     sessionRef.current += 1;
+  }, []);
+
+  // The picture is optional: if drawing fails, the match goes on with the clip's timing alone.
+  const sendToStage = useCallback((command: StageCommand) => {
+    try {
+      stageDispatchRef.current(command);
+    } catch (error) {
+      console.error("The stage could not run a command.", error);
+    }
   }, []);
 
   const isInMatch = isMatchUiInActiveMatch(ui.beat);
@@ -518,9 +566,9 @@ export function useMatchFlow({
       engine.pendingStageCommand
     ) {
       lastDispatchedSeqRef.current = engine.stageCommandSeq;
-      stageDispatchRef.current(engine.pendingStageCommand);
+      sendToStage(engine.pendingStageCommand);
     }
-  }, [engine.stageCommandSeq, engine.pendingStageCommand]);
+  }, [engine.stageCommandSeq, engine.pendingStageCommand, sendToStage]);
 
   // 1. Preview phase timer (3s) -> BEGIN_ANSWERING
   useEffect(() => {
@@ -548,7 +596,8 @@ export function useMatchFlow({
       setFrozenMsLeft(null);
       dispatchUi({ type: "PREVIEW_ENDED", promptIndex });
       onSoundEventRef.current?.({ type: "kickoff_whistle" });
-      setAnnouncement(`Kick off. ${Math.round(answerMs / 1000)} seconds.`);
+      const secondsLeft = Math.round(Math.max(0, nextAnswerDeadlinePerfMs - nowPerf) / 1000);
+      setAnnouncement(`Kick off. ${secondsLeft} seconds.`);
 
     };
 
@@ -818,6 +867,10 @@ export function useMatchFlow({
       return;
     }
     contactFiredRunKeyRef.current = runKey;
+    // Leaving the tab settles the shot at once. Its sounds would play over whatever the player opened.
+    if (document.hidden) {
+      return;
+    }
     onSoundEventRef.current?.({
       type: "kick_contact",
       outcome: lastResult.outcome,
@@ -856,7 +909,9 @@ export function useMatchFlow({
         lastResult.outcome === "miss"
           ? { type: "miss", animationId: lastResult.animationId ?? null }
           : { type: "goal", tier: lastResult.outcome };
-      onSoundEventRef.current?.(sound);
+      if (!document.hidden) {
+        onSoundEventRef.current?.(sound);
+      }
       setAnnouncement(
         buildResultAnnouncement(lastResult, engineRef.current.skinBonusActive)
       );
@@ -900,7 +955,12 @@ export function useMatchFlow({
           beat === "reveal_playing" ||
           beat === "reveal_holding"
         ) {
-          onSoundEventRef.current?.({ type: "stage_cue", cueId: event.cueId });
+          const outcome = engineRef.current.lastResult?.outcome;
+          onSoundEventRef.current?.({
+            type: "stage_cue",
+            cueId: event.cueId,
+            ...(outcome && outcome !== "miss" ? { tier: outcome } : {}),
+          });
         }
       } else if (event.type === "contact") {
         triggerKickContact(event.animationId);
@@ -939,7 +999,7 @@ export function useMatchFlow({
     function finishWithoutStage() {
       clearTimers();
       // Clear any paused or queued clip before claiming its remaining beats.
-      stageDispatchRef.current({ type: "RESET_STAGE" });
+      sendToStage({ type: "RESET_STAGE" });
       handleComplete();
     }
 
@@ -948,7 +1008,12 @@ export function useMatchFlow({
         finishWithoutStage();
         return;
       }
-      const playback = getStagePlaybackRef.current?.();
+      let playback: StagePlayback | undefined;
+      try {
+        playback = getStagePlaybackRef.current?.();
+      } catch {
+        // Same as no renderer: the clip timeline takes over below.
+      }
       if (!playback || playback.status === "unavailable") {
         fallbackTimers = [
           window.setTimeout(() => triggerKickContact(animationId), timeline.contactTimeMs),
@@ -993,6 +1058,7 @@ export function useMatchFlow({
     triggerKickContact,
     handleImpact,
     handleComplete,
+    sendToStage,
   ]);
 
   // 4. Advance prompt (or finalize summary after prompt 7)
@@ -1021,13 +1087,6 @@ export function useMatchFlow({
       const session = sessionRef.current;
       const promptIndex = currentUi.promptIndex;
 
-      if (
-        currentUi.beat === "reveal_playing" ||
-        currentUi.beat === "reveal_holding"
-      ) {
-        stageDispatchRef.current({ type: "RESET_STAGE" });
-      }
-
       const nextIndex = promptIndex + 1;
       if (nextIndex < currentEngine.totalPrompts) {
         if (hasServerTiming && currentEngine.matchId && timedMatchRepo.advancePrompt) {
@@ -1046,6 +1105,7 @@ export function useMatchFlow({
               if (sessionRef.current !== session) {
                 return;
               }
+              sendToStage({ type: "RESET_STAGE" });
               const deadlines = resolvePerfDeadlines(
                 advanced,
                 fallbackDurationMs
@@ -1069,9 +1129,15 @@ export function useMatchFlow({
                   }. Get ready.`
                 );
               }
-            } catch {
+            } catch (error) {
               if (sessionRef.current === session) {
-                onToastRef.current("Couldn't advance to the next prompt. Try again.");
+                if (isMatchGone(error)) {
+                  leaveDeadMatchRef.current();
+                } else if (currentEngine.mode === "daily" && isOutOfStep(error)) {
+                  resyncDailyRef.current();
+                } else {
+                  onToastRef.current("Couldn't advance to the next prompt. Try again.");
+                }
               }
             } finally {
               if (sessionRef.current === session) {
@@ -1082,6 +1148,7 @@ export function useMatchFlow({
           return;
         }
 
+        sendToStage({ type: "RESET_STAGE" });
         dispatchUi({ type: "ADVANCE_REQUESTED", promptIndex });
         const nowEpoch = Date.now();
         dispatchEngine({ type: "ADVANCE_PROMPT", nowMs: nowEpoch });
@@ -1110,6 +1177,7 @@ export function useMatchFlow({
       }
 
       // Finalizing match -> Full time
+      sendToStage({ type: "RESET_STAGE" });
       dispatchUi({ type: "ADVANCE_REQUESTED", promptIndex });
       const nowEpoch = Date.now();
       dispatchEngine({ type: "ADVANCE_PROMPT", nowMs: nowEpoch });
@@ -1164,7 +1232,7 @@ export function useMatchFlow({
         }
       })();
     },
-    [hasServerTiming, matchRepo, syncPendingTimeout, timedMatchRepo, triviaRepo]
+    [hasServerTiming, matchRepo, sendToStage, syncPendingTimeout, timedMatchRepo, triviaRepo]
   );
 
   // 5. Reveal reading hold auto-advance timer + visibility pause/resume
@@ -1198,7 +1266,154 @@ export function useMatchFlow({
     };
   }, [ui.beat, ui.holdPaused, ui.holdRemainingMs, ui.promptIndex, advancePrompt]);
 
-  // 6. Start a match
+  // 6. Start or resume a match
+  const enterMatch = useCallback(
+    (match: MatchState) => {
+      const isResync = isMatchUiInActiveMatch(uiRef.current.beat);
+      const nowEpoch = Date.now();
+      const serverTiming =
+        hasServerTiming && timedMatchRepo.getMatchTiming
+          ? timedMatchRepo.getMatchTiming(match.matchId)
+          : null;
+      const deadlines = resolvePerfDeadlines(
+        serverTiming,
+        getEffectiveAnswerDurationMs(match.mode, equippedSkin)
+      );
+
+      firedTicksRef.current.clear();
+      contactFiredRunKeyRef.current = null;
+      impactFiredRunKeyRef.current = null;
+      setRareExamples({});
+      setInputValue("");
+      setRawInputs(
+        match.prompts.map((_, index) => {
+          const played = match.results[index];
+          return played?.matchedCanonicalName ?? played?.normalizedInput ?? "";
+        })
+      );
+      setFrozenMsLeft(null);
+      setCheckingSlow(false);
+      setAnswerDeadlinePerfMs(null);
+      pendingServerAnswerDeadlineRef.current = serverTiming
+        ? deadlines.answerDeadlinePerfMs
+        : null;
+      pendingTimeoutRef.current = null;
+      pendingTimeoutSyncRef.current = null;
+      setPreviewDeadlinePerfMs(deadlines.previewDeadlinePerfMs);
+      submittingRef.current = false;
+      advancingRef.current = false;
+
+      if (isResync) {
+        sendToStage({ type: "RESET_STAGE" });
+        dispatchUi({ type: "QUIT_TO_LOBBY" });
+      }
+      dispatchEngine({
+        type: "START_MATCH",
+        matchId: match.matchId,
+        mode: match.mode,
+        theme,
+        prompts: match.prompts,
+        equippedSkin,
+        nowMs: nowEpoch,
+        dailyDateUtc: match.dailyDateUtc,
+        answerDurationMs: serverTiming?.answerDurationMs,
+        results: match.results,
+        currentPromptIndex: match.currentPromptIndex,
+      });
+      dispatchUi({
+        type: "MATCH_STARTED",
+        totalPrompts: match.prompts.length,
+        promptIndex: match.currentPromptIndex,
+      });
+      onSoundEventRef.current?.({ type: "prompt_preview" });
+
+      const prompt = match.prompts[match.currentPromptIndex];
+      if (prompt) {
+        setAnnouncement(
+          `Prompt ${match.currentPromptIndex + 1} of ${match.prompts.length}. ${
+            PROMPT_CATEGORY_SPOKEN[prompt.category]
+          }. Get ready.`
+        );
+      }
+    },
+    [theme, equippedSkin, hasServerTiming, timedMatchRepo, sendToStage]
+  );
+
+  /** Clears the match on this screen. The server's copy is left as it is. */
+  const leaveMatch = useCallback(() => {
+    sessionRef.current += 1;
+    submittingRef.current = false;
+    advancingRef.current = false;
+    kickoffRef.current = false;
+    pendingServerAnswerDeadlineRef.current = null;
+    pendingTimeoutRef.current = null;
+    pendingTimeoutSyncRef.current = null;
+    firedTicksRef.current.clear();
+    contactFiredRunKeyRef.current = null;
+    impactFiredRunKeyRef.current = null;
+    setInputValue("");
+    setFrozenMsLeft(null);
+    setPreviewDeadlinePerfMs(null);
+    setAnswerDeadlinePerfMs(null);
+    setCheckingSlow(false);
+    setRareExamples({});
+    dispatchUi({ type: "QUIT_TO_LOBBY" });
+    dispatchEngine({ type: "ABORT_MATCH" });
+  }, []);
+
+  /** Continues today's Daily from the server's current prompt, with the server's clock. */
+  const resumeDaily = useCallback(
+    async (matchId: string, session: number) => {
+      try {
+        if (!matchRepo.resumeMatch) {
+          throw new Error("This repository cannot resume a match.");
+        }
+        const resumed = await matchRepo.resumeMatch(matchId);
+        if (sessionRef.current !== session) {
+          return;
+        }
+        if (resumed.results.length < resumed.prompts.length) {
+          enterMatch(resumed);
+          return;
+        }
+        // Every prompt was played. Only the final whistle was missing.
+        const summary = await matchRepo.completeMatch(matchId);
+        if (sessionRef.current !== session) {
+          return;
+        }
+        leaveMatch();
+        onDailyAlreadyPlayedRef.current?.({
+          existingMatchId: matchId,
+          summary,
+          completedHere: true,
+        });
+        onToastRef.current("Full time. Today's Daily is complete.");
+      } catch (error) {
+        if (sessionRef.current !== session) {
+          return;
+        }
+        leaveMatch();
+        // Reads the attempt back from the server, so the lobby shows where it stands.
+        onDailyAlreadyPlayedRef.current?.({ existingMatchId: matchId, completedHere: false });
+        onToastRef.current(
+          isMatchGone(error)
+            ? "You've already played today's Daily."
+            : "Couldn't resume your Daily. Try again."
+        );
+      }
+    },
+    [enterMatch, leaveMatch, matchRepo]
+  );
+
+  useEffect(() => {
+    resyncDailyRef.current = () => {
+      const { matchId } = engineRef.current;
+      if (matchId) {
+        void resumeDaily(matchId, ++sessionRef.current);
+      }
+    };
+  }, [resumeDaily]);
+
   const startMatch = useCallback(
     async (overrideMode?: GameMode) => {
       const { beat } = uiRef.current;
@@ -1210,7 +1425,6 @@ export function useMatchFlow({
       const targetMode = overrideMode ?? mode;
 
       dispatchUi({ type: "KICK_OFF_REQUESTED" });
-      setRareExamples({});
       setShareFallbackOpen(false);
       setShareFallbackTextOverride(null);
       setReportSheetOpen(false);
@@ -1237,57 +1451,7 @@ export function useMatchFlow({
         if (sessionRef.current !== session) {
           return;
         }
-        const nowEpoch = Date.now();
-        const serverTiming =
-          hasServerTiming && timedMatchRepo.getMatchTiming
-            ? timedMatchRepo.getMatchTiming(created.matchId)
-            : null;
-        const deadlines = resolvePerfDeadlines(
-          serverTiming,
-          getEffectiveAnswerDurationMs(targetMode, equippedSkin)
-        );
-
-        firedTicksRef.current.clear();
-        contactFiredRunKeyRef.current = null;
-        impactFiredRunKeyRef.current = null;
-        setInputValue("");
-        setRawInputs(new Array<string>(created.prompts.length).fill(""));
-        setFrozenMsLeft(null);
-        setAnswerDeadlinePerfMs(null);
-        pendingServerAnswerDeadlineRef.current = serverTiming
-          ? deadlines.answerDeadlinePerfMs
-          : null;
-        pendingTimeoutRef.current = null;
-        pendingTimeoutSyncRef.current = null;
-        setPreviewDeadlinePerfMs(deadlines.previewDeadlinePerfMs);
-        submittingRef.current = false;
-        advancingRef.current = false;
-
-        dispatchEngine({
-          type: "START_MATCH",
-          matchId: created.matchId,
-          mode: targetMode,
-          theme,
-          prompts: created.prompts,
-          equippedSkin,
-          nowMs: nowEpoch,
-          dailyDateUtc: created.dailyDateUtc,
-          answerDurationMs: serverTiming?.answerDurationMs,
-        });
-        dispatchUi({
-          type: "MATCH_STARTED",
-          totalPrompts: created.prompts.length,
-        });
-        onSoundEventRef.current?.({ type: "prompt_preview" });
-
-        const firstPrompt = created.prompts[0];
-        if (firstPrompt) {
-          setAnnouncement(
-            `Prompt 1 of ${created.prompts.length}. ${
-              PROMPT_CATEGORY_SPOKEN[firstPrompt.category]
-            }. Get ready.`
-          );
-        }
+        enterMatch(created);
       } catch (error) {
         if (sessionRef.current !== session) {
           return;
@@ -1311,48 +1475,25 @@ export function useMatchFlow({
           return;
         }
 
-        if (
-          error instanceof DailyAlreadyPlayedError ||
-          error instanceof DailyInProgressError ||
-          (error instanceof ApiRequestError &&
-            error.status === 409 &&
-            (error.code === "DAILY_ALREADY_PLAYED" ||
-              error.code === "DAILY_IN_PROGRESS"))
-        ) {
-          const details = error.details as
-            | {
-                readonly existingMatchId?: string;
-                readonly matchId?: string;
-                readonly summary?: MatchSummary;
-              }
-            | undefined;
-          const existingMatchId =
-            details?.existingMatchId ?? details?.matchId ?? "";
-          let resolvedSummary = details?.summary;
-          let completedHere = false;
+        const refusal = error instanceof ApiRequestError ? error : null;
+        const existingMatchId = String(
+          refusal?.details?.existingMatchId ?? refusal?.details?.matchId ?? ""
+        );
 
-          if (!resolvedSummary && existingMatchId) {
-            try {
-              resolvedSummary = await matchRepo.completeMatch(existingMatchId, {
-                forfeit: true,
-              });
-              completedHere = true;
-            } catch {
-              // Best effort forfeit; lobby still refreshes server status.
-            }
-          }
+        if (refusal?.code === "DAILY_IN_PROGRESS" && existingMatchId) {
+          await resumeDaily(existingMatchId, session);
+          return;
+        }
 
-          if (sessionRef.current !== session) {
-            return;
-          }
+        if (refusal?.code === "DAILY_ALREADY_PLAYED") {
           dispatchUi({
             type: "START_FAILED",
             message: "You've already played today's Daily.",
           });
           onDailyAlreadyPlayedRef.current?.({
             existingMatchId,
-            summary: resolvedSummary,
-            completedHere,
+            summary: refusal.details?.summary as MatchSummary | undefined,
+            completedHere: false,
           });
           onToastRef.current("You've already played today's Daily.");
           return;
@@ -1369,7 +1510,7 @@ export function useMatchFlow({
         }
       }
     },
-    [mode, theme, equippedSkin, hasServerTiming, matchRepo, timedMatchRepo]
+    [mode, theme, equippedSkin, matchRepo, enterMatch, resumeDaily]
   );
 
   // 7. Submit answer with retry backoff
@@ -1433,11 +1574,21 @@ export function useMatchFlow({
               .catch(() => {});
 
             return;
-          } catch {
+          } catch (error) {
             if (sessionRef.current !== session) {
               return;
             }
-            const nextDelay = retryDelays[attempt];
+            if (isMatchGone(error)) {
+              setCheckingSlow(false);
+              leaveDeadMatchRef.current();
+              return;
+            }
+            if (currentEngine.mode === "daily" && isOutOfStep(error)) {
+              setCheckingSlow(false);
+              resyncDailyRef.current();
+              return;
+            }
+            const nextDelay = isRefused(error) ? undefined : retryDelays[attempt];
             if (nextDelay === undefined) {
               setCheckingSlow(false);
               dispatchUi({
@@ -1477,15 +1628,25 @@ export function useMatchFlow({
         return;
       }
 
-      submittingRef.current = true;
+      if (normalizeFootballText(trimmed).length === 0) {
+        // Only punctuation or emoji. The server would book it as "no answer".
+        onToastRef.current("Type a name first.");
+        return;
+      }
+
       const promptIndex = currentUi.promptIndex;
-
-      onSoundEventRef.current?.({ type: "lock_in" });
-
       const remaining =
         answerDeadlineRef.current !== null
           ? Math.max(0, answerDeadlineRef.current - getPerfNow())
           : 0;
+      if (answerDeadlineRef.current !== null && remaining === 0) {
+        // The clock shows 0 but its timer has not run yet (busy or sleeping device).
+        triggerTimeout(promptIndex);
+        return;
+      }
+
+      submittingRef.current = true;
+      onSoundEventRef.current?.({ type: "lock_in" });
       setFrozenMsLeft(remaining);
       setInputValue(trimmed);
       setRawInputs((prev) => {
@@ -1502,7 +1663,7 @@ export function useMatchFlow({
 
       void executeSubmission(trimmed, promptIndex);
     },
-    [executeSubmission]
+    [executeSubmission, triggerTimeout]
   );
 
   const submitSuggestion = useCallback(
@@ -1564,6 +1725,12 @@ export function useMatchFlow({
     dispatchUi({ type: "SET_HINT_LOADING", loading: true });
     try {
       const hint = await triviaRepo.requestHint(currentEngine.matchId, prompt.id);
+      if (sessionRef.current !== session) {
+        return;
+      }
+      if (hint) {
+        dispatchEngine({ type: "HINT_SPENT" });
+      }
       if (!isCurrentPrompt()) {
         return;
       }
@@ -1604,24 +1771,7 @@ export function useMatchFlow({
       activeEngine.matchId !== null &&
       isMatchUiInActiveMatch(activeUi.beat);
 
-    sessionRef.current += 1;
-    submittingRef.current = false;
-    advancingRef.current = false;
-    kickoffRef.current = false;
-    pendingServerAnswerDeadlineRef.current = null;
-    pendingTimeoutRef.current = null;
-    pendingTimeoutSyncRef.current = null;
-    firedTicksRef.current.clear();
-    contactFiredRunKeyRef.current = null;
-    impactFiredRunKeyRef.current = null;
-    setInputValue("");
-    setFrozenMsLeft(null);
-    setPreviewDeadlinePerfMs(null);
-    setAnswerDeadlinePerfMs(null);
-    setCheckingSlow(false);
-    setRareExamples({});
-    dispatchUi({ type: "QUIT_TO_LOBBY" });
-    dispatchEngine({ type: "ABORT_MATCH" });
+    leaveMatch();
 
     if (shouldForfeitDaily && activeEngine.matchId) {
       const forfeitMatchId = activeEngine.matchId;
@@ -1636,7 +1786,18 @@ export function useMatchFlow({
           onMatchCompletedRef.current?.(fallbackSummary, promptIds);
         });
     }
-  }, [matchRepo]);
+  }, [leaveMatch, matchRepo]);
+
+  useEffect(() => {
+    leaveDeadMatchRef.current = () => {
+      const wasDaily = engineRef.current.mode === "daily";
+      // For Daily this also reads the finished result back from the server.
+      quitToLobby();
+      onToastRef.current(
+        wasDaily ? "You've already played today's Daily." : "This match is over. Start a new one."
+      );
+    };
+  }, [quitToLobby]);
 
   const switchModeFromSummary = useCallback(() => {
     quitToLobby();

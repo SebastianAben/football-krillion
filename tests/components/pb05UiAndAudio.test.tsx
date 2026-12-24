@@ -847,8 +847,8 @@ describe("PB05-6, PB05-7 & PB05-8 — Shell integration: Daily status fetch, UTC
     }
   );
 
-  it.each(["unfinished", "already played"] as const)(
-    "only credits client-completed duplicate starts (%s)",
+  it.each(["only the final whistle missing", "already played"] as const)(
+    "only credits a Daily this device finishes itself (%s)",
     async (scenario) => {
       const store = createMemoryKeyValueStore();
       const prefsRepo = createLocalUserPreferencesRepository(store);
@@ -857,7 +857,7 @@ describe("PB05-6, PB05-7 & PB05-8 — Shell integration: Daily status fetch, UTC
       const skinInventoryRepo = createLocalSkinInventoryRepository(store);
       const matchId = "fk-daily-duplicate";
       const summary = makeSummary("daily", { matchId });
-      const shouldComplete = scenario === "unfinished";
+      const shouldComplete = scenario === "only the final whistle missing";
       const completeMatch = vi.fn(async () => summary);
       const options = makeFlowOptions();
       render(
@@ -875,6 +875,11 @@ describe("PB05-6, PB05-7 & PB05-8 — Shell integration: Daily status fetch, UTC
                 ? new DailyInProgressError("Daily in progress", { matchId })
                 : new DailyAlreadyPlayedError("Daily already played", { existingMatchId: matchId, summary });
             },
+            resumeMatch: async () => ({
+              ...(await options.matchRepo.createMatch()),
+              matchId,
+              results: summary.results,
+            }),
             completeMatch,
           }}
           triviaRepo={options.triviaRepo}
@@ -1162,11 +1167,9 @@ describe("PB05-8 & Match Flow — Daily forfeit lock, Casual recentPromptIds + w
     });
   });
 
-  it("handles 409 DAILY_ALREADY_PLAYED with in-progress attempt by forfeiting and forwarding summary", async () => {
-    const forfeitedSummary = makeSummary("daily", {
-      matchId: "fk-daily-existing",
-    });
-    const completeMatch = vi.fn(async () => forfeitedSummary);
+  it("409 DAILY_ALREADY_PLAYED forwards the stored summary and completes nothing", async () => {
+    const summary = makeSummary("daily", { matchId: "fk-daily-existing" });
+    const completeMatch = vi.fn(async () => summary);
     const onDailyAlreadyPlayed = vi.fn();
     const onToast = vi.fn();
 
@@ -1184,7 +1187,7 @@ describe("PB05-8 & Match Flow — Daily forfeit lock, Casual recentPromptIds + w
           createMatch: vi.fn(async () => {
             throw new DailyAlreadyPlayedError(
               "You've already played today's Daily.",
-              { existingMatchId: "fk-daily-existing" }
+              { existingMatchId: "fk-daily-existing", summary }
             );
           }),
           getMatch: vi.fn(),
@@ -1199,13 +1202,11 @@ describe("PB05-8 & Match Flow — Daily forfeit lock, Casual recentPromptIds + w
       await result.current.startMatch("daily");
     });
 
-    expect(completeMatch).toHaveBeenCalledWith("fk-daily-existing", {
-      forfeit: true,
-    });
+    expect(completeMatch).not.toHaveBeenCalled();
     expect(onDailyAlreadyPlayed).toHaveBeenCalledWith({
       existingMatchId: "fk-daily-existing",
-      summary: forfeitedSummary,
-      completedHere: true,
+      summary,
+      completedHere: false,
     });
     expect(onToast).toHaveBeenCalledWith(
       "You've already played today's Daily."

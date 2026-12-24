@@ -339,9 +339,9 @@ describe("Phase 1 bug fixes — client match flow, reducer & daily helpers", () 
     expect(withInvalid.lastResult?.animationId).toMatch(/^miss_/);
   });
 
-  it("P2: handles 409 DAILY_IN_PROGRESS from createMatch by forfeiting and forwarding summary", async () => {
-    const forfeitedSummary = makeSummary("daily", "fk-daily-in-prog");
-    const completeMatch = vi.fn(async () => forfeitedSummary);
+  it("P2: 409 DAILY_IN_PROGRESS picks the match up at its current prompt and never forfeits it", async () => {
+    const completeMatch = vi.fn(async () => makeSummary("daily", "fk-daily-in-prog"));
+    const resumeMatch = vi.fn(async () => makeCreatedMatch("daily", "fk-daily-in-prog"));
     const onDailyAlreadyPlayed = vi.fn();
     const onToast = vi.fn();
 
@@ -360,6 +360,7 @@ describe("Phase 1 bug fixes — client match flow, reducer & daily helpers", () 
             throw new DailyInProgressError("In progress", { matchId: "fk-daily-in-prog" });
           }),
           getMatch: vi.fn(),
+          resumeMatch,
           recordAnswerResult: vi.fn(),
           completeMatch,
           listRecentMatches: vi.fn(async () => []),
@@ -372,13 +373,11 @@ describe("Phase 1 bug fixes — client match flow, reducer & daily helpers", () 
       await result.current.startMatch("daily");
     });
 
-    expect(completeMatch).toHaveBeenCalledWith("fk-daily-in-prog", { forfeit: true });
-    expect(onDailyAlreadyPlayed).toHaveBeenCalledWith({
-      existingMatchId: "fk-daily-in-prog",
-      summary: forfeitedSummary,
-      completedHere: true,
-    });
-    expect(onToast).toHaveBeenCalledWith("You've already played today's Daily.");
+    expect(resumeMatch).toHaveBeenCalledWith("fk-daily-in-prog");
+    expect(completeMatch).not.toHaveBeenCalled();
+    expect(onDailyAlreadyPlayed).not.toHaveBeenCalled();
+    expect(result.current.ui.beat).toBe("preview");
+    expect(result.current.engine.matchId).toBe("fk-daily-in-prog");
   });
 
   it("USER DECISION & P2: offline Daily quit after only a timeout marks provisional=true, forfeitedWithoutAnswers=true, 0 coins; after a submitted answer marks forfeitedWithoutAnswers=false", async () => {

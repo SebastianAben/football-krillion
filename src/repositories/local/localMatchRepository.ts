@@ -65,7 +65,14 @@ export function createLocalMatchRepository(
     }
     try {
       const parsed: unknown = JSON.parse(raw);
-      return Array.isArray(parsed) ? (parsed as MatchSummary[]) : [];
+      return Array.isArray(parsed)
+        ? (parsed as (MatchSummary | null)[]).filter(
+            (item): item is MatchSummary =>
+              typeof item?.matchId === "string" &&
+              typeof item.completedAtIso === "string" &&
+              Array.isArray(item.results)
+          )
+        : [];
     } catch {
       return [];
     }

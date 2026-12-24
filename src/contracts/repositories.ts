@@ -145,6 +145,8 @@ export interface DailyProgressRepository {
 export interface MatchRepository {
   createMatch(input: CreateMatchInput): Promise<MatchState>;
   getMatch(matchId: string): Promise<MatchState | null>;
+  /** Picks up an interrupted Daily at its current prompt. The clock kept running meanwhile. */
+  resumeMatch?(matchId: string): Promise<MatchState>;
   recordAnswerResult(
     matchId: string,
     result: AnswerEvaluationResult

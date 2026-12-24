@@ -72,31 +72,36 @@ function sanitizePreferences(raw: unknown): UserPreferences {
 export function createLocalUserPreferencesRepository(
   store: KeyValueStore = createSafeLocalStorage()
 ): UserPreferencesRepository {
+  function read(): UserPreferences {
+    const serialized = store.getItem(LOCAL_PREFERENCES_STORAGE_KEY);
+    if (!serialized) {
+      return {
+        ...DEFAULT_USER_PREFERENCES,
+        updatedAtIso: new Date().toISOString(),
+      };
+    }
+
+    try {
+      const parsed: unknown = JSON.parse(serialized);
+      return sanitizePreferences(parsed);
+    } catch {
+      return {
+        ...DEFAULT_USER_PREFERENCES,
+        updatedAtIso: new Date().toISOString(),
+      };
+    }
+  }
+
   return {
     async getPreferences(): Promise<UserPreferences> {
-      const serialized = store.getItem(LOCAL_PREFERENCES_STORAGE_KEY);
-      if (!serialized) {
-        return {
-          ...DEFAULT_USER_PREFERENCES,
-          updatedAtIso: new Date().toISOString(),
-        };
-      }
-
-      try {
-        const parsed: unknown = JSON.parse(serialized);
-        return sanitizePreferences(parsed);
-      } catch {
-        return {
-          ...DEFAULT_USER_PREFERENCES,
-          updatedAtIso: new Date().toISOString(),
-        };
-      }
+      return read();
     },
 
     async savePreferences(
       patch: UserPreferencesPatch
     ): Promise<UserPreferences> {
-      const current = await this.getPreferences();
+      // No await between read and write: two saves at once would drop one of the changes.
+      const current = read();
       const next: UserPreferences = sanitizePreferences({
         ...current,
         ...patch,

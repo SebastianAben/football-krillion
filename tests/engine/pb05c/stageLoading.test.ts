@@ -68,6 +68,75 @@ describe("graphics context restored mid-clip", () => {
   });
 });
 
+describe("the clock and the settings during a clip", () => {
+  const run = (stage: StadiumStageController, ms: number, fps = 60) => {
+    for (let t = 0; t < ms; t += 1000 / fps) pixi.tick({ deltaMS: 1000 / fps, FPS: fps });
+  };
+
+  it("reduced motion switched on mid-clip stops the camera move", async () => {
+    const { stage } = await boot();
+    play(stage, "screamer_30_yard_thunderbastard");
+    run(stage, 330);
+    stage.dispatch({ type: "SET_REDUCED_MOTION", reducedMotion: true });
+    const labels = new Set<string | null>();
+    for (let i = 0; i < 60; i += 1) {
+      pixi.tick({ deltaMS: 1000 / 60, FPS: 60 });
+      labels.add(stage.getHybridDebugInfo().cameraLabel);
+    }
+    expect([...labels]).toEqual(["wide"]);
+    stage.destroy();
+  });
+
+  it.each([30, 60, 120])("the flash at contact is drawn once at %i fps", async (fps) => {
+    const { stage } = await boot();
+    const fill = vi.spyOn(stage["edgeFlashGraphics"]!, "fill");
+    play(stage, "screamer_30_yard_thunderbastard");
+    run(stage, 1500, fps);
+    expect(fill.mock.calls.length).toBeGreaterThanOrEqual(1);
+    expect(fill.mock.calls.length).toBeLessThanOrEqual(2);
+    stage.destroy();
+  });
+
+  it.each([
+    ["half_field_center_circle_lob", 2900],
+    ["half_field_halfway_meteor_strike", 2700],
+  ] as const)("%s: the shrug has its volley of three, one ring at a time", async (clip, shrugMs) => {
+    for (const reducedMotion of [false, true]) {
+      const { stage, settle } = await boot();
+      await settle(library);
+      const spawn = vi.spyOn(stage as never as { spawnFireworkRing: () => void }, "spawnFireworkRing");
+      if (reducedMotion) stage.dispatch({ type: "SET_REDUCED_MOTION", reducedMotion: true });
+      play(stage, clip);
+      run(stage, shrugMs - 50);
+      spawn.mockClear();
+      run(stage, 1400);
+      expect(spawn).toHaveBeenCalledTimes(reducedMotion ? 0 : 3);
+      stage.destroy();
+    }
+  });
+
+  it("reduced motion switched on during the celebration leaves the stage idle", async () => {
+    const { stage, settle } = await boot();
+    await settle(library);
+    play(stage, "half_field_center_circle_lob");
+    for (let i = 0; i < 400 && !stage["epilogue"]; i += 1) run(stage, 16);
+    expect(stage["epilogue"]).not.toBeNull();
+    stage.dispatch({ type: "SET_REDUCED_MOTION", reducedMotion: true });
+    expect(stage.getState().phase).toBe("idle");
+    stage.destroy();
+  });
+
+  it("one frame without a valid time does not stop the stage", async () => {
+    const { stage } = await boot();
+    play(stage, "outside_box_top_bins_curler");
+    pixi.tick({ deltaMS: NaN, FPS: 0 });
+    run(stage, 500);
+    expect(stage.getPlayback()).toMatchObject({ status: "playing" });
+    expect((stage.getPlayback() as { elapsedMs: number }).elapsedMs).toBeGreaterThan(400);
+    stage.destroy();
+  });
+});
+
 describe("scene sheets load behind the first picture", () => {
   it("the stage is ready and ordinary clips play while they load", async () => {
     const { stage } = await boot();

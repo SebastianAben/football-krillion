@@ -429,14 +429,13 @@ export function sampleGenericCelebration(
       out.fireworkSlot = 0;
       out.cueKey = "celeb_fw_0";
       out.cueId = "firework_pop";
+    } else if (!reducedMotion && shrugMs >= 180 && shrugMs < 205) {
+      out.fireworkSlot = 1;
     }
   } else if (shrugMs < 466) {
     out.frameId = "swagger_0";
     out.cueKey = "celeb_cheer";
     out.cueId = "cheer_swell";
-    if (!reducedMotion && shrugMs >= 180 && shrugMs < 205) {
-      out.fireworkSlot = 1;
-    }
   } else if (shrugMs < 700) {
     out.frameId = "celebrate_point";
     if (!reducedMotion && shrugMs < 495) {

@@ -157,7 +157,7 @@ function SkinCard({
         <span className="flex min-w-0 flex-1 flex-col gap-1">
           <span className="flex items-center justify-between gap-1">
             <span
-              className="font-display text-display-1 leading-none"
+              className="font-display text-display-1 leading-none whitespace-nowrap"
               style={{ color: rarity.colorVar }}
             >
               <span aria-hidden="true">{rarity.glyph}</span> {skin.rarity}

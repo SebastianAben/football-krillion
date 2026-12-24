@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
+import { MATCH_CONFIG } from "@/contracts/game";
 import type { TriviaPromptPublic } from "@/contracts/trivia";
 import { Sheet } from "@/components/ui/Sheet";
 
@@ -36,6 +37,7 @@ export function ReportMissingAnswerSheet({
   const [answer, setAnswer] = useState("");
   const [note, setNote] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     if (!open) {
@@ -47,6 +49,7 @@ export function ReportMissingAnswerSheet({
       setAnswer("");
       setNote("");
       setSubmitting(false);
+      setFailed(false);
     }, 0);
     return () => window.clearTimeout(reset);
   }, [open, defaultIdx, prompts]);
@@ -57,12 +60,15 @@ export function ReportMissingAnswerSheet({
       return;
     }
     setSubmitting(true);
+    setFailed(false);
     try {
       await onSubmit({
         promptId: selectedPromptId,
         answer: answer.trim(),
         note: note.trim(),
       });
+    } catch {
+      setFailed(true);
     } finally {
       setSubmitting(false);
     }
@@ -103,6 +109,7 @@ export function ReportMissingAnswerSheet({
             id="fk-report-answer"
             type="text"
             required
+            maxLength={MATCH_CONFIG.maxAnswerLength}
             value={answer}
             onChange={(e) => setAnswer(e.target.value)}
             placeholder="Type a name…"
@@ -120,6 +127,7 @@ export function ReportMissingAnswerSheet({
           <textarea
             id="fk-report-note"
             rows={3}
+            maxLength={MATCH_CONFIG.maxReportNoteLength}
             value={note}
             onChange={(e) => setNote(e.target.value)}
             className="w-full rounded-control border border-line-strong bg-raised p-3 text-base text-fg placeholder:text-fg-muted focus-visible:outline-2 focus-visible:outline-focus"
@@ -127,8 +135,14 @@ export function ReportMissingAnswerSheet({
         </div>
 
         <p className="text-xs text-fg-muted">
-          Reports are saved on this device until reporting goes live.
+          We read reports to fill gaps in the answer lists. Your score stays the same.
         </p>
+
+        {failed ? (
+          <p role="alert" className="text-xs font-semibold text-danger">
+            Couldn&apos;t send the report. Try again.
+          </p>
+        ) : null}
 
         <div className="grid grid-cols-2 gap-2 pt-1">
           <button

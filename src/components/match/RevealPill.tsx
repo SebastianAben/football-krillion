@@ -151,7 +151,7 @@ export function RevealPill({
         <div className="reveal-pill__surface notch-panel" role="group" aria-label="Shot result" style={{ borderColor }}>
           <div className="min-w-0">
             <div className="flex min-w-0 items-center gap-1.5 md:gap-2">
-              <span className="shrink-0"><GoalPips outcome={result.outcome} size="sm" /></span>
+              <span className="hidden shrink-0 min-[412px]:inline"><GoalPips outcome={result.outcome} size="sm" /></span>
               <span
                 title={chipLabel}
                 className="notch-chip min-w-0 truncate border px-1.5 font-display text-display-1 uppercase"
@@ -170,7 +170,7 @@ export function RevealPill({
                 <span
                   data-testid="reveal-skin-bonus-pill"
                   aria-label={`Skin bonus ${result.skinBonusPoints}`}
-                  className={`notch-chip tabular shrink-0 border border-emerald px-1.5 text-xs font-semibold text-emerald transition-opacity duration-[160ms] ${
+                  className={`notch-chip tabular hidden shrink-0 border border-emerald px-1.5 text-xs font-semibold text-emerald transition-opacity min-[412px]:inline-flex duration-[160ms] ${
                     bonusVisible ? "opacity-100" : "opacity-0"
                   }`}
                   style={{ backgroundColor: tintedChipBackground("var(--fk-emerald)") }}
@@ -185,6 +185,9 @@ export function RevealPill({
               ) : null}
             </div>
             <p className="truncate text-xs font-medium text-fg-secondary md:text-sm" title={upgrade ? `${upgrade} · ${detail}` : detail}>
+              {skinBonusActive && result.skinBonusPoints > 0 ? (
+                <span className="text-emerald min-[412px]:hidden">+{result.skinBonusPoints} skin bonus · </span>
+              ) : null}
               {upgrade ? <span className="md:hidden">{upgrade} · </span> : null}
               {answer}
               {pickRate ? <> · <span data-testid="reveal-pick-rate">{pickRate}</span></> : null}
@@ -196,10 +199,11 @@ export function RevealPill({
             type="button"
             onClick={onNext}
             data-testid="next-prompt-button"
-            className="btn btn-primary h-11 min-w-28 md:h-12 md:min-w-40"
+            aria-label={isLastPrompt ? "Full time" : "Next prompt"}
+            className="btn btn-primary h-11 min-w-20 min-[412px]:min-w-28 md:h-12 md:min-w-40"
           >
             <span className="btn-face px-2 text-sm md:px-4 md:text-base">
-              {isLastPrompt ? "Full time" : "Next prompt"}
+              {isLastPrompt ? "Full time" : <>Next<span className="hidden min-[412px]:inline">&nbsp;prompt</span></>}
               <span aria-hidden="true" className="reveal-pill__enter-key">⏎</span>
             </span>
           </button>

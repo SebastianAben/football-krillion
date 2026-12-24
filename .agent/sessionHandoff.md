@@ -4,10 +4,23 @@
 | --- | --- |
 | Terakhir diperbarui | 24 Desember 2026 |
 | Branch aktif | `main` |
-| Fase saat ini | Phase 1 — `PB05c` S0–S12 selesai dan disetujui pemilik; bug hunt 3 agent berjalan |
-| PBI berikutnya | Perbaikan temuan bug hunt, uji perangkat fisik (`PB05`), lalu Phase 2 (`PB06`) |
+| Fase saat ini | Phase 1 — `PB05c` S0–S12 selesai; bug hunt selesai, diperbaiki, dan di-commit (§0t); temuan visual A3–A5, A10–A12 disetujui untuk diperbaiki |
+| PBI berikutnya | Keputusan pemilik soal temuan visual §0t, uji perangkat fisik (`PB05`), lalu Phase 2 (`PB06`) |
 
 ---
+
+## 0t. Bug hunt 4 agent (24 Desember 2026)
+
+Agent: opus 5.6 xhigh (A: stage, animasi, UI), astra (B: server, alur match), sol (C: data, penyimpanan), neon (D: performa, efek). Tes regresi: `tests/match/bugHuntFlow.test.tsx`, `tests/server/bugHuntServer.test.ts`, `tests/components/bugHuntUi.test.tsx`, `tests/engine/pb05c/stageLoading.test.ts`.
+
+- **Keputusan pemilik:** Daily yang terputus bisa dilanjutkan (`POST /api/matches/[matchId]/resume`, tombol "Resume Daily", waktu tetap berjalan di server; spec PB05 §1.2). Kembang api selebrasi cold shrug dimunculkan (#13–#15): tiga cincin, di bawah HUD dan di atas papan iklan.
+- **Server dan alur:** `/complete` selalu gagal 400 karena body kosong (jawaban langka tidak pernah muncul); request tanpa batas waktu; match yang selesai di tab lain membuat layar macet; waktu jawab bertambah setelah retry; hint, jawaban kosong, stage error, dan "Play again" yang berkedip ke lobi.
+- **Data dan penyimpanan:** dua alias stadion yang bisa dipilih tetapi ditolak; pengaturan saling menimpa; koin/suara antar tab; riwayat lokal rusak; batas memori.
+- **UI:** lobi HP landscape tidak menampilkan tombol Play; nama hasil terpotong di HP; Enter mengirim saran yang tidak dipilih; Enter ditahan melewati hasil; tombol Retry WebGL tertutup lobi; dua navigasi sekaligus di tablet; fokus keyboard hilang setelah keluar; target sentuh kecil; laporan jawaban gagal tanpa pesan.
+- **Stage:** lapangan kosong satu frame saat resize; reduced motion di tengah klip/selebrasi; kilat kontak hilang di 30 fps; status "error" setelah pulih.
+- **Menunggu keputusan pemilik (mengubah tampilan klip):** A3 papan LED menutupi pemain di #7, #8, #10–#12; A4 garis gelap tipis di tepi saat kamera berguncang; A5 kembang api Screamer Natal dan kereta Santa berada di luar layar; A10/A11 tulisan LED berupa kotak dan tidak penuh; A12 salinan confetti membeku setelah #13–#15.
+- **Sengaja ditunda ke fase database:** B11, B12, B14 (beberapa server berbagi satu file JSON) dan masa simpan laporan. Tidak diperbaiki: B8 (jalur lokal yang tidak dipakai aplikasi), B20 (teoretis), D8 (koin bila `/complete` Casual gagal).
+- **Tes:** 79 file, 1.654 tes lulus, termasuk dua kali saat CPU sengaja dibebani. Tes palet striker di `articulatedPixelRig` sempat melewati batas 20 s saat mesin sibuk; batasnya kini 60 s, asersi tidak berubah.
 
 ## PB03a Tahap 1 — Persiapan kurasi (18 Desember 2026)
 

@@ -174,6 +174,12 @@ export class HybridDirector {
     this.schedulePrewarm();
   }
 
+  /** The setting can change while a clip plays. Camera, squad and scene effects follow from the next tick. */
+  setReducedMotion(reducedMotion: boolean): void {
+    const s = this.state;
+    if (s && s.reducedMotion !== reducedMotion) this.begin(s.clip, s.rig, s.seed, reducedMotion);
+  }
+
   private cameraAt(elapsedMs: number): HybridCameraState {
     const s = this.state!;
     return evaluateHybridClipCamera(

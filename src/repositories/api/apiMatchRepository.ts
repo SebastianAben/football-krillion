@@ -14,6 +14,7 @@ import { getDeviceId } from "@/repositories/local/deviceId";
 import {
   ApiRequestError,
   apiRequest,
+  forgetOldMatches,
   getDefaultApiSessionBridge,
   getMatchClientHeaders,
   makeEvaluatedPromptKey,
@@ -37,6 +38,7 @@ interface CreateMatchApiResponse {
   readonly prompts: readonly TriviaPromptPublic[];
   readonly currentPromptIndex: number;
   readonly totalPrompts: number;
+  readonly serverNowIso?: string;
   readonly previewEndsAtIso: string;
   readonly answerDeadlineIso: string;
   readonly answerDurationMs: number;
@@ -44,6 +46,10 @@ interface CreateMatchApiResponse {
   readonly dailyNumber: number | null;
   readonly nextResetAtUtcIso: string | null;
   readonly startedAtIso: string;
+}
+
+interface ResumeMatchApiResponse extends CreateMatchApiResponse {
+  readonly results: readonly AnswerEvaluationResult[];
 }
 
 export interface AdvanceMatchPromptResponse extends ServerMatchTiming {
@@ -62,6 +68,51 @@ export function createApiMatchRepository(
   options: ApiMatchRepositoryOptions = {}
 ): ApiMatchRepository {
   const bridge = options.bridge ?? getDefaultApiSessionBridge();
+
+  function rememberMatch(
+    started: CreateMatchApiResponse,
+    results: readonly AnswerEvaluationResult[]
+  ): MatchState {
+    for (const prompt of started.prompts) {
+      bridge.promptsById.set(prompt.id, prompt);
+    }
+    const promptKey = makePromptListKey(started.prompts.map((p) => p.id));
+    bridge.matchIdByPromptKey.set(promptKey, started.matchId);
+    bridge.timingsByMatchId.set(started.matchId, {
+      currentPromptIndex: started.currentPromptIndex,
+      serverNowIso: started.serverNowIso,
+      previewEndsAtIso: started.previewEndsAtIso,
+      answerDeadlineIso: started.answerDeadlineIso,
+      answerDurationMs: started.answerDurationMs,
+    });
+
+    const baseScore = results.reduce((sum, r) => sum + r.basePoints, 0);
+    const skinBonusScore = results.reduce((sum, r) => sum + r.skinBonusPoints, 0);
+    const matchState: MatchState = {
+      matchId: started.matchId,
+      mode: started.mode,
+      theme: started.theme,
+      phase: "preview",
+      currentPromptIndex: started.currentPromptIndex,
+      totalPrompts: started.totalPrompts,
+      prompts: started.prompts,
+      results,
+      equippedSkinId: started.equippedSkinId,
+      skinBonusActive: started.skinBonusActive,
+      baseScore,
+      skinBonusScore,
+      totalScore: baseScore + skinBonusScore,
+      dailyDateUtc: started.dailyDateUtc,
+      dailyNumber: started.dailyNumber,
+      nextResetAtUtcIso: started.nextResetAtUtcIso,
+      startedAtIso: started.startedAtIso,
+      promptStartedAtIso: started.startedAtIso,
+      completedAtIso: null,
+    };
+    bridge.matchesById.set(started.matchId, matchState);
+    forgetOldMatches(bridge);
+    return matchState;
+  }
 
   return {
     async createMatch(input: CreateMatchInput): Promise<MatchState> {
@@ -88,43 +139,23 @@ export function createApiMatchRepository(
       if (clientId) {
         bridge.clientIdsByMatchId.set(created.matchId, clientId);
       }
-      for (const prompt of created.prompts) {
-        bridge.promptsById.set(prompt.id, prompt);
+      return rememberMatch(created, []);
+    },
+
+    async resumeMatch(matchId: string): Promise<MatchState> {
+      const resumed = await apiRequest<ResumeMatchApiResponse>(
+        `/api/matches/${encodeURIComponent(matchId)}/resume`,
+        {
+          method: "POST",
+          headers: getMatchClientHeaders(bridge, matchId),
+          body: "{}",
+        },
+        options
+      );
+      for (const result of resumed.results) {
+        bridge.evaluatedPromptKeys.add(makeEvaluatedPromptKey(matchId, result.promptIndex));
       }
-
-      const promptKey = makePromptListKey(created.prompts.map((p) => p.id));
-      bridge.matchIdByPromptKey.set(promptKey, created.matchId);
-      bridge.timingsByMatchId.set(created.matchId, {
-        currentPromptIndex: created.currentPromptIndex,
-        previewEndsAtIso: created.previewEndsAtIso,
-        answerDeadlineIso: created.answerDeadlineIso,
-        answerDurationMs: created.answerDurationMs,
-      });
-
-      const matchState: MatchState = {
-        matchId: created.matchId,
-        mode: created.mode,
-        theme: created.theme,
-        phase: "preview",
-        currentPromptIndex: created.currentPromptIndex,
-        totalPrompts: created.totalPrompts,
-        prompts: created.prompts,
-        results: [],
-        equippedSkinId: created.equippedSkinId,
-        skinBonusActive: created.skinBonusActive,
-        baseScore: 0,
-        skinBonusScore: 0,
-        totalScore: 0,
-        dailyDateUtc: created.dailyDateUtc,
-        dailyNumber: created.dailyNumber,
-        nextResetAtUtcIso: created.nextResetAtUtcIso,
-        startedAtIso: created.startedAtIso,
-        promptStartedAtIso: created.startedAtIso,
-        completedAtIso: null,
-      };
-
-      bridge.matchesById.set(created.matchId, matchState);
-      return matchState;
+      return rememberMatch(resumed, resumed.results);
     },
 
     async getMatch(matchId: string): Promise<MatchState | null> {
@@ -153,16 +184,14 @@ export function createApiMatchRepository(
         {
           method: "POST",
           headers: getMatchClientHeaders(bridge, matchId),
-          body:
-            fromPromptIndex !== undefined
-              ? JSON.stringify({ fromPromptIndex })
-              : undefined,
+          body: JSON.stringify({ fromPromptIndex }),
         },
         options
       );
 
       bridge.timingsByMatchId.set(matchId, {
         currentPromptIndex: advanced.currentPromptIndex,
+        serverNowIso: advanced.serverNowIso,
         previewEndsAtIso: advanced.previewEndsAtIso,
         answerDeadlineIso: advanced.answerDeadlineIso,
         answerDurationMs: advanced.answerDurationMs,
@@ -262,7 +291,7 @@ export function createApiMatchRepository(
           {
             method: "POST",
             headers: getMatchClientHeaders(bridge, matchId),
-            body: completion ? JSON.stringify(completion) : undefined,
+            body: JSON.stringify(completion ?? {}),
           },
           options
         ).then((bundle) => {

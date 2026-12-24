@@ -724,6 +724,18 @@ body {
   .reveal-pill__enter-key { display: inline; }
 }
 
+.stage-error {
+  position: fixed;
+  top: calc(var(--fk-hud-bottom) + 12px);
+  left: calc(12px + var(--fk-safe-left));
+  z-index: var(--z-dock);
+  display: flex;
+  max-width: min(420px, calc(100% - 24px));
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
 .floating-panel {
   position: fixed;
   z-index: var(--z-dock);
@@ -764,6 +776,21 @@ body {
   margin-inline: auto;
   background: color-mix(in srgb, var(--fk-bg-base) 40%, transparent);
   transition: opacity 160ms ease;
+}
+
+/* A landscape phone has no room under the striker, so the lobby stands beside him. */
+@media (max-width: 1023px) and (orientation: landscape) {
+  .floating-panel--lobby {
+    inset-inline: auto calc(8px + var(--fk-safe-right));
+    top: calc(var(--fk-hud-bottom) + 8px);
+    bottom: calc(var(--fk-nav-reserve) + 8px);
+    width: clamp(272px, 43%, 360px);
+    max-height: none;
+  }
+
+  .floating-panel--lobby[data-state="collapsed"] {
+    transform: var(--fk-lobby-right);
+  }
 }
 
 @media (min-width: 1024px) and (orientation: landscape) {

@@ -382,6 +382,8 @@ export const MATCH_CONFIG = {
   previewDurationMs: 3000,
   answerDurationMs: 25000,
   serverLatencyToleranceMs: 1500,
+  maxAnswerLength: 200,
+  maxReportNoteLength: 1000,
   maxBasePointsPerPrompt: GOAL_TIER_BASE_POINTS.half_field,
   maxBaseMatchScore: 7 * GOAL_TIER_BASE_POINTS.half_field,
 } as const;

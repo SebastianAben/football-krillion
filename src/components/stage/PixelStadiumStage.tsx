@@ -359,6 +359,7 @@ export const PixelStadiumStage = forwardRef<
       : "translate3d(0, calc(var(--fk-vv-top, 0px) - var(--fk-stage-lift, 0px)), 0)";
 
   return (
+    <>
     <div
       ref={bezelRef}
       role="img"
@@ -388,28 +389,28 @@ export const PixelStadiumStage = forwardRef<
         </div>
       )}
 
-      {/* Graceful WebGL failure fallback */}
-      {stageState.errorMessage && (
-        <div
-          role="alert"
-          className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-canvas/95 px-4 text-center"
-        >
-          <p className="font-display text-display-1 text-danger uppercase">
-            STAGE RENDERER UNAVAILABLE
-          </p>
-          <p className="max-w-md text-sm text-fg-secondary">
-            {stageState.errorMessage}
-          </p>
-          <button
-            type="button"
-            onClick={handleRetryBoot}
-            className="btn btn-secondary pointer-events-auto h-11 px-4 text-sm"
-          >
-            <span className="btn-face px-4">Retry WebGL Stage</span>
-          </button>
-        </div>
-      )}
-
+      {stageState.errorMessage ? <div className="absolute inset-0 z-10 bg-canvas/95" /> : null}
     </div>
+
+    {/* Graceful WebGL failure fallback. Outside the picture and above the lobby, so Retry can be
+        reached; the game itself goes on without the stage. */}
+    {stageState.errorMessage ? (
+      <div role="alert" className="stage-error">
+        <p className="font-display text-display-1 text-danger uppercase">
+          STAGE RENDERER UNAVAILABLE
+        </p>
+        <p className="max-w-md text-sm text-fg-secondary">
+          {stageState.errorMessage}
+        </p>
+        <button
+          type="button"
+          onClick={handleRetryBoot}
+          className="btn btn-secondary h-11 px-4 text-sm"
+        >
+          <span className="btn-face px-4">Retry WebGL Stage</span>
+        </button>
+      </div>
+    ) : null}
+    </>
   );
 });

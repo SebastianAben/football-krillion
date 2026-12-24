@@ -77,9 +77,10 @@ const ABANDONED_MATCH_INACTIVITY_MS = 2 * 60 * 60 * 1000;
 const LOCK_STALE_MS = 10_000;
 const LOCK_WAIT_TIMEOUT_MS = 2_000;
 const LOCK_POLL_INTERVAL_MS = 5;
+const MAX_PRUNED_MATCH_IDS = 1_000;
 const PREVIEW_CLOCK_TOLERANCE_MS = 500;
 // Bump when the public shape or on-disk data changes across dev hot reloads.
-const SERVICE_VERSION = 5;
+const SERVICE_VERSION = 7;
 
 export const TRIVIA_SERVICE_ERROR_BRAND = Symbol.for(
   "football_krillion.TriviaServiceError"
@@ -303,7 +304,17 @@ export function createLocalServerStore(
   const matchesMap = new Map<string, StoredServerMatch>();
   const pickCountsMap = new Map<string, number>();
   const reportsById = new Map<string, StoredServerMissingAnswerReport>();
+  // Ids another instance may still have on disk. Bounded: an old id coming back is only pruned again.
   const prunedMatchIds = new Set<string>();
+
+  function dropMatch(matchId: string): void {
+    matchesMap.delete(matchId);
+    if (!persistFilePath) return;
+    prunedMatchIds.add(matchId);
+    if (prunedMatchIds.size > MAX_PRUNED_MATCH_IDS) {
+      prunedMatchIds.delete(prunedMatchIds.values().next().value!);
+    }
+  }
 
   let lastDiskIno = -1;
   let lastDiskMtimeMs = -1;
@@ -446,6 +457,10 @@ export function createLocalServerStore(
     try {
       syncFromDisk(true);
       const result = mutate();
+      if (!locked) {
+        // Another instance is writing. Keep the change in memory; the next save writes it.
+        return result;
+      }
       try {
         mkdirSync(dirname(persistFilePath), { recursive: true });
         const payload: LocalPersistedState = {
@@ -501,8 +516,7 @@ export function createLocalServerStore(
         continue;
       }
       if (referenceNowMs - getMatchLastActivityMs(match) > abandonedMatchInactivityMs) {
-        matchesMap.delete(match.matchId);
-        prunedMatchIds.add(match.matchId);
+        dropMatch(match.matchId);
       }
     }
 
@@ -528,8 +542,7 @@ export function createLocalServerStore(
       if (matchesMap.size <= maxStoredMatches) {
         return;
       }
-      matchesMap.delete(oldest.matchId);
-      prunedMatchIds.add(oldest.matchId);
+      dropMatch(oldest.matchId);
     }
 
     if (matchesMap.size <= maxStoredMatches) {
@@ -550,8 +563,7 @@ export function createLocalServerStore(
       if (matchesMap.size <= maxStoredMatches) {
         return;
       }
-      matchesMap.delete(oldestLive.matchId);
-      prunedMatchIds.add(oldestLive.matchId);
+      dropMatch(oldestLive.matchId);
     }
   }
 
@@ -749,6 +761,8 @@ export interface CreateServerMatchResponse {
   readonly prompts: readonly TriviaPromptPublic[];
   readonly currentPromptIndex: number;
   readonly totalPrompts: number;
+  /** The server clock when this response was built, so clients can tell how much time is left. */
+  readonly serverNowIso: string;
   readonly previewEndsAtIso: string;
   readonly answerDeadlineIso: string;
   readonly answerDurationMs: number;
@@ -758,9 +772,16 @@ export interface CreateServerMatchResponse {
   readonly startedAtIso: string;
 }
 
+export interface ResumeServerMatchResponse extends CreateServerMatchResponse {
+  /** Every prompt already played. As long as `prompts` once the match only needs completing. */
+  readonly results: readonly AnswerEvaluationResult[];
+}
+
 export interface AdvancePromptResponse {
   readonly matchId: string;
   readonly currentPromptIndex: number;
+  /** The server clock when this response was built, so clients can tell how much time is left. */
+  readonly serverNowIso: string;
   readonly previewEndsAtIso: string;
   readonly answerDeadlineIso: string;
   readonly answerDurationMs: number;
@@ -800,6 +821,7 @@ export interface ServerTriviaService {
     clientId?: string,
     options?: AdvancePromptOptions
   ): AdvancePromptResponse;
+  resumeMatch(matchId: string, clientId?: string): ResumeServerMatchResponse;
   evaluateAnswer(
     matchId: string,
     input: EvaluateServerAnswerInput,
@@ -1100,6 +1122,65 @@ export function createServerTriviaService(
     return examples;
   }
 
+  /** Everything a client needs to show the match's current prompt with the right clock. */
+  function toStartPayload(match: StoredServerMatch, nowMs: number): CreateServerMatchResponse {
+    const state = toPublicMatchState(match);
+    return {
+      matchId: match.matchId,
+      mode: match.mode,
+      theme: match.theme,
+      equippedSkinId: match.equippedSkinId,
+      skinBonusActive: match.skinBonusActive,
+      prompts: state.prompts,
+      currentPromptIndex: match.currentPromptIndex,
+      totalPrompts: match.promptIds.length,
+      serverNowIso: new Date(nowMs).toISOString(),
+      previewEndsAtIso: new Date(match.previewEndsAtMs).toISOString(),
+      answerDeadlineIso: new Date(match.answerDeadlineMs).toISOString(),
+      answerDurationMs: match.answerDurationMs,
+      dailyDateUtc: match.dailyDateUtc,
+      dailyNumber: state.dailyNumber ?? null,
+      nextResetAtUtcIso: state.nextResetAtUtcIso ?? null,
+      startedAtIso: match.startedAtIso,
+    };
+  }
+
+  /** Books the current prompt as "no answer" once its deadline has passed. */
+  function recordExpiredPrompt(match: StoredServerMatch, nowMs: number): StoredServerMatch {
+    const promptId = match.promptIds[match.currentPromptIndex];
+    if (
+      !promptId ||
+      match.results.length > match.currentPromptIndex ||
+      nowMs <= match.answerDeadlineMs + MATCH_CONFIG.serverLatencyToleranceMs
+    ) {
+      return match;
+    }
+    const { result, nextState } = buildMiss(
+      promptId,
+      match.currentPromptIndex,
+      match.animationSelector,
+      new Date(nowMs).toISOString(),
+      "",
+      true
+    );
+    return {
+      ...match,
+      animationSelector: nextState,
+      results: [...match.results, result],
+    };
+  }
+
+  function toNextPrompt(match: StoredServerMatch, nowMs: number): StoredServerMatch {
+    const previewEndsAtMs = nowMs + MATCH_CONFIG.previewDurationMs;
+    return {
+      ...match,
+      currentPromptIndex: match.currentPromptIndex + 1,
+      promptStartedAtMs: nowMs,
+      previewEndsAtMs,
+      answerDeadlineMs: previewEndsAtMs + match.answerDurationMs,
+    };
+  }
+
   function toPublicMatchState(match: StoredServerMatch): MatchState {
     const prompts = match.promptIds
       .map((id) => promptById.get(id))
@@ -1310,23 +1391,7 @@ export function createServerTriviaService(
 
       store.saveMatch(stored);
 
-      return {
-        matchId,
-        mode: stored.mode,
-        theme: stored.theme,
-        equippedSkinId: stored.equippedSkinId,
-        skinBonusActive: stored.skinBonusActive,
-        prompts: selectedPrompts.map(toPublicTriviaPrompt),
-        currentPromptIndex: 0,
-        totalPrompts: selectedPrompts.length,
-        previewEndsAtIso: new Date(previewEndsAtMs).toISOString(),
-        answerDeadlineIso: new Date(answerDeadlineMs).toISOString(),
-        answerDurationMs,
-        dailyDateUtc,
-        dailyNumber: dailyClock?.dailyNumber ?? null,
-        nextResetAtUtcIso: dailyClock?.nextResetAtUtcIso ?? null,
-        startedAtIso,
-      };
+      return toStartPayload(stored, nowMs);
     },
 
     getMatchPublicState(matchId, clientId): MatchState | null {
@@ -1353,15 +1418,15 @@ export function createServerTriviaService(
         );
       }
 
+      const nowMs = now();
       const toTimingResponse = (m: StoredServerMatch): AdvancePromptResponse => ({
         matchId: m.matchId,
         currentPromptIndex: m.currentPromptIndex,
+        serverNowIso: new Date(nowMs).toISOString(),
         previewEndsAtIso: new Date(m.previewEndsAtMs).toISOString(),
         answerDeadlineIso: new Date(m.answerDeadlineMs).toISOString(),
         answerDurationMs: m.answerDurationMs,
       });
-
-      const nowMs = now();
 
       // Idempotent advance retry: client sends the prompt index it is advancing from.
       if (options.fromPromptIndex !== undefined) {
@@ -1388,24 +1453,8 @@ export function createServerTriviaService(
         }
 
         // Auto-record an expired timeout miss if the server deadline + tolerance has elapsed.
-        if (nowMs > match.answerDeadlineMs + MATCH_CONFIG.serverLatencyToleranceMs) {
-          const expiredPromptId = match.promptIds[match.currentPromptIndex];
-          if (expiredPromptId) {
-            const { result, nextState } = buildMiss(
-              expiredPromptId,
-              match.currentPromptIndex,
-              match.animationSelector,
-              new Date(nowMs).toISOString(),
-              "",
-              true
-            );
-            match = {
-              ...match,
-              animationSelector: nextState,
-              results: [...match.results, result],
-            };
-          }
-        } else {
+        match = recordExpiredPrompt(match, nowMs);
+        if (match.results.length <= match.currentPromptIndex) {
           throw new TriviaServiceError(
             409,
             "PROMPT_NOT_ANSWERED",
@@ -1425,19 +1474,45 @@ export function createServerTriviaService(
         );
       }
 
-      const previewEndsAtMs = nowMs + MATCH_CONFIG.previewDurationMs;
-      const answerDeadlineMs = previewEndsAtMs + match.answerDurationMs;
-
-      const updated: StoredServerMatch = {
-        ...match,
-        currentPromptIndex: nextIndex,
-        promptStartedAtMs: nowMs,
-        previewEndsAtMs,
-        answerDeadlineMs,
-      };
+      const updated = toNextPrompt(match, nowMs);
       store.saveMatch(updated);
 
       return toTimingResponse(updated);
+    },
+
+    resumeMatch(matchId, clientId): ResumeServerMatchResponse {
+      const stored = requireMatch(matchId);
+      assertMatchAccess(stored, clientId);
+
+      if (stored.completedAtIso) {
+        throw new TriviaServiceError(
+          409,
+          "MATCH_COMPLETED",
+          "Cannot resume a match that is already completed."
+        );
+      }
+      if (stored.mode !== "daily") {
+        throw new TriviaServiceError(
+          409,
+          "RESUME_NOT_SUPPORTED",
+          "Only the Daily Challenge can be resumed."
+        );
+      }
+
+      // The clock kept running while the player was away.
+      const nowMs = now();
+      let match = recordExpiredPrompt(stored, nowMs);
+      if (
+        match.results.length > match.currentPromptIndex &&
+        match.currentPromptIndex + 1 < match.promptIds.length
+      ) {
+        match = toNextPrompt(match, nowMs);
+      }
+      if (match !== stored) {
+        store.saveMatch(match);
+      }
+
+      return { ...toStartPayload(match, nowMs), results: match.results };
     },
 
     evaluateAnswer(
@@ -1875,18 +1950,18 @@ export function createServerTriviaService(
           "A valid promptId is required."
         );
       }
-      if (submittedAnswer.length === 0 || submittedAnswer.length > 200) {
+      if (submittedAnswer.length === 0 || submittedAnswer.length > MATCH_CONFIG.maxAnswerLength) {
         throw new TriviaServiceError(
           400,
           "INVALID_ANSWER",
-          "An answer between 1 and 200 characters is required."
+          `An answer between 1 and ${MATCH_CONFIG.maxAnswerLength} characters is required.`
         );
       }
-      if (note.length > 1000) {
+      if (note.length > MATCH_CONFIG.maxReportNoteLength) {
         throw new TriviaServiceError(
           400,
           "INVALID_NOTE",
-          "Note must be 1000 characters or fewer."
+          `Note must be ${MATCH_CONFIG.maxReportNoteLength} characters or fewer.`
         );
       }
 

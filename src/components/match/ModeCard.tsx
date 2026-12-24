@@ -164,6 +164,8 @@ export interface ModeCardProps {
   readonly dailyNow?: () => number;
   readonly dailyClockOffsetMs?: number;
   readonly dailyCompletedEntry?: DailyEntry | null;
+  /** Today's Daily was started and not finished. */
+  readonly dailyInProgress?: boolean;
   readonly dailyStreak?: DailyStreakDisplay;
   readonly titleId: string;
   readonly buttonRef?: React.Ref<HTMLButtonElement>;
@@ -184,6 +186,7 @@ export function ModeCard({
   dailyNow = Date.now,
   dailyClockOffsetMs = 0,
   dailyCompletedEntry,
+  dailyInProgress = false,
   dailyStreak,
   titleId,
   buttonRef,
@@ -349,7 +352,9 @@ export function ModeCard({
           </div>
         ) : (
           <p className="text-sm font-medium text-fg-secondary">
-            {meta.subtitle}
+            {mode === "daily" && dailyInProgress
+              ? "Match in progress. The clock is still running."
+              : meta.subtitle}
           </p>
         )}
 

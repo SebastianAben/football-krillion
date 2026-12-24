@@ -10,7 +10,7 @@ import {
 } from "drizzle-orm/pg-core";
 import { relations, sql, type InferInsertModel, type InferSelectModel } from "drizzle-orm";
 import type { GameMode, GoalTier, ThemeId } from "@/contracts/game";
-import type { AnswerEvaluationResult, PromptCategory } from "@/contracts/trivia";
+import type { AnswerEvaluationResult, PromptCategory, TriviaPromptContext } from "@/contracts/trivia";
 
 /**
  * Curated football trivia prompts (PRD §4, §8).
@@ -25,6 +25,8 @@ export const prompts = pgTable(
     category: text("category").$type<PromptCategory>().notNull(),
     answerEntityType: text("answer_entity_type").$type<PromptCategory>().notNull(),
     modePools: text("mode_pools").array().$type<GameMode[]>().notNull(),
+    /** Gender and years the prompt covers. Alias rules need them. */
+    context: jsonb("context").$type<TriviaPromptContext>(),
     festivePool: boolean("festive_pool").notNull().default(false),
     scheduledDate: text("scheduled_date"),
     sourceNote: text("source_note").notNull(),

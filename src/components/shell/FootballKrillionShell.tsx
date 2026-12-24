@@ -90,6 +90,9 @@ import {
   type ApiDailyStatus,
 } from "@/repositories/api";
 import {
+  LOCAL_DAILY_PROGRESS_STORAGE_KEY,
+  LOCAL_PREFERENCES_STORAGE_KEY,
+  LOCAL_SKIN_INVENTORY_STORAGE_KEY,
   SYNTHETIC_FIXTURE_SKINS,
   createLocalDailyProgressRepository,
   createLocalSkinInventoryRepository,
@@ -320,6 +323,11 @@ export function FootballKrillionShell({
     return localEntry ?? null;
   }, [dailyProgress.completedByDateUtc, activeDailyDateUtc, serverDailyStatus]);
 
+  const dailyInProgress =
+    todayDailyEntry === null &&
+    serverDailyStatus?.serverDailyDateUtc === activeDailyDateUtc &&
+    serverDailyStatus.attempt?.summary === null;
+
   const dailyStreak = useMemo(
     () => resolveStreakForDisplay(dailyProgress, activeDailyDateUtc),
     [dailyProgress, activeDailyDateUtc]
@@ -523,7 +531,7 @@ export function FootballKrillionShell({
 
   const shellMode = flow.isInMatch ? "match"
     : activeTab !== "play" ? "page"
-    : flow.ui.beat === "summary" ? "summary"
+    : flow.ui.beat === "summary" || flow.ui.restarting ? "summary"
     : "lobby";
   const isInMatch = shellMode === "match";
   const dockOpen = flow.ui.beat === "preview" ||
@@ -611,6 +619,21 @@ export function FootballKrillionShell({
     };
   }, [skinInventoryRepo, dailyProgressRepo]);
 
+  // Another tab changed the coins, the Daily result or the sound setting.
+  useEffect(() => {
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === LOCAL_SKIN_INVENTORY_STORAGE_KEY) {
+        void skinInventoryRepo.getInventory().then((inventory) => setKrillCoins(inventory.krillCoins));
+      } else if (event.key === LOCAL_DAILY_PROGRESS_STORAGE_KEY) {
+        void dailyProgressRepo.getProgress().then(setDailyProgress);
+      } else if (event.key === LOCAL_PREFERENCES_STORAGE_KEY) {
+        void prefsRepo.getPreferences().then((prefs) => setIsMuted(prefs.isMuted));
+      }
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, [skinInventoryRepo, dailyProgressRepo, prefsRepo]);
+
   useEffect(() => () => {
     dailyStatusRequestRef.current += 1;
     lastDailyStatusDateRef.current = null;
@@ -646,7 +669,8 @@ export function FootballKrillionShell({
     let rafId = 0;
 
     const tick = (now: number) => {
-      const t = Math.min(1, (now - startTime) / duration);
+      // The frame's timestamp can be older than startTime.
+      const t = Math.max(0, Math.min(1, (now - startTime) / duration));
       const eased = 1 - Math.pow(1 - t, 3);
       const value = Math.round(startVal + (targetVal - startVal) * eased);
       displayedKrillCoinsRef.current = value;
@@ -952,7 +976,7 @@ export function FootballKrillionShell({
             {/* Desktop Primary Navigation (lg+) */}
             <nav
               aria-label="Primary navigation"
-              className="hidden items-center gap-1 md:flex"
+              className="hidden items-center gap-1 lg:landscape:flex"
             >
               {NAV_TABS.map((tab) => {
                 const Icon = tab.icon;
@@ -1062,6 +1086,7 @@ export function FootballKrillionShell({
             dailyNow={nowFn}
             dailyClockOffsetMs={utcClock.offsetMs}
             dailyCompletedEntry={todayDailyEntry}
+            dailyInProgress={dailyInProgress}
             dailyStreak={dailyStreak}
             dailySummaryStreak={
               flow.engine.summary?.mode === "daily"
