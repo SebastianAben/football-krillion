@@ -27,7 +27,6 @@ import {
   type StageCoverFitResult,
   type StagePlayback,
 } from "@/engine/stage";
-import { resolveHybridDebugFlags } from "@/engine/stage/hybrid/hybridRollout";
 
 export interface PixelStadiumStageHandle {
   dispatch(command: StageCommand): void;
@@ -188,14 +187,10 @@ export const PixelStadiumStage = forwardRef<
     let cancelled = false;
     isBootingRef.current = true;
     const initSnapshot = initialPropsRef.current;
-    // PB05c QA only: `/?debug=1&hybrid=all` (or `hybrid=<ids>`) routes clips to the hybrid
-    // director in addition to the live rollout. Overrides require `debug=1`.
-    const hybridFlags = resolveHybridDebugFlags(
-      typeof window === "undefined" ? "" : window.location.search
-    );
+    // QA only: `/?debug=1&hybridOverlay=1` draws the framing guides and actor boxes.
+    const query = new URLSearchParams(window.location.search);
     const controller = new StadiumStageController({
-      hybridClips: hybridFlags.override,
-      hybridDebugOverlay: hybridFlags.overlay,
+      hybridDebugOverlay: query.get("debug") === "1" && query.get("hybridOverlay") === "1",
       theme: initSnapshot.theme,
       reducedMotion: initSnapshot.reducedMotion,
       equippedSkinId: initSnapshot.equippedSkinId,

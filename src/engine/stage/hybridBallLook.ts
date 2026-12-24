@@ -1,14 +1,13 @@
 /**
  * PB05c hybrid ball readability (owner feedback 20 Dec 2026, on the approved #7 D2a curl: "I like the
  * light-blue path, but as the ball gets farther away it just looks like a blue dot"). Pure: no Pixi,
- * no DOM. Used by the host (`stadiumStageController`) on the hybrid director only; the legacy
- * director keeps its own inline trail code byte for byte.
+ * no DOM. Used by the host (`stadiumStageController`) for every clip.
  *
  * Measured cause: the trail Graphics renders above the ball sprite (in front of the goal the ball
  * sits in `npc_on_pitch_layer`, the trail in the later `ball_in_front_layer`) and trail point 0 is
  * the ball's own position, so a saturated 2x2 cyan core was stamped on the centre of a 6 px ball.
  *
- * Rules for the hybrid trail (the ball is the object, the trail only says where it came from):
+ * Rules for the trail (the ball is the object, the trail only says where it came from):
  * 1. Never touch the ball: a trail pixel inside the ball's footprint box + 1 px is not drawn.
  * 2. Never wider than the ball core: rect size capped per bucket (far buckets: 1 px).
  * 3. Never brighter than the ball core at depth, and desaturated towards a pale blue-grey as the
@@ -24,10 +23,10 @@ import { MATCHDAY_RAMPS, hexToRgb } from "./stagePalette";
 /** Opaque footprint (px) per ball bucket as drawn (mirrors `BALL_FOOTPRINT_PX` in pixelArtFactory). */
 const FOOTPRINT_PX: Readonly<Record<BallSizePx, number>> = { 16: 16, 12: 12, 9: 10, 7: 8, 5: 6 };
 
-/** Trail samples (newest first) the hybrid trail may draw per bucket. Legacy draws all (3-15). */
+/** Trail samples (newest first) the trail may draw per bucket. */
 export const HYBRID_TRAIL_POINTS_BY_SIZE: Readonly<Record<BallSizePx, number>> = { 16: 15, 12: 15, 9: 10, 7: 6, 5: 5 };
 
-/** Largest trail rect per bucket: never wider than the ball core (legacy cap was floor(size / 2)). */
+/** Largest trail rect per bucket: never wider than the ball core. */
 export const HYBRID_TRAIL_MAX_RECT_PX: Readonly<Record<BallSizePx, number>> = { 16: 8, 12: 6, 9: 2, 7: 1, 5: 1 };
 
 /** Depth factor per bucket: 0 near (original hue), 1 far. */
@@ -85,7 +84,7 @@ export function rectsOverlap(a: ScreenRect, b: ScreenRect): boolean {
   return a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 }
 
-/** One trail stamp before the hybrid rules: the legacy band colour and size for this sample. */
+/** One trail stamp before the rules above: the band colour and size for this sample. */
 export interface TrailBand {
   readonly hex: string;
   readonly size: number;
@@ -93,11 +92,8 @@ export interface TrailBand {
   readonly dash: boolean;
 }
 
-/**
- * Legacy band colour/size per style and sample fraction (same table as the legacy inline code in
- * `renderWorldAndScreenFx`, before its `floor(ballSizePx / 2)` cap).
- */
-export function legacyTrailBand(style: Exclude<TrailStyle, "none">, theme: ThemeId, frac: number): TrailBand {
+/** Band colour and size per trail style and sample fraction (0 = newest). */
+function trailBand(style: Exclude<TrailStyle, "none">, theme: ThemeId, frac: number): TrailBand {
   switch (style) {
     case "chalk_streak": {
       const c = MATCHDAY_RAMPS.pitch_line_chalk;
@@ -181,7 +177,7 @@ export function hybridTrailStamp(
 ): HybridTrailStamp | null {
   // The far budget is reserved for the spatially sampled curl below.
   if (sizePx === 5 || index >= HYBRID_TRAIL_POINTS_BY_SIZE[sizePx]) return null;
-  const band = legacyTrailBand(style, theme, index / Math.max(1, count));
+  const band = trailBand(style, theme, index / Math.max(1, count));
   const size = Math.min(HYBRID_TRAIL_MAX_RECT_PX[sizePx], band.size);
   const rect: ScreenRect = band.dash
     ? { x: sx - Math.floor(size / 2), y: sy, w: size, h: 1 }

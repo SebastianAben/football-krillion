@@ -50,7 +50,6 @@ import {
   type GimmickTextureAtlas,
 } from "./gimmicks/npcSpriteFactory";
 import { ProductionNpcFaces, placeNpcFace } from "./productionNpcFaces";
-import type { ClipDirector } from "./hybrid/clipDirector";
 import { hybridOwnsGimmickActor } from "./hybrid/gimmickActors";
 import { HYBRID_BALL_SCALE_GAIN, hybridSpriteRect, resolveHybridKeeperLod } from "./hybrid/perspectiveLod";
 import {
@@ -62,7 +61,6 @@ import {
   rectsOverlap,
   type ScreenRect,
 } from "./hybridBallLook";
-import { isHybridClip, type HybridClipOverride } from "./hybrid/hybridRollout";
 import { HybridDirector, type HybridDirectorSettings } from "./hybridPixi/hybridDirector";
 import { HybridRenderer, isSceneClip, loadSceneLibrary, type SceneLibrary, type HybridRenderStats } from "./hybridPixi/hybridRenderer";
 import { productionNpcRect, resolveProductionNpcLod, shouldCullProductionNpc } from "./productionNpcLod";
@@ -74,7 +72,6 @@ import {
 import {
   getBackViewTimeline,
   sampleBallFlight,
-  sampleBackViewAnimation,
   type BackViewAnimationSample,
   type BackViewStrikerPose,
   type StrikerRigKind,
@@ -303,13 +300,6 @@ export interface StadiumStageControllerOptions
   readonly pauseOnHidden?: boolean;
   /** Emit periodic FPS updates through onStateChange (default false; enable only for debug HUD). */
   readonly reportFps?: boolean;
-  /**
-   * PB05c §1.5: clips forced onto the hybrid director on top of `HYBRID_CLIPS` (debug
-   * `/?debug=1&hybrid=all`, the lab "Hybrid Production" tab, tests). Default: rollout set only.
-   */
-  readonly hybridClips?: HybridClipOverride;
-  /** Override the base rollout for parity tests. An empty set keeps all clips legacy. */
-  readonly hybridRollout?: ReadonlySet<GoalAnimationId>;
   /** Draw the hybrid debug overlay (PAR guides + actor boxes). */
   readonly hybridDebugOverlay?: boolean;
 }
@@ -321,33 +311,6 @@ export interface HybridStageDebugInfo {
   readonly squadAuthored: boolean;
   readonly cameraLabel: string | null;
   readonly stats: HybridRenderStats | null;
-}
-
-/**
- * Legacy director (PB05c §1.5): exactly today's per-tick sample. The host's own
- * `applyAnimationSampleVisuals` stays the whole visual path, so `apply` adds nothing.
- */
-class LegacyBackViewDirector implements ClipDirector {
-  readonly kind = "legacy" as const;
-  private clip: GoalAnimationId = "tap_in_back_post";
-  private rig: StrikerRigKind = "striker";
-  private reducedMotion = false;
-
-  begin(clip: GoalAnimationId, rig: StrikerRigKind, _seed: number, reducedMotion: boolean): void {
-    this.clip = clip;
-    this.rig = rig;
-    this.reducedMotion = reducedMotion;
-  }
-
-  sample(elapsedMs: number): BackViewAnimationSample {
-    return sampleBackViewAnimation(this.clip, elapsedMs, this.reducedMotion, this.rig);
-  }
-
-  apply(): void {}
-
-  skipToEpilogueEnd(): void {}
-
-  end(): void {}
 }
 
 /** Master toggle for Option A 2D Multi-Pose Keyframe Sprite Sheets (spec §8.5). */
@@ -508,17 +471,14 @@ export class StadiumStageController {
   } | null = null;
   private pendingIdleFrame: number | null = null;
 
-  // PB05c §1.5 ClipDirector seam: legacy unless the clip is in the hybrid rollout/override.
-  private readonly legacyDirector = new LegacyBackViewDirector();
-  private clipDirector: ClipDirector = this.legacyDirector;
-  private readonly hybridRollout?: ReadonlySet<GoalAnimationId>;
-  private hybridOverride: HybridClipOverride;
+  /** The director of the clip (or its epilogue) on stage; null while the stage is idle. */
+  private clipDirector: HybridDirector | null = null;
   private hybridDebugOverlay: boolean;
   private hybridPhoneCrop = false;
   private sceneLibrary:SceneLibrary = {};
   private scenesLoading = false;
   private sceneGoal: StadiumThemeTextures["goal"] | null = null;
-  private get sceneActive() { return this.clipDirector.kind==="hybrid" && this.hybridDirector?.sceneActive===true; }
+  private get sceneActive() { return this.clipDirector?.sceneActive === true; }
   private hybridRenderer: HybridRenderer | null = null;
   private hybridDirector: HybridDirector | null = null;
   private hybridSettings: Partial<HybridDirectorSettings> = {};
@@ -543,8 +503,6 @@ export class StadiumStageController {
     this.pauseOnHidden =
       options.pauseOnHidden ?? DEFAULT_STAGE_VIEWPORT_CONFIG.pauseOnHidden;
     this.reportFps = options.reportFps ?? false;
-    this.hybridRollout = options.hybridRollout;
-    this.hybridOverride = options.hybridClips ?? null;
     this.hybridDebugOverlay = options.hybridDebugOverlay ?? false;
 
     this.handleVisibilityChangeBound = () => this.onVisibilityChange();
@@ -765,7 +723,7 @@ export class StadiumStageController {
   /** The sheets of #13-#15 load behind the first picture, so the stadium shows up sooner. */
   private loadScenes(): void {
     this.scenesLoading = true;
-    void loadSceneLibrary((id) => this.isHybrid(id)).then((scenes) => {
+    void loadSceneLibrary().then((scenes) => {
       this.scenesLoading = false;
       if (this.isDestroyed) return;
       this.sceneLibrary = { ...scenes, ...this.sceneLibrary };
@@ -783,11 +741,7 @@ export class StadiumStageController {
   /** A clip cannot start before the stage is up, nor before its own scene sheets are in. */
   private isWaitingForArt(animationId: GoalAnimationId): boolean {
     if (!this.isInitialized) return true;
-    return this.scenesLoading && isSceneClip(animationId) && this.isHybrid(animationId) && !this.sceneLibrary[animationId];
-  }
-
-  private isHybrid(animationId: GoalAnimationId): boolean {
-    return isHybridClip(animationId, this.hybridOverride, this.hybridRollout);
+    return this.scenesLoading && isSceneClip(animationId) && !this.sceneLibrary[animationId];
   }
 
   dispatch(command: StageCommand): void {
@@ -1000,8 +954,8 @@ export class StadiumStageController {
     this.npcFaces = null;
     this.npcFaceSprites.clear();
     this.epilogue = null;
-    this.clipDirector.end();
-    this.clipDirector = this.legacyDirector;
+    this.clipDirector?.end();
+    this.clipDirector = null;
     this.hybridRenderer?.destroy();
     this.sceneLibrary={};
     this.sceneGoal?.back.texture.destroy(true);
@@ -1493,7 +1447,7 @@ export class StadiumStageController {
     }
   }
 
-  /** Hybrid far-ball textures for the current theme (lazy: legacy-only sessions never build them). */
+  /** Far-ball textures for the current theme (built on first use). */
   private getHybridFarBall(): HybridFarBallTextures {
     const theme = this.state.theme;
     if (!this.hybridFarBall || this.hybridFarBall.theme !== theme) {
@@ -1795,8 +1749,8 @@ export class StadiumStageController {
     const camZKey = cam.camZ.toFixed(3);
     const camXKey = cam.camX.toFixed(3);
     const pitchKey = `${this.state.theme}|${camXKey}|${camZKey}|${cam.backdropOffsetY}`;
-    // A hybrid clip owns the pitch sprite (variable-horizon surface); skip the legacy redraw.
-    if (this.clipDirector.kind === "legacy" && (force || pitchKey !== this.lastPitchCamKey)) {
+    // A clip owns the pitch sprite (variable-horizon surface); only the idle stage draws this one.
+    if (!this.clipDirector && (force || pitchKey !== this.lastPitchCamKey)) {
       renderBackViewPitch3D(this.themeTextures.pitch, this.state.theme, cam);
       this.lastPitchCamKey = pitchKey;
     }
@@ -1805,7 +1759,7 @@ export class StadiumStageController {
     if (scene && !this.sceneGoal)
       this.sceneGoal = { back: createDynamicPixelSurface(640, 376), front: createDynamicPixelSurface(640, 376) };
     const goal = scene ? this.sceneGoal! : this.themeTextures.goal;
-    const lens = scene ? { ...cam, camZ: cam.camZ - this.hybridDirector!.goalZM } : cam;
+    const lens = scene ? { ...cam, camZ: cam.camZ - this.clipDirector!.goalZM } : cam;
     const optics = scene ? `|${lens.camZ}|${cam.camY}|${cam.focalLength}|${cam.horizonY}` : "";
     const goalKey = `${this.state.theme}|${camXKey}|${camZKey}|${rattleX}|${rattleY}${optics}`;
     if (force || goalKey !== this.lastGoalRenderKey || this.netLattice.dirty) {
@@ -1907,10 +1861,11 @@ export class StadiumStageController {
     const timeline = getBackViewTimeline(animationId, rigKind);
     const cosmeticSeed =
       options.cosmeticSeed ?? this.state.animationSequence * 7919 + 42;
-    this.clipDirector.end();
-    this.clipDirector = this.selectClipDirector(animationId);
-    this.clipDirector.begin(animationId, rigKind, cosmeticSeed, this.state.reducedMotion);
-    const initialSample = this.clipDirector.sample(0);
+    this.clipDirector?.end();
+    const director = this.ensureHybridDirector();
+    this.clipDirector = director;
+    director.begin(animationId, rigKind, cosmeticSeed, this.state.reducedMotion);
+    const initialSample = director.sample(0);
 
     this.epilogue = null;
     this.clearTransientFx();
@@ -1999,19 +1954,13 @@ export class StadiumStageController {
     this.applyClipVisuals(initialSample, this.activeAnimation);
   }
 
-  /** PB05c: the hybrid director for hybrid clips (when the scene exists), else legacy. */
-  private selectClipDirector(animationId: GoalAnimationId): ClipDirector {
-    if (!this.isHybrid(animationId)) return this.legacyDirector;
-    const director = this.ensureHybridDirector();
-    return director ?? this.legacyDirector;
-  }
-
-  private ensureHybridDirector(): HybridDirector | null {
+  private ensureHybridDirector(): HybridDirector {
     if (
       !this.worldContainer || !this.backdropSprite || !this.pitchSprite || !this.shadowsLayer ||
       !this.npcOnPitchLayer || !this.strikerLayer || !this.screenOverlayLayer
     ) {
-      return null;
+      // No scene graph: the clip still keeps its clock and events, it just draws nothing.
+      return new HybridDirector(null, () => this.state.equippedRig);
     }
     const options = {
       theme: this.state.theme,
@@ -2058,9 +2007,9 @@ export class StadiumStageController {
     this.applyDirectorExtras(sample, anim.elapsedMs);
   }
 
-  /** The active director's extra sprite writes (legacy: none). Also runs during the epilogue. */
+  /** The active director's extra sprite writes. Also runs during the epilogue. */
   private applyDirectorExtras(sample: BackViewAnimationSample, elapsedMs: number): void {
-    if (this.clipDirector.kind === "legacy") {
+    if (!this.clipDirector) {
       return;
     }
     const win = this.presentConfig.window;
@@ -2072,14 +2021,12 @@ export class StadiumStageController {
     });
   }
 
-  /** PB05c lab / debug: hybrid override, overlay, phone crop and director settings. */
+  /** PB05c lab / debug: overlay, phone crop and director settings. */
   setHybridOptions(options: {
-    readonly override?: HybridClipOverride;
     readonly debugOverlay?: boolean;
     readonly phoneCrop?: boolean;
     readonly settings?: Partial<HybridDirectorSettings>;
   }): void {
-    if (options.override !== undefined) this.hybridOverride = options.override;
     if (options.debugOverlay !== undefined) this.hybridDebugOverlay = options.debugOverlay;
     if (options.phoneCrop !== undefined) this.hybridPhoneCrop = options.phoneCrop;
     if (options.settings) this.hybridSettings = { ...this.hybridSettings, ...options.settings };
@@ -2093,7 +2040,7 @@ export class StadiumStageController {
   }
 
   getHybridDebugInfo(): HybridStageDebugInfo {
-    const hybrid = this.clipDirector.kind === "hybrid" ? this.hybridDirector : null;
+    const hybrid = this.clipDirector;
     return {
       active: hybrid !== null,
       animationId: this.activeAnimation?.animationId ?? this.epilogue?.animationId ?? null,
@@ -2120,7 +2067,7 @@ export class StadiumStageController {
     this.cutEpilogueIfActive();
     this.startGoalAnimation(id, outcome, {
       cosmeticSeed: anim?.cosmeticSeed,
-      forceCatCameo: this.clipDirector.kind === "hybrid" && anim?.forceCatCameo,
+      forceCatCameo: anim?.forceCatCameo,
     });
     let guard = 0;
     while (this.activeAnimation && this.activeAnimation.elapsedMs + FIXED_TICK_MS <= elapsedMs + 1e-6 && guard < 2000) {
@@ -2130,7 +2077,7 @@ export class StadiumStageController {
     const pending = this.pendingSimVisualSample as { readonly anim: ActiveStageAnimation; readonly sample: BackViewAnimationSample } | null;
     if (this.activeAnimation && pending && pending.anim === this.activeAnimation) {
       this.applyClipVisuals(pending.sample, this.activeAnimation);
-    } else if(this.epilogue && this.sceneActive) {
+    } else if (this.epilogue) {
       this.applyEpilogueVisuals(this.epilogue);
     }
     this.pendingSimVisualSample = null;
@@ -2140,7 +2087,7 @@ export class StadiumStageController {
   }
 
   private resetActorsToRest(): void {
-    if (this.clipDirector.kind === "hybrid") {
+    if (this.clipDirector) {
       this.clipDirector.end();
       // The pitch surface may have been rebuilt (overscan resize) mid-clip: rebind the live one.
       if (this.pitchSprite && this.themeTextures) {
@@ -2148,7 +2095,7 @@ export class StadiumStageController {
         this.pitchSprite.y = HORIZON_Y;
       }
     }
-    this.clipDirector = this.legacyDirector;
+    this.clipDirector = null;
     this.activeAnimation = null;
     this.pendingSimVisualSample = null;
     this.pendingIdleFrame = null;
@@ -2369,18 +2316,10 @@ export class StadiumStageController {
     this.netLattice.dirty = true;
     this.syncDynamicPitchAndGoal(this.cameraState, 0, 0, true);
 
-    if (this.activeAnimation && this.sceneActive) {
-      this.applyClipVisuals(this.clipDirector.sample(this.activeAnimation.elapsedMs),this.activeAnimation);
-    } else if(this.epilogue && this.sceneActive) {
+    if (this.activeAnimation && this.clipDirector) {
+      this.applyClipVisuals(this.clipDirector.sample(this.activeAnimation.elapsedMs), this.activeAnimation);
+    } else if (this.epilogue) {
       this.applyEpilogueVisuals(this.epilogue);
-    } else if (this.activeAnimation) {
-      const sample = sampleBackViewAnimation(
-        this.activeAnimation.animationId,
-        this.activeAnimation.elapsedMs,
-        this.state.reducedMotion,
-        this.getActiveRigKind()
-      );
-      this.applyAnimationSampleVisuals(sample, this.activeAnimation);
     } else {
       this.renderIdleFrame(0);
     }
@@ -2583,7 +2522,7 @@ export class StadiumStageController {
     }
 
     // 2b. Idle breathing & goalie bounce when no animation is playing (12 fps held-step clock)
-    if (!this.activeAnimation) {
+    if (!this.activeAnimation || !this.clipDirector) {
       if (this.simTickCount % HELD_STEP_TICKS === 0) {
         const reduced = this.state.reducedMotion;
         const idleFrame = reduced
@@ -3279,10 +3218,9 @@ export class StadiumStageController {
     if (sample.ball.pinnedToBoot) {
       anim.ballSizePx = sample.ball.sizePx;
     } else if (sample.ball.projected.visible) {
-      // Hybrid lenses size the ball with the shared 0.81 gain (C1b boxes assume it); legacy x1.
+      // The clip lenses size the ball with the shared 0.81 gain (C1b boxes assume it).
       anim.ballSizePx = selectBallSizePx(
-        sample.ball.projected.scale *
-          (this.clipDirector.kind === "hybrid" ? HYBRID_BALL_SCALE_GAIN : 1),
+        sample.ball.projected.scale * HYBRID_BALL_SCALE_GAIN,
         anim.ballSizePx
       );
     }
@@ -3292,8 +3230,8 @@ export class StadiumStageController {
       return Texture.EMPTY;
     }
 
-    // PB05c hybrid far buckets: readable ball art (outline + white core + panel), same footprint.
-    if (this.clipDirector.kind === "hybrid" && (anim.ballSizePx === 5 || anim.ballSizePx === 7)) {
+    // Far buckets: readable ball art (outline + white core + panel), same footprint.
+    if (anim.ballSizePx === 5 || anim.ballSizePx === 7) {
       return this.resolveHybridFarBallTexture(sample, anim, anim.ballSizePx, lod.glowPink);
     }
 
@@ -3327,7 +3265,7 @@ export class StadiumStageController {
     return lod.roll[frameIdx]!;
   }
 
-  /** Hybrid far-bucket ball frame; keeps the legacy squash clock and variant precedence. */
+  /** Far-bucket ball frame; same squash clock and variant precedence as the near buckets. */
   private resolveHybridFarBallTexture(
     sample: BackViewAnimationSample,
     anim: ActiveStageAnimation,
@@ -3335,7 +3273,7 @@ export class StadiumStageController {
     glowPink: Texture
   ): Texture {
     const far = this.getHybridFarBall()[sizePx];
-    // Buckets below 9 have no squash art: legacy shows roll[0] while the squash clock runs.
+    // Buckets below 9 have no squash art: roll[0] shows while the squash clock runs.
     if (anim.squashTicksRemaining > 0) {
       anim.squashTicksRemaining -= 1;
       return far.roll[0]!;
@@ -3370,23 +3308,19 @@ export class StadiumStageController {
           this.optionAAtlas.manifest,
           rigKind
         );
-        const legacySel = selectOptionAFrame(anim.animationId, anim.elapsedMs, {
+        const baseSel = selectOptionAFrame(anim.animationId, anim.elapsedMs, {
           rigKind,
           reducedMotion: reduced,
           headerContactLiftM: solvedLifts.headerContactLiftM,
           bicycleContactLiftM: solvedLifts.bicycleContactLiftM,
         });
-        // PB05c: hybrid-only striker lead-in (#9: no chest trap before the chipped half volley).
-        const optSel = this.clipDirector.kind === "hybrid" && this.hybridDirector
-          ? this.hybridDirector.strikerFrame(anim.animationId, anim.elapsedMs, legacySel)
-          : legacySel;
+        // PB05c: striker lead-in (#9: no chest trap before the chipped half volley).
+        const optSel = this.clipDirector?.strikerFrame(anim.animationId, anim.elapsedMs, baseSel) ?? baseSel;
         optAirLiftPx = optSel.liftPx;
         optImpactFlashActive = optSel.impactFlash;
 
-        // PB05c S8: hybrid #3 draws the native small striker (no sheet: the 116 px art as before).
-        const smallFrame = this.clipDirector.kind === "hybrid"
-          ? this.hybridDirector?.smallStrikerFrame(anim.animationId, sample.animClockMs) ?? null
-          : null;
+        // PB05c S8: #3 draws the native small striker (no sheet: the 116 px art as before).
+        const smallFrame = this.clipDirector?.smallStrikerFrame(anim.animationId, sample.animClockMs) ?? null;
         const smallSet = smallFrame && this.optionAStrikerCache.getOrBuildSmall(this.state.equippedRig);
         smallStrikerDrawn = Boolean(smallSet);
         if (smallFrame && smallSet) {
@@ -3816,7 +3750,6 @@ export class StadiumStageController {
     const cam = sample.camera;
     const reduced = this.state.reducedMotion;
 
-    const hybrid = this.clipDirector.kind === "hybrid";
     const scene=this.sceneActive;
 
     // 1. Sample & render NPC gimmicks (Tier 3–5 + Stadium Cat)
@@ -3855,9 +3788,10 @@ export class StadiumStageController {
       for (let i = 0; i < this.gimmickScratch.actorCount; i += 1) {
         const actor = this.gimmickScratch.actors[i]!;
         if (!actor.active) continue;
-        // Hybrid clips draw (or retire, D3) on-pitch gimmick humans through the hybrid NPC path.
-        if (scene ? actor.role !== "cat" : hybrid && hybridOwnsGimmickActor(actor)) continue;
-        const spot = scene ? this.hybridDirector?.catSpot : undefined;
+        // The director draws (or retires, D3) on-pitch humans. Left for the host: people behind
+        // the goal (cameraman, photographers), pigeons, the drone and the cat.
+        if (scene ? actor.role !== "cat" : hybridOwnsGimmickActor(actor)) continue;
+        const spot = scene ? this.clipDirector?.catSpot : undefined;
         const actorX = spot ? actor.xM - STADIUM_CAT_SEAT_X_M + spot.x : actor.xM;
         const actorZ = spot ? spot.z : actor.zM;
         const proj = projectPitch(
@@ -3871,14 +3805,14 @@ export class StadiumStageController {
           ? { bucket: 20 as const, drawScale: 1 }
           : resolveProductionNpcLod(proj.scale, anim.npcBuckets[i] ?? null, sample.isFreezeFrame);
         anim.npcBuckets[i] = isFixed ? null : bucket;
-        // Legacy gimmicks never request shirt numbers. Only the body may be resampled.
+        // These people have no shirt numbers. Only the body may be resampled.
         const split = !isFixed && bucket >= 44 ? this.npcFaces?.get(actor, bucket) : null;
         const entry = split ?? (isFixed
           ? atlas.getNpcFixedTexture(actor.pose, { pxPerM: proj.scale })
           : atlas.getNpcTexture(actor.pose, bucket, { skinToneIdx: actor.skinToneIdx }));
         // The cat keeps its fixed texture. At the dolly end it reads at native size,
         // while hold-wide needs a 4 px minimum to keep the ears and legs visible.
-        const cat = hybrid && actor.role === "cat";
+        const cat = actor.role === "cat";
         const rect = cat
           ? hybridSpriteRect(proj.screenX, proj.screenY, entry.anchorX * entry.texture.width,
               entry.texture.height, entry.texture.width, entry.texture.height,
@@ -3962,7 +3896,7 @@ export class StadiumStageController {
         // 12 px cells include the transparent margin around the 10 px bottle / 8 px card.
         // Keep a four-pixel cell at distance so the edge-on yellow card survives nearest.
         const metres = prop.kind === "bottle" ? 0.36 : 0.24;
-        const size = hybrid && prop.kind !== "flash_glint"
+        const size = prop.kind !== "flash_glint"
           ? Math.min(12, Math.max(4, Math.round(proj.scale * metres))) : 12;
         sprite.scale.set(size / 12);
         sprite.position.set(proj.screenX, proj.screenY);
@@ -3976,10 +3910,8 @@ export class StadiumStageController {
         this.setKeeperInNet(kOv.inNet);
         const kProj = projectPitch(kOv.position, cam);
         if (kProj.visible) {
-          const lod = hybrid ? resolveHybridKeeperLod(kProj.scale) : null;
-          const kBucket = lod?.bucket ?? this.resolveStableKeeperBucket(kProj.scale, anim);
-          const keeperScale = lod?.drawScale ?? 1;
-          const kEntry = atlas.getKeeperGimmickTexture(kOv.pose, kBucket, hybrid);
+          const { bucket: kBucket, drawScale: keeperScale } = resolveHybridKeeperLod(kProj.scale);
+          const kEntry = atlas.getKeeperGimmickTexture(kOv.pose, kBucket, true);
           this.keeperSprite.texture = kEntry.texture;
           this.keeperSprite.anchor.set(kEntry.anchorX, kEntry.anchorY);
           this.keeperSprite.scale.set(keeperScale);
@@ -3991,7 +3923,7 @@ export class StadiumStageController {
           // leaving the trail underneath and the host layer unchanged for other clips.
           const net = this.ballBehindGoalLayer;
           const ball = this.ballSprite;
-          if (hybrid && kOv.inNet && net && ball?.parent === net) {
+          if (kOv.inNet && net && ball?.parent === net) {
             const ballIndex = net.getChildIndex(ball);
             const keeperIndex = net.getChildIndex(this.keeperSprite);
             if ((ballIndex > keeperIndex) !== (ball.zIndex > this.keeperSprite.zIndex)) {
@@ -4407,18 +4339,18 @@ export class StadiumStageController {
     }
   }
 
-  /** The ball's no-draw zone this frame (hybrid), or null when no free ball is on screen. */
-  private hybridBallExclusion(sample: BackViewAnimationSample, anim: ActiveStageAnimation): ScreenRect | null {
+  /** The ball's no-draw zone this frame, or null when no free ball is on screen. */
+  private ballExclusion(sample: BackViewAnimationSample, anim: ActiveStageAnimation): ScreenRect | null {
     if (!sample.ball.visible || !sample.ball.projected.visible) return null;
     return ballExclusionRect(sample.ball.projected.screenX, sample.ball.projected.screenY, anim.ballSizePx);
   }
 
   /**
-   * Hybrid ball trail: same 3D ring buffer and goal-plane split as legacy, drawn under the
-   * hybrid rules (never on the ball, never wider or brighter than its core, desaturated and shorter
-   * with depth, far dots only on strong curls). Comet sparkles and meteor lightning only near the camera.
+   * Ball trail, re-projected from its 3D ring buffer every frame and split across the goal plane.
+   * Rules (hybridBallLook.ts): never on the ball, never wider or brighter than its core, desaturated and shorter
+   * with depth, far dots only on strong curls. Comet sparkles and meteor lightning only near the camera.
    */
-  private drawHybridBallTrail(
+  private drawBallTrail(
     sample: BackViewAnimationSample,
     anim: ActiveStageAnimation,
     style: Exclude<TrailStyle, "none">,
@@ -4433,7 +4365,7 @@ export class StadiumStageController {
     const trail3D = anim.trailPoints3D;
     const sizePx = anim.ballSizePx;
     if (sizePx <= 7 && zone) {
-      const dots = this.hybridDirector?.curlTrailAt(sample, anim.elapsedMs, zone);
+      const dots = this.clipDirector?.curlTrailAt(sample, anim.elapsedMs, zone);
       if (dots) {
         const ink = hexToNumber(curlTrailHex(theme));
         for (const dot of dots) trailFront.rect(dot.x, dot.y, dot.w, dot.h).fill(ink);
@@ -4531,9 +4463,6 @@ export class StadiumStageController {
     trailBehind.clear();
     trailFront.clear();
 
-    const reduced = this.state.reducedMotion;
-    const cam = sample.camera;
-
     // 1. Charge aura rings on Halfway Meteor Strike
     if (!this.sceneActive && sample.fxFlags.chargeAura && sample.striker.visible) {
       const cx = sample.striker.projected.screenX;
@@ -4550,152 +4479,19 @@ export class StadiumStageController {
       }
     }
 
-    // 2. Banded pixel trails re-projected from 3D every frame (split across goal plane!)
+    // 2. Banded pixel trail re-projected from 3D every frame (split across goal plane!)
     const trail3D = anim.trailPoints3D;
     const style = sample.ball.trailStyle;
-    const maxWidthCap = Math.max(1, Math.floor(anim.ballSizePx / 2));
-    // PB05c hybrid: the trail and flight FX never touch the ball (see hybridBallLook.ts).
-    const hybridBallZone = this.clipDirector.kind === "hybrid" ? this.hybridBallExclusion(sample, anim) : null;
+    // The trail and flight FX never touch the ball (see hybridBallLook.ts).
+    const ballZone = this.ballExclusion(sample, anim);
 
-    if (trail3D.length > 0 && style !== "none" && this.clipDirector.kind === "hybrid") {
-      this.drawHybridBallTrail(sample, anim, style, hybridBallZone, trailBehind, trailFront, wg);
-    } else if (trail3D.length > 0 && style !== "none") {
-      let headScreen: { x: number; y: number } | null = null;
-      let tailScreen: { x: number; y: number } | null = null;
-
-      for (let i = 0; i < trail3D.length; i += 1) {
-        const pt3D = trail3D[i]!;
-        const proj = projectPitch(pt3D, cam);
-        if (!proj.visible) {
-          continue;
-        }
-        const sx = proj.screenX;
-        const sy = proj.screenY;
-        if (!headScreen) headScreen = { x: sx, y: sy };
-        tailScreen = { x: sx, y: sy };
-
-        const targetG = pt3D.zM < 0 ? trailBehind : trailFront;
-        const frac = i / Math.max(1, trail3D.length);
-
-        if (style === "chalk_streak") {
-          const colors = MATCHDAY_RAMPS.pitch_line_chalk;
-          const col =
-            frac < 0.34 ? colors[2] : frac < 0.68 ? colors[1] : colors[0];
-          const w = Math.min(maxWidthCap, 2);
-          targetG.rect(sx - Math.floor(w / 2), sy, w, 1).fill(hexToNumber(col));
-        } else if (style === "cyan_ribbon") {
-          const core =
-            this.state.theme === "christmas" ? "#5ED6F0" : "#38CFE8";
-          const col = frac < 0.35 ? core : frac < 0.7 ? "#218CB8" : "#17577D";
-          const size = Math.min(maxWidthCap, frac < 0.5 ? 2 : 1);
-          targetG
-            .rect(
-              sx - Math.floor(size / 2),
-              sy - Math.floor(size / 2),
-              size,
-              size
-            )
-            .fill(hexToNumber(col));
-        } else if (style === "grey_ribbon") {
-          const col =
-            frac < 0.35 ? "#C7D2E0" : frac < 0.7 ? "#8D99B3" : "#5B657A";
-          const size = Math.min(maxWidthCap, frac < 0.5 ? 2 : 1);
-          targetG
-            .rect(
-              sx - Math.floor(size / 2),
-              sy - Math.floor(size / 2),
-              size,
-              size
-            )
-            .fill(hexToNumber(col));
-        } else if (style === "blaze") {
-          const beam = MATCHDAY_RAMPS.floodlight_beam;
-          const col =
-            frac < 0.2
-              ? beam[4]
-              : frac < 0.45
-                ? beam[2]
-                : frac < 0.75
-                  ? beam[1]
-                  : "#FF7A2F";
-          const specSize =
-            frac < 0.25 ? 4 : frac < 0.55 ? 3 : frac < 0.8 ? 2 : 1;
-          const size = Math.min(maxWidthCap, specSize);
-          targetG
-            .rect(
-              sx - Math.floor(size / 2),
-              sy - Math.floor(size / 2),
-              size,
-              size
-            )
-            .fill(hexToNumber(col));
-        } else if (style === "krillion_comet") {
-          const pink =
-            this.state.theme === "christmas" ? "#FF6FD0" : "#FF5FC8";
-          const specSize =
-            frac < 0.22
-              ? 5
-              : frac < 0.45
-                ? 4
-                : frac < 0.7
-                  ? 3
-                  : frac < 0.88
-                    ? 2
-                    : 1;
-          const size = Math.min(maxWidthCap, specSize);
-          targetG
-            .rect(
-              sx - Math.floor(size / 2),
-              sy - Math.floor(size / 2),
-              size,
-              size
-            )
-            .fill(hexToNumber(pink));
-          if (size >= 3) {
-            targetG
-              .rect(sx - 1, sy - 1, 2, 2)
-              .fill(hexToNumber("#FAFAE0"));
-          }
-          if (!reduced && i > 0 && i % 5 === 0) {
-            const spx = sx + (i % 10 === 0 ? -4 : 4);
-            const spy = sy + (i % 10 === 0 ? -4 : 4);
-            targetG.rect(spx - 1, spy, 3, 1).fill(hexToNumber("#FAFAE0"));
-            targetG.rect(spx, spy - 1, 1, 3).fill(hexToNumber("#FAFAE0"));
-          }
-        }
-      }
-
-      // Meteor jagged 1px lightning along projected flight vector
-      if (
-        sample.ball.hasLightning &&
-        !reduced &&
-        headScreen &&
-        tailScreen &&
-        trail3D.length >= 4
-      ) {
-        const variant = Math.floor(this.simTickCount / 4) % 2;
-        const boltCol = hexToNumber("#FAFAE0");
-        const glowCol = hexToNumber("#FF8AE2");
-        const dx = tailScreen.x - headScreen.x;
-        const dy = tailScreen.y - headScreen.y;
-        const jitter = variant === 0 ? [5, -6, 6, -4] : [-5, 6, -5, 4];
-        let px = headScreen.x;
-        let py = headScreen.y;
-        for (let seg = 1; seg <= 4; seg += 1) {
-          const t = seg / 4;
-          const nx = Math.round(headScreen.x + dx * t + jitter[seg - 1]!);
-          const ny = Math.round(headScreen.y + dy * t + (seg % 2 === 0 ? -3 : 3));
-          this.drawPixelSteppedLine(wg, px, py, nx, ny, glowCol, 2);
-          this.drawPixelSteppedLine(wg, px, py, nx, ny, boltCol, 1);
-          px = nx;
-          py = ny;
-        }
-      }
+    if (trail3D.length > 0 && style !== "none") {
+      this.drawBallTrail(sample, anim, style, ballZone, trailBehind, trailFront, wg);
     }
 
     // 3. World pixel particles (sparks, embers, net_snow_shake, snowburst, static_burst)
-    // Hybrid, in flight: embers spawned on the ball (blaze, ±3 px) wait until they fall clear of it.
-    const flightZone = sample.phase === "flight" ? hybridBallZone : null;
+    // In flight: embers spawned on the ball (blaze, ±3 px) wait until they fall clear of it.
+    const flightZone = sample.phase === "flight" ? ballZone : null;
     for (const p of this.fxParticles) {
       if (flightZone && rectsOverlap({ x: Math.round(p.x), y: Math.round(p.y), w: p.size, h: p.size }, flightZone)) {
         continue;

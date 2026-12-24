@@ -6,16 +6,12 @@
  * Root cause (measured): in front of the goal the ball sprite sits in `npc_on_pitch_layer`, but the
  * trail Graphics sits in `ball_in_front_layer`, which renders ABOVE it, and trail point 0 is the
  * ball's own position. So the saturated 2x2 cyan trail core was painted over the centre of a 6 px,
- * low-contrast ball. On the hybrid path only:
+ * low-contrast ball. Now:
  * - the far buckets (5 / 7) draw a readable ball (`buildHybridBallFrame`: dark #0E1528 outline,
- *   white core, highlight pixel, one moving panel pixel), same footprint as the legacy bucket;
+ *   white core, highlight pixel, one moving panel pixel), same footprint as the near-ball art;
  * - the trail never touches the ball's box + 1 px, is never wider than the ball core, never
  *   brighter than it, desaturates with depth and only traces strong curls at the far bucket.
- *
- * Legacy guard: with an empty rollout the controller's ball, shadow, trail and world-FX output
- * for 5 trail styles is pinned below, including the Tier 3 knee-contact spray.
  */
-import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { Graphics, type Sprite, type Texture } from "pixi.js";
@@ -41,7 +37,6 @@ import {
   rectsOverlap,
   saturationOfHex,
 } from "@/engine/stage/hybridBallLook";
-import { HYBRID_CLIPS } from "@/engine/stage/hybrid/hybridRollout";
 import type { BallSizePx } from "@/engine/stage/pitchProjection";
 import { StadiumStageController } from "@/engine/stage/stadiumStageController";
 import { SYNTHETIC_FIXTURE_SKINS } from "@/repositories/local/syntheticFixtures";
@@ -134,12 +129,12 @@ interface HostInternals {
   readonly themeTextures: { readonly ball: { readonly bySize: Record<number, Record<string, Texture | readonly Texture[]>> } } | null;
   readonly hybridFarBall: { readonly textures: HybridFarBallTextures } | null;
   readonly activeAnimation: { readonly ballSizePx: BallSizePx; readonly elapsedMs: number } | null;
-  readonly hybridDirector: { readonly timeline: { readonly flightStartMs: number; readonly impactAtMs: number } | null } | null;
+  readonly clipDirector: { readonly timeline: { readonly flightStartMs: number; readonly impactAtMs: number } | null } | null;
   getHybridDebugInfo(): { readonly active: boolean; readonly stats: { readonly npcTextureKeys: number } | null };
 }
 
-/** "size:variant[:frame]" for a host ball texture, "?" for a texture outside the legacy ball atlas. */
-function legacyBallTextureId(host: HostInternals, texture: Texture | undefined): string {
+/** "size:variant[:frame]" for a host ball texture, "?" for a texture outside the near-ball atlas. */
+function nearBallTextureId(host: HostInternals, texture: Texture | undefined): string {
   if (!texture || !host.themeTextures) return "none";
   for (const [size, set] of Object.entries(host.themeTextures.ball.bySize)) {
     for (const [variant, value] of Object.entries(set)) {
@@ -178,16 +173,6 @@ function graphicsRects(g: Graphics | null): GraphicsRect[] {
   return out;
 }
 
-/** Serialised Graphics recording (every action, not only rects) for the legacy fingerprint. */
-function graphicsFingerprint(g: Graphics | null): unknown {
-  if (!g) return null;
-  return g.context.instructions.map((instruction) => {
-    const data = instruction.data as { style: { color: number; alpha: number; width?: number }; path: { instructions: Array<{ action: string; data: unknown[] }> } };
-    return [instruction.action, data.style.color, data.style.alpha, data.style.width ?? null,
-      data.path.instructions.map((p) => [p.action, ...p.data.map((v) => (typeof v === "number" ? v : null))])];
-  });
-}
-
 interface TickProbe {
   readonly tickIndex: number;
   readonly host: HostInternals;
@@ -195,7 +180,7 @@ interface TickProbe {
 
 async function runClip(
   animationId: GoalAnimationId,
-  options: { readonly hybrid: boolean; readonly reducedMotion?: boolean },
+  options: { readonly reducedMotion?: boolean },
   onTick: (probe: TickProbe) => void,
 ): Promise<void> {
   bootMocks();
@@ -203,8 +188,6 @@ async function runClip(
     pauseOnHidden: false,
     reducedMotion: options.reducedMotion ?? false,
     equippedRig: HUMAN_RIG,
-    hybridClips: options.hybrid ? new Set([animationId]) : null,
-    hybridRollout: options.hybrid ? undefined : new Set(),
   });
   try {
     await controller.init(document.createElement("div"));
@@ -229,49 +212,6 @@ async function runClip(
   }
 }
 
-/** Cyan ribbon (#7), blaze + embers (#10), comet + lightning + glowPink (#14), knuckle (#8), grey ribbon (#16). */
-const LEGACY_CLIPS: readonly GoalAnimationId[] = [
-  "outside_box_top_bins_curler",
-  "screamer_30_yard_thunderbastard",
-  "half_field_halfway_meteor_strike",
-  "outside_box_dipping_knuckleball",
-  "miss_fingertip_save",
-];
-
-async function legacyFingerprint(): Promise<string> {
-  const hash = createHash("sha256");
-  for (const clip of LEGACY_CLIPS) {
-    await runClip(clip, { hybrid: false }, ({ tickIndex, host }) => {
-      expect(host.getHybridDebugInfo().active).toBe(false);
-      const ball = host.ballSprite!;
-      const shadow = host.ballShadowSprite!;
-      hash.update(JSON.stringify([
-        clip, tickIndex,
-        ball.visible, legacyBallTextureId(host, ball.texture), ball.x, ball.y, ball.zIndex, ball.tint, ball.parent?.label ?? null,
-        shadow.visible, legacyBallTextureId(host, shadow.texture), shadow.x, shadow.y,
-        graphicsFingerprint(host.ballTrailFrontGraphics),
-        graphicsFingerprint(host.ballTrailBehindGraphics),
-        graphicsFingerprint(host.worldFxGraphics),
-      ]));
-    });
-  }
-  return hash.digest("hex");
-}
-
-describe("PB05c ball readability: legacy director output is unchanged", () => {
-  it("leaves no clip on the legacy director in the live rollout", () => {
-    expect(GOAL_ANIMATION_LIST.filter(({ id }) => !HYBRID_CLIPS.has(id))).toEqual([]);
-  });
-
-  it("ball sprite, shadow, trail and world-FX graphics hash to the pre-change recording (empty rollout)", async () => {
-    const first = await legacyFingerprint();
-    // legacyFingerprint only (formerly ad018935c8abade81b948e3fef661a9ebeb14a2b770abc550b4878a80eccdbe9).
-    // Knee-contact spray changes worldFxGraphics at #7 ticks 94–132 and #8 ticks 97–135.
-    // All 747 samples still match for ball, shadow and both trails. C12 events are untouched.
-    expect(first).toBe("d180fca1fff44165e75021c78aed0b9cadb049493a825bc936005b0b0b5d620e");
-  }, 120_000);
-});
-
 const hexOf = (color: number) => `#${color.toString(16).padStart(6, "0").toUpperCase()}`;
 
 function pixelAt(buf: PixelBuffer, x: number, y: number) {
@@ -283,7 +223,7 @@ function pixelAt(buf: PixelBuffer, x: number, y: number) {
 describe("PB05c ball readability: hybrid far-ball art (buckets 5 / 7)", () => {
   const VARIANTS: ReadonlyArray<readonly [HybridFarBallVariant, number]> = [["roll", 0], ["roll", 1], ["roll", 2], ["roll", 3], ["knuckleA", 0], ["knuckleB", 0]];
   it.each(HYBRID_FAR_BALL_SIZES.flatMap((size) => (["matchday", "christmas"] as const).map((theme) => [size, theme] as const)))(
-    "bucket %s / %s: legacy footprint (>= 6x6), 1 px dark outline ring, light core >= 4x4 with a highlight",
+    "bucket %s / %s: near-art footprint (>= 6x6), 1 px dark outline ring, light core >= 4x4 with a highlight",
     (size, theme) => {
       for (const [variant, frame] of VARIANTS) {
         const buf = buildHybridFarBallBuffer(theme, size, variant, frame);
@@ -299,7 +239,7 @@ describe("PB05c ball readability: hybrid far-ball art (buckets 5 / 7)", () => {
         }
         const w = maxX - minX + 1;
         const h = maxY - minY + 1;
-        // Same footprint as the legacy bucket (not drawn larger), centred in the cell.
+        // Same footprint as the near-ball art (not drawn larger), centred in the cell.
         expect([w, h]).toEqual([BALL_FOOTPRINT_PX[size], BALL_FOOTPRINT_PX[size]]);
         expect(w).toBeGreaterThanOrEqual(6);
         expect(minX).toBe(buf.width - 1 - maxX);
@@ -373,7 +313,7 @@ interface HybridRunStats {
 
 async function hybridRun(clip: GoalAnimationId, reducedMotion = false): Promise<HybridRunStats> {
   const stats: HybridRunStats = { farTicks: { 5: 0, 7: 0 }, nearTrailRects: 0, nearTrailSaturated: 0, maxKeys: 0, violations: [] };
-  await runClip(clip, { hybrid: true, reducedMotion }, ({ tickIndex, host }) => {
+  await runClip(clip, { reducedMotion }, ({ tickIndex, host }) => {
     const info = host.getHybridDebugInfo();
     if (!info.active) stats.violations.push(`${tickIndex}: hybrid director not active`);
     stats.maxKeys = Math.max(stats.maxKeys, info.stats?.npcTextureKeys ?? 0);
@@ -393,12 +333,12 @@ async function hybridRun(clip: GoalAnimationId, reducedMotion = false): Promise<
       stats.farTicks[size] += 1;
       const far = host.hybridFarBall?.textures[size];
       const fromFarSet = far ? [...far.roll, far.knuckleA, far.knuckleB].includes(ball.texture) : false;
-      // #14's charge aura keeps the legacy pink glow (ball at the striker's feet, never far).
-      if (!fromFarSet) stats.violations.push(`${tickIndex}: far bucket ${size} drew ${legacyBallTextureId(host, ball.texture)}`);
+      // #14's charge aura keeps the near-ball pink glow (ball at the striker's feet, never far).
+      if (!fromFarSet) stats.violations.push(`${tickIndex}: far bucket ${size} drew ${nearBallTextureId(host, ball.texture)}`);
       const coreWidth = HYBRID_FAR_BALL_CORE_PX[size];
       const coreLuma = lumaOfHex(hybridBallCoreHex("matchday"));
       const strongCurl = clip === "outside_box_top_bins_curler" || clip === "screamer_banana_trivela_rocket";
-      const inFlight = host.hybridDirector?.timeline && anim.elapsedMs < host.hybridDirector.timeline.impactAtMs;
+      const inFlight = host.clipDirector?.timeline && anim.elapsedMs < host.clipDirector.timeline.impactAtMs;
       if (size === 5 && (!strongCurl || !inFlight) && trail.length > 0) {
         stats.violations.push(`${tickIndex}: unexpected far trail`);
       }
@@ -416,7 +356,7 @@ async function hybridRun(clip: GoalAnimationId, reducedMotion = false): Promise<
         if (lumaOfHex(hexOf(r.color)) > coreLuma) stats.violations.push(`${tickIndex}: trail ${hexOf(r.color)} brighter than the ball core`);
         if (saturationOfHex(hexOf(r.color)) > 0.45) stats.violations.push(`${tickIndex}: trail ${hexOf(r.color)} still saturated at depth`);
       }
-      const timeline = host.hybridDirector?.timeline;
+      const timeline = host.clipDirector?.timeline;
       if (timeline && anim.elapsedMs > timeline.flightStartMs && anim.elapsedMs < timeline.impactAtMs) {
         for (const r of graphicsRects(host.worldFxGraphics)) {
           if (rectsOverlap(r, zone)) stats.violations.push(`${tickIndex}: world FX rect ${JSON.stringify(r)} on the far ball`);

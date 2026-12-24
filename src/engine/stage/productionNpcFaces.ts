@@ -21,7 +21,7 @@ interface SplitEntry extends NpcSpriteTextureEntry {
   readonly face: NativeFace | null;
 }
 
-// The legacy factory bakes the face into the body. Its back-of-head option paints
+// The sprite factory bakes the face into the body. Its back-of-head option paints
 // hair underneath exactly the same pose. Keep the changed pixels as a native decal,
 // including occlusion by hands/cameras, without reclassifying skin by colour.
 export function splitNpcFace(

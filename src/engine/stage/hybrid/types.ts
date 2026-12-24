@@ -1,8 +1,6 @@
 /**
- * PB05c shared hybrid Back-View types (pure, type-only). Extracted verbatim from the lab
- * `src/prototypes/animation-lab/arcadeAB/abTypes.ts` in slice S1; the lab re-exports them.
- * Clip-keyed lab sample shapes (`AbClipId`, `AbSampleHybrid`, ...) stay in the lab until S12;
- * production code uses the `GoalAnimationId`-keyed types below (S3) and in `squadTypes.ts`.
+ * PB05c shared hybrid Back-View types (pure, type-only). Clip-keyed squad types live in
+ * `squadTypes.ts`.
  */
 import type { StrikerRigKind } from "../backViewTimeline";
 import type { NpcPoseId, ShockIconId } from "../gimmicks/gimmickTypes";

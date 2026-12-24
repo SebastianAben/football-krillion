@@ -97,10 +97,6 @@ export interface NpcSpriteBufferEntry {
 }
 
 export interface GimmickTextureAtlas {
-  /** @deprecated Legacy single-size textures (humans: bucket 44, anchor exactly (0.5, 1)). */
-  readonly npcByPose: Readonly<Record<NpcPoseId, Texture>>;
-  /** @deprecated Legacy single-size keeper gimmick textures (bucket 44, anchor exactly (0.5, 1)). */
-  readonly keeperGimmickByPose: Readonly<Record<KeeperGimmickPoseId, Texture>>;
   /**
    * Perspective-correct human NPC frame for a keeper size bucket. Built lazily and cached per
    * (pose, bucket, tone). Fixed-size poses (pigeon/drone/cat) ignore `bucket` and return the
@@ -143,7 +139,7 @@ export interface GimmickTextureAtlas {
  *   At the t4 crossbar (18–25 m, 16–22 px/m) an 11 px pigeon reads as 0.5–0.7 m: a declared
  *   ≤ 2× readability cheat (pixelcore rule 10 floor), never the old 16 px "1.5 m bird".
  * - small: below 16 px/m (25–42 m) the 7 px pigeon / 9 px drone stay ≤ 0.6 m equivalent.
- * Cat: unchanged legacy 32×20 cell (art pending user decision E3).
+ * Cat: unchanged 32×20 cell (art pending user decision E3).
  */
 export const NPC_FIXED_SIZE_PX = {
   pigeon: { large: [11, 8], small: [7, 5] },
@@ -2028,7 +2024,7 @@ export function buildNpcSpriteBuffer(
 ): NpcSpriteBufferEntry {
   if (isNpcFixedSizePose(pose)) return buildNpcFixedSpriteBuffer(pose, theme, "large");
   const entry = buildHumanSpriteBuffer(pose, bucket, theme, source, opts);
-  // Only explicit hybrid facings. Host/legacy textures never request a facing.
+  // Only explicit facings (squad and gimmick humans). Host textures never request one.
   if (bucket <= 20 && (opts.back !== undefined || opts.rearView)) {
     const span = SMALL_HEAD_ROWS[pose]?.[bucket === 14 ? 0 : 1];
     if (span) {
@@ -2686,7 +2682,7 @@ function buildFixedTemplate(pose: NpcFixedPoseId, theme: ThemeId, size: NpcFixed
   return paintTemplate(r, dronePalette(theme, alt));
 }
 
-/** Pure builder for pigeon/robin, drone and (legacy) cat poses. */
+/** Pure builder for pigeon/robin, drone and cat poses. */
 export function buildNpcFixedSpriteBuffer(
   pose: NpcFixedPoseId,
   theme: ThemeId,
@@ -2699,7 +2695,7 @@ export function buildNpcFixedSpriteBuffer(
 }
 
 // ---------------------------------------------------------------------------------------------
-// Stadium cat — UNCHANGED legacy art (restyle pending user decision E3)
+// Stadium cat — original art (restyle pending user decision E3)
 // ---------------------------------------------------------------------------------------------
 
 const CAT_TABBY = [
@@ -2917,7 +2913,7 @@ function drawPropPair(kind: PropKind, theme: ThemeId): readonly [Texture, Textur
 }
 
 // ---------------------------------------------------------------------------------------------
-// Unchanged legacy surfaces (keeper cam backdrop, LED banners, dust, confetti)
+// Shared surfaces (keeper cam backdrop, LED banners, dust, confetti)
 // ---------------------------------------------------------------------------------------------
 
 function drawKeeperCamBackdrop(theme: ThemeId): Texture {
@@ -3013,25 +3009,12 @@ function buildConfettiTextures(): readonly [Texture, Texture] {
 // Atlas
 // ---------------------------------------------------------------------------------------------
 
-/** Pads a sprite so its feet point lands exactly on anchor (0.5, 1) (legacy fields). */
-function centreOnAnchor(entry: NpcSpriteBufferEntry): PixelBuffer {
-  const left = entry.anchorPxX;
-  const right = entry.buffer.width - entry.anchorPxX;
-  const half = Math.max(left, right);
-  const out = new PixelBuffer(half * 2, entry.buffer.height);
-  out.blitFrom(entry.buffer, 0, 0, entry.buffer.width, entry.buffer.height, half - left, 0);
-  return out;
-}
-
-const LEGACY_BUCKET: KeeperSizeBucket = 44;
-
 const ATLAS_INTERNALS = Symbol("gimmickAtlasInternals");
 
 interface AtlasInternals {
   readonly owned: Set<Texture>;
   readonly markDestroyed: () => void;
 }
-
 
 export function buildGimmickTextureAtlas(
   theme: ThemeId,
@@ -3062,7 +3045,7 @@ export function buildGimmickTextureAtlas(
     opts?: { readonly pxPerM?: number }
   ): NpcSpriteTextureEntry => {
     assertAlive();
-    if (!isNpcFixedSizePose(pose)) return getNpcTexture(pose, LEGACY_BUCKET);
+    if (!isNpcFixedSizePose(pose)) return getNpcTexture(pose, 44);
     const size: NpcFixedSizeClass =
       opts?.pxPerM !== undefined && opts.pxPerM < NPC_FIXED_SMALL_BELOW_PX_PER_M && !pose.startsWith("cat_")
         ? "small"
@@ -3106,21 +3089,6 @@ export function buildGimmickTextureAtlas(
     return entry;
   };
 
-  // Legacy single-size records (controller compiles and renders unchanged until it is rewired).
-  const npcByPose = {} as Record<NpcPoseId, Texture>;
-  for (const pose of NPC_HUMAN_POSES) {
-    const e = buildNpcSpriteBuffer(pose, LEGACY_BUCKET, theme, optionAKeeperSource);
-    npcByPose[pose] = track(centreOnAnchor(e).toTexture());
-  }
-  for (const pose of NPC_FIXED_POSES) {
-    npcByPose[pose] = getNpcFixedTexture(pose).texture;
-  }
-  const keeperGimmickByPose = {} as Record<KeeperGimmickPoseId, Texture>;
-  for (const pose of NPC_KEEPER_GIMMICK_POSES) {
-    const e = buildKeeperGimmickSpriteBuffer(pose, LEGACY_BUCKET, theme, optionAKeeperSource);
-    keeperGimmickByPose[pose] = track(centreOnAnchor(e).toTexture());
-  }
-
   const pair = (p: readonly [Texture, Texture]): readonly [Texture, Texture] => {
     track(p[0]);
     track(p[1]);
@@ -3129,8 +3097,6 @@ export function buildGimmickTextureAtlas(
   const [confettiTexH, confettiTexV] = buildConfettiTextures();
 
   const atlas: GimmickTextureAtlas & { readonly [ATLAS_INTERNALS]: AtlasInternals } = {
-    npcByPose,
-    keeperGimmickByPose,
     getNpcTexture,
     getKeeperGimmickTexture,
     getNpcFixedTexture,

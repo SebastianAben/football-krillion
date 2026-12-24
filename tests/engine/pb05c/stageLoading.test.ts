@@ -54,6 +54,20 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+describe("graphics context restored mid-clip", () => {
+  it.each([600, 1300, 2600])("redraws the same picture at %i ms (clip or celebration)", async (ms) => {
+    const { stage } = await boot();
+    play(stage, "outside_box_edge_half_volley");
+    for (let t = 0; t < ms; t += 1000 / 60) pixi.tick({ deltaMS: 1000 / 60, FPS: 60 });
+    const look = () => [stage["strikerSprite"], stage["keeperSprite"], stage["ballSprite"]]
+      .map((s) => [s!.visible, s!.x, s!.y, s!.scale.x]);
+    const before = look();
+    stage["onWebGLContextRestored"]();
+    expect(look()).toEqual(before);
+    stage.destroy();
+  });
+});
+
 describe("scene sheets load behind the first picture", () => {
   it("the stage is ready and ordinary clips play while they load", async () => {
     const { stage } = await boot();

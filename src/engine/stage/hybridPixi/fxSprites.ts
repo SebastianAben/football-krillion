@@ -20,16 +20,6 @@ const FX = {
 
 /** Bang icon heights the squad sampler asks for (`iconSizePx`): 5 (pop), 9 (peak), 7 (settle). */
 export const HYBRID_BANG_ICON_SIZES = [5, 9, 7] as const;
-export type HybridBangIconSize = (typeof HYBRID_BANG_ICON_SIZES)[number];
-
-/** Ball shadow widths per hybrid ball size (lab `shadowBallBySize`). */
-export const HYBRID_BALL_SHADOW_DIMS: Readonly<Record<5 | 7 | 9 | 12 | 16, readonly [w: number, h: number]>> = {
-  16: [10, 4],
-  12: [8, 3],
-  9: [6, 2],
-  7: [5, 2],
-  5: [4, 2],
-};
 
 function addOutline4(buf: PixelBuffer): void {
   const { width, height, data } = buf;
@@ -62,34 +52,6 @@ export function buildHybridBangIcon(heightPx: number): PixelBuffer {
   buf.fillRect(cx - 1, 2, 2, barH, FX.gold);
   buf.fillRect(cx - 1, 2 + barH + 1, 2, 2, FX.orange);
   addOutline4(buf);
-  return buf;
-}
-
-/** Three orbiting dazed stars (phase 0..2). */
-export function buildHybridDazedStars(phase: number): PixelBuffer {
-  const buf = new PixelBuffer(22, 10);
-  const offsets = [
-    [3 + phase * 2, 4],
-    [10, 2 + (phase % 2)],
-    [17 - phase * 2, 5],
-  ] as const;
-  for (const [sx, sy] of offsets) {
-    buf.fillRect(sx - 1, sy, 3, 1, FX.gold);
-    buf.fillRect(sx, sy - 1, 1, 3, FX.gold);
-    buf.setPixel(sx, sy, FX.white);
-  }
-  addOutline4(buf);
-  return buf;
-}
-
-/** 12 px 4-point boot flash with a gold core (16x16 cell, centre 8/8). */
-export function buildHybridBootFlash(): PixelBuffer {
-  const buf = new PixelBuffer(16, 16);
-  const c = 8;
-  buf.fillRect(c - 6, c - 1, 12, 2, FX.flash);
-  buf.fillRect(c - 1, c - 6, 2, 12, FX.flash);
-  buf.fillRect(c - 3, c - 3, 6, 6, FX.flashCore);
-  buf.fillRect(c - 2, c - 2, 4, 4, FX.flash);
   return buf;
 }
 

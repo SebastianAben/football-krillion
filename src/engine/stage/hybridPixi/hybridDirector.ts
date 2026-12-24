@@ -1,6 +1,7 @@
 /**
- * PB05c S5 `HybridDirector`: the `ClipDirector` for hybrid clips (impure, owns the renderer's clip
- * state). Per tick it evaluates the S4 camera preset, samples the production timeline through that
+ * PB05c `HybridDirector`: runs every goal and miss clip (impure, owns the renderer's clip state).
+ * The host (`StadiumStageController`) keeps the clock and emits every stage event from the samples
+ * it gets here, so event timing always comes from the production timeline (C12, D2). Per tick it evaluates the S4 camera preset, samples the production timeline through that
  * lens (`sampleHybridClipFrame`), and after the host applied the sample it draws the squad
  * (authored clips: #7, #10), the gimmick humans, the hybrid keeper LOD/face and the pitch/backdrop.
  *
@@ -22,7 +23,6 @@ import {
   sampleHybridClipFrame,
 } from "../hybrid/cameraPresets";
 import { hybridClipTickTimesMs, resolveHybridClipAnchors, type HybridClipAnchors } from "../hybrid/clipAnchors";
-import type { ClipApplyContext, ClipDirector } from "../hybrid/clipDirector";
 import { HYBRID_CLIP_SQUADS } from "../hybrid/clips";
 import { hybridKeeperFaceAt, hybridStrikerFaceAt } from "../hybrid/faceSchedule";
 import { sampleHybridKeeperActing, sampleHybridStrikerActing } from "../hybrid/clipActing";
@@ -59,6 +59,16 @@ export const DEFAULT_HYBRID_DIRECTOR_SETTINGS: HybridDirectorSettings = {
   silhouette: false,
 };
 
+/** What the host knows and the director needs when it draws. */
+interface ClipApplyContext {
+  /** A T5 keeper override (gimmick) owns the keeper sprite this tick. */
+  readonly keeperOverrideActive: boolean;
+  /** Lowest window row in stage space (overscan), for the pitch surface height. */
+  readonly windowBottom: number;
+  /** World container shake/punch offset this frame (debug boxes). */
+  readonly worldOffset: { readonly x: number; readonly y: number };
+}
+
 interface ClipState {
   readonly clip: GoalAnimationId;
   readonly rig: StrikerRigKind;
@@ -82,8 +92,7 @@ function attachmentFor(clip: GoalAnimationId, spec: ClipSquadSpec | null): ClipG
   return id ? { id, mode: "drawn", shirtNumbers: [] } : null;
 }
 
-export class HybridDirector implements ClipDirector {
-  readonly kind = "hybrid" as const;
+export class HybridDirector {
   private state: ClipState | null = null;
   private draw: SceneSample | undefined;
   get sceneActive() {return !!this.state?.scene;}

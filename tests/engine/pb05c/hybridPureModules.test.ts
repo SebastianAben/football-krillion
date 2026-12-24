@@ -20,8 +20,8 @@ const HYBRID_DIR = join(SRC_ROOT, "engine/stage/hybrid");
 /**
  * S1 extraction set (spec §1.2 targets whose lab source is already clip-agnostic and Pixi-free)
  * plus the S3 clip model (ball track, clearance, anchors, squad spec + sampler, camera presets,
- * gimmick humans, constraint harness) and the S5 pure pieces (ClipDirector contract, face stamps +
- * schedule, rollout switch). The Pixi side of S5 lives in `src/engine/stage/hybridPixi/`.
+ * gimmick humans, constraint harness) and the S5 pure pieces (face stamps +
+ * schedule). The Pixi side of S5 lives in `src/engine/stage/hybridPixi/`.
  */
 const PURE_MODULES = [
   "ballClearance",
@@ -30,7 +30,6 @@ const PURE_MODULES = [
   // Owner 2026-12-22: hybrid-only striker and keeper beats for #3 ("The Wait").
   "clipActing",
   "clipAnchors",
-  "clipDirector",
   "constraintHarness",
   "depthOrder",
   "easing",
@@ -38,13 +37,11 @@ const PURE_MODULES = [
   "faceSchedule",
   "framingCheck",
   "gimmickActors",
-  "hybridRollout",
   "npcBodyVolumes",
   "perspectiveLod",
   "pitchMarkings",
   // Owner 2026-12-22: rivals pick a kit that differs from the equipped skin.
   "rivalKit",
-  "screenMath",
   "squadSampler",
   "squadTypes",
   // Owner 2026-12-22: hybrid-only staging for #3 (the ball waits on the line).
@@ -70,10 +67,8 @@ const LOADERS: Readonly<Record<(typeof PURE_MODULES)[number], () => Promise<unkn
   cameraPresets: () => import("@/engine/stage/hybrid/cameraPresets"),
   clipActing: () => import("@/engine/stage/hybrid/clipActing"),
   clipAnchors: () => import("@/engine/stage/hybrid/clipAnchors"),
-  clipDirector: () => import("@/engine/stage/hybrid/clipDirector"),
   faceOverlay: () => import("@/engine/stage/hybrid/faceOverlay"),
   faceSchedule: () => import("@/engine/stage/hybrid/faceSchedule"),
-  hybridRollout: () => import("@/engine/stage/hybrid/hybridRollout"),
   constraintHarness: () => import("@/engine/stage/hybrid/constraintHarness"),
   gimmickActors: () => import("@/engine/stage/hybrid/gimmickActors"),
   squadSampler: () => import("@/engine/stage/hybrid/squadSampler"),
@@ -87,7 +82,6 @@ const LOADERS: Readonly<Record<(typeof PURE_MODULES)[number], () => Promise<unkn
   pitchMarkings: () => import("@/engine/stage/hybrid/pitchMarkings"),
   rivalKit: () => import("@/engine/stage/hybrid/rivalKit"),
   stagingOverrides: () => import("@/engine/stage/hybrid/stagingOverrides"),
-  screenMath: () => import("@/engine/stage/hybrid/screenMath"),
   types: () => import("@/engine/stage/hybrid/types"),
 };
 
@@ -170,7 +164,9 @@ describe("PB05c S1: pure hybrid modules", () => {
     expect(lod.selectHybridArtBucket("npc", 60 / 1.85)).toBe(68);
     expect(depth.hybridDepthKey(18.5, "ball")).toBe(1860);
     expect(easing.easeInOutCubic(0.5)).toBe(0.5);
+    expect([-0.5, 1.5, Number.NaN].map(easing.clamp01)).toEqual([0, 1, 0]);
+    for (const ease of [easing.easeOutCubic, easing.easeInOutCubic]) expect([ease(0), ease(1)]).toEqual([0, 1]);
     const camera = { camX: 0, camY: 3.05, camZ: 44, focalLength: 506, horizonY: 156 };
-    expect(markings.computeHybridTurfBands(camera, { bottomRow: 360, zStartM: -4.5 }).length).toBeGreaterThan(0);
+    expect(markings.computeHybridMarkingSegments(camera).length).toBeGreaterThan(0);
   });
 });

@@ -89,12 +89,10 @@ describe("Kejar Bola", () => {
         }
       });
     }
-  it("skips disabled scenes and falls back on failed sheet requests", async () => {
+  it("falls back on failed sheet requests", async () => {
     const request = vi.fn().mockRejectedValue(new Error("missing sheet"));
     vi.stubGlobal("fetch", request);
-    expect(await loadSceneLibrary(() => false)).toEqual({});
-    expect(request).not.toHaveBeenCalled();
-    expect(await loadSceneLibrary((clip) => clip === scene13.clip)).toEqual({});
+    expect(await loadSceneLibrary()).toEqual({});
     expect(request).toHaveBeenCalled();
   });
 });

@@ -12,25 +12,22 @@ import { StadiumStageController } from "@/engine/stage/stadiumStageController";
 
 const upright = { 14: 14, 20: 19, ...HYBRID_UPRIGHT_REFERENCE_PX.npc };
 
-// Drive the actual legacy sampler, bucket history and Pixi sprite pool without a WebGL context.
-const planes = {
-  outside_box_top_bins_curler: 11.35,
-  screamer_30_yard_thunderbastard: 19.85,
-  half_field_halfway_meteor_strike: 30,
-};
+// The people behind the goal (cameraman, photographers) are the host's: drive the real sampler,
+// bucket history and Pixi sprite pool without a WebGL context.
+const CLIP = "outside_box_dipping_knuckleball";
+const CAMERAMAN_Z_M = -3.4;
 
-function wallFixture(id: keyof typeof planes = "outside_box_top_bins_curler") {
+function behindGoalFixture() {
   const stage = new StadiumStageController();
-  stage["startGoalAnimation"](id, getBackViewTimeline(id).outcome);
+  stage["startGoalAnimation"](CLIP, getBackViewTimeline(CLIP).outcome);
   const anim = stage["activeAnimation"]!;
   const sprite = new Sprite();
   const shadow = new Sprite();
-  const sample = sampleBackViewAnimation(id, 0);
+  const sample = sampleBackViewAnimation(CLIP, 0);
   const byBucket = Object.fromEntries(Object.keys(upright).map(b => [b, { shadow: Texture.WHITE }]));
-  const planeZ = planes[id];
   const frames = new Map<KeeperSizeBucket, Texture>();
   Object.assign(stage, {
-    npcOnPitchSprites: [sprite],
+    npcBehindSprites: [sprite],
     npcShadowSprites: [shadow],
     themeTextures: { keeperShadows: { byBucket } },
     gimmickAtlas: {
@@ -44,7 +41,7 @@ function wallFixture(id: keyof typeof planes = "outside_box_top_bins_curler") {
   });
   return (target: number, isFreezeFrame = false, bottom = 360) => {
     Object.assign(stage["presentConfig"].window, { height: bottom });
-    const camZ = planeZ + sample.camera.focalLength * HYBRID_ACTOR_HEIGHT_M / target;
+    const camZ = CAMERAMAN_Z_M + sample.camera.focalLength * HYBRID_ACTOR_HEIGHT_M / target;
     anim.elapsedMs += 1000 / 60;
     stage["applyGimmickAndCelebrationVisuals"]({
       ...sample, isFreezeFrame, camera: { ...sample.camera, camZ },
@@ -53,9 +50,9 @@ function wallFixture(id: keyof typeof planes = "outside_box_top_bins_curler") {
   };
 }
 
-describe("PB05c S2 legacy NPC draw", () => {
+describe("PB05c S2 host NPC draw (people behind the goal)", () => {
   it("tracks projected height within one pixel throughout the supported dolly range", () => {
-    const draw = wallFixture();
+    const draw = behindGoalFixture();
     for (let target = 11.25; target <= 105; target += 0.25) {
       const { sprite, shadow, bucket } = draw(target);
       expect(sprite.visible, String(target)).toBe(true);
@@ -70,27 +67,24 @@ describe("PB05c S2 legacy NPC draw", () => {
   });
 
   it("uses measured height and keeps the art stable across hit-stop", () => {
-    const draw = wallFixture();
+    const draw = behindGoalFixture();
     expect(draw(50).bucket).toBe(68);
     expect(draw(74, true).bucket).toBe(68);
     expect(draw(72.5).bucket).toBe(68);
     expect(draw(74).bucket).toBe(96);
   });
 
-  it.each(["screamer_30_yard_thunderbastard", "half_field_halfway_meteor_strike"] as const)(
-    "keeps %s through the lab cull and the actual overscan edge",
-    (id) => {
-      const draw = wallFixture(id);
-      expect(draw(10).sprite.visible).toBe(true); // beyond the old 66.9 m limit
-      expect(draw(125).sprite.visible).toBe(true); // inside 6.5 m
-      expect(draw(200).sprite.visible).toBe(false);
-      const { sprite } = draw(200, false, 717);
-      expect(sprite.visible).toBe(true);
-      expect(sprite.height).toBe(105);
-      expect(sprite.y).toBeGreaterThan(360);
-      expect(draw(420, false, 717).sprite.visible).toBe(false);
-    },
-  );
+  it("keeps him through the hybrid cull and the actual overscan edge", () => {
+    const draw = behindGoalFixture();
+    expect(draw(10).sprite.visible).toBe(true); // beyond the old 66.9 m limit
+    expect(draw(125).sprite.visible).toBe(true); // inside 6.5 m
+    expect(draw(200).sprite.visible).toBe(false);
+    const { sprite } = draw(200, false, 717);
+    expect(sprite.visible).toBe(true);
+    expect(sprite.height).toBe(105);
+    expect(sprite.y).toBeGreaterThan(360);
+    expect(draw(420, false, 717).sprite.visible).toBe(false);
+  });
 });
 
 describe("production NPC art", () => {

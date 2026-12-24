@@ -2,10 +2,10 @@
 
 | Atribut | Nilai |
 | --- | --- |
-| Terakhir diperbarui | 23 Desember 2026 |
-| Branch aktif | `main` dengan implementasi Opsi A, PB05, perbaikan audit Phase 1, dan prototipe **`Hybrid Back-View PoC`** di `/animation-lab` |
-| Fase saat ini | Phase 1 — `PB01`–`PB04`, `PB05a`, `PB05b`, dan **`Hybrid Back-View PoC`** di `/animation-lab` selesai & lulus regresi penuh (42 file, 872/872 tes + Browser QA `codex/gpt-6.2-sol` 0 error); menunggu approval visual pengguna pada `/animation-lab` sebelum migrasi 18 klip produksi |
-| PBI berikutnya | Approval visual `Hybrid Back-View PoC` di `/animation-lab` → migrasi 18 klip produksi (termasuk perbaikan bug bucket NPC di produksi & penyesuaian PAR PB05a bila framing `camY 4.2` diadopsi), uji perangkat fisik (`PB05`), lalu masuk Phase 2 (`PB06`) |
+| Terakhir diperbarui | 24 Desember 2026 |
+| Branch aktif | `main` |
+| Fase saat ini | Phase 1 — `PB05c` S0–S12 selesai dan disetujui pemilik; bug hunt 3 agent berjalan |
+| PBI berikutnya | Perbaikan temuan bug hunt, uji perangkat fisik (`PB05`), lalu Phase 2 (`PB06`) |
 
 ---
 
@@ -160,6 +160,20 @@
 - **Belum** — iPhone 13 fisik dan Safari. #14 paling berat karena apinya digambar ulang tiap frame (rata-rata 6–7 ms pada CPU 4×).
 - **Bukti** — `/private/tmp/fk-s11/` (`final-phone.txt`, `final-desktop-xmas.txt`, `bench.py`, `load.cjs`, `same.cjs`).
 - **Berikutnya** — S12 (hapus pipeline lama), lalu bug hunt 3 agent. Masing-masing butuh persetujuan pemilik.
+
+### PB05c S12 — selesai, disetujui pemilik (24 Desember 2026)
+
+- **Status** — pemilik menyetujui commit, push, dan bug hunt 3 agent pada 24 Desember 2026.
+- **Dihapus dari game** — `LegacyBackViewDirector`, `hybrid/clipDirector.ts`, `hybrid/hybridRollout.ts` (`HYBRID_CLIPS`, `hybridClips`, `hybridRollout`, `/?debug=1&hybrid=all`), `hybrid/screenMath.ts`, jejak bola lama, tekstur NPC satu ukuran, dan fungsi yang hanya dipakai lab. `clipDirector` di controller kini `HybridDirector` selama klip dan selebrasi, `null` saat diam.
+- **Dihapus dari lab** — seluruh `src/prototypes/animation-lab/arcadeAB/` dan tab "Arcade Preview". `/animation-lab` kini terbuka di tab "Hybrid Production".
+- **Sengaja dipertahankan** — sheet pemain lama sebagai cadangan bila atlas utama gagal dimuat; `productionNpcLod.ts` dan `productionNpcFaces.ts` karena masih menggambar kameraman dan fotografer di belakang gawang; perbandingan awal Option A/B di lab; `/?debug=1&hybridOverlay=1`; `animationTimeline.ts`, `articulatedPixelRig.ts` dan `cameraPreset` (di luar cakupan, spec §1.1).
+- **Bug yang ikut diperbaiki** — bila browser kehilangan lalu memulihkan grafis di tengah klip biasa, satu gambar digambar dengan kamera lama. Sekarang gambarnya sama dengan sebelum terputus. Dijaga tes di `stageLoading.test.ts`, yang gagal pada kode lama.
+- **Tampilan tidak berubah** — 18 klip, dua tema, RM di Matchday, pada 390×844 dan 1280×800: 16.344 frame sama persis dengan build S11 (`/private/tmp/fk-s11/sameT.cjs`, `simTickCount` disamakan agar variasi bawaan #8, #10, #17 ikut terbandingkan).
+- **Tes** — 78 → 76 file, 1.695 → 1.609 tes, semua lulus. 17 hash ikut terhapus karena hanya mengunci kode yang dihapus: 16 di `hybridPureSampleHash.test.ts` (sampler lab) dan 1 di `hybridBallReadability.test.ts` (bola dan jejak director lama). Golden event C12 dan hash lain tidak diubah. Tes yang menjaga kode produksi dipindah ke `npcSquadArt.test.ts` dan `hybridDrawingRules.test.ts`. Tes LOD NPC kini memakai kameraman, bukan tembok.
+- **Verifikasi** — typecheck, lint, `next build` di salinan lulus. Di game: 18 klip dengan skin beruang di 390×844 dan 18 klip Playmaker di 1280×800, tanpa error konsol. Diuji juga: grafis terputus dan pulih, ubah ukuran layar di tengah klip, dan atlas gagal dimuat. Semua chunk JS: 2,74 → 2,57 MB; JS yang dimuat halaman utama hampir sama (±500 KB terkompresi).
+- **Catatan** — `/animation-lab` tab Option A/B meminta `art/lab/option-a-curler-human_10.png` yang tidak pernah ada (404, sudah begitu sebelum S12).
+- **Belum diuji** — HP fisik dan Safari.
+- **Berikutnya** — bug hunt 3 agent. Q10 (transisi kamera) masih terbuka.
 
 ## 0q. PB03a Merge & PB05c S2/S3 (19 Desember 2026)
 

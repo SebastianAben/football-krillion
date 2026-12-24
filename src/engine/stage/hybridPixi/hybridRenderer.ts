@@ -163,7 +163,7 @@ export interface HybridRenderFrame {
   readonly numbers: ReadonlyMap<string, number | null>;
   /** Mates' kit (the striker's jersey). */
   readonly teamKit: NpcKitOverride;
-  /** Rivals' kit from the clash guard; omitted = the legacy slate kit. */
+  /** Rivals' kit from the clash guard; omitted = the default slate kit. */
   readonly rivalKit?: NpcKitOverride;
   /** His second kit when the team wears teal or green; omitted = his own teal. */
   readonly keeperKit?: KeeperKit;

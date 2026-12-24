@@ -2525,9 +2525,9 @@ function buildBackViewBallAtlas(
 
 // ============================================================================
 // PB05c hybrid far-ball LOD (owner feedback 20 Dec 2026: "as the ball gets farther away it just
-// looks like a blue dot"). Hybrid director only; the legacy atlas above is untouched.
+// looks like a blue dot"). The near-ball atlas above is untouched.
 //
-// Same opaque footprint as the legacy bucket (5 -> 6x6, 7 -> 8x8: the legacy disc of diameter d in
+// Same opaque footprint as the near-ball art (5 -> 6x6, 7 -> 8x8: a disc of diameter d in
 // an even cell covers d + 1 px), so the ball is not drawn any larger. What changes is the
 // readability at 1x: a #0E1528 outline (the hybrid FX outline) that separates the ball from the
 // light roof band, a near-white core that separates it from the dark crowd, one highlight pixel,
@@ -2535,11 +2535,11 @@ function buildBackViewBallAtlas(
 // Spin moves the panel pixel; it never darkens the whole centre.
 // ============================================================================
 
-/** Far buckets drawn with the hybrid ball art (larger buckets keep the legacy art). */
+/** Far buckets drawn with this art (larger buckets keep the atlas above). */
 export const HYBRID_FAR_BALL_SIZES = [5, 7] as const;
 export type HybridFarBallSize = (typeof HYBRID_FAR_BALL_SIZES)[number];
 
-/** Opaque footprint (px) of each ball bucket as drawn: legacy disc of diameter d covers d + 1 px (16 -> 16). */
+/** Opaque footprint (px) of each ball bucket as drawn: a disc of diameter d covers d + 1 px (16 -> 16). */
 export const BALL_FOOTPRINT_PX: Readonly<Record<BallSizePx, number>> = { 16: 16, 12: 12, 9: 10, 7: 8, 5: 6 };
 
 /** Width (px) of the hybrid far ball's light core, inside the outline. */
@@ -2612,7 +2612,7 @@ const HYBRID_FAR_BALL_KNUCKLE_PANELS: Readonly<Record<HybridFarBallSize, Record<
   7: { knuckleA: [[3, 3], [4, 3], [3, 4], [4, 4, true]], knuckleB: [[4, 3], [4, 4], [3, 3, true]] },
 };
 
-/** Roll frames per far bucket (the host indexes them with `spinStep % length`, like the legacy atlas). */
+/** Roll frames per far bucket (the host indexes them with `spinStep % length`, like the near atlas). */
 export const HYBRID_FAR_BALL_ROLL_FRAMES: Readonly<Record<HybridFarBallSize, number>> = { 5: 2, 7: 4 };
 
 /**

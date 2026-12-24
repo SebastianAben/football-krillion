@@ -274,7 +274,6 @@ async function boot(reducedMotion = false) {
     pauseOnHidden: false,
     reducedMotion,
     equippedRig: HUMAN.rig,
-    hybridClips: new Set([scene14.clip]),
   });
   await stage.init(document.createElement("div"));
   stage["sceneLibrary"] = { [scene14.clip]: geometry };
@@ -310,7 +309,7 @@ async function boot(reducedMotion = false) {
     picture: () => nodes().filter((n) => n instanceof Sprite && n.visible).map((n) => [n.label, n.tint, n.alpha, n.zIndex]),
     dim: () => stage["backdropSprite"]!.tint !== 0xffffff && stage["pitchSprite"]!.tint !== 0xffffff,
     expectRest() {
-      expect(stage["clipDirector"].kind).toBe("legacy");
+      expect(stage["clipDirector"]).toBeNull();
       for (const n of nodes()) {
         const was = rest.get(n);
         const { tint, alpha, visible, zIndex } = look(n);
@@ -334,7 +333,7 @@ describe("He Caught It!: the stage gets its light back", () => {
     expect(s.dim()).toBe(true);
     s.run(1250);
     expect(s.dim()).toBe(false);
-    for (let i = 0; i < 900 && s.stage["clipDirector"].kind === "hybrid"; i += 1) {
+    for (let i = 0; i < 900 && s.stage["clipDirector"]; i += 1) {
       s.run(TICK / 2);
       if (i > 5) expect(s.dim()).toBe(false);
     }

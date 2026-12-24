@@ -27,11 +27,10 @@ export type SceneLibrary = Partial<Record<GoalAnimationId, SceneSheets>>;
 export const isSceneClip = (clip: GoalAnimationId): boolean => HYBRID_SCENES[clip] !== undefined;
 
 /** Load only for enabled directors. A missing pair leaves the entire clip on its ordinary preset. */
-export async function loadSceneLibrary(enabled: (clip: GoalAnimationId) => boolean): Promise<SceneLibrary> {
+export async function loadSceneLibrary(): Promise<SceneLibrary> {
   const library: SceneLibrary = {};
   await Promise.all(
     Object.values(HYBRID_SCENES).map(async ({ clip, sheet }) => {
-      if (!enabled(clip)) return;
       const url = "/art/sprites/option-a/" + sheet + "-";
       try {
         const [keeperSheet, strikerSheet, keeper, striker] = await Promise.all([

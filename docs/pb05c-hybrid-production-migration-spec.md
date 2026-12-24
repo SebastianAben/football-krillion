@@ -70,6 +70,7 @@ The lab drifted from the production contract in several places. The default belo
 | S9 pins | (2026-12-23) **Approved**: the measured C1, C1b and C5 limits of #13–#15 in `tests/engine/pb05c/scene13.test.ts`, `scene14.test.ts` and `scene15.test.ts`. #13 trims side players on phones (up to 47 px, 100 px in reduced motion) and leaves the striker off screen for about 2 s. #14 and #15 only exceed the frame as listed there. |
 | S9 rollout | (2026-12-23) **#13–#15 live.** All 18 clips are hybrid. The legacy director stays as fallback until S12. |
 | S11 profile | (2026-12-23) Desktop proxy, 4× CPU, 390×844, fresh page per clip: clip start 148 → 49 ms on average (worst 66), frames over 16.7 ms across 18 clips 144 → 9 (worst 35 ms), none on a replay. At most 106 NPC keys, 1.2 MB of NPC textures and 14 draw calls per frame, so atlas pages and `renderer.prepare` (§6.1) were skipped. **Open gap:** no iPhone 13 profile yet. |
+| S12 cutover | (2026-12-24, owner approved) The legacy director, the rollout switch and the lab Canvas2D pipeline are removed. `HybridDirector` runs every clip. See the S12 note under §1.5. **Kept on purpose:** the old actor sheets as a fallback when the Option A atlas fails to load, the host's NPC drawing for people behind the goal (cameraman, photographers), and the early Option A/B comparison in the lab. |
 
 Model routing override (owner, 2026-12-22): Read "gemini-neon" in §7 as `antigravity/gemini-4-neon` or `codex/gpt-6.3-astra` (engine) and Design/visual as `claudeAgent/claude-opus-5-6`. Light slices may go to `codex/gpt-6.2-sol` after planning by gpt-6.3-astra (medium).
 
@@ -164,6 +165,7 @@ Rules:
   - **Perspective-true size:** set the sprite's `width`/`height` to the once-rounded `hybridSpriteRect` and its position to the rounded rect origin. The lab's "each edge rounded exactly once" rule is kept.
   - **Mirroring:** front art mirrors with `scale.x = −1`. Rear art and number overlays must never do so (§4.5 C6).
   - **Batching:** squad textures are packed into per-clip atlas pages (§6.2) so the batch stays under the 16-source limit.
+- **Since S12:** the seam below is history. `StadiumStageController.clipDirector` is the `HybridDirector` during a clip and its celebration, and `null` at rest. `HYBRID_CLIPS`, `hybridClips`, `hybridRollout` and `/?debug=1&hybrid=all` no longer exist. `/?debug=1&hybridOverlay=1` still draws the framing guides. The lab files in §1.2 are deleted.
 - **`ClipDirector` seam inside `StadiumStageController`:**
   ```ts
   interface ClipDirector {

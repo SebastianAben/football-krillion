@@ -7,8 +7,8 @@
  * striker, and chips it to him at 270 ms (apex 1.6 m, `HYBRID_APPROACH_OVERRIDES` in
  * `hybrid/ballTrack.ts`); it lands, still falling, on the unchanged contact point at the unchanged
  * contact time and the striker meets it on the half volley at the edge of the box (contact
- * (-1.2, 21)). The legacy director keeps the production approach (a clearance dropping from
- * (-0.6, 9, 27) behind the camera). The PRODUCTION drive (D2, unchanged) stays LOW (0.4-1.3 m) all the way to
+ * (-1.2, 21)). The production timeline itself still holds the older approach (a clearance
+ * dropping from (-0.6, 9, 27) behind the camera). The PRODUCTION drive (D2, unchanged) stays LOW (0.4-1.3 m) all the way to
  * (1.6, 1.3, -2.2) and splits the production closing pair (`t3_closing_pair`, regulated by the
  * gimmick plan: x -1.25 / 1.45 at z 12.2) while the late slider (3.1, 14.6) -> (2.4, 13.6) dives in
  * too late. The squad is the rest of the box: a far-post runner pair on each side and a teammate

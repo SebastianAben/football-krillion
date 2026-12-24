@@ -131,10 +131,6 @@ export const HYBRID_LENS_INTENTS: Readonly<Record<GoalAnimationId, HybridLensInt
   },
 };
 
-export function hasHybridCameraPreset(id: GoalAnimationId): boolean {
-  return HYBRID_LENS_INTENTS[id] !== undefined;
-}
-
 const HALF_PAR = (HYBRID_PAR.right - HYBRID_PAR.left) / 2;
 
 /** S4 tracking lens: the reference that preserves both tap-in boot contacts. */
@@ -245,7 +241,7 @@ const timelineCache = {
   bear: new Map<GoalAnimationId, BackViewAnimationTimeline>(),
 };
 
-/** Entry point for the hybrid director and constraints. Never mutate the legacy timeline. */
+/** Entry point for the hybrid director and constraints. Never mutate the production timeline. */
 export function getHybridBackViewTimeline(id: GoalAnimationId, rig: HybridRigKind = "striker") {
   const cached = timelineCache[rig].get(id);
   if (cached) return cached;
@@ -464,7 +460,7 @@ export function sampleHybridClipFrame(
       const position = pitchPoint(body);
       return { position, projected: projectPitch(position, sample.camera) };
     };
-    // The legacy host's discrete size remains a valid fallback. Scene art uses frame.ball.sizePx.
+    // The host's discrete size remains a valid fallback. Scene art uses frame.ball.sizePx.
     return {
       ...sample,
       scene,
@@ -484,8 +480,8 @@ export function sampleHybridClipFrame(
   const last = reducedMotion ? exitMs?.wide : exitMs?.dolly;
   const inShot = wallMs >= entryMs && (last === undefined || wallMs < last);
   const keeper = resolveHybridKeeperLod(sample.keeper.projected.scale);
-  // D2a: curl clips draw the hybrid flight (lateral override, same y/z) instead of the legacy one.
-  // Re-projected through the sample camera, which carries the shake offsets, like the legacy ball.
+  // D2a: curl clips draw the hybrid flight (lateral override, same y/z) instead of the production one.
+  // Re-projected through the sample camera, which carries the shake offsets, like the production ball.
   const curlFlight = HYBRID_CURL_OVERRIDES[timeline.id] !== undefined &&
     wallMs > timeline.flightStartMs && wallMs < timeline.impactAtMs;
   // Teammate delivery: the approach comes from the passer's boot instead.

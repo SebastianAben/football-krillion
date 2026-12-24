@@ -41,7 +41,6 @@ import {
   hybridSquadPositionAt,
   sampleHybridSquadActors,
 } from "@/engine/stage/hybrid/squadSampler";
-import { HYBRID_CLIPS } from "@/engine/stage/hybrid/hybridRollout";
 import { applyHybridStrikerLeadIn, HYBRID_STRIKER_LEAD_INS } from "@/engine/stage/hybrid/strikerLeadIn";
 import { selectOptionAFrame } from "@/engine/stage/optionAFrameTimeline";
 
@@ -73,7 +72,6 @@ describe("#6 teammate cross into the diving header", () => {
 
   it.each(RIGS)("%s sees the right-foot chip from the first frame through the header", (rig) => {
     const timeline = getHybridBackViewTimeline(clip, rig);
-    expect(HYBRID_CLIPS.has(clip)).toBe(true);
     expect(timeline.contactTimeMs).toBe(600);
     expect(timeline.ballStart).toEqual({ xM: -0.85, yM: 1.05, zM: 11.2 });
     expect(pass.releaseMs).toBe(200);
@@ -128,7 +126,6 @@ describe("#9 teammate pass-in (owner 2026-12-20, hybrid only)", () => {
     ]);
     expect(PASSER).toBeDefined();
     expect(PASSER.team).toBe("mate");
-    expect(HYBRID_CLIPS.has(CLIP)).toBe(true);
   });
 
   it("rests at the passer's boot until the release, then leaves it: 0.40 m toward the camera, 0.15 m to his right", () => {

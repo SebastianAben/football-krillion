@@ -1,7 +1,6 @@
 import {
   BOX_HALF_W_M,
   BOX_Z_M,
-  MOW_STRIPE_Z_M,
   NEAR_PLANE_M,
   PENALTY_ARC_R_M,
   PENALTY_SPOT_Z_M,
@@ -11,14 +10,9 @@ import {
 } from "@/engine/stage/pitchProjection";
 
 /**
- * Pure, canvas-free pitch geometry for the hybrid Back-View renderer: mowing bands and
- * IFAB line markings, clipped against the camera near plane in WORLD space before projection.
- *
- * Root cause this module fixes: the old turf loop projected both ends of each fixed 4 m band
- * (out to 44 m) and only skipped a band when BOTH ends were behind the camera. When one end
- * crossed the near plane, `projectPitch` returned `{ visible: false, screenY: 0 }` and that 0
- * was used as a band edge, painting one solid rectangle from the horizon to the bottom over
- * every other stripe (T4 dolly end, camZ 43.5 m, band 40-44 m).
+ * Pure, canvas-free pitch geometry for the hybrid Back-View renderer: IFAB line
+ * markings, clipped against the camera near plane in WORLD space before projection (a point behind
+ * the camera must never be projected: `projectPitch` returns screenY 0 for it).
  */
 
 export interface HybridPitchCamera {
@@ -29,59 +23,7 @@ export interface HybridPitchCamera {
   readonly horizonY: number;
 }
 
-export interface HybridTurfBand {
-  /** Inclusive top row (farther edge). */
-  readonly yTop: number;
-  /** Exclusive bottom row (nearer edge). */
-  readonly yBottom: number;
-  /** Alternating mow shade, keyed to the world stripe index so it never swaps mid-dolly. */
-  readonly light: boolean;
-  readonly zFarM: number;
-  readonly zNearM: number;
-}
-
 const VIEWPORT_W = 640;
-
-/** Screen row of a ground point at depth `camZ - zM` (caller guarantees depth >= near plane). */
-export function groundRowAt(cam: HybridPitchCamera, zM: number): number {
-  return Math.round(cam.horizonY + (cam.camY * cam.focalLength) / (cam.camZ - zM));
-}
-
-/**
- * Largest ground z still visible: the nearer of the near plane and the ground depth that
- * projects to the bottom of the (overscanned) viewport. Stripes stop here instead of a fixed 44 m.
- */
-export function nearestVisibleGroundZ(cam: HybridPitchCamera, bottomRow: number): number {
-  const rowsBelowHorizon = Math.max(1, bottomRow - cam.horizonY);
-  const depthAtBottom = (cam.camY * cam.focalLength) / rowsBelowHorizon;
-  return cam.camZ - Math.max(NEAR_PLANE_M, depthAtBottom);
-}
-
-/**
- * Mowing bands from `zStartM` (behind the goal line) to the nearest visible ground row.
- * Each world stripe [k*w, (k+1)*w] is clipped to that visible depth before projecting, so a
- * stripe with one end behind the camera still yields a correct, bounded band.
- */
-export function computeHybridTurfBands(
-  cam: HybridPitchCamera,
-  options: { readonly bottomRow: number; readonly zStartM?: number; readonly stripeM?: number },
-): HybridTurfBand[] {
-  const stripe = options.stripeM ?? MOW_STRIPE_Z_M;
-  const zStart = options.zStartM ?? 0;
-  const zEnd = nearestVisibleGroundZ(cam, options.bottomRow);
-  const bands: HybridTurfBand[] = [];
-  if (zEnd <= zStart) return bands;
-  for (let k = Math.floor(zStart / stripe); k * stripe < zEnd; k += 1) {
-    const zFar = Math.max(zStart, k * stripe);
-    const zNear = Math.min(zEnd, (k + 1) * stripe);
-    if (zNear <= zFar) continue;
-    const yTop = Math.max(cam.horizonY, groundRowAt(cam, zFar));
-    const yBottom = zNear >= zEnd ? options.bottomRow : Math.min(options.bottomRow, groundRowAt(cam, zNear));
-    if (yBottom <= yTop) continue;
-    bands.push({ yTop, yBottom, light: (k & 1) === 0, zFarM: zFar, zNearM: zNear });
-  }
-  return bands;
-}
 
 export interface GroundPoint {
   readonly xM: number;

@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { RefObject } from "react";
-import { ArcadeABView } from "./arcadeAB/ArcadeABView";
 import { HybridProductionTab } from "./HybridProductionTab";
 import {
   LAB_DURATION_MS,
@@ -21,8 +20,8 @@ import {
 
 const FRAME_MS = 1000 / 60;
 
-/** "hybrid_production" mounts the real production stage (PB05c S5); the others are the PoC views. */
-type LabViewMode = "arcade" | "side_by_side" | "ab_blink" | "hybrid_production";
+/** "hybrid_production" mounts the real production stage; the others compare the early 2D/3D options. */
+type LabViewMode = "side_by_side" | "ab_blink" | "hybrid_production";
 const INITIAL_STATE: LabPlaybackState = {
   action: "curler",
   skin: "human_10",
@@ -243,7 +242,7 @@ function diagnosticText(diagnostics?: LabPanelDiagnostics) {
 }
 
 export function AnimationLabView() {
-  const [viewMode, setViewMode] = useState<LabViewMode>("arcade");
+  const [viewMode, setViewMode] = useState<LabViewMode>("hybrid_production");
   const [settings, setSettings] = useState(INITIAL_STATE);
   const [diagnostics, setDiagnostics] = useState<StageDiagnostics>({});
   const playback = useRef(INITIAL_STATE);
@@ -294,7 +293,7 @@ export function AnimationLabView() {
   }, [renderPlayback]);
 
   useEffect(() => {
-    if (!settings.playing || viewMode === "arcade" || viewMode === "hybrid_production") return;
+    if (!settings.playing || viewMode === "hybrid_production") return;
 
     let frame = 0;
     let previousTime: number | undefined;
@@ -335,7 +334,7 @@ export function AnimationLabView() {
   }, [changePlayback]);
 
   useEffect(() => {
-    if (viewMode === "arcade" || viewMode === "hybrid_production") return;
+    if (viewMode === "hybrid_production") return;
     function onKeyDown(event: KeyboardEvent) {
       if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
       const target = event.target instanceof Element ? event.target : null;
@@ -389,20 +388,10 @@ export function AnimationLabView() {
           <p className="mt-1 text-sm text-fg-secondary">
             {viewMode === "hybrid_production"
               ? "Hybrid Back-View on the real production stage (all 18 clips)"
-              : viewMode === "arcade"
-              ? "Hybrid Back-View playback"
               : "Option A: 2D Multi-Pose Keyframes + Smear vs Option B: 3D Cel-Shaded → 64-Bit Pixel Grid"}
           </p>
         </div>
         <div role="group" aria-label="View mode" className="flex flex-wrap rounded-control border border-line bg-surface p-0.5">
-          <button
-            type="button"
-            aria-pressed={viewMode === "arcade"}
-            onClick={() => selectViewMode("arcade")}
-            className="min-h-10 rounded-chip px-3 text-sm font-semibold text-fg-secondary hover:bg-overlay aria-pressed:bg-gold aria-pressed:text-gold-ink"
-          >
-            Arcade Preview
-          </button>
           <button
             type="button"
             aria-pressed={viewMode === "side_by_side"}
@@ -431,9 +420,6 @@ export function AnimationLabView() {
         </div>
       </header>
 
-      <div className={viewMode === "arcade" ? "block" : "hidden"}>
-        <ArcadeABView active={viewMode === "arcade"} />
-      </div>
       {viewMode === "hybrid_production" && <HybridProductionTab />}
       {(viewMode === "side_by_side" || viewMode === "ab_blink") && (
         <>

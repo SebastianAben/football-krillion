@@ -1,7 +1,4 @@
-/**
- * Pure easing helpers shared by the hybrid Back-View lab and production (PB05c S1: moved verbatim
- * from `src/prototypes/animation-lab/arcadeAB/easing.ts`).
- */
+/** Pure easing helpers for the hybrid Back-View. */
 
 export function clamp01(u: number): number {
   if (!Number.isFinite(u)) {
@@ -14,16 +11,6 @@ export function clamp01(u: number): number {
     return 1;
   }
   return u;
-}
-
-export function easeOutPow(u: number, p: number): number {
-  const x = clamp01(u);
-  return 1 - (1 - x) ** p;
-}
-
-export function invertEaseOutPow(tE: number, p: number): number {
-  const y = clamp01(tE);
-  return 1 - (1 - y) ** (1 / p);
 }
 
 export function easeOutCubic(u: number): number {

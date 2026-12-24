@@ -11,8 +11,7 @@
  *   720-800  `volley_smear` (production swing, unchanged), contact 800 (unchanged)
  *
  * Contact time, contact frame, lift, mirror and every overlay stay the production values: only the
- * frame id inside these windows changes. The legacy director and `selectOptionAFrame` are
- * untouched, and no stage event reads the striker frame (the C12 golden list is unaffected).
+ * frame id inside these windows changes. `selectOptionAFrame` is untouched, and no stage event reads the striker frame (the C12 golden list is unaffected).
  */
 import type { GoalAnimationId } from "@/contracts/game";
 import type { OptionAStrikerFrameId } from "../optionAFrameIds";

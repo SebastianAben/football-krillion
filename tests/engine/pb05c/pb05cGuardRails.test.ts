@@ -89,7 +89,7 @@ describe("PB05c S0: production ↛ prototypes boundary", () => {
 });
 
 describe("PB05c S2/S5: production hybrid imports", () => {
-  it("hybrid/ enters production only through the S2 LOD helper, the S5 ClipDirector seam and hybridPixi/", () => {
+  it("hybrid/ enters production only through the S2 LOD helper, the stage controller and hybridPixi/", () => {
     const imports = productionFiles
       .filter((file) => !isInside(file, HYBRID_DIR) && !isInside(file, HYBRID_PIXI_DIR))
       .flatMap((file) =>
@@ -99,14 +99,9 @@ describe("PB05c S2/S5: production hybrid imports", () => {
       )
       .sort();
     expect(imports).toEqual([
-      // S5 debug flag parse (`/?debug=1&hybrid=all`), ignored without debug=1.
-      "src/components/stage/PixelStadiumStage.tsx -> src/engine/stage/hybrid/hybridRollout.ts",
       "src/engine/stage/productionNpcLod.ts -> src/engine/stage/hybrid/perspectiveLod.ts",
-      // S5 ClipDirector seam: contract, rollout switch, gimmick ownership, hybrid director/renderer.
-      "src/engine/stage/stadiumStageController.ts -> src/engine/stage/hybrid/clipDirector.ts",
+      // S5: gimmick ownership, shared ball/keeper sizes, director and renderer.
       "src/engine/stage/stadiumStageController.ts -> src/engine/stage/hybrid/gimmickActors.ts",
-      "src/engine/stage/stadiumStageController.ts -> src/engine/stage/hybrid/hybridRollout.ts",
-      // S5: hybrid lenses size the host ball with the shared C1b gain (hybrid director only).
       "src/engine/stage/stadiumStageController.ts -> src/engine/stage/hybrid/perspectiveLod.ts",
       "src/engine/stage/stadiumStageController.ts -> src/engine/stage/hybridPixi/hybridDirector.ts",
       "src/engine/stage/stadiumStageController.ts -> src/engine/stage/hybridPixi/hybridRenderer.ts",

@@ -2,8 +2,7 @@
 
 /**
  * PB05c S5 "Hybrid Production" lab tab (spec §1.5 "Lab as staging"): mounts the REAL production
- * `StadiumStageController` with every clip forced onto the hybrid director (`hybridClips: "all"`),
- * so the owner reviews exactly the pipeline the game will run (camera presets, variable-horizon
+ * `StadiumStageController`, so the owner reviews exactly the pipeline the game will run (camera presets, variable-horizon
  * pitch, production backdrops, hybrid NPC LOD, faces, numbers, host events), for all 18 clips with
  * the human and bear skins.
  *
@@ -15,7 +14,6 @@ import { GOAL_ANIMATION_LIST, GOAL_ANIMATIONS, type GoalAnimationId, type ThemeI
 import { getBackViewTimeline } from "@/engine/stage/backViewTimeline";
 import { HYBRID_SCENES } from "@/engine/stage/hybrid/scenes";
 import { HYBRID_CLIP_SQUADS } from "@/engine/stage/hybrid/clips";
-import { HYBRID_CLIPS } from "@/engine/stage/hybrid/hybridRollout";
 import type { ReducedMotionCameraPolicy } from "@/engine/stage/hybrid/types";
 import type { HybridStageDebugInfo, StadiumStageController } from "@/engine/stage/stadiumStageController";
 import { SYNTHETIC_FIXTURE_SKINS } from "@/repositories/local/syntheticFixtures";
@@ -140,7 +138,6 @@ export function HybridProductionTab() {
       const initial = settingsRef.current;
       const skin = SKINS[initial.skin];
       controller = new Controller({
-        hybridClips: "all",
         hybridDebugOverlay: initial.debugOverlay,
         theme: initial.theme,
         reducedMotion: initial.reducedMotion,
@@ -279,7 +276,7 @@ export function HybridProductionTab() {
           HYBRID PRODUCTION
         </h2>
         <p className="text-xs text-fg-muted">
-          Real production stage · all 18 clips use hybrid here · {HYBRID_CLIPS.size} live in game
+          Real production stage · the same 18 clips as the game
         </p>
       </div>
 

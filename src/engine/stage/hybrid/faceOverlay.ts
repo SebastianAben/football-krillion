@@ -1,8 +1,6 @@
 /**
- * PB05c S5: face stamps for the hybrid Back-View (moved verbatim from the lab
- * `src/prototypes/animation-lab/arcadeAB/faceOverlay.ts`, spec §1.2). Pure: the stamps only write
- * pixels into a caller-owned `PixelBuffer`. The lab keeps its front-celebration composites
- * (`composeFront*`, D4) and re-exports everything below.
+ * PB05c S5: face stamps for the hybrid Back-View (spec §1.2). Pure: the stamps only write
+ * pixels into a caller-owned `PixelBuffer`.
  */
 import type { PixelBuffer } from "../pixelArtFactory";
 import type { KeeperSizeBucket } from "../pitchProjection";
@@ -466,82 +464,6 @@ export function stampStrikerSmallFrontFace(
   } else {
     fillFaceRect(buf, mouthX, mouthY, 4, 1, teeth);
     fillFaceRect(buf, mouthX, mouthY + 1, 4, 1, mouth);
-  }
-}
-
-/**
- * Stamps §2.5 bucket-scaled expressive NPC faces strictly inside the detected
- * skin region of front-facing keeper/wall/excluder/manager heads.
- * Never paints outside opaque head pixels and skips if no front skin is found.
- */
-export function stampNpcFaceLod(
-  buf: PixelBuffer,
-  bucket: KeeperSizeBucket,
-  state: NpcFaceState
-): void {
-  if (state === "none" || bucket <= 20) return;
-
-  const anchor = detectFaceAnchor(buf, false);
-  // If no front skin pixels exist in the head band (e.g. rear-facing pose), do NOT stamp a face!
-  if (!anchor.foundSkinComponent) return;
-
-  const { fx, fy } = anchor;
-  const ink = HYBRID_FACE_HEX.ink;
-  const mouth = HYBRID_FACE_HEX.mouth;
-
-  if (bucket === 30) {
-    setFacePixel(buf, fx - 1, fy + 1, ink);
-    setFacePixel(buf, fx + 1, fy + 1, ink);
-    if (state === "shock" || state === "wide") {
-      fillFaceRect(buf, fx - 1, fy + 3, 2, 1, mouth);
-    }
-    return;
-  }
-
-  if (bucket === 44) {
-    if (state === "dazed") {
-      setFacePixel(buf, fx - 2, fy + 1, HYBRID_FACE_HEX.eyeWhite);
-      setFacePixel(buf, fx + 1, fy + 1, HYBRID_FACE_HEX.eyeWhite);
-      setFacePixel(buf, fx - 1, fy + 3, ink);
-      setFacePixel(buf, fx, fy + 3, ink);
-      return;
-    }
-    setFacePixel(buf, fx - 2, fy + 1, ink);
-    setFacePixel(buf, fx + 1, fy + 1, ink);
-    if (state === "shock" || state === "wide" || state === "despair") {
-      fillFaceRect(buf, fx - 1, fy + 3, 2, 2, mouth);
-    } else {
-      fillFaceRect(buf, fx - 1, fy + 3, 2, 1, HYBRID_FACE_HEX.focusMouth);
-    }
-    return;
-  }
-
-  // Bucket 68 / 96: clean, grounded eyes & mouth strictly inside the face skin
-  if (state === "dazed") {
-    setFacePixel(buf, fx - 3, fy + 2, ink);
-    setFacePixel(buf, fx - 2, fy + 1, ink);
-    setFacePixel(buf, fx - 2, fy + 3, ink);
-    setFacePixel(buf, fx + 2, fy + 2, ink);
-    setFacePixel(buf, fx + 1, fy + 1, ink);
-    setFacePixel(buf, fx + 1, fy + 3, ink);
-    fillFaceRect(buf, fx - 1, fy + 5, 3, 1, mouth);
-    return;
-  }
-
-  // Crisp 2x2 eyes inside skin interior
-  fillFaceRect(buf, fx - 3, fy + 2, 2, 2, ink);
-  fillFaceRect(buf, fx + 1, fy + 2, 2, 2, ink);
-  setFacePixel(buf, fx - 3, fy + 2, HYBRID_FACE_HEX.eyeWhite);
-  setFacePixel(buf, fx + 1, fy + 2, HYBRID_FACE_HEX.eyeWhite);
-
-  if (state === "brace") {
-    fillFaceRect(buf, fx - 3, fy + 1, 2, 1, ink);
-    fillFaceRect(buf, fx + 1, fy + 1, 2, 1, ink);
-    fillFaceRect(buf, fx - 2, fy + 5, 4, 1, HYBRID_FACE_HEX.teeth);
-  } else if (state === "despair" || state === "shock" || state === "wide") {
-    fillFaceRect(buf, fx - 1, fy + 5, 2, 2, mouth);
-  } else {
-    fillFaceRect(buf, fx - 1, fy + 5, 2, 1, HYBRID_FACE_HEX.focusMouth);
   }
 }
 

@@ -76,8 +76,6 @@ export const NPC_POSE_HEIGHT_PX: Readonly<Record<string, Readonly<Record<HybridA
   def_shoot_contact: { 14: 14, 20: 19, 30: 29, 44: 41, 68: 63, 96: 89 },
   def_shoot_follow: { 14: 14, 20: 19, 30: 28, 44: 40, 68: 62, 96: 87 },
 };
-/** Torso half-width (px) through the waist band, measured on def_ready / def_linked. */
-const NPC_TORSO_HALF_WIDTH_PX: Readonly<Record<HybridArtBucket, number>> = { 14: 2, 20: 3, 30: 4, 44: 5, 68: 8, 96: 10 };
 
 /** LOD art bucket for the true projected height: nearest (log) for NPCs, no-upscale for the keeper. */
 export function selectHybridArtBucket(
@@ -191,12 +189,6 @@ export function hybridNpcRenderedHeightPx(pose: string, scale: number, squashH =
   return Math.round(native * hybridDrawScale("npc", bucket, scale));
 }
 
-/** Rendered torso half-width (px) of an NPC at this scale. */
-export function hybridNpcHalfWidthPx(scale: number, previous?: HybridArtBucket): number {
-  const bucket = selectHybridArtBucket("npc", scale, previous);
-  return NPC_TORSO_HALF_WIDTH_PX[bucket] * hybridDrawScale("npc", bucket, scale);
-}
-
 /**
  * Ball sprite size. Both lenses put the boot at the same ~59 px/m, so a fixed 0.81 gain maps the
  * shared thresholds onto a 12 px ball at the boot in both clips; from there the size follows the
@@ -210,9 +202,6 @@ export function selectHybridBallSizePx(scale: number) {
 export function shouldCullHybridActor(depthM: number, headTopY: number, trueHeightPx: number): boolean {
   return headTopY >= 356 || depthM < 0.5 || trueHeightPx > 144;
 }
-
-/** Drawn height of the 1:1 striker art. Used for culling: it is never resampled, so it never exceeds 144 px. */
-export const HYBRID_STRIKER_DRAWN_HEIGHT_PX = 116;
 
 /** Production keeper LOD includes the two small atlases omitted in the lab (§2.3). */
 export function resolveHybridKeeperLod(scale: number): { bucket: KeeperSizeBucket; drawScale: number } {

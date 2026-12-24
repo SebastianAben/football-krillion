@@ -4,7 +4,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { Texture } from "pixi.js";
 import { afterEach, expect, it, vi } from "vitest";
 import { PixelStadiumStage } from "@/components/stage/PixelStadiumStage";
-import { getBackViewTimeline, sampleBackViewAnimation } from "@/engine/stage/backViewTimeline";
+import { getBackViewTimeline } from "@/engine/stage/backViewTimeline";
 import type { LoadedOptionAAtlasSources, OptionAAtlasManifest } from "@/engine/stage/optionAAtlas";
 import { PixelBuffer } from "@/engine/stage/pixelArtFactory";
 import {
@@ -334,15 +334,12 @@ it("emits walk-in touch, contact (1100 ms), impact and complete once each from t
   }
 });
 
-it("uses the legacy backViewTimeline pre-contact ball size with hysteresis", async () => {
+it("sizes the ball from the clip lens: it grows up to the boot and shrinks in flight", async () => {
   mockStageBoot();
-  const controller = new StadiumStageController({ pauseOnHidden: false, hybridRollout: new Set() });
+  const controller = new StadiumStageController({ pauseOnHidden: false });
   try {
     await controller.init(document.createElement("div"));
     const animationId = "screamer_30_yard_thunderbastard";
-    const t0Sample = sampleBackViewAnimation(animationId, 0, false, "striker");
-    expect(t0Sample.ball.sizePx).toBeLessThan(16);
-
     controller.dispatch({
       type: "PLAY_ANIMATION",
       animationId,
@@ -354,34 +351,23 @@ it("uses the legacy backViewTimeline pre-contact ball size with hysteresis", asy
     const internal = controller as unknown as {
       ballSprite: { texture: unknown };
       activeAnimation: { ballSizePx: number } | null;
-      themeTextures: {
-        ball: { bySize: Record<number, { roll: readonly unknown[]; squashH: unknown; squashV: unknown }> };
-      };
+      themeTextures: { ball: { bySize: Record<number, { roll: readonly unknown[] }> } };
     };
-    // Frame 0 must reflect the projected pre-contact size, not hardcoded 16 px.
-    expect(internal.activeAnimation?.ballSizePx).toBe(t0Sample.ball.sizePx);
-    expect(internal.activeAnimation?.ballSizePx).toBeLessThan(16);
-    expect(internal.themeTextures.ball.bySize[t0Sample.ball.sizePx]!.roll).toContain(
-      internal.ballSprite.texture
-    );
+    const size = () => internal.activeAnimation!.ballSizePx;
+    const advance = (ms: number) => {
+      for (let elapsed = 0; elapsed < ms; elapsed += 1000 / 60) pixi.tick({ deltaMS: 1000 / 60, FPS: 60 });
+    };
 
-    // Advance toward contact: ball must grow to 16 px by contactTimeMs (700 ms).
-    const timeline = getBackViewTimeline(animationId, "striker");
-    let sawIntermediateSmallerThan16 = (internal.activeAnimation?.ballSizePx ?? 16) < 16;
-    for (let elapsed = 0; elapsed < timeline.contactTimeMs; elapsed += 1000 / 60) {
-      pixi.tick({ deltaMS: 1000 / 60, FPS: 60 });
-      if ((internal.activeAnimation?.ballSizePx ?? 16) < 16) {
-        sawIntermediateSmallerThan16 = true;
-      }
-    }
-    expect(sawIntermediateSmallerThan16).toBe(true);
-    expect(internal.activeAnimation?.ballSizePx).toBe(16);
+    // Frame 0 already reflects the projected size, not a fixed one.
+    const start = size();
+    expect(internal.themeTextures.ball.bySize[start]!.roll).toContain(internal.ballSprite.texture);
 
-    // Advance into post-contact flight: ball shrinks cleanly with hysteresis.
-    for (let elapsed = 0; elapsed < 250; elapsed += 1000 / 60) {
-      pixi.tick({ deltaMS: 1000 / 60, FPS: 60 });
-    }
-    expect(internal.activeAnimation?.ballSizePx).toBeLessThan(16);
+    advance(getBackViewTimeline(animationId, "striker").contactTimeMs);
+    const atBoot = size();
+    expect(atBoot).toBeGreaterThan(start);
+
+    advance(250);
+    expect(size()).toBeLessThan(atBoot);
   } finally {
     controller.destroy();
   }

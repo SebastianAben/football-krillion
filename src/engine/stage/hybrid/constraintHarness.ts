@@ -1,7 +1,7 @@
 /**
  * PB05c §4.5 constraint harness (pure): runs C1-C7 and C9-C11 for one clip x rig x reduced
  * motion x RM camera policy on the production timeline, the hybrid camera preset, the clip's
- * squad spec and its gimmick humans. C8 (determinism) and C12 (event parity with the legacy
+ * squad spec and its gimmick humans. C8 (determinism) and C12 (event parity with the
  * golden list) need two runs or the golden JSON and live in the PB05c tests.
  *
  * Every per-tick check runs at the controller's 60 Hz tick lattice (running sum) plus t = 0 and
