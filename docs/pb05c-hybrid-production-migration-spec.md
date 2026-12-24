@@ -47,7 +47,7 @@ The lab drifted from the production contract in several places. The default belo
 | Q7 | T1 **1.2× striker + run-up tracking** accepted. |
 | Q8 | Penalty-Spot Finesse = **open play** from the spot. |
 | Q9 | **Production stadium backdrops** (Christmas compatible). |
-| Q10 | Pending: owner asked what the lens blend looks like. Implement hard cut as default behind a switch until decided. |
+| Q10 | (2026-12-24) **Hard cut** from the idle camera to the clip lens. The blend option is removed from the code and the lab. |
 | Q11 | Reference phone for 60 FPS: **iPhone 13**. |
 | Q12 | **Yes:** near misses for #4 near-post drive and #12 trivela. |
 | Q13 | **Looser ceiling** for keeper coverage (12.8 % at t=0 / 21.5 % mean post-strike). |
@@ -280,7 +280,7 @@ Notes:
 - **Idle camera unchanged:** `createBackViewCamera(rm, 25.2)`, f 400, camY 2.9, horizon 176, striker at z 17.5. PB05a's APR (256–384 × 178–230), the `y183`/`y222` anchors and the `fitStageCover` tests (19/19) stay valid with zero change.
   - The idle frame keeps the legacy pitch and backdrop. The APR is unaffected.
   - Test: idle crossbar row 183 and goal-line row 222 (MEASURED today) are unchanged.
-- **Idle → clip:** today the camera already cuts from idle camZ 25.2 to `strikerStart + 7.7` on `PLAY_ANIMATION`, while the MatchDock collapses (`reveal_awaiting_impact`). The hybrid keeps a hard cut to the clip's wide preset at t = 0. A 200 ms lens blend is possible but adds motion before the strike. TBD (Q10). Under reduced motion it is always a cut.
+- **Idle → clip:** today the camera already cuts from idle camZ 25.2 to `strikerStart + 7.7` on `PLAY_ANIMATION`, while the MatchDock collapses (`reveal_awaiting_impact`). The hybrid keeps a hard cut to the clip's wide preset at t = 0. A 200 ms lens blend was considered and rejected by the owner (Q10, 2026-12-24): it adds motion before the strike. Under reduced motion it is always a cut.
 - **Clip → idle:** unchanged (`RESET_STAGE` / epilogue end → idle camera).
 
 ### 2.5 Pending framing items carried forward (not re-decided here)

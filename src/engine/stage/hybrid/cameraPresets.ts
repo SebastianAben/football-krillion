@@ -380,34 +380,8 @@ export function evaluateHybridClipCamera(
   rig: HybridRigKind,
   wallMs: number,
   policy: ReducedMotionCameraPolicy = "hold_wide",
-  transition: "cut" | "blend" = "cut",
 ): HybridCameraState {
   const wide = wideState(preset, timeline, rig, wallMs, anchors.reducedMotion);
-  if (transition === "blend" && !anchors.reducedMotion && wallMs < 200) {
-    const idle = createBackViewCamera();
-    const u = easeInOutCubic(wallMs / 200);
-    const mix = (a: number, b: number) => a + (b - a) * u;
-    // Blend the two projected scales, not world Z. The idle camera is *in front*
-    // of the T4/T5 striker, so a straight position lerp would cross the near plane.
-    const beats = OPTION_A_CLIP_BEATS[timeline.id];
-    const z = sampleHybridStrikerPosition(timeline, wallMs)?.zM ??
-      timeline.strikerContact.zM + sampleApproachOffset(beats, computeBeatDistanceM(beats, wallMs)).dzM;
-    const sGoal = mix(idle.focalLength / idle.camZ, wide.focalLength / wide.camZ);
-    const sPlant = mix(idle.focalLength / STRIKER_CAM_GAP_M, wide.focalLength / (wide.camZ - z));
-    const camZ = z / (1 - sGoal / sPlant);
-    const camY = mix(idle.camY, wide.camY);
-    // Interpolating both height and zoom would bow the crossbar above the crop
-    // on the elevated box lens. Interpolate its projected goal line instead.
-    const horizon = preset.family === "t2_box"
-      ? mix(idle.horizonY + idle.camY * idle.focalLength / idle.camZ,
-          wide.horizonY + wide.camY * wide.focalLength / wide.camZ) - camY * sGoal
-      : mix(idle.horizonY, wide.horizonY);
-    return {
-      ...wide, camZ, focalLength: sGoal * camZ,
-      camY,
-      horizonY: Math.round(horizon),
-    };
-  }
   const dolly = preset.dolly;
   const end = hybridDollyEndCamera(preset, timeline, rig);
   const reactionCut = preset.reactionCutAtMs ?? anchors.wall.cut;

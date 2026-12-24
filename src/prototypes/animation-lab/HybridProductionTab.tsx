@@ -51,7 +51,6 @@ interface TabSettings {
   readonly loop: boolean;
   readonly reducedMotion: boolean;
   readonly rmPolicy: ReducedMotionCameraPolicy;
-  readonly transition: "cut" | "blend";
   readonly debugOverlay: boolean;
   readonly phoneCrop: boolean;
   readonly silhouette: boolean;
@@ -66,7 +65,6 @@ const INITIAL: TabSettings = {
   loop: true,
   reducedMotion: false,
   rmPolicy: "hold_wide",
-  transition: "cut",
   debugOverlay: false,
   phoneCrop: false,
   silhouette: false,
@@ -148,7 +146,7 @@ export function HybridProductionTab() {
       controllerRef.current = controller;
       controller.setHybridOptions({
         phoneCrop: initial.phoneCrop,
-        settings: { reducedMotionPolicy: initial.rmPolicy, transition: initial.transition, silhouette: initial.silhouette },
+        settings: { reducedMotionPolicy: initial.rmPolicy, silhouette: initial.silhouette },
       });
       controller.setDebugTimeScale(initial.speed);
       const canvas = await controller.init(mountHost);
@@ -208,12 +206,12 @@ export function HybridProductionTab() {
     if (patch.debugOverlay !== undefined || patch.phoneCrop !== undefined) {
       controller.setHybridOptions({ debugOverlay: next.debugOverlay, phoneCrop: next.phoneCrop });
     }
-    if (patch.rmPolicy !== undefined || patch.transition !== undefined || patch.silhouette !== undefined) {
+    if (patch.rmPolicy !== undefined || patch.silhouette !== undefined) {
       controller.setHybridOptions({
-        settings: { reducedMotionPolicy: next.rmPolicy, transition: next.transition, silhouette: next.silhouette },
+        settings: { reducedMotionPolicy: next.rmPolicy, silhouette: next.silhouette },
       });
     }
-    if (restart || patch.rmPolicy !== undefined || patch.transition !== undefined || patch.silhouette !== undefined) {
+    if (restart || patch.rmPolicy !== undefined || patch.silhouette !== undefined) {
       // SET_SKIN / SET_THEME wait for the clip end: reset first so they apply now.
       controller.dispatch({ type: "RESET_STAGE" });
       if (patch.skin !== undefined) controller.dispatch({ type: "SET_SKIN", skinId: SKINS[next.skin].id, rig: SKINS[next.skin].rig });
@@ -395,13 +393,6 @@ export function HybridProductionTab() {
               onClick={() => update({ rmPolicy: settings.rmPolicy === "hold_wide" ? "cut" : "hold_wide" })}
             >
               RM camera: {settings.rmPolicy === "hold_wide" ? "hold wide (D6)" : "cut"}
-            </button>
-            <button
-              type="button"
-              className={buttonClass}
-              onClick={() => update({ transition: settings.transition === "cut" ? "blend" : "cut" })}
-            >
-              Idle→clip: {settings.transition === "cut" ? "hard cut" : "200 ms blend (Q10)"}
             </button>
           </div>
           <div className="flex flex-wrap gap-1.5">

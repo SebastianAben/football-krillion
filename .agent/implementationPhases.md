@@ -117,7 +117,7 @@ Syarat sebuah PBI berstatus `done`:
 - **Pembaruan lab (17 Desember 2026, lanjutan):** T4 phone-safe (12/12 pemain dalam crop HP), art belakang prosedural rekan setim (opt-in `rearView`), near miss bek tengah 0,206 m. Lulus 43 file / 935 tes. Rincian di [handoff](./sessionHandoff.md) §0m.
 
 ### `PB05c` — Migrasi Hybrid Back-View ke 18 Klip Produksi
-- **Status:** `in_progress` (18 Desember 2026 — spec selesai, keputusan pengguna D1–D6 & Q5–Q13 tercatat di spec §0a; Q10 transisi lensa masih ditanyakan)
+- **Status:** `in_progress` (18 Desember 2026 — spec selesai, keputusan pengguna D1–D6 & Q5–Q13 tercatat di spec §0a; Q10 diputuskan 24 Desember 2026: potong langsung)
 - **Dependency:** `PB05a`, `PB05b`, approval visual Hybrid Back-View di `/animation-lab` (handoff §0h–§0o).
 - **Skill Prioritas:** `pixijs`, `camera-systems`, `game-feel`, `codixel`, `pixelcore`, `test-driven-development`, `chrome-browser`.
 - **Spec:** [`docs/pb05c-hybrid-production-migration-spec.md`](../docs/pb05c-hybrid-production-migration-spec.md) — slice S0–S12.

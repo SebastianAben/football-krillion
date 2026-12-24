@@ -26,7 +26,7 @@ Agent: opus 5.6 xhigh (A: stage, animasi, UI), astra (B: server, alur match), so
   - A12: salinan confetti beku dihapus; kembang api #14 berjalan sampai selesai.
   - Perbandingan 8.172 frame per ukuran dengan `27a0d34` (390×844 dan 1280×800): yang berbeda hanya frame LED, efek Natal, confetti akhir, dan guncangan kamera.
 - **Sengaja ditunda ke fase database:** B11, B12, B14 (beberapa server berbagi satu file JSON) dan masa simpan laporan. Tidak diperbaiki: B8 (jalur lokal yang tidak dipakai aplikasi), B20 (teoretis), D8 (koin bila `/complete` Casual gagal).
-- **Tes:** 80 file, 1.670 tes lulus. Sebelum perbaikan visual: 1.654 lulus, termasuk dua kali saat CPU sengaja dibebani. Tes palet striker di `articulatedPixelRig` sempat melewati batas 20 s saat mesin sibuk; batasnya kini 60 s, asersi tidak berubah.
+- **Tes:** 80 file, 1.669 tes lulus (tes opsi blend Q10 dihapus). Sebelum perbaikan visual: 1.654 lulus, termasuk dua kali saat CPU sengaja dibebani. Tes palet striker di `articulatedPixelRig` sempat melewati batas 20 s saat mesin sibuk; batasnya kini 60 s, asersi tidak berubah.
 
 ## PB03a Tahap 1 — Persiapan kurasi (18 Desember 2026)
 
@@ -52,7 +52,8 @@ Agent: opus 5.6 xhigh (A: stage, animasi, UI), astra (B: server, alur match), so
 ## 0s. PB05c S6 Wave A & S7 Wave B — selesai dan aktif (22 Desember 2026)
 
 - **Status terkini:** pemilik menyetujui Wave B 22 Des (visual #4–#6 & #16–#18, plus pengecualian C1: tiga pemain pendukung per klip #4–#6 hanya terlihat di layar lebar). S7 mengaktifkan 12 klip: #4–#12, #16–#18. Sejak S9 (di bawah) seluruh 18 klip aktif. Catatan "menunggu review" di bawah adalah riwayat.
-- **Belum diputuskan/diuji:** Q10 transisi lensa (hard cut vs blend 200 ms); uji perangkat fisik PB05; interpretasi panduan kurasi trivia (pertanyaan "permanen" tanpa pinjaman; halaman skuad/profil klub sah sebagai bukti; HOLD hanya untuk sengketa jendela transfer) menunggu konfirmasi pemilik; HOLD Liverpool, Man City, West Ham.
+- **Q10 diputuskan pemilik (24 Desember 2026):** kamera potong langsung ke lensa klip, tanpa blend. Opsi blend dihapus dari kode dan lab.
+- **Belum diputuskan/diuji:** uji perangkat fisik PB05; interpretasi panduan kurasi trivia (pertanyaan "permanen" tanpa pinjaman; halaman skuad/profil klub sah sebagai bukti; HOLD hanya untuk sengketa jendela transfer) menunggu konfirmasi pemilik; HOLD Liverpool, Man City, West Ham.
 - **Preferensi pemilik dari review:** pemain harus menyebar, bukan bergerombol; NPC dan striker harus proporsional (`plantScale` ≥ 55 px/m); asal bola harus terlihat (umpan dari rekan yang tampak, juga di HP).
 
 - Squad #8, #9, #11, #12 dibuat (Opus, setelah 2 percobaan terputus limit). Harness C1–C12 hijau, 56 file / 1255 tes (diverifikasi PM). Belum di-commit, `HYBRID_CLIPS` masih kosong. Bukti: `/private/tmp/fk-pb05c-s6/`.
@@ -192,7 +193,7 @@ Agent: opus 5.6 xhigh (A: stage, animasi, UI), astra (B: server, alur match), so
 - **Verifikasi** — typecheck, lint, `next build` di salinan lulus. Di game: 18 klip dengan skin beruang di 390×844 dan 18 klip Playmaker di 1280×800, tanpa error konsol. Diuji juga: grafis terputus dan pulih, ubah ukuran layar di tengah klip, dan atlas gagal dimuat. Semua chunk JS: 2,74 → 2,57 MB; JS yang dimuat halaman utama hampir sama (±500 KB terkompresi).
 - **Catatan** — `/animation-lab` tab Option A/B meminta `art/lab/option-a-curler-human_10.png` yang tidak pernah ada (404, sudah begitu sebelum S12).
 - **Belum diuji** — HP fisik dan Safari.
-- **Berikutnya** — bug hunt 3 agent. Q10 (transisi kamera) masih terbuka.
+- **Berikutnya** — bug hunt 3 agent. Q10 (transisi kamera) kemudian diputuskan: potong langsung.
 
 ## 0q. PB03a Merge & PB05c S2/S3 (19 Desember 2026)
 

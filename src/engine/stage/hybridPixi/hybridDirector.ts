@@ -42,8 +42,6 @@ import { PlaceholderNumberSource, type ShirtNumberSource } from "./shirtNumberLa
 export interface HybridDirectorSettings {
   /** D6 / Q5 owner decision: `hold_wide`. */
   readonly reducedMotionPolicy: ReducedMotionCameraPolicy;
-  /** Q10 pending: hard cut by default, 200 ms lens blend behind this switch. */
-  readonly transition: "cut" | "blend";
   readonly silhouette: boolean;
 }
 
@@ -55,7 +53,6 @@ const SCENE_SPARE_NUMBER = 14;
 
 export const DEFAULT_HYBRID_DIRECTOR_SETTINGS: HybridDirectorSettings = {
   reducedMotionPolicy: "hold_wide",
-  transition: "cut",
   silhouette: false,
 };
 
@@ -184,7 +181,7 @@ export class HybridDirector {
     const s = this.state!;
     return evaluateHybridClipCamera(
       s.preset, s.timeline, s.anchors, s.rig, elapsedMs,
-      this.settings.reducedMotionPolicy, this.settings.transition,
+      this.settings.reducedMotionPolicy,
     );
   }
 

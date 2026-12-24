@@ -215,30 +215,6 @@ describe("PB05c S4 lens coverage", () => {
     }
   });
 
-  it("cuts by default, blends for 200 ms on request and always cuts under RM", () => {
-    for (const id of ids) {
-      const timeline = getHybridBackViewTimeline(id);
-      const preset = resolveHybridCameraPreset(timeline);
-      for (const rm of [false, true]) {
-        const anchors = resolveHybridClipAnchors(timeline, rm);
-        const at = (t: number, transition?: "cut" | "blend") =>
-          evaluateHybridClipCamera(preset, timeline, anchors, "striker", t, undefined, transition);
-        expect(at(0)).toEqual(at(0, "cut"));
-        expect(at(200, "blend")).toEqual(at(200));
-        if (rm) expect(at(100, "blend")).toEqual(at(100));
-        else {
-          expect(at(100, "blend")).not.toEqual(at(100));
-          for (const t of [0, ...hybridClipTickTimesMs(200)]) {
-            const cam = at(t,"blend");
-            const sample = sampleHybridClipFrame(timeline, t, false, cam);
-            expect(sample.striker.projected.visible).toBe(true);
-            expect(hybridRectOverflowPx(hybridGoalFrameBox(cam))).toBeLessThanOrEqual(0);
-          }
-        }
-      }
-    }
-  });
-
   it("re-solves focal length and gap after a contact-depth change", () => {
     const t = getHybridBackViewTimeline("screamer_30_yard_thunderbastard");
     const a = resolveHybridCameraPreset(t).wide;
