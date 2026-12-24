@@ -134,6 +134,21 @@ describe("PB03 Real Curated Dataset Integrity & End-to-End API Routes", () => {
     clearDatasetCache();
   });
 
+  it("never names a player, manager or club answer in the rules note shown while answering", () => {
+    for (const prompt of prompts) {
+      if (!["player", "manager", "club"].includes(prompt.answerEntityType)) continue;
+      const note = ` ${normalizeFootballText(prompt.cutoffNote)} `;
+      for (const answer of prompt.answers) {
+        const name = answer.canonicalName.replace(/\s*\(.*\)$/, "");
+        const labels = [name, ...answer.aliases];
+        if (prompt.answerEntityType !== "club") labels.push(name.split(" ").at(-1)!);
+        for (const label of labels) {
+          expect(note, prompt.id).not.toContain(` ${normalizeFootballText(label)} `);
+        }
+      }
+    }
+  });
+
   it("loads the real curated dataset with zero validation errors", () => {
     expect(realDataset.isSyntheticFallback).toBe(false);
     expect(realDataset.prompts).toHaveLength(prompts.length);

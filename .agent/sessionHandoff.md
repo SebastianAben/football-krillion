@@ -5,7 +5,7 @@
 | Terakhir diperbarui | 24 Desember 2026 |
 | Branch aktif | `main` |
 | Fase saat ini | Phase 1 — `PB05c` S0–S12 selesai; bug hunt selesai, diperbaiki, dan di-commit (§0t); temuan visual A3–A5, A10–A12 sudah diperbaiki dan di-commit |
-| PBI berikutnya | Uji perangkat fisik (`PB05`), lalu Phase 2 (`PB06`) |
+| PBI berikutnya | Phase 2 (`PB06`), menunggu persetujuan pemilik. Uji perangkat fisik `PB05` ditunda pemilik (24 Desember 2026), belum dijalankan |
 
 ---
 
@@ -53,7 +53,10 @@ Agent: opus 5.6 xhigh (A: stage, animasi, UI), astra (B: server, alur match), so
 
 - **Status terkini:** pemilik menyetujui Wave B 22 Des (visual #4–#6 & #16–#18, plus pengecualian C1: tiga pemain pendukung per klip #4–#6 hanya terlihat di layar lebar). S7 mengaktifkan 12 klip: #4–#12, #16–#18. Sejak S9 (di bawah) seluruh 18 klip aktif. Catatan "menunggu review" di bawah adalah riwayat.
 - **Q10 diputuskan pemilik (24 Desember 2026):** kamera potong langsung ke lensa klip, tanpa blend. Opsi blend dihapus dari kode dan lab.
-- **Belum diputuskan/diuji:** uji perangkat fisik PB05; interpretasi panduan kurasi trivia (pertanyaan "permanen" tanpa pinjaman; halaman skuad/profil klub sah sebagai bukti; HOLD hanya untuk sengketa jendela transfer) menunggu konfirmasi pemilik; HOLD Liverpool, Man City, West Ham.
+- **Keputusan pemilik (24 Desember 2026):** uji perangkat fisik PB05 **ditunda** (belum lulus, belum dijalankan). Kurasi trivia: pemain pinjaman **dihitung**; halaman skuad/profil di situs resmi klub sah sebagai bukti; HOLD hanya untuk sengketa tanggal/jendela transfer. Dicatat di `docs/trivia-curation-guide.md`.
+- **Trivia v1.1.3 (audit independen Gemini Neon high: 7/7 PASS, satu koreksi koma):** tujuh soal transfer kini "permanent or loan signing". Sepuluh jawaban pinjaman ditambahkan: Raya; Falcao; Bale, Carlos Vinícius, Gollini, Lenglet; Zouma, Sidibé; Colwill, Fati. Man United dan Newcastle tidak punya pinjaman tim utama baru di jendelanya. `hintEra` Romero, Gomes, Hall pindah ke tahun pinjaman. Donkor (U23) dan Ighalo (di luar jendela) tidak dihitung. 122 soal / 1.478 jawaban / 954 entitas.
+- **Bocoran jawaban diperbaiki:** `cutoffNote` tampil sebagai baris "Rules" saat pemain menjawab, dan sembilan soal menyebut nama jawabannya sendiri (lima transfer, Piala Kaisar, Liga Champions, Libertadores 2019, stadion 1998). Sisa: empat soal negara masih memuat "Germany includes West Germany". Nama dipindah ke akhir `sourceNote` ("Curation decisions"), yang tidak dikirim ke client. Tes baru di `curatedDatasetIntegrity.test.ts` menjaga soal pemain, pelatih, dan klub.
+- **Tiga klub di luar bank:** Liverpool 2015–17 dan West Ham 2018–20 tetap HOLD (tanggal registrasi Allan dan Souček disengketakan). Man City 2016–18 **lepas dari HOLD** karena masalahnya status skuad, bukan jendela; perlu riset ulang per pemain sebelum bisa masuk bank.
 - **Preferensi pemilik dari review:** pemain harus menyebar, bukan bergerombol; NPC dan striker harus proporsional (`plantScale` ≥ 55 px/m); asal bola harus terlihat (umpan dari rekan yang tampak, juga di HP).
 
 - Squad #8, #9, #11, #12 dibuat (Opus, setelah 2 percobaan terputus limit). Harness C1–C12 hijau, 56 file / 1255 tes (diverifikasi PM). Belum di-commit, `HYBRID_CLIPS` masih kosong. Bukti: `/private/tmp/fk-pb05c-s6/`.

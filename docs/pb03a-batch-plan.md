@@ -140,7 +140,7 @@ Ask for players in the top ten by the named metric, including all ties at tenth.
 
 ## B09 · Transfer · heavy
 
-Ask for players signed permanently by the specified men's first team across the three named summer windows, inclusive. Expect 8–25 distinct arrivals per topic. Start with Premier League summer transfer roundups for each year and reconcile with dated announcements from the named club and selling clubs. Include confirmed free transfers and permanent conversions in the effective window. Exclude academy promotions, loan returns, temporary arrivals and future registrations. Narrow or replace a topic if the first-team boundary cannot be verified.
+Ask for players signed by the specified men's first team, permanently or on loan, across the three named summer windows, inclusive. Expect 8–25 distinct arrivals per topic. Start with Premier League summer transfer roundups for each year and reconcile with dated announcements from the named club and selling clubs. Include confirmed free transfers, incoming loans (owner decision, 24 December 2026) and permanent conversions in the effective window. Exclude academy promotions, loan returns, development-squad loans and future registrations. Narrow or replace a topic if the first-team boundary cannot be verified.
 
 1. Arsenal, 2021–2023 — Premier League and Arsenal
 2. Liverpool, 2015–2017 — Premier League and Liverpool

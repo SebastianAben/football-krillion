@@ -10,7 +10,7 @@ Prefer completed editions and historical tables. Avoid live standings, current r
 
 ## Transfer questions
 
-For permanent arrivals in the men's first team, use the squad assignment at signing.
+For arrivals in the men's first team, permanent or on loan, use the squad assignment at signing.
 
 - Exclude players signed for the academy or under-23 squad, including its under-21 equivalent. A later senior debut does not change the original assignment.
 - Count a senior permanent signing even when the club immediately loans the player out, including back to the selling club. Count the signing once, in the window when it took effect. The loan return adds no second entry.
@@ -22,8 +22,16 @@ Check the club announcement and league record for the effective window. Age alon
 - Count a player signed in the window unless the signing club clearly places him in the academy, U21 or U23 squad. Its signing announcement is the primary record. Its own squad or profile pages from that season also count. Only such a club record excludes him.
 - A single non-club record placing him in a development squad does not exclude him. That covers a Wikipedia 'Team' column, a press report, a fan site or a selling club's statement.
 - Count back-up goalkeepers who did duty for both the U23 side and the senior squad.
-- The rule only settles squad assignment. Each question's own scope still applies. A "permanent signing" question still excludes incoming loans, and every counted signing must still take effect inside the stated window.
+- The rule only settles squad assignment. Each question's own scope still applies. Every counted signing, permanent or on loan, must still take effect inside the stated window.
 - Record the club wording, or its absence, in the evidence and the audit log.
+
+**Owner decision, 24 December 2026: loans count, club pages are evidence, HOLD is for window disputes.** This replaces the earlier rule that excluded incoming loans.
+
+- Count a player who joins the first team on loan inside the window. Word the question "permanent or loan signing" so the player knows.
+- Count him once. If the loan later becomes permanent, `hintEra` names the first counted arrival. A conversion inside the window still counts when the loan began in an earlier window.
+- Exclude loan returns, extensions of a loan that began outside the window, and loans the signing club announced for its academy, U21 or U23 squad.
+- A squad or profile page on the club's official site is valid evidence.
+- Use HOLD only when the transfer date or the window is disputed. Settle an unclear squad assignment with the 20 December rule instead.
 
 ## Evidence and dates
 
@@ -31,7 +39,7 @@ Check the club announcement and league record for the effective window. Age alon
 2. Use a specialist archive such as [RSSSF](https://www.rsssf.org/) or a national association archive to reconstruct gaps and cross-check historical sets. Record discrepancies and keep the item in draft until resolved. Search snippets, unsourced lists and model recollection cannot establish membership.
 3. Save the direct URLs, titles, access dates and table rows or PDF pages needed to reproduce the set. A competition homepage alone is insufficient. Show how the evidence covers exclusions and ties as well as inclusions.
 
-Put the inclusive cutoff in `questionText` and expand it in `cutoffNote`. Use official edition labels even if the event was played later. For windows specify the registration dates and jurisdiction. Freeze the set at that boundary. A later season requires a new review. Correct historical errors through the same audit process.
+Put the inclusive cutoff in `questionText` and expand it in `cutoffNote`. Players see `cutoffNote` as the "Rules" line while they answer, so it must state rules only and never name an answer. Put decisions about named players or clubs at the end of `sourceNote` ("Curation decisions: …"), which stays on the server. Use official edition labels even if the event was played later. For windows specify the registration dates and jurisdiction. Freeze the set at that boundary. A later season requires a new review. Correct historical errors through the same audit process.
 
 Set `verifiedAt` to the actual final fact-check date in calendar format `YYYY-MM-DD`. Use this existing production convention for `sourceNote` after audit only.
 

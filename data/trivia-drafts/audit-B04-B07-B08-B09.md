@@ -180,3 +180,21 @@ Brighton exclusions checked against club records on 2026-12-20, supplementing th
 - 2021. [Dicker](https://www.brightonandhovealbion.com/mens-academy-teams-mu18-coaches), [Sarmiento](https://www.brightonandhovealbion.com/media-article/Sarmiento-signs-from-Benfica) and [Hinchy](https://www.brightonandhovealbion.com/media-article/Hinchy-joins-Albion-under-23s) joined the U23s. [Gee, McConville, Smith and Winstanley](https://www.brightonandhovealbion.com/media-article/Albion-welcome-new-first-year-professionals) appear in the U18 intake.
 - 2022. Baker-Boaitey rejoined the U23s. The archived Samuels announcement specifies U21s. The archived [Barrington profile](https://web.archive.org/web/20221003/https://www.brightonandhovealbion.com/teams/u21s-team/players/117451/luca-barrington) shows the U21 team selected.
 - 2023. [Slater](https://www.brightonandhovealbion.com/media-article/mu21-transfer-news-jacob-slater-harrogate-town-loan-extension-january-2026) and [Atom](https://www.brightonandhovealbion.com/media-article/Albion-complete-deal-for-Atom) joined the U21s. [Peart’s archived profile](https://web.archive.org/web/20231101/https://www.brightonandhovealbion.com/teams/u21s-team/players/137693/brody-peart) also has U21 selected. [Flower’s signing page](https://www.brightonandhovealbion.com/news/3663112/louis-flower-joins-under-21s) specifies U21s in the club’s URL metadata only. [Brighton’s later report](https://www.brightonandhovealbion.com/media-article/mu21-transfer-news-louis-flower-gateshead-january-2025) confirms his September 2023 arrival and U21 appearances. [Belmont’s academy record](https://www.brightonandhovealbion.com/media-article/mu21-academy-news-first-professional-contracts-july-2025) dates arrival to 2023 and his first professional deal to 2025.
+
+## B09 incoming loans added (v1.1.3)
+
+Owner decision of 2026-12-24: incoming loans count. Drafted by claude-opus-5-6, audited independently by antigravity/gemini-4-neon (high) on 2026-12-24. The auditor rebuilt each club's summer loans before comparing them with the change. Sources are in each prompt's `sourceNote`.
+
+| Prompt ID | Loans counted | Excluded loans | Result |
+| --- | --- | --- | --- |
+| prompt-arsenal-summer-signings-2021-2023 | Raya (2023) | none | PASS |
+| prompt-manchester-united-summer-signings-2019-2021 | none | Ighalo: began Feb 2020, extended 1 Jun 2020, before the 27 Jul window | PASS |
+| prompt-chelsea-summer-signings-2014-2016 | Falcao (2015) | Pato: January 2016 | PASS |
+| prompt-tottenham-hotspur-summer-signings-2020-2022 | Bale, Carlos Vinícius (2020), Gollini, Romero (2021), Lenglet (2022) | none | PASS |
+| prompt-everton-summer-signings-2017-2019 | Gomes, Zouma (2018), Sidibé (2019) | Donkor: club announcement places him with the U23s | PASS after a comma fix |
+| prompt-brighton-hove-albion-summer-signings-2021-2023 | Colwill (2022), Fati (2023) | none | PASS |
+| prompt-newcastle-united-summer-signings-2022-2024 | Hall (2023) | none | PASS |
+
+Zouma: Everton lodged the deal sheet before the 17:00 deadline on 9 Aug 2018 and announced him on 10 Aug, so the window is not disputed.
+
+After the audit, the named decisions moved unchanged from `cutoffNote` to the end of `sourceNote`, because players see `cutoffNote` while answering. No answer changed.

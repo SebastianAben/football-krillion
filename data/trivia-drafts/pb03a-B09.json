@@ -560,11 +560,12 @@
       "needsCorrectionReaudit": true,
       "correctedBy": "claude-opus-5-5",
       "correctedAt": "2026-12-20",
-      "holdReason": "PLACEHOLDER — Owner-rule correction HOLD (2026-12-20). Awoniyi was appended as answer 18 under the owner rule of 20 Dec 2026. Allan Rodrigues de Souza is now ambiguous on squad (three U21 friendlies plus the first-team Helsinki trip), so he counts if his registration fell inside the 2015 window. The window is unproven: Sky Sports (2 Sep 2015) says Liverpool submitted the paperwork on Tuesday 1 Sep, deadline day, but gives no time against the 18:00 deadline; lfchistory and the club notice header date the deal 2 Sep; the Wikipedia 2015–16 table omits him. Sky's 2015 ins-and-outs list is the same outlet and not independent. A Premier League registration record (or an equivalent league transfer list) placing his registration by 18:00 on 1 Sep 2015 is needed. If found, append him as answer 19; if it shows a later registration, exclude him on the window."
+      "holdReason": "PLACEHOLDER — Owner-rule correction HOLD (2026-12-20). Awoniyi was appended as answer 18 under the owner rule of 20 Dec 2026. Allan Rodrigues de Souza is now ambiguous on squad (three U21 friendlies plus the first-team Helsinki trip), so he counts if his registration fell inside the 2015 window. The window is unproven: Sky Sports (2 Sep 2015) says Liverpool submitted the paperwork on Tuesday 1 Sep, deadline day, but gives no time against the 18:00 deadline; lfchistory and the club notice header date the deal 2 Sep; the Wikipedia 2015–16 table omits him. Sky's 2015 ins-and-outs list is the same outlet and not independent. A Premier League registration record (or an equivalent league transfer list) placing his registration by 18:00 on 1 Sep 2015 is needed. If found, append him as answer 19; if it shows a later registration, exclude him on the window.",
+      "ownerRuleNote": "Owner decision 24 December 2026: incoming loans count and HOLD is only for window disputes. Allan stays disputed on the window, so the HOLD stands. Check incoming loans before release."
     },
     {
       "batchLine": 3,
-      "status": "hold",
+      "status": "needs-research",
       "holdReason": "PLACEHOLDER — The 2016 and 2017 “EDS, Academy and other” tables do not distinguish development contracts from senior purchases sent on loan. Resolve Mooy, Rulli, Marí, Luiz, Antuna, Ilić and Kayode individually before treating the first-team rows as complete.",
       "id": "prompt-manchester-city-summer-signings-2016-2018",
       "questionText": "Name a permanent signing for Manchester City’s men’s first team in the 2016–2018 summer windows.",
@@ -774,7 +775,8 @@
           "seedPickCount": 4,
           "hintEra": "Summer 2018"
         }
-      ]
+      ],
+      "ownerRuleNote": "Owner decision 24 December 2026: incoming loans count and HOLD is only for window disputes. Squad ambiguity no longer holds this prompt. Mooy, Rulli, Marí, Luiz, Antuna, Luka Ilić and Kayode count unless a City record places them in the EDS or academy. The youth arrivals (e.g. Garré, Eric García, Ivan Ilić, Aminu) still need a City record or a registration-date check before the set is complete."
     },
     {
       "batchLine": 4,
@@ -2058,7 +2060,8 @@
           "seedPickCount": 4,
           "hintEra": "Summer 2019"
         }
-      ]
+      ],
+      "ownerRuleNote": "Owner decision 24 December 2026: incoming loans count and HOLD is only for window disputes. Souček stays disputed on the window, so the HOLD stands. When it is lifted, add the 2020 loans Dawson and Benrahma after audit."
     },
     {
       "batchLine": 9,
