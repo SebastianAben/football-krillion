@@ -45,7 +45,7 @@ const actors: readonly SquadActorSpec[] = [
     // drifts back right to the edge of the mouth columns before the striker's contact, then runs
     // up toward the striker (front art) and jumps beside him at the end of the celebration.
     id: "t3v_layoff", team: "mate", role: "midfielder chipping the ball up for the striker's half volley",
-    skinToneIdx: 1, hairToneIdx: 0, start: [2.52, 16.8], numberSlot: 0,
+    skinToneIdx: 1, hairToneIdx: 0, start: [2.52, 16.8],
     legs: [
       { from: ["start", 0], to: ["start", 150], xM: 2.1, zM: 17.4 },
       { from: ["start", 470], to: ["contact", -100], xM: 2.31, zM: 17.2 },
@@ -56,28 +56,28 @@ const actors: readonly SquadActorSpec[] = [
   },
   {
     id: "t3v_runner_left", team: "mate", role: "centre-forward peeling off to the left post",
-    skinToneIdx: 2, hairToneIdx: 1, start: [-3.4, 9.6], numberSlot: 1,
+    skinToneIdx: 2, hairToneIdx: 1, start: [-3.4, 9.6],
     legs: [{ from: ["start", 40], to: ["impact", 40], xM: -3.7, zM: 7.0 }],
     idle: "def_ready", reaction: "watch", icon: false,
     post: { goal: "arms_up", miss: "hands_head" }, postDelayMs: 80, mirrorIdle: false, bobPhase: 2,
   },
   {
     id: "t3v_runner_right", team: "mate", role: "winger arriving at the far post",
-    skinToneIdx: 0, hairToneIdx: 2, start: [3.9, 8.4], numberSlot: 2,
+    skinToneIdx: 0, hairToneIdx: 2, start: [3.9, 8.4],
     legs: [{ from: ["contact", -300], to: ["impact", 60], xM: 4.0, zM: 5.6 }],
     idle: "def_ready", reaction: "watch", icon: false,
     post: { goal: "jump", miss: "hands_head" }, postDelayMs: 200, mirrorIdle: true, bobPhase: 0,
   },
   {
     id: "t3v_lb", team: "rival", role: "left back covering the near post",
-    skinToneIdx: 1, hairToneIdx: 1, start: [-4.3, 5.2], numberSlot: 0,
+    skinToneIdx: 1, hairToneIdx: 1, start: [-4.3, 5.2],
     legs: [{ from: ["start", 0], to: ["impact", 0], xM: -4.2, zM: 4.4 }],
     idle: "def_ready", reaction: "turn", icon: false,
     post: { goal: "hands_head", miss: "arms_up" }, postDelayMs: 140, mirrorIdle: true, bobPhase: 3,
   },
   {
     id: "t3v_cb", team: "rival", role: "centre-back goal-side of the far-post runner",
-    skinToneIdx: 2, hairToneIdx: 0, start: [4.1, 4.6], numberSlot: 1,
+    skinToneIdx: 2, hairToneIdx: 0, start: [4.1, 4.6],
     legs: [{ from: ["contact", -200], to: ["impact", 40], xM: 3.95, zM: 3.6 }],
     idle: "def_ready", reaction: "turn", icon: false,
     post: { goal: "hands_hips", miss: "arms_up" }, postDelayMs: 60, mirrorIdle: false, bobPhase: 1,
@@ -128,9 +128,7 @@ export const OUTSIDE_BOX_EDGE_HALF_VOLLEY_SQUAD: ClipSquadSpec = {
     },
   ],
   // Production closing pair + late slider, drawn on the hybrid path at their `sampleGimmicks`
-  // positions; numbers are placeholders (rival team, unique with the squad's).
-  gimmick: { id: "t3_closing_pair", mode: "drawn", shirtNumbers: [4, 5, 15] },
+  // positions.
+  gimmick: { id: "t3_closing_pair", mode: "drawn" },
   dollyContainment: "fly_past",
-  // Placeholder numbers (unique per team incl. the gimmick's); teammates never carry #10.
-  placeholderShirtNumbers: { rival: [3, 6], mate: [8, 9, 7] },
 };

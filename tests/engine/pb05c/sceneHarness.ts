@@ -20,6 +20,7 @@ export function sceneSheets({ sheet }: HybridScene): SceneSheets {
   const meta = (name: string) => JSON.parse(readFileSync(base + sheet + "-" + name + ".json", "utf8"));
   const striker = meta("striker");
   return {
+    id: sheet,
     striker,
     keeper: meta("keeper"),
     heights: [...new Set(Object.keys(striker).map((k) => Number(k.split(":")[1])))],
@@ -119,7 +120,6 @@ export function measureScene(
         actors: [],
         dollyContainment: "fly_past",
         gimmick: null,
-        placeholderShirtNumbers: { mate: [], rival: [] },
         ...exceptions,
       },
       providers: { scene: { geometry, draw } },

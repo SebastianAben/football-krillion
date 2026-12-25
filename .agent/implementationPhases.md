@@ -137,7 +137,7 @@ Syarat sebuah PBI berstatus `done`:
 ## 3. Phase 2 — 4-Category Skins, Modular Rig & Gacha
 
 ### `PB06` — Modular Layered 64-Bit Sprite Rig & Signature Celebration Hook
-- **Status:** `planned`
+- **Status:** `done` — 25 Desember 2026, semua tampilan disetujui pemilik (spec `docs/pb06-modular-skin-rig-spec.md`, hasil akhir di §10). Nomor punggung NPC di semua klip (`b68` memakai 4×7), data tampilan skin, kepala Imp dan Wildcat di klip dan Locker Room, hook signature dan hook efek (keduanya masih kosong, isi di PB07). Ikut diperbaiki: wajah kosong saat tangan ke atas dan mata melayang saat menendang. Verifikasi: 1.801 tes, typecheck, lint, build di salinan, cek visual di Chrome ukuran desktop dan HP. HP fisik dan Safari belum diuji (ditunda pemilik).
 - **Dependency:** `PB04`, `PB05b`
 - **Skill Prioritas:** `codixel`, `pixelcore`, `game-development/game-art`, `pixijs`.
 - **Deliverable:** Sistem layer sprite (base body animasi bergaya pixel-arcade koheren + kepala/maskot + jersey/warna/nomor punggung + FX + **hook Signature Celebration per skin**) sehingga setiap skin baru otomatis kompatibel dengan seluruh 15 animasi gol, gimik NPC, dan sistem selebrasi.

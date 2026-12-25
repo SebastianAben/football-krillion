@@ -198,7 +198,6 @@ type Act = readonly [ms: number, pose: HybridNpcPoseId, back?: boolean, face?: N
 interface Plan {
   readonly id: string;
   readonly team: "rival" | "mate";
-  readonly n: number | null;
   readonly skin: 0 | 1 | 2;
   readonly hair: 0 | 1 | 2;
   readonly at: Keys;
@@ -232,7 +231,7 @@ const hopActs = ([from, n, gap]: readonly [number, number, number]): Act[] => [
 ];
 const PLANS: readonly Plan[] = [
   {
-    id: "t5_ref", team: "rival", n: null, skin: 1, hair: 1,
+    id: "t5_ref", team: "rival", skin: 1, hair: 1,
     at: [[0, -1.6, 32.3], [1500, -1.6, 32.3], [1900, -2.35, 34]], ease: ["l", "o"],
     acts: [
       [0, "ref_watch_0"], [500, "ref_watch_1"], [1000, "ref_watch_0"], [1290, "ref_duck"], [1500, "ref_blast_0"],
@@ -242,7 +241,7 @@ const PLANS: readonly Plan[] = [
   },
   {
     // Charges from inside the phone frame, stops short, kicks nothing.
-    id: "t5_r4", team: "rival", n: 4, skin: 2, hair: 0,
+    id: "t5_r4", team: "rival", skin: 2, hair: 0,
     at: [[0, 3.6, 43.2], [600, 3.2, 45.9], [760, 3.15, 46.1]], ease: ["l", "o"],
     acts: [
       ...run(0, 600, false, "focus"), [600, "def_ready", false, "brace"], [833, "def_recoil", false, "shock"],
@@ -250,19 +249,19 @@ const PLANS: readonly Plan[] = [
     ],
   },
   {
-    id: "t5_r5", team: "rival", n: 5, skin: 0, hair: 1,
+    id: "t5_r5", team: "rival", skin: 0, hair: 1,
     at: [[0, -3.1, 36.4], [640, -3.1, 38.6], [800, -3.1, 38.8]], ease: ["l", "o"],
     acts: [
       ...run(50, 640, false, "focus"), [640, "def_ready", false, "focus"], [1083, "def_look_back", true], ...heads(2400),
     ],
   },
   {
-    id: "t5_r8", team: "rival", n: 8, skin: 1, hair: 2,
+    id: "t5_r8", team: "rival", skin: 1, hair: 2,
     at: [[0, 2.0, 33]],
     acts: [[0, "def_ready", false, "focus"], [1250, "def_look_back", true], ...heads(2350)],
   },
   {
-    id: "t5_m11", team: "mate", n: 11, skin: 1, hair: 0,
+    id: "t5_m11", team: "mate", skin: 1, hair: 0,
     at: [[0, -3.5, 27.5], [1450, -4.4, 21.5]],
     acts: [
       ...run(0, 1450, true), [1450, "def_look_back", true], [2350, "def_hop_air", false, "happy"],
@@ -271,14 +270,14 @@ const PLANS: readonly Plan[] = [
     hops: [2350, 1, 250],
   },
   {
-    id: "t5_m9", team: "mate", n: 9, skin: 0, hair: 2,
+    id: "t5_m9", team: "mate", skin: 0, hair: 2,
     at: [[0, 3.9, 35], [1400, 4.3, 27.5]],
     acts: [...run(0, 1400, true), [1400, "def_look_back", true], ...hopActs([2350, 4, 270])],
     hops: [2350, 4, 270],
   },
   {
     // Sees the phone, sprints over to be in the picture.
-    id: "t5_m7", team: "mate", n: 7, skin: 2, hair: 1,
+    id: "t5_m7", team: "mate", skin: 2, hair: 1,
     at: [[0, -2.0, 49.8], [1250, -2.0, 49.8], [1850, -0.72, 52.3]], ease: ["l", "io"],
     acts: [
       [0, "def_ready", true], [833, "def_look_back", true], [1250, "def_ready", false, "shock"],
@@ -325,7 +324,6 @@ function actorsAt(ms: number): SceneActor[] {
       skinToneIdx: plan.skin,
       hairToneIdx: plan.hair,
       rearView: back,
-      shirtNumber: back ? plan.n : null,
     };
   });
 }

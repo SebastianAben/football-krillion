@@ -1,4 +1,5 @@
 import type { GoalAnimationId, GoalTier } from "./game";
+import type { StageCueId } from "./stage";
 
 export const GENERIC_CELEBRATION_IDS = [
   "fist_pump",
@@ -41,14 +42,39 @@ export const AIR_SPIN_LEAP_OWNER_FAMILY = "homage_ronaldo" as const;
 export type SignatureTier = Extract<GoalTier, "screamer" | "half_field">;
 export type GoalAnimationIdForGoal = Exclude<GoalAnimationId, `miss_${string}`>;
 
+/** One pose of a signature, held from `atMs` until the next beat. */
+export interface SignatureBeat {
+  /** Ms after the celebration starts. The first beat is at 0. */
+  readonly atMs: number;
+  /** Baked striker frame (`OPTION_A_STRIKER_FRAME_IDS`), present for every body. */
+  readonly frame: string;
+  /** Jump height in metres: he leaves the ground at this beat and lands at the next. */
+  readonly hopM?: number;
+  /** 2x zoom on the striker while this beat is held. */
+  readonly zoom?: boolean;
+  /** Dust under the boots as the beat starts. */
+  readonly dust?: boolean;
+  readonly cue?: StageCueId;
+}
+
+/** The same signature on the small scene sheets of #13 and #14, where it replaces the closing arms-wide. */
+export interface SignatureSceneBeat {
+  readonly atMs: number;
+  /** Baked frame of the scene's own striker sheet. */
+  readonly frame: string;
+  readonly face: "none" | "grin" | "happy";
+  readonly hopM?: number;
+}
+
 export interface SignatureCelebrationHook {
   readonly celebrationId: SignatureCelebrationId;
   /** Exactly one skin family may own an exclusive signature. */
   readonly ownerSkinFamily: string;
   readonly exclusive: true;
   readonly tiers: readonly SignatureTier[];
-  /** PB06 base-body rig frame ids (validated against rig manifest at load). */
-  readonly frames: readonly string[];
+  readonly beats: readonly SignatureBeat[];
+  /** Absent = #13 and #14 keep their own ending. The #15 selfie always stays (owner 2026-12-25). */
+  readonly sceneBeats?: readonly SignatureSceneBeat[];
   /** 800–1500 ms, same skippability and epilogue rules as generic celebrations. */
   readonly durationMs: number;
 }
@@ -67,4 +93,8 @@ export interface CelebrationPlan {
   readonly startMs: number;
   readonly durationMs: number;
   readonly leadIn?: "swagger";
+  /** Signature only: its beats. */
+  readonly beats?: readonly SignatureBeat[];
+  /** Signature on a Half Field goal: the generic plan whose confetti, fireworks and cues still play. */
+  readonly volley?: CelebrationPlan;
 }

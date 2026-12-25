@@ -229,18 +229,6 @@ describe("squad specs and sampler", () => {
     expect(end("t3_mate_post").xM).toBeLessThan(0);
   });
 
-  it("numbers: rivals unique per team incl. the wall, teammates never carry the shipped rigs' #10", () => {
-    for (const spec of Object.values(HYBRID_CLIP_SQUADS) as ClipSquadSpec[]) {
-      const ctx = createHybridSquadContext(spec, getBackViewTimeline(spec.clip, "striker"), false);
-      const numbers = (team: "rival" | "mate") => spec.actors.filter((a) => a.team === team).map((a) => ctx.shirtNumbers.get(a.id));
-      const rivals = [...numbers("rival"), ...(spec.gimmick?.mode === "drawn" ? spec.gimmick.shirtNumbers : [])];
-      expect(new Set(rivals).size).toBe(rivals.length);
-      expect(numbers("mate")).not.toContain(10);
-      expect(new Set(numbers("mate")).size).toBe(numbers("mate").length);
-      expect([...ctx.shirtNumbers.values()].every((n) => typeof n === "number")).toBe(true);
-    }
-  });
-
   it("freezes through both hit-stops (anim clock) and never jumps when a stop ends", () => {
     const spec = SCREAMER_THUNDERBASTARD_SQUAD;
     const timeline = getBackViewTimeline(spec.clip, "striker");

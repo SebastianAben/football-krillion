@@ -1,5 +1,6 @@
 import { PIXEL_FONT_5X7_BOLD as digits } from "../stage/pixelArtFactory";
 import type { SkinDefinition } from "@/contracts/skins";
+import { isBearRig, resolveSkinAppearance } from "../stage/skinAppearance";
 import { buildHueShiftedKitRamp, hexToRgb } from "../stage/stagePalette";
 import {
   OPTION_A_JERSEY_CORAL_PACKED_INDEX as kit,
@@ -16,12 +17,10 @@ export function surface(width: number, height: number) {
 export function palette({ rig }: Skin) {
   const p = buildHueShiftedKitRamp(rig.jerseyPrimaryHex),
     s = buildHueShiftedKitRamp(rig.jerseySecondaryHex);
-  const stripes = /stripe|blaugrana/.test(rig.jerseyLayer);
+  const stripes = resolveSkinAppearance(rig).pattern === "stripes";
   return (dx: number) => (stripes && Math.floor(dx / 4) & 1 ? s : p);
 }
-export function isBear(skin: Skin) {
-  return skin.rig.headMascotLayer === "bear_grizzly";
-}
+export const isBear = (skin: Skin) => isBearRig(skin.rig);
 export type Frames = Record<
   string,
   { x: number; y: number; head: number; brow: number; stripe: number }

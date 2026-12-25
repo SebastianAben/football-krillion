@@ -26,10 +26,10 @@ import { KEEPER_SIZE_BUCKETS, type KeeperSizeBucket } from "./pitchProjection";
 import {
   PixelBuffer,
   enforceBinaryAlpha,
-  isBearRig,
   resolveBackNumberColors,
   stampPixelDigits7x9Outlined,
 } from "./pixelArtFactory";
+import { isBearRig, resolveSkinAppearance, type MascotHead } from "./skinAppearance";
 import { buildHueShiftedKitRamp, hexToRgb } from "./stagePalette";
 import {
   STRIKER_SMALL_AX,
@@ -149,6 +149,8 @@ export interface LoadedOptionAAtlasSources {
   readonly strikerSheet: PixelBuffer;
   readonly bearSheet: PixelBuffer;
   readonly keeperSheet: PixelBuffer;
+  /** Set when the striker sheets above wear a mascot head; `plain` is the ordinary atlas. */
+  readonly mascot?: { readonly head: MascotHead; readonly plain: LoadedOptionAAtlasSources };
 }
 
 export interface OptionAStrikerTextureSet {
@@ -197,10 +199,7 @@ export interface OptionAWrapTailTextureSet {
 }
 
 export function isOptionAStripedKit(rig: ModularSpriteRigSpec | null): boolean {
-  if (!rig) return false;
-  return (
-    rig.jerseyLayer.includes("stripe") || rig.jerseyLayer.includes("blaugrana")
-  );
+  return resolveSkinAppearance(rig).pattern === "stripes";
 }
 
 /**
@@ -680,7 +679,7 @@ function buildOptionAStrikerSmallTextureSet(
  * Lazy kit-recolor cache (OA-7: zero per-frame texture rebuilds; destroy on kit change or teardown).
  */
 export class OptionAStrikerTextureCache {
-  private readonly sources: LoadedOptionAAtlasSources;
+  private sources: LoadedOptionAAtlasSources;
   private readonly entries = new Map<string, OptionAStrikerTextureSet>();
   private readonly smallEntries = new Map<string, OptionAStrikerSmallTextureSet>();
 
@@ -688,10 +687,18 @@ export class OptionAStrikerTextureCache {
     this.sources = sources;
   }
 
+  /** New striker pictures (a mascot head). Sets built from the old ones leave with `clearForKitChange`. */
+  setSources(sources: LoadedOptionAAtlasSources): void {
+    this.sources = sources;
+  }
+
+  private keyOf(rig: ModularSpriteRigSpec | null, mirrored: boolean): string {
+    const key = buildOptionAStrikerCacheKey(isBearRig(rig) ? "bear" : "striker", rig, mirrored);
+    return this.sources.mascot ? `${key}|${this.sources.mascot.head}` : key;
+  }
+
   has(rig: ModularSpriteRigSpec | null, mirrored: boolean): boolean {
-    const body: OptionABodyKind = isBearRig(rig) ? "bear" : "striker";
-    const key = buildOptionAStrikerCacheKey(body, rig, mirrored);
-    return this.entries.has(key);
+    return this.entries.has(this.keyOf(rig, mirrored));
   }
 
   getOrBuild(
@@ -699,7 +706,7 @@ export class OptionAStrikerTextureCache {
     mirrored: boolean
   ): OptionAStrikerTextureSet {
     const body: OptionABodyKind = isBearRig(rig) ? "bear" : "striker";
-    const key = buildOptionAStrikerCacheKey(body, rig, mirrored);
+    const key = this.keyOf(rig, mirrored);
     const cached = this.entries.get(key);
     if (cached) {
       return cached;
@@ -720,7 +727,7 @@ export class OptionAStrikerTextureCache {
     const small = this.sources.strikerSmall;
     if (!small) return null;
     const body: OptionABodyKind = isBearRig(rig) ? "bear" : "striker";
-    const key = buildOptionAStrikerCacheKey(body, rig, false);
+    const key = this.keyOf(rig, false);
     let set = this.smallEntries.get(key);
     if (!set) {
       set = buildOptionAStrikerSmallTextureSet(small, body, rig);
@@ -734,9 +741,8 @@ export class OptionAStrikerTextureCache {
   }
 
   clearForKitChange(activeRig: ModularSpriteRigSpec | null): void {
-    const body: OptionABodyKind = isBearRig(activeRig) ? "bear" : "striker";
-    const keepNormal = buildOptionAStrikerCacheKey(body, activeRig, false);
-    const keepMirror = buildOptionAStrikerCacheKey(body, activeRig, true);
+    const keepNormal = this.keyOf(activeRig, false);
+    const keepMirror = this.keyOf(activeRig, true);
     for (const [key, entry] of this.entries) {
       if (key !== keepNormal && key !== keepMirror) {
         entry.destroy();

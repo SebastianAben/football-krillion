@@ -7,7 +7,7 @@ import type { ClipSquadSpec, SquadActorSpec } from "../squadTypes";
 const actors: readonly SquadActorSpec[] = [
   {
     id: "t1w_chaser", team: "rival", role: "last defender, slides in too late",
-    skinToneIdx: 2, hairToneIdx: 0, start: [-1.92, 6], reducedMotionStart: [-1.9, 4.3], numberSlot: 0,
+    skinToneIdx: 2, hairToneIdx: 0, start: [-1.92, 6], reducedMotionStart: [-1.9, 4.3],
     strideM: 0.5,
     legs: [
       { from: ["start", 0], to: ["start", 400], xM: -2.1, zM: 3, ease: "linear" },
@@ -20,7 +20,7 @@ const actors: readonly SquadActorSpec[] = [
   },
   {
     id: "t1w_trailer", team: "mate", role: "trailing runner, first to celebrate",
-    skinToneIdx: 1, hairToneIdx: 2, start: [1.92, 5.9], reducedMotionStart: [1.9, 4.3], numberSlot: 0,
+    skinToneIdx: 1, hairToneIdx: 2, start: [1.92, 5.9], reducedMotionStart: [1.9, 4.3],
     strideM: 0.5,
     legs: [
       { from: ["start", 0], to: ["start", 400], xM: 2.16, zM: 2.9, ease: "linear" },
@@ -43,5 +43,4 @@ export const TAP_IN_GOAL_LINE_WALK_IN_SQUAD: ClipSquadSpec = {
     reason: "The striker waits and celebrates on the goal line, inside the goal mouth (concept A, owner 2026-12-22)",
   }],
   dollyContainment: "fly_past",
-  placeholderShirtNumbers: { rival: [5], mate: [9] },
 };

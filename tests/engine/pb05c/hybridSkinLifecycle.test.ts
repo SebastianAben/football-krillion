@@ -1,10 +1,10 @@
 /** PB05c S10. Drive the same paused Locker Room and playback commands as the live stage. */
-import { bootMocks, pixi } from "./controllerHarness";
+import { bootMocks, headReady, pixi } from "./controllerHarness";
 import { Sprite, Texture, type Container } from "pixi.js";
 import { buildNpcKitRamps } from "@/engine/stage/gimmicks/npcSpriteFactory";
 import { kitColourDistance, kitNeedsDarkNumber, pickRivalKit, RIVAL_KIT_MIN_DISTANCE } from "@/engine/stage/hybrid/rivalKit";
 import { HybridRenderer, PIXEL_BUFFER_TEXTURES } from "@/engine/stage/hybridPixi/hybridRenderer";
-import { B96OnlyGlyphs } from "@/engine/stage/hybridPixi/shirtNumberLayer";
+import { ShirtNumberGlyphs } from "@/engine/stage/hybridPixi/shirtNumberLayer";
 import { FRONT_FACING_OPTION_A_FRAMES, type OptionAStrikerFrameId } from "@/engine/stage/optionAFrameTimeline";
 import { isOptionAStripedKit } from "@/engine/stage/optionAAtlas";
 import { hexToNumber } from "@/engine/stage/stagePalette";
@@ -44,7 +44,7 @@ async function boot() {
   bootMocks(atlas);
   const stage = new StadiumStageController({ pauseOnHidden: false, theme: "matchday" });
   await stage.init(document.createElement("div"));
-  stage["sceneLibrary"] = scenes;
+  stage["plainScenes"] = stage["sceneLibrary"] = scenes;
   return stage;
 }
 
@@ -113,6 +113,7 @@ describe("PB05c S10 hybrid skins", () => {
     const stage = await boot();
     try {
       equip(stage, skin);
+      await headReady(stage);
       play(stage, "half_field_no_look_rabona_wonder");
       for (let i = 0; i < 240 && !stage["epilogue"]; i++) tick();
       expect(stage["epilogue"]).toBeTruthy();
@@ -135,7 +136,7 @@ describe("PB05c S10 hybrid skins", () => {
     const stage = await boot();
     const buffers = trackTextures();
     const render = vi.spyOn(HybridRenderer.prototype, "render");
-    const glyphs = new B96OnlyGlyphs();
+    const glyphs = new ShirtNumberGlyphs();
     const rig = skin.rig;
     const bear = skin.category === "animal_jersey";
     const team = [rig.jerseyPrimaryHex];
@@ -149,6 +150,7 @@ describe("PB05c S10 hybrid skins", () => {
         "half_field_center_circle_lob", "half_field_halfway_meteor_strike", "half_field_no_look_rabona_wonder",
       ] as const) {
         equip(stage, skin);
+        await headReady(stage);
         checkIdle(stage, skin);
         play(stage, clip);
         const seen = new Set<Texture>();
@@ -210,7 +212,7 @@ describe("PB05c S10 hybrid skins", () => {
               teams.add(actor.team);
             }
             if (!actor.number) continue;
-            const n = frame.numbers.get(actor.id) ?? frame.actors.find(a => a.id === actor.id)!.shirtNumber;
+            const n = frame.numbers.get(actor.id);
             if (mate) expect(n, `${clip} ${actor.id}`).not.toBe(rig.jerseyNumber);
             expect(actor.number.scale.x).toBe(1);
             expect(buffers.get(actor.number.texture)!.data).toEqual(glyphs.glyphFor(actor.bucket, n!, kitNeedsDarkNumber(hex))!.data);

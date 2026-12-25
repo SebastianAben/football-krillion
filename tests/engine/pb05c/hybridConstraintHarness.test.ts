@@ -108,14 +108,13 @@ describe("PB05c Waves A through C: constraint harness", () => {
     expect(spec.layout).toBe(layout);
     expect(spec.actors.filter((a) => a.team === "rival")).toHaveLength(rivals);
     expect(spec.actors.filter((a) => a.team === "mate")).toHaveLength(mates);
-    expect(spec.actors.every((a) => a.numberSlot !== null && a.legs.length > 0 && !a.offFrame)).toBe(true);
+    expect(spec.actors.every((a) => a.legs.length > 0 && !a.offFrame)).toBe(true);
     // Only approved deviations are listed; nothing else may widen a gate.
     expect((spec.pinnedDeviations ?? []).map((p) => `${p.constraint}:${p.target}${p.rig ? `:${p.rig}` : ""}`)).toEqual(pins);
     expect((spec.framingExceptions ?? []).map((e) => `${e.constraint}:${e.target}`)).toEqual(exceptions);
     for (const rig of RIGS) {
       const timeline = getHybridBackViewTimeline(clip, rig);
       expect(spec.gimmick).toMatchObject({ id: resolveHybridGimmickPlan(timeline)!.gimmickId, mode: "drawn" });
-      expect(spec.gimmick!.shirtNumbers).toHaveLength(defenders);
       for (const { reducedMotion, policy } of MODES) {
         const r = report(spec, rig, reducedMotion, policy);
         expect(r.c7.maxHumans).toBe(rivals + mates + defenders);
@@ -174,7 +173,7 @@ describe("PB05c Waves A through C: constraint harness", () => {
     }
     expect(spec.actors.filter((a) => a.team === "rival")).toHaveLength(4);
     expect(spec.actors.filter((a) => a.team === "mate")).toHaveLength(3);
-    expect(spec.actors.every((a) => !a.offFrame && a.legs.length && a.numberSlot !== null)).toBe(true);
+    expect(spec.actors.every((a) => !a.offFrame && a.legs.length)).toBe(true);
     if (clip !== "inside_box_near_post_drive") expect(spec.nearMiss).toBeUndefined();
     for (const rig of RIGS) {
       const timeline = getHybridBackViewTimeline(clip, rig);

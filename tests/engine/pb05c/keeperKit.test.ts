@@ -24,7 +24,7 @@ describe("the keeper's second kit", () => {
     expect(pickKeeperKit(null)).toBeNull();
     expect(pickKeeperKit(rig("#1FA79A"))).toBe("violet");
     expect(pickKeeperKit(rig("#DA291C", "#1E9E4A"))).toBeNull();
-    expect(pickKeeperKit(rig("#FFFFFF", "#1E9E4A", "striped"))).toBe("violet");
+    expect(pickKeeperKit(rig("#FFFFFF", "#1E9E4A", "jersey_stripes_sky_white"))).toBe("violet");
   });
 
   it.each(SHEETS)("%s: no teal is left and nothing but the kit changes", (name) => {

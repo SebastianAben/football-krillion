@@ -2012,6 +2012,8 @@ export interface NpcSpriteBuildOptions {
    * Lab sprites are resampled 0.8-1.2x to their true height; 1 px b68 digits lose a row and garble.
    */
   readonly shirtNumber?: number;
+  /** Also stamp the number at b44/b68 (1 px strokes). Only the renderer asks, to measure its anchor. */
+  readonly midNumber?: boolean;
 }
 
 /** Pure builder behind `getNpcTexture` for human NPC poses (fixed poses → `buildNpcFixedSpriteBuffer`). */
@@ -2517,10 +2519,11 @@ function buildNpcShootSpriteBuffer(
   const role = paletteRoleOf(opts.roleOverride ?? getNpcRoleForPose(pose));
   const out = recolorFrame(frame.lab, rearPalette(role, opts), false);
   applyRoleDetails(out, frame, role, theme, bucket, false);
-  if (opts.shirtNumber !== undefined && bucket >= 96) {
+  if (opts.shirtNumber !== undefined && bucket >= (opts.midNumber ? 44 : 96)) {
     const { nx, ny } = NPC_SHOOT_NUMBER_B96[frameId];
     const pad = framePad(bucket);
-    stampRearDigits(out, frame.lab, nx + pad, ny + pad, bucket, opts.shirtNumber);
+    const f = bucket / 96;
+    stampRearDigits(out, frame.lab, Math.round(nx * f) + pad, Math.round(ny * f) + pad, bucket, opts.shirtNumber);
   }
   return finalizeSpriteBuffer(out, frame.axPx);
 }
@@ -2534,7 +2537,7 @@ export function buildNpcRearViewSpriteBuffer(
   pose: NpcProceduralRearPoseId,
   bucket: KeeperSizeBucket,
   theme: ThemeId,
-  opts: Pick<NpcSpriteBuildOptions, "skinToneIdx" | "roleOverride" | "kit" | "hairToneIdx" | "shirtNumber"> = {}
+  opts: Pick<NpcSpriteBuildOptions, "skinToneIdx" | "roleOverride" | "kit" | "hairToneIdx" | "shirtNumber" | "midNumber"> = {}
 ): NpcSpriteBufferEntry {
   const base = rearBaseFrame(pose, bucket);
   const frame = preparedFrame(["rear", pose, bucket].join("|"), () => ({
@@ -2543,7 +2546,7 @@ export function buildNpcRearViewSpriteBuffer(
   const role = paletteRoleOf(opts.roleOverride ?? getNpcRoleForPose(pose));
   const out = recolorFrame(frame.lab, rearPalette(role, opts), false);
   applyRoleDetails(out, frame, role, theme, bucket, false);
-  if (opts.shirtNumber !== undefined && bucket >= 96) stampRearShirtNumber(out, frame.lab, base, bucket, opts.shirtNumber);
+  if (opts.shirtNumber !== undefined && bucket >= (opts.midNumber ? 44 : 96)) stampRearShirtNumber(out, frame.lab, base, bucket, opts.shirtNumber);
   return finalizeSpriteBuffer(out, base.frame.axPx);
 }
 

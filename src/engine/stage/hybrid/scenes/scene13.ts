@@ -350,7 +350,6 @@ function bottlesAt(ms: number): Bottle[] {
 interface Plan {
   readonly id: string;
   readonly team: "rival" | "mate";
-  readonly n: number;
   readonly at: Keys;
   /** [ms, idle pose, seen from behind, face, icon, icon px] */
   readonly acts: readonly (readonly [number, HybridNpcPoseId, boolean, NpcFaceState, (ShockIconId | null)?])[];
@@ -364,7 +363,7 @@ const RIVAL_WATCH = (from: number): Plan["acts"] => [
   [IMPACT + 120, "def_hands_hips", false, "despair"],
 ];
 function squad(): Plan[] {
-  const m = (p: Partial<Plan> & Pick<Plan, "id" | "n" | "at">): Plan => ({
+  const m = (p: Partial<Plan> & Pick<Plan, "id" | "at">): Plan => ({
     team: "mate",
     acts: [
       [0, "def_ready", true, "none"],
@@ -374,7 +373,7 @@ function squad(): Plan[] {
     hopFrom: IMPACT + 60,
     ...p,
   });
-  const r = (p: Partial<Plan> & Pick<Plan, "id" | "n" | "at">, w: number): Plan => ({
+  const r = (p: Partial<Plan> & Pick<Plan, "id" | "at">, w: number): Plan => ({
     team: "rival",
     acts: RIVAL_WATCH(w),
     ...p,
@@ -386,7 +385,6 @@ function squad(): Plan[] {
   const mates: Plan[] = near.map(([x0, z0, x1, z1], i) =>
     m({
       id: `m${i}`,
-      n: i ? 7 : 8,
       at: [
         [0, x0!, z0!],
         [1150 + i * 160, x0!, z0!],
@@ -397,7 +395,6 @@ function squad(): Plan[] {
   mates.push(
     m({
       id: "m2",
-      n: 4,
       at: [
         [0, -2.3, 58.4],
         [760, -2.3, 58.4],
@@ -415,7 +412,6 @@ function squad(): Plan[] {
     r(
       {
         id: `r${i}`,
-        n: [5, 3, 2][i]!,
         at: [
           [0, x0!, z0!],
           [t0! + 230, x0!, z0!],
@@ -471,7 +467,6 @@ function actorsAt(ms: number): SceneActor[] {
       skinToneIdx: (i % 3) as 0 | 1 | 2,
       hairToneIdx: ((i + 1) % 3) as 0 | 1 | 2,
       rearView: rear,
-      shirtNumber: rear ? p.n : null,
     };
   });
 }
@@ -479,6 +474,7 @@ function actorsAt(ms: number): SceneActor[] {
 export const scene13: HybridScene = {
   clip: "half_field_center_circle_lob",
   sheet: "scene13",
+  closingMs: 2700,
   impact: LOB,
   sample({ wallMs, reducedMotion: rm }) {
     const ms = clamp(wallMs, 0, END);

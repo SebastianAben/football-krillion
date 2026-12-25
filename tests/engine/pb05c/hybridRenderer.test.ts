@@ -21,7 +21,7 @@ import {
   HybridRenderer,
   type HybridTextureFactory,
 } from "@/engine/stage/hybridPixi/hybridRenderer";
-import { B96OnlyGlyphs, PlaceholderNumberSource, placeShirtNumberGlyph } from "@/engine/stage/hybridPixi/shirtNumberLayer";
+import { placeShirtNumberGlyph, ShirtNumberGlyphs } from "@/engine/stage/hybridPixi/shirtNumberLayer";
 import type { LoadedOptionAAtlasSources, OptionAAtlasManifest } from "@/engine/stage/optionAAtlas";
 import { PixelBuffer } from "@/engine/stage/pixelArtFactory";
 import { SYNTHETIC_FIXTURE_SKINS } from "@/repositories/local/syntheticFixtures";
@@ -118,7 +118,7 @@ describe("PB05c S5 HybridRenderer on Pixi sprites", () => {
           if (actor.number) {
             numbers += 1;
             expect(actor.rearView).toBe(true);
-            expect(actor.bucket).toBe(96);
+            expect(actor.bucket).toBeGreaterThanOrEqual(44);
             expect(actor.number.scale.x).toBe(1);
             expect(actor.number.scale.y).toBe(1);
             expect(Number.isInteger(actor.number.x) && Number.isInteger(actor.number.y)).toBe(true);
@@ -135,7 +135,7 @@ describe("PB05c S5 HybridRenderer on Pixi sprites", () => {
       expect(rear).toBeGreaterThan(0);
       expect(maxHumans).toBeGreaterThan(8);
       expect(maxHumans).toBeLessThanOrEqual(Math.min(14, HYBRID_MAX_HUMAN_SPRITES));
-      // Front art may mirror (the C6 rule is rear-only), and b96 rear numbers are really drawn.
+      // Front art may mirror (the C6 rule is rear-only), and rear numbers are really drawn.
       expect(mirroredFront).toBeGreaterThan(0);
       expect(numbers).toBeGreaterThan(0);
       director.end();
@@ -207,52 +207,21 @@ describe("PB05c S5 HybridRenderer on Pixi sprites", () => {
   });
 });
 
-describe("PB05c §4.6 shirt-number hook (placeholders, PB06 owns the allocator)", () => {
-  const glyphs = new B96OnlyGlyphs();
+describe("PB05c §4.6 shirt numbers (allocator: tests/engine/pb06)", () => {
+  const glyphs = new ShirtNumberGlyphs();
 
-  it("draws no digits at b14-b68 and 2 px stroke digits at b96", () => {
-    for (const bucket of [14, 20, 30, 44, 68] as const) {
+  it("draws no digits at b14-b30, 3x5 at b44, 4x7 at b68 and 2 px stroke digits at b96", () => {
+    for (const bucket of [14, 20, 30] as const) {
       for (const n of [1, 7, 10, 99]) expect(glyphs.glyphFor(bucket, n)).toBeNull();
     }
-    const seven = glyphs.glyphFor(96, 7)!;
-    expect([seven.width, seven.height]).toEqual([6, 10]);
-    const ten = glyphs.glyphFor(96, 10)!;
-    expect([ten.width, ten.height]).toEqual([14, 10]);
+    const size = (bucket: 44 | 68 | 96, n: number) => { const g = glyphs.glyphFor(bucket, n)!; return [g.width, g.height]; };
+    expect([size(44, 7), size(44, 10)]).toEqual([[3, 5], [7, 5]]);
+    expect([size(68, 7), size(68, 10)]).toEqual([[4, 7], [9, 7]]);
+    expect([size(96, 7), size(96, 10)]).toEqual([[6, 10], [14, 10]]);
   });
 
   it("places the glyph on integer pixels at native scale on the resampled torso anchor", () => {
     const at = placeShirtNumberGlyph({ x: 100, y: 50 }, 20, 30, 1.13, { width: 14 });
     expect(at).toEqual({ x: Math.round(100 + 20 * 1.13 - 7), y: Math.round(50 + 30 * 1.13) });
-  });
-
-  it.each(Object.keys(HYBRID_CLIP_SQUADS) as GoalAnimationId[])(
-    "%s: teammates never wear the equipped skin's number; numbers unique within each team",
-    (clip) => {
-      const spec = HYBRID_CLIP_SQUADS[clip]!;
-      const mates = spec.actors.filter((a) => a.team === "mate").map((a) => a.id);
-      const rivals = spec.actors.filter((a) => a.team === "rival").map((a) => a.id);
-      // Shipped rigs (#10 human, #10 bear fixture; lab bear #9) and the other fixture skins (#7, #19).
-      const strikerNumbers = [...new Set([10, 9, 7, 19, ...SYNTHETIC_FIXTURE_SKINS.map((s) => s.rig.jerseyNumber)])];
-      for (const strikerNumber of strikerNumbers) {
-        const numbers = new PlaceholderNumberSource(spec).numbersFor({
-          clip, seed: 42, strikerNumber, keeperNumber: 1, mates, rivals,
-        });
-        const mateNumbers = mates.map((id) => numbers.get(id)).filter((n): n is number => typeof n === "number");
-        const rivalNumbers = rivals.map((id) => numbers.get(id)).filter((n): n is number => typeof n === "number");
-        expect(mateNumbers).not.toContain(strikerNumber);
-        expect(new Set(mateNumbers).size).toBe(mateNumbers.length);
-        expect(new Set(rivalNumbers).size).toBe(rivalNumbers.length);
-        expect(rivalNumbers).not.toContain(1);
-        // Actors without a number slot stay unnumbered.
-        for (const actor of spec.actors) if (actor.numberSlot === null) expect(numbers.get(actor.id) ?? null).toBeNull();
-      }
-    },
-  );
-
-  it("a clip without an authored squad gets no numbers", () => {
-    const numbers = new PlaceholderNumberSource(null).numbersFor({
-      clip: "tap_in_back_post", seed: 1, strikerNumber: 10, keeperNumber: null, mates: [], rivals: [],
-    });
-    expect(numbers.size).toBe(0);
   });
 });

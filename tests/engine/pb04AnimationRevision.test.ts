@@ -713,7 +713,7 @@ describe("§H: the back number is a jersey decal, not a per-frame sticker", () =
   const RIG_VARIANTS = [
     kitRig({}),
     kitRig({ jerseyNumber: 7, jerseyPrimaryHex: "#DA291C", jerseySecondaryHex: "#111111" }),
-    kitRig({ jerseyNumber: 19, jerseyLayer: "jersey_vertical_stripe", jerseyPrimaryHex: "#6CC5F0", jerseySecondaryHex: "#F9F9F6" }),
+    kitRig({ jerseyNumber: 19, jerseyLayer: "jersey_stripes_sky_white", jerseyPrimaryHex: "#6CC5F0", jerseySecondaryHex: "#F9F9F6" }),
   ];
   const glyphInk = (digits: string, narrow: boolean) =>
     [...digits].reduce(

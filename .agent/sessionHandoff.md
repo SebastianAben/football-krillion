@@ -9,6 +9,20 @@
 
 ---
 
+## 0u. PB06 selesai (25 Desember 2026)
+
+- **Spec:** `docs/pb06-modular-skin-rig-spec.md` (§10 = hasil akhir); gambar bukti di `docs/pb06-proof/`. Pemilik menyetujui semua 5 rekomendasi (§9).
+- **Aktif di klip:** nomor NPC di semua klip (3×5 di `b44`, 4×7 di `b68`, angka penuh di `b96`; PRD §5.1a disesuaikan).
+- **Terpasang tanpa perubahan tampilan:** `skinAppearance.ts`, hook signature (`signatureRegistry.ts` kosong, isi di PB07), hook efek (`skinFx.ts` kosong).
+- **Kepala Imp dan Wildcat aktif** di klip dan Locker Room (disetujui pemilik): sheet di `public/art/sprites/option-a/{imp,wildcat}/` dan `public/art/locker/seated-{imp,wildcat}.png`, sakelar `SHIPPED_MASCOT_HEADS`. Nomor tidak pernah tergambar di kepala (`keepNumbersClear.mjs`). Aturan C1–C12 lolos, kecuali satu pengecualian baru: Imp di #9 menutup 25,1% gawang di awal klip, batas 25,0% (`imp-clip9-exception.png`, dikunci di `mascotSheets.test.ts`).
+- **Mata melayang saat lari dan menendang dihapus** (#1, #2, #4–#12, #16–#18, disetujui pemilik): `floating-eye-before-after.png`. Pose tampak belakang kini tanpa wajah.
+- **Diperbaiki atas persetujuan pemilik:** wajah kosong pada pose tangan ke atas (`celebrate_point`; #1, #4–#6, #10–#12) dan potongan wajah melayang di awal selebrasi (#4, #7, #10, #11). Tes `raisedArmFace` dan `faceOnHead`. Dibanding versi sebelumnya, 62 dari 2.052 frame sampel berubah, sama di 1280×800 dan 390×844, semuanya di klip tersebut.
+- **Pemeriksaan repo:** 90 file, 1.801 tes lulus; typecheck dan lint bersih.
+- **Belum diperiksa:** bake Option A default belum dibandingkan ulang setelah perubahan baker (sheet yang dipakai game tidak berubah). HP fisik dan Safari ditunda pemilik. Build lulus di salinan, tidak dijalankan di folder repo.
+- **Langkah berikutnya:** PB07 (roster skin dan isi signature).
+
+---
+
 ## 0t. Bug hunt 4 agent (24 Desember 2026)
 
 Agent: opus 5.6 xhigh (A: stage, animasi, UI), astra (B: server, alur match), sol (C: data, penyimpanan), neon (D: performa, efek). Tes regresi: `tests/match/bugHuntFlow.test.tsx`, `tests/server/bugHuntServer.test.ts`, `tests/components/bugHuntUi.test.tsx`, `tests/engine/pb05c/stageLoading.test.ts`.

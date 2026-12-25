@@ -4,7 +4,7 @@ import type { ClipSquadSpec, SquadActorSpec } from "../squadTypes";
 const actors: readonly SquadActorSpec[] = [
   {
     id: "t1p_shooter", team: "mate", role: "forward drawing the low parry",
-    skinToneIdx: 2, hairToneIdx: 0, start: [1.53, 4.8], numberSlot: 0,
+    skinToneIdx: 2, hairToneIdx: 0, start: [1.53, 4.8],
     legs: [
       { from: ["start", 0], to: ["start", 80], xM: 1.53, zM: 4.68 },
       { from: ["start", 450], to: ["contact", -45], xM: 1.55, zM: 3.21 },
@@ -15,21 +15,21 @@ const actors: readonly SquadActorSpec[] = [
   },
   {
     id: "t1p_sweep", team: "rival", role: "cover defender dropping to the left post",
-    skinToneIdx: 1, hairToneIdx: 1, start: [-4.79, 2.65], numberSlot: 0,
+    skinToneIdx: 1, hairToneIdx: 1, start: [-4.79, 2.65],
     legs: [{ from: ["start", 100], to: ["impact", 0], xM: -4.76, zM: 0.68 }],
     idle: "def_ready", reaction: "turn", icon: false,
     post: { goal: "hands_hips", miss: "relief" }, postDelayMs: 40, mirrorIdle: false, bobPhase: 1,
   },
   {
     id: "t1p_chaser", team: "rival", role: "full-back recovering outside the poacher",
-    skinToneIdx: 2, hairToneIdx: 2, start: [-5.19, 4.61], numberSlot: 1,
+    skinToneIdx: 2, hairToneIdx: 2, start: [-5.19, 4.61],
     legs: [{ from: ["start", 230], to: ["contact", -60], xM: -5.53, zM: 2.31 }],
     idle: "def_ready", reaction: "turn", icon: false,
     post: { goal: "hands_head", miss: "relief" }, postDelayMs: 150, mirrorIdle: true, bobPhase: 3,
   },
   {
     id: "t1p_press", team: "rival", role: "marker stepping off the right wing",
-    skinToneIdx: 0, hairToneIdx: 2, start: [4.84, 3.17], numberSlot: 2,
+    skinToneIdx: 0, hairToneIdx: 2, start: [4.84, 3.17],
     legs: [
       { from: ["start", 0], to: ["contact", 0], xM: 3.97, zM: 2.42 },
       { from: ["contact", 0], to: ["impact", 0], xM: 3.78, zM: 2.12 },
@@ -39,7 +39,7 @@ const actors: readonly SquadActorSpec[] = [
   },
   {
     id: "t1p_wing", team: "mate", role: "wide outlet reacting to the loose ball",
-    skinToneIdx: 1, hairToneIdx: 1, start: [5.18, 4.83], numberSlot: 1,
+    skinToneIdx: 1, hairToneIdx: 1, start: [5.18, 4.83],
     legs: [
       { from: ["start", 360], to: ["contact", -40], xM: 5.37, zM: 2.52 },
       { from: ["post", 0], to: ["post", 250], xM: 4.56, zM: 3.06 },
@@ -73,5 +73,4 @@ export const TAP_IN_REBOUND_POACH_SQUAD: ClipSquadSpec = {
   ],
   gimmick: null,
   dollyContainment: "fly_past",
-  placeholderShirtNumbers: { rival: [3, 4, 6], mate: [9, 7] },
 };

@@ -86,8 +86,6 @@ export interface SquadActorSpec {
   readonly mirrorIdle: boolean;
   /** Idle bob phase in 83 ms steps (0..3), staggering the 167 ms ready bob. */
   readonly bobPhase: 0 | 1 | 2 | 3;
-  /** Index into the clip's team number list (`placeholderShirtNumbers`). NOT a shirt number (§4.6). */
-  readonly numberSlot: number | null;
   /** Derived actor (e.g. an off-frame crosser) that must never be drawn. */
   readonly offFrame?: true;
 }
@@ -146,8 +144,6 @@ export interface ClipGimmickAttachment {
    *   hybrid path never draws its actors (#10 linked wall, owner decision D3).
    */
   readonly mode: "drawn" | "retired";
-  /** Back-of-shirt numbers of the gimmick humans in slot order (rival team), or empty. */
-  readonly shirtNumbers: readonly number[];
 }
 
 export interface ClipSquadSpec {
@@ -164,9 +160,4 @@ export interface ClipSquadSpec {
    * canvas edge.
    */
   readonly dollyContainment: "full_squad" | "fly_past";
-  /**
-   * PB05c `PlaceholderNumberSource` data: numbers per team, indexed by `numberSlot`. Teammate
-   * lists never contain a shipped rig's jersey number (both rigs are #10). PB06 replaces it.
-   */
-  readonly placeholderShirtNumbers: { readonly rival: readonly number[]; readonly mate: readonly number[] };
 }

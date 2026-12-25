@@ -237,7 +237,7 @@ describe("runtime wiring", () => {
     renderer.render({
       camera, wideCamera: camera, actors: [], strikerZ: 5, keeper: null, numbers: new Map(), teamKit: { primaryHex: "#E84C3D" },
       nowMs: 0, frozen: false, cut: false, windowBottom: 360,
-      striker: { frameId: "idle_0", mirror: false, isBear: false, face: "none", cheekCols: 0, lookDir: 0, small: { frame: "line_shrug", face: "happy", look: 0 }, ...striker },
+      striker: { frameId: "idle_0", mirror: false, isBear: false, face: "none", lookDir: 0, small: { frame: "line_shrug", face: "happy", look: 0 }, ...striker },
     });
     return strikerLayer.children.find((c) => c !== sprite) as Sprite | undefined;
   };

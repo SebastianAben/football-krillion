@@ -53,7 +53,6 @@ export interface HybridSquadContext {
   readonly reducedMotion: boolean;
   /** Anim-clock crossing per actor id. */
   readonly crossAnimMs: ReadonlyMap<string, number | null>;
-  readonly shirtNumbers: ReadonlyMap<string, number | null>;
 }
 
 const smooth = (u: number) => u * u * (3 - 2 * u);
@@ -108,12 +107,6 @@ function crossingWallMs(
   return t;
 }
 
-/** Placeholder number source (spec §4.6): the team list entry at `numberSlot`. */
-export function resolvePlaceholderShirtNumber(spec: ClipSquadSpec, actor: SquadActorSpec): number | null {
-  if (actor.numberSlot === null) return null;
-  return spec.placeholderShirtNumbers[actor.team][actor.numberSlot] ?? null;
-}
-
 const contextCache = new WeakMap<ClipSquadSpec, WeakMap<BackViewAnimationTimeline, Map<boolean, HybridSquadContext>>>();
 
 export function createHybridSquadContext(
@@ -135,13 +128,11 @@ export function createHybridSquadContext(
   if (cached) return cached;
   const anchors = resolveHybridClipAnchors(timeline, reducedMotion);
   const crossAnimMs = new Map<string, number | null>();
-  const shirtNumbers = new Map<string, number | null>();
   for (const actor of spec.actors) {
     const wall = crossingWallMs(actor, timeline, anchors);
     crossAnimMs.set(actor.id, wall === null ? null : hybridAnimMs(anchors, wall, timeline));
-    shirtNumbers.set(actor.id, resolvePlaceholderShirtNumber(spec, actor));
   }
-  const ctx: HybridSquadContext = { spec, timeline, anchors, reducedMotion, crossAnimMs, shirtNumbers };
+  const ctx: HybridSquadContext = { spec, timeline, anchors, reducedMotion, crossAnimMs };
   byRm.set(reducedMotion, ctx);
   return ctx;
 }
@@ -355,7 +346,6 @@ export function sampleHybridSquadActors(
       skinToneIdx: actor.skinToneIdx,
       hairToneIdx: actor.hairToneIdx,
       rearView,
-      shirtNumber: ctx.shirtNumbers.get(actor.id) ?? null,
       crossAnimMs: cross,
     });
   }

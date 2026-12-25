@@ -42,6 +42,10 @@ const PURE_MODULES = [
   "pitchMarkings",
   // Owner 2026-12-22: rivals pick a kit that differs from the equipped skin.
   "rivalKit",
+  // PB06: NPC shirt numbers (PRD §5.1a).
+  "shirtDigits",
+  "shirtNumberRoster",
+  "shirtNumbers",
   "squadSampler",
   "squadTypes",
   // Owner 2026-12-22: hybrid-only staging for #3 (the ball waits on the line).
@@ -81,6 +85,9 @@ const LOADERS: Readonly<Record<(typeof PURE_MODULES)[number], () => Promise<unkn
   perspectiveLod: () => import("@/engine/stage/hybrid/perspectiveLod"),
   pitchMarkings: () => import("@/engine/stage/hybrid/pitchMarkings"),
   rivalKit: () => import("@/engine/stage/hybrid/rivalKit"),
+  shirtDigits: () => import("@/engine/stage/hybrid/shirtDigits"),
+  shirtNumberRoster: () => import("@/engine/stage/hybrid/shirtNumberRoster"),
+  shirtNumbers: () => import("@/engine/stage/hybrid/shirtNumbers"),
   stagingOverrides: () => import("@/engine/stage/hybrid/stagingOverrides"),
   types: () => import("@/engine/stage/hybrid/types"),
 };

@@ -1,5 +1,6 @@
 import { sample, type Change } from "./motion";
 import { towel } from "./towel";
+import { mascotHeadOf } from "../stage/mascotHeads";
 import { isBear, surface, figure, shirt, type Skin, type Frames } from "./art";
 import { layout, pegs } from "./layout";
 import type { ThemeId } from "@/contracts/game";
@@ -84,16 +85,20 @@ export function createLocker(
       invalidate();
     }
   });
-  let sprites: { sheet: HTMLImageElement; frames: Frames } | undefined;
+  type Sheet = HTMLImageElement | null;
+  let sprites: { sheet: HTMLImageElement; heads: Map<string | null, Sheet>; frames: Frames } | undefined;
+  const heads = [...new Set(skins.map((s) => mascotHeadOf(s.rig)))].filter((h) => h !== null);
   const load = Promise.all([
     image("seated"),
     fetch("/art/locker/frames.json", { signal }).then((r) => {
       if (!r.ok) throw new Error("Missing locker frame table");
       return r.json() as Promise<Frames>;
     }),
-  ]).then(([sheet, frames]) => {
+    // A mascot head that fails to load leaves its skin with the ordinary one.
+    Promise.all(heads.map(async (h) => [h, await image("seated-" + h).catch(() => null)] as const)),
+  ]).then(([sheet, frames, mascots]) => {
     if (!signal.aborted) {
-      sprites = { sheet, frames };
+      sprites = { sheet, frames, heads: new Map(mascots) };
       invalidate();
     }
   });
@@ -227,7 +232,7 @@ export function createLocker(
           key,
           figure(
             sprites.frames,
-            sprites.sheet,
+            sprites.heads.get(mascotHeadOf(shown.rig)) ?? sprites.sheet,
             shown,
             frame.pose,
             frame.blink,

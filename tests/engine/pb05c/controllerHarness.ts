@@ -1,8 +1,12 @@
 /** Real controller, director and sprites. Only the GPU, ticker, asset fetches and canvas I/O are stubbed. */
 import { vi } from "vitest";
+import { PixelBuffer } from "@/engine/stage/pixelArtFactory";
 import type { LoadedOptionAAtlasSources } from "@/engine/stage/optionAAtlas";
+import type { StadiumStageController } from "@/engine/stage/stadiumStageController";
+import { decodeShippedRgbaPng } from "../decodeTestPng";
 
 export const pixi = { tick: vi.fn() };
+const mascotSheets = new Map<string, PixelBuffer>();
 const loaders = vi.hoisted(() => ({ art: vi.fn(), optionA: vi.fn() }));
 
 vi.mock("pixi.js", async (importOriginal) => {
@@ -41,6 +45,15 @@ vi.mock("@/engine/stage/pixelArtFactory", async (importOriginal) => ({
 vi.mock("@/engine/stage/optionAAtlas", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/engine/stage/optionAAtlas")>(),
   loadOptionAAtlasSources: loaders.optionA,
+  // The mascot sheets, read from public/ like the browser does.
+  loadImageToPixelBufferRaw: async (src: string) => {
+    let sheet = mascotSheets.get(src);
+    if (!sheet) {
+      const png = decodeShippedRgbaPng("public" + src);
+      mascotSheets.set(src, sheet = new PixelBuffer(png.width, png.height, png.data));
+    }
+    return sheet;
+  },
 }));
 
 export function bootMocks(sources: LoadedOptionAAtlasSources) {
@@ -53,3 +66,7 @@ export function bootMocks(sources: LoadedOptionAAtlasSources) {
     imageSmoothingEnabled: false,
   })) as unknown as HTMLCanvasElement["getContext"]);
 }
+
+/** A clip waits for the head of a newly equipped mascot. */
+export const headReady = (stage: StadiumStageController) =>
+  vi.waitFor(() => { if (stage["mascotLoading"]) throw new Error("head still loading"); }, { interval: 1, timeout: 5000 });

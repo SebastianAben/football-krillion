@@ -28,7 +28,7 @@ const actors: readonly SquadActorSpec[] = [
     // Near miss: steps across before the strike, static through the crossing, ducks, then a
     // scrambling step back inside and he turns to watch it in.
     id: "t4t_closer", team: "rival", role: "midfielder closing the inside lane, the trivela swerves round him",
-    skinToneIdx: 1, hairToneIdx: 0, start: [-2.2, 20.4], numberSlot: 0,
+    skinToneIdx: 1, hairToneIdx: 0, start: [-2.2, 20.4],
     legs: [
       { from: ["start", 60], to: ["contact", -60], xM: -2.79, zM: 21.3 },
       { from: ["flight", 260], to: ["flight", 520], xM: -2.2, zM: 21.3 },
@@ -38,35 +38,35 @@ const actors: readonly SquadActorSpec[] = [
   },
   {
     id: "t4t_cb_left", team: "rival", role: "left centre-back shifted across to the ball side",
-    skinToneIdx: 2, hairToneIdx: 1, start: [-5.2, 17.4], numberSlot: 1,
+    skinToneIdx: 2, hairToneIdx: 1, start: [-5.2, 17.4],
     legs: [{ from: ["start", 0], to: ["contact", -40], xM: -4.9, zM: 16.6 }],
     idle: "def_ready", reaction: "turn", icon: true,
     post: { goal: "hands_hips", miss: "arms_up" }, postDelayMs: 140, mirrorIdle: true, bobPhase: 2,
   },
   {
     id: "t4t_cb_right", team: "rival", role: "right centre-back marking the late runner",
-    skinToneIdx: 0, hairToneIdx: 2, start: [3.0, 16.6], numberSlot: 2,
+    skinToneIdx: 0, hairToneIdx: 2, start: [3.0, 16.6],
     legs: [{ from: ["start", 100], to: ["impact", 0], xM: 2.75, zM: 15.4 }],
     idle: "def_ready", reaction: "turn", icon: true,
     post: { goal: "stare", miss: "arms_up" }, postDelayMs: 0, mirrorIdle: false, bobPhase: 1,
   },
   {
     id: "t4t_lb", team: "rival", role: "left back tracking the centre-forward",
-    skinToneIdx: 1, hairToneIdx: 2, start: [-6.4, 12.4], numberSlot: 3,
+    skinToneIdx: 1, hairToneIdx: 2, start: [-6.4, 12.4],
     legs: [{ from: ["start", 40], to: ["impact", 80], xM: -5.9, zM: 9.6 }],
     idle: "def_ready", reaction: "turn", icon: false,
     post: { goal: "hands_head", miss: "arms_up" }, postDelayMs: 200, mirrorIdle: true, bobPhase: 3,
   },
   {
     id: "t4t_cover", team: "rival", role: "covering defender holding the far post",
-    skinToneIdx: 2, hairToneIdx: 0, start: [4.8, 8.4], numberSlot: 4,
+    skinToneIdx: 2, hairToneIdx: 0, start: [4.8, 8.4],
     legs: [{ from: ["start", 0], to: ["impact", 0], xM: 4.4, zM: 6.6 }],
     idle: "def_ready", reaction: "turn", icon: false,
     post: { goal: "hands_hips", miss: "arms_up" }, postDelayMs: 240, mirrorIdle: false, bobPhase: 2,
   },
   {
     id: "t4t_cf", team: "mate", role: "centre-forward attacking the near post",
-    skinToneIdx: 0, hairToneIdx: 1, start: [-4.6, 11.4], numberSlot: 0,
+    skinToneIdx: 0, hairToneIdx: 1, start: [-4.6, 11.4],
     legs: [
       { from: ["start", 60], to: ["impact", 80], xM: -4.2, zM: 7.6 },
       { from: ["post", 120], to: ["post", 880], xM: -4.0, zM: 11.4 },
@@ -76,21 +76,21 @@ const actors: readonly SquadActorSpec[] = [
   },
   {
     id: "t4t_winger", team: "mate", role: "right winger arriving at the far post",
-    skinToneIdx: 2, hairToneIdx: 2, start: [5.0, 13.2], numberSlot: 1,
+    skinToneIdx: 2, hairToneIdx: 2, start: [5.0, 13.2],
     legs: [{ from: ["start", 0], to: ["impact", 0], xM: 4.4, zM: 9.6 }],
     idle: "def_ready", reaction: "watch", icon: false,
     post: { goal: "arms_up", miss: "hands_head" }, postDelayMs: 100, mirrorIdle: false, bobPhase: 3,
   },
   {
     id: "t4t_runner", team: "mate", role: "late runner through the right half-space",
-    skinToneIdx: 1, hairToneIdx: 0, start: [1.8, 21.8], numberSlot: 2,
+    skinToneIdx: 1, hairToneIdx: 0, start: [1.8, 21.8],
     legs: [{ from: ["contact", -300], to: ["impact", 60], xM: 2.8, zM: 18.4 }],
     idle: "def_ready", reaction: "watch", icon: false,
     post: { goal: "arms_up", miss: "hands_head" }, postDelayMs: 40, mirrorIdle: true, bobPhase: 0,
   },
   {
     id: "t4t_support", team: "mate", role: "overlapping full-back trailing down the left",
-    skinToneIdx: 0, hairToneIdx: 2, start: [-5.6, 22.2], numberSlot: 3,
+    skinToneIdx: 0, hairToneIdx: 2, start: [-5.6, 22.2],
     legs: [
       { from: ["start", 0], to: ["contact", -100], xM: -5.4, zM: 21.6 },
       { from: ["post", 0], to: ["post", 800], xM: -4.4, zM: 24.2 },
@@ -107,8 +107,6 @@ export const SCREAMER_BANANA_TRIVELA_ROCKET_SQUAD: ClipSquadSpec = {
   nearMiss: { actorId: "t4t_closer", minM: 0.15, maxM: 0.3 },
   // Production `t4_drone_flash`: drone (fixed size) + 3 photographers behind the goal. The hybrid
   // path owns no on-pitch human of it, so "drawn" adds nothing to the human budget.
-  gimmick: { id: "t4_drone_flash", mode: "drawn", shirtNumbers: [] },
+  gimmick: { id: "t4_drone_flash", mode: "drawn" },
   dollyContainment: "fly_past",
-  // Placeholder numbers (unique per team); teammates never carry a shipped rig's #10.
-  placeholderShirtNumbers: { rival: [8, 5, 4, 3, 2], mate: [9, 11, 7, 3] },
 };

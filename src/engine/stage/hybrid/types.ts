@@ -64,8 +64,6 @@ export interface HybridFieldActorSample {
    * that has rear art.
    */
   readonly rearView: boolean;
-  /** Shirt number on the kit back (rear view only), or null. */
-  readonly shirtNumber: number | null;
 }
 
 // ---------------------------------------------------------------------------------------------

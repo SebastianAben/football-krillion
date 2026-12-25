@@ -16,6 +16,7 @@ import {
   type RgbaPixelBuffer,
 } from "./articulatedPixelRig";
 import { BACKVIEW_STAGE_ASSETS } from "./assetManifest";
+import { isBearRig, resolveSkinAppearance } from "./skinAppearance";
 import {
   type BackViewNetGrid,
   type BackViewNetLatticeState,
@@ -927,17 +928,6 @@ export function enforceBinaryAlpha(buf: PixelBuffer): void {
   }
 }
 
-export function isBearRig(rig: ModularSpriteRigSpec | null): boolean {
-  if (!rig) {
-    return false;
-  }
-  return (
-    rig.headMascotLayer === "bear_grizzly" ||
-    rig.headMascotLayer.includes("bear") ||
-    rig.bodyLayer.includes("animal")
-  );
-}
-
 /**
  * Empirically verified coral-red jersey & sock detector for BOTH `striker-backview.png`
  * and `bear-backview.png`:
@@ -973,8 +963,7 @@ export function resolveBackNumberColors(rig: ModularSpriteRigSpec): {
   readonly inkHex: string;
   readonly outlineHex: string;
 } {
-  const isStriped =
-    rig.jerseyLayer.includes("stripe") || rig.jerseyLayer.includes("blaugrana");
+  const isStriped = resolveSkinAppearance(rig).pattern === "stripes";
   const primaryLight = resolveLuminanceIsLight(rig.jerseyPrimaryHex);
   const secondaryLight = resolveLuminanceIsLight(rig.jerseySecondaryHex);
 
@@ -1031,9 +1020,8 @@ export function recolorStrikerFromPng(
     const primaryRgb = primaryRamp.map(hexToRgb);
     const secondaryRgb = secondaryRamp.map(hexToRgb);
 
-    const isStriped =
-      rig.jerseyLayer.includes("stripe") ||
-      rig.jerseyLayer.includes("blaugrana");
+    const { pattern, head, fx } = resolveSkinAppearance(rig);
+    const isStriped = pattern === "stripes";
     const centerX = Math.floor(out.width / 2);
 
     for (let y = 0; y < out.height; y += 1) {
@@ -1072,15 +1060,14 @@ export function recolorStrikerFromPng(
 
     // Subtle mascot crown cues ONLY for non-bear mascots (real bear uses full bear-backview.png!)
     if (!isBear) {
-      const headLayer = rig.headMascotLayer;
-      if (headLayer.includes("imp") || headLayer.includes("devil")) {
+      if (head === "imp") {
         out.fillRect(centerX - 6, 7, 2, 5, "#F3E6C8");
         out.fillRect(centerX - 7, 5, 2, 3, "#EE4B4B");
         out.setPixel(centerX - 8, 4, "#FFC83D");
         out.fillRect(centerX + 4, 7, 2, 5, "#F3E6C8");
         out.fillRect(centerX + 5, 5, 2, 3, "#EE4B4B");
         out.setPixel(centerX + 7, 4, "#FFC83D");
-      } else if (headLayer.includes("wildcat") || headLayer.includes("cat")) {
+      } else if (head === "wildcat") {
         out.fillRect(centerX - 7, 8, 4, 5, "#D4882A");
         out.fillRect(centerX - 6, 6, 2, 2, "#F0B64C");
         out.setPixel(centerX - 6, 5, "#F7E5B8");
@@ -1093,14 +1080,14 @@ export function recolorStrikerFromPng(
     }
 
     // Optional rarity FX micro-sparks (binary alpha, cleanly clear of torso center)
-    if (rig.fxLayer === "fx_epic_spark") {
+    if (fx === "epic_spark") {
       out.fillRect(centerX - 24, 30, 2, 2, "#B886FF");
       out.setPixel(centerX + 22, 28, "#D4B5FF");
-    } else if (rig.fxLayer === "fx_legendary_gold_trail") {
+    } else if (fx === "legendary_gold_trail") {
       out.fillRect(centerX - 26, 32, 2, 2, "#FFB627");
       out.setPixel(centerX + 24, 26, "#FFC83D");
       out.setPixel(centerX - 22, 108, "#FFB627");
-    } else if (rig.fxLayer === "fx_mythic_prism") {
+    } else if (fx === "mythic_prism") {
       out.fillRect(centerX - 26, 28, 2, 2, "#FF8AE2");
       out.fillRect(centerX + 24, 26, 2, 2, "#38CFE8");
       out.setPixel(centerX - 24, 64, "#8BE04E");

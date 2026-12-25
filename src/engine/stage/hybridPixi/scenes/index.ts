@@ -18,6 +18,8 @@ type StrikerCell = Cell &
     front: boolean;
   };
 export interface SceneSheets extends Geometry {
+  /** Sheet name, e.g. "scene13". */
+  id: string;
   striker: Record<string, StrikerCell>;
   keeperSheet: PixelBuffer;
   strikerSheet: PixelBuffer;
@@ -25,6 +27,14 @@ export interface SceneSheets extends Geometry {
 export type SceneLibrary = Partial<Record<GoalAnimationId, SceneSheets>>;
 
 export const isSceneClip = (clip: GoalAnimationId): boolean => HYBRID_SCENES[clip] !== undefined;
+
+/** The scenes with other striker pictures, by sheet name (a mascot head). */
+export function dressScenes(base: SceneLibrary, sheets: Readonly<Record<string, PixelBuffer>> | undefined): SceneLibrary {
+  if (!sheets) return base;
+  return Object.fromEntries(
+    Object.entries(base).map(([clip, scene]) => [clip, { ...scene, strikerSheet: sheets[scene.id] ?? scene.strikerSheet }]),
+  );
+}
 
 /** Load only for enabled directors. A missing pair leaves the entire clip on its ordinary preset. */
 export async function loadSceneLibrary(): Promise<SceneLibrary> {
@@ -42,7 +52,7 @@ export async function loadSceneLibrary(): Promise<SceneLibrary> {
         if (!keeperSheet || !strikerSheet || !keeper?.frames || !keeper.cell || !striker) return;
         const heights = [...new Set(Object.keys(striker).map((k) => Number(k.split(":")[1])))];
         if (heights.length && heights.every(Number.isFinite))
-          library[clip] = { keeperSheet, strikerSheet, keeper, striker, heights };
+          library[clip] = { id: sheet, keeperSheet, strikerSheet, keeper, striker, heights };
       } catch {
         /* Optional art. Never fail the base atlas. */
       }

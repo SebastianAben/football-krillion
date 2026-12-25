@@ -27,7 +27,7 @@ const BEAR_SKIN = SYNTHETIC_FIXTURE_SKINS.find((s) => s.category === "animal_jer
 const IMP_SKIN = SYNTHETIC_FIXTURE_SKINS.find((s) => s.category === "team_entity")!;
 const WILDCAT_SKIN = SYNTHETIC_FIXTURE_SKINS.find((s) => s.category === "mascot_player_jersey")!;
 const SKINS = { human: HUMAN_SKIN, bear: BEAR_SKIN, imp: IMP_SKIN, wildcat: WILDCAT_SKIN } as const;
-const SKIN_LABELS = { human: "Human", bear: "Bear", imp: "Red kit", wildcat: "Striped kit" } as const;
+const SKIN_LABELS = { human: "Human", bear: "Bear", imp: "Crimson Imp", wildcat: "Wildcat" } as const;
 type SkinKey = keyof typeof SKINS;
 
 const AUTHORED = new Set(Object.keys({...HYBRID_CLIP_SQUADS,...HYBRID_SCENES}) as GoalAnimationId[]);

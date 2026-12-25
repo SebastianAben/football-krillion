@@ -22,7 +22,7 @@ import type { HybridScene,SceneActor } from "../hybrid/scenes/types";
 import { sceneEffects,type SceneLibrary } from "./scenes";
 import { SceneRenderer } from "./scenes/sceneRenderer";
 import type { SceneDraw } from "./scenes/types";
-export {isSceneClip,loadSceneLibrary,type SceneLibrary} from "./scenes";
+export {dressScenes,isSceneClip,loadSceneLibrary,type SceneLibrary} from "./scenes";
 import { Container, Graphics, Sprite, Texture } from "pixi.js";
 import type { ThemeId } from "@/contracts/game";
 import { buildSceneNpcBuffer, buildNpcSpriteBuffer, type NpcKitOverride, type NpcSkinToneIdx } from "../gimmicks/npcSpriteFactory";
@@ -32,11 +32,12 @@ import { hybridBallBox, hybridGoalFrameBox, type ScreenBox } from "../hybrid/fra
 import {
   isStrikerSmallFrontFrame,
   stampNpcPoseFace,
-  stampStrikerCheekReveal,
   isDejectedFrame,
   stampStrikerDejectedFace,
   stampStrikerFrontFace,
   stampStrikerSmallFrontFace,
+  RAISED_ARM_FACE,
+  recolorMascotFace,
 } from "../hybrid/faceOverlay";
 import {
   HYBRID_ACTOR_HEIGHT_M,
@@ -71,7 +72,7 @@ import {
   hybridPitchOriginY,
   renderHybridPitchBuffer,
 } from "./hybridPitch";
-import { B96OnlyGlyphs, placeShirtNumberGlyph, type ShirtNumberGlyphs } from "./shirtNumberLayer";
+import { placeShirtNumberGlyph, ShirtNumberGlyphs } from "./shirtNumberLayer";
 
 export const HYBRID_MAX_HUMAN_SPRITES = 16;
 export const HYBRID_MAX_SHADOW_SPRITES = 24;
@@ -117,7 +118,6 @@ export interface HybridRendererOptions {
   readonly skyGlow?: Texture | null;
   readonly atlas: LoadedOptionAAtlasSources | null;
   readonly textures?: HybridTextureFactory;
-  readonly glyphs?: ShirtNumberGlyphs;
   /** Host gimmick-atlas icon frames for non-bang icons (`?` / sweat / dazed). */
   readonly hostIcon?: (icon: ShockIconId,phase?:0|1) => Texture | null;
 }
@@ -142,7 +142,6 @@ export interface HybridStrikerFrame {
   readonly mirror: boolean;
   readonly isBear: boolean;
   readonly face: StrikerFaceState;
-  readonly cheekCols: 0 | 4 | 7;
   readonly lookDir: -1 | 0 | 1;
   /** The host draws this clip's striker from the small sheet (#3, `clipActing.ts`). */
   readonly small?: HybridStrikerActing | null;
@@ -160,7 +159,7 @@ export interface HybridRenderFrame {
   readonly striker?: HybridStrikerFrame | null;
   /** null = leave the host keeper untouched (e.g. a T5 keeper override is active). */
   readonly keeper: HybridKeeperFrame | null;
-  readonly numbers: ReadonlyMap<string, number | null>;
+  readonly numbers: ReadonlyMap<string, number>;
   /** Mates' kit (the striker's jersey). */
   readonly teamKit: NpcKitOverride;
   /** Rivals' kit from the clash guard; omitted = the default slate kit. */
@@ -292,7 +291,7 @@ function paintSilhouette(buf: PixelBuffer): void {
 
 export class HybridRenderer {
   private readonly textures: HybridTextureFactory;
-  private readonly glyphs: ShirtNumberGlyphs;
+  private readonly glyphs = new ShirtNumberGlyphs();
   private readonly originY = hybridPitchOriginY();
   private pitchSurface: DynamicPixelSurface | null = null;
   private pitchSurfaceOrigin = 0;
@@ -328,7 +327,6 @@ export class HybridRenderer {
 
   constructor(private readonly host: HybridRendererHost, private options: HybridRendererOptions) {
     this.textures = options.textures ?? PIXEL_BUFFER_TEXTURES;
-    this.glyphs = options.glyphs ?? new B96OnlyGlyphs();
     this.sky.label = "hybrid_sky_fill";
     this.front.label = "hybrid_front_of_striker";
     this.front.sortableChildren = true;
@@ -352,7 +350,7 @@ export class HybridRenderer {
   setOptions(options: HybridRendererOptions): void {
     if (options.atlas !== this.options.atlas) this.numberAnchors.clear();
     const themeChanged = options.theme !== this.options.theme || options.atlas !== this.options.atlas;
-    this.options = { ...options, textures: this.textures, glyphs: this.glyphs };
+    this.options = { ...options, textures: this.textures };
     if (themeChanged) this.releaseCaches();
     this.pitchKey = "";
     this.skyKey = "";
@@ -671,9 +669,8 @@ export class HybridRenderer {
 
       // Native shirt number (rear art only), scale exactly (1, 1), never mirrored (C6, §4.6).
       const number = slot.number;
-      // A source's deliberate null (no number) wins over the sample's placeholder.
-      const n = frame.numbers.has(actor.id) ? frame.numbers.get(actor.id)! : actor.shirtNumber;
-      const glyph = actor.rearView && n !== null && frame.silhouette !== true ? this.glyphs.glyphFor(bucket, n, kit !== undefined && kitNeedsDarkNumber(kit.primaryHex)) : null;
+      const n = frame.numbers.get(actor.id);
+      const glyph = actor.rearView && n !== undefined && frame.silhouette !== true ? this.glyphs.glyphFor(bucket, n, kit !== undefined && kitNeedsDarkNumber(kit.primaryHex)) : null;
       const anchor = glyph ? this.numberAnchor(actor.pose, bucket) : null;
       if (glyph && anchor) {
         number.texture = this.glyphTexture(glyph);
@@ -862,8 +859,8 @@ export class HybridRenderer {
     const key = `${pose}:${bucket}`;
     if (this.numberAnchors.has(key)) return this.numberAnchors.get(key)!;
     let anchor: { x: number; y: number } | null = null;
-    if (bucket >= 96) {
-      const opts = { roleOverride: "defender" as const, rearView: true };
+    if (bucket >= 44) {
+      const opts = { roleOverride: "defender" as const, rearView: true, midNumber: true };
       const plain = buildNpcSpriteBuffer(pose as NpcPoseId, bucket, "matchday", this.options.atlas, opts);
       const numbered = buildNpcSpriteBuffer(pose as NpcPoseId, bucket, "matchday", this.options.atlas, { ...opts, shirtNumber: 88 });
       if (plain.buffer.width === numbered.buffer.width && plain.buffer.height === numbered.buffer.height) {
@@ -1005,11 +1002,12 @@ export class HybridRenderer {
       sf.frameId.startsWith("roar_") ||
       sf.frameId.startsWith("shrug_") ||
       sf.frameId.startsWith("fist_pump_");
-    if (!isFrontCell && sf.cheekCols === 0) {
+    // Every other pose shows the back of the head.
+    if (!isFrontCell) {
       this.strikerFace.visible = false;
       return;
     }
-    const patch = this.strikerFaceEntry(sf, isFrontCell);
+    const patch = this.strikerFaceEntry(sf);
     if (!patch) {
       this.strikerFace.visible = false;
       return;
@@ -1033,7 +1031,8 @@ export class HybridRenderer {
 
   /** Sheet, rect and anchor of the small cell when the host draws it at this tick. */
   private smallStrikerCell(sf: HybridStrikerFrame) {
-    const small = this.options.atlas?.strikerSmall;
+    // Faces are stamped on the ordinary head: a mascot has the same face in the same place.
+    const small = (this.options.atlas?.mascot?.plain ?? this.options.atlas)?.strikerSmall;
     if (!sf.small || !small) return null;
     return {
       sheet: small.sheet, rect: small.manifest[sf.isBear ? "bear" : "striker"][sf.small.frame].rect,
@@ -1041,12 +1040,13 @@ export class HybridRenderer {
     };
   }
 
-  private strikerFaceEntry(sf: HybridStrikerFrame, isFrontCell: boolean): NativePatch | null {
+  private strikerFaceEntry(sf: HybridStrikerFrame): NativePatch | null {
     const small = this.smallStrikerCell(sf);
     const acting = small ? sf.small! : null;
-    const key = acting ? `s${sf.isBear ? "b" : "h"}:${acting.frame}:${acting.face}:${acting.look}` : `${sf.isBear ? "b" : "h"}:${sf.frameId}:${sf.mirror ? 1 : 0}:${sf.face}:${isFrontCell ? "F" : sf.cheekCols}:${sf.lookDir}`;
+    const key = acting ? `s${sf.isBear ? "b" : "h"}:${acting.frame}:${acting.face}:${acting.look}` : `${sf.isBear ? "b" : "h"}:${sf.frameId}:${sf.mirror ? 1 : 0}:${sf.face}:${sf.lookDir}`;
     if (this.strikerFaceEntries.has(key)) return this.strikerFaceEntries.get(key)!;
-    const atlas = this.options.atlas!;
+    const mascot = this.options.atlas!.mascot;
+    const atlas = mascot?.plain ?? this.options.atlas!;
     const meta = sf.isBear ? atlas.manifest.bear : atlas.manifest.striker;
     const sheet = small ? small.sheet : sf.isBear ? atlas.bearSheet : atlas.strikerSheet;
     const entry = small ?? meta.frames[sf.frameId as keyof typeof meta.frames];
@@ -1063,12 +1063,12 @@ export class HybridRenderer {
       if (isStrikerSmallFrontFrame(acting.frame)) stampStrikerSmallFrontFace(stamped, acting.frame, acting.face, sf.isBear, acting.look);
     } else if (isDejectedFrame(sf.frameId)) {
       stampStrikerDejectedFace(stamped, sf.frameId, sf.isBear);
-    } else if (isFrontCell) {
-      stampStrikerFrontFace(stamped, sf.face, sf.isBear, sf.lookDir);
-    } else if (sf.cheekCols === 4 || sf.cheekCols === 7) {
-      stampStrikerCheekReveal(stamped, sf.face, sf.isBear, sf.cheekCols, sf.lookDir === 0 ? 1 : sf.lookDir);
+    } else {
+      const at = RAISED_ARM_FACE[sf.frameId]?.[sf.isBear ? "bear" : "striker"];
+      stampStrikerFrontFace(stamped, sf.face, sf.isBear, sf.lookDir, at && { ...at, fx: sf.mirror ? rw - 1 - at.fx : at.fx });
     }
     const diff = diffPatch(stamped, base);
+    if (diff && mascot && !sf.isBear) recolorMascotFace(diff.buffer, mascot.head);
     const patch = diff ? { texture: this.textures.fromBuffer(diff.buffer), x: diff.x, y: diff.y } : null;
     this.strikerFaceEntries.set(key, patch);
     return patch;

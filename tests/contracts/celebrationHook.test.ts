@@ -38,7 +38,7 @@ const airSpin: SignatureCelebrationHook = {
   ownerSkinFamily: "homage_ronaldo",
   exclusive: true,
   tiers: ["screamer", "half_field"],
-  frames: ["fixture_leap"],
+  beats: [{ atMs: 0, frame: "charge_crouch" }, { atMs: 200, frame: "celebrate_jump", hopM: 0.7 }],
   durationMs: 1100,
 };
 

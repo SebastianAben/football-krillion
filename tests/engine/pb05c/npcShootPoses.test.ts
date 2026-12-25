@@ -135,10 +135,10 @@ describe("C6: mirroring the baked kick poses on the hybrid renderer", () => {
     const camera = { camX: 0, camY: 3, camZ: 10, focalLength: 400, horizonY: 120, presetLabel: "wide" as const, dollyU: 0 };
     const actor = {
       kind: "squad", id: "a", team: "mate", xM: 0, zM: 1.2, pose, back: false, mirror: false, liftPx: 0, squash: [0, 0],
-      face: "focus", icon: null, iconSizePx: 0, skinToneIdx: 0, hairToneIdx: 0, rearView: false, shirtNumber: 14, ...over,
+      face: "focus", icon: null, iconSizePx: 0, skinToneIdx: 0, hairToneIdx: 0, rearView: false, ...over,
     } as unknown as HybridRenderActor;
     renderer.render({
-      camera, wideCamera: camera, actors: [actor], strikerZ: 5, keeper: null, numbers: new Map(), teamKit: { primaryHex: "#E84C3D" },
+      camera, wideCamera: camera, actors: [actor], strikerZ: 5, keeper: null, numbers: new Map([["a", 14]]), teamKit: { primaryHex: "#E84C3D" },
       nowMs: 0, frozen: false, cut: false, windowBottom: 360,
     });
     return renderer.drawnActors[0]!;

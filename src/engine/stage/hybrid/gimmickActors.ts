@@ -158,7 +158,6 @@ export function sampleHybridGimmickHumans(
       skinToneIdx: actor.skinToneIdx,
       hairToneIdx: actor.skinToneIdx,
       rearView,
-      shirtNumber: wallSlot >= 0 ? ctx.attachment.shirtNumbers[wallSlot] ?? null : null,
       hopCapped: capped,
     });
   }

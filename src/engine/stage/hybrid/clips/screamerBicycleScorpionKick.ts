@@ -23,35 +23,35 @@ import type { ClipSquadSpec, SquadActorSpec } from "../squadTypes";
 const actors: readonly SquadActorSpec[] = [
   {
     id: "t4b_marker", team: "rival", role: "midfielder stepping out from the line to close the striker down",
-    skinToneIdx: 1, hairToneIdx: 0, start: [-2.3, 20.9], numberSlot: 0,
+    skinToneIdx: 1, hairToneIdx: 0, start: [-2.3, 20.9],
     legs: [{ from: ["start", 200], to: ["contact", -60], xM: -1.6, zM: 21.9 }],
     idle: "def_ready", reaction: "block", icon: true,
     post: { goal: "hands_head", miss: "arms_up" }, postDelayMs: 40, mirrorIdle: false, bobPhase: 0,
   },
   {
     id: "t4b_cb_left", team: "rival", role: "left centre-back holding the line",
-    skinToneIdx: 2, hairToneIdx: 1, start: [-2.9, 19.6], numberSlot: 1,
+    skinToneIdx: 2, hairToneIdx: 1, start: [-2.9, 19.6],
     legs: [{ from: ["start", 0], to: ["contact", -40], xM: -2.5, zM: 19.0 }],
     idle: "def_ready", reaction: "turn", icon: true,
     post: { goal: "hands_hips", miss: "arms_up" }, postDelayMs: 100, mirrorIdle: true, bobPhase: 2,
   },
   {
     id: "t4b_cb_right", team: "rival", role: "right centre-back stepping across toward the cross",
-    skinToneIdx: 0, hairToneIdx: 2, start: [3.3, 18.6], numberSlot: 2,
+    skinToneIdx: 0, hairToneIdx: 2, start: [3.3, 18.6],
     legs: [{ from: ["start", 80], to: ["contact", 0], xM: 2.8, zM: 18.0 }],
     idle: "def_ready", reaction: "turn", icon: true,
     post: { goal: "stare", miss: "arms_up" }, postDelayMs: 0, mirrorIdle: false, bobPhase: 1,
   },
   {
     id: "t4b_rb", team: "rival", role: "right back recovering from the crosser",
-    skinToneIdx: 1, hairToneIdx: 1, start: [3.9, 21.4], numberSlot: 3,
+    skinToneIdx: 1, hairToneIdx: 1, start: [3.9, 21.4],
     legs: [{ from: ["start", 0], to: ["impact", 0], xM: 3.6, zM: 19.4 }],
     idle: "def_ready", reaction: "turn", icon: false,
     post: { goal: "hands_head", miss: "arms_up" }, postDelayMs: 180, mirrorIdle: true, bobPhase: 3,
   },
   {
     id: "t4b_runner_left", team: "mate", role: "centre-forward attacking the far post",
-    skinToneIdx: 0, hairToneIdx: 0, start: [-3.6, 16.2], numberSlot: 0,
+    skinToneIdx: 0, hairToneIdx: 0, start: [-3.6, 16.2],
     legs: [
       { from: ["start", 60], to: ["impact", 60], xM: -3.5, zM: 11.6 },
       { from: ["post", 120], to: ["post", 880], xM: -3.0, zM: 15.0 },
@@ -61,14 +61,14 @@ const actors: readonly SquadActorSpec[] = [
   },
   {
     id: "t4b_runner_right", team: "mate", role: "winger arriving at the near post",
-    skinToneIdx: 2, hairToneIdx: 2, start: [3.4, 14.4], numberSlot: 1,
+    skinToneIdx: 2, hairToneIdx: 2, start: [3.4, 14.4],
     legs: [{ from: ["start", 0], to: ["impact", 40], xM: 3.7, zM: 10.2 }],
     idle: "def_ready", reaction: "watch", icon: false,
     post: { goal: "arms_up", miss: "hands_head" }, postDelayMs: 60, mirrorIdle: false, bobPhase: 2,
   },
   {
     id: "t4b_support", team: "mate", role: "midfielder on the edge waiting for a knock-down",
-    skinToneIdx: 1, hairToneIdx: 2, start: [-3.6, 21.9], numberSlot: 2,
+    skinToneIdx: 1, hairToneIdx: 2, start: [-3.6, 21.9],
     legs: [
       { from: ["start", 120], to: ["contact", -80], xM: -3.3, zM: 21.2 },
       { from: ["post", 0], to: ["post", 760], xM: -2.4, zM: 24.6 },
@@ -84,8 +84,6 @@ export const SCREAMER_BICYCLE_SCORPION_KICK_SQUAD: ClipSquadSpec = {
   actors,
   // Production `t4_pigeons_flash`: 5 pigeons (fixed size) + 3 photographers behind the goal. The
   // hybrid path owns no on-pitch human of it, so "drawn" adds nothing to the human budget.
-  gimmick: { id: "t4_pigeons_flash", mode: "drawn", shirtNumbers: [] },
+  gimmick: { id: "t4_pigeons_flash", mode: "drawn" },
   dollyContainment: "fly_past",
-  // Placeholder numbers (unique per team); teammates never carry a shipped rig's #10.
-  placeholderShirtNumbers: { rival: [6, 4, 5, 2], mate: [9, 7, 8] },
 };

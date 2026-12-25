@@ -8,7 +8,6 @@ import {
   parsePoseRow,
   authoredToRigPose,
 } from "../../scripts/option-a-baker/poseTables";
-import { PALETTE_RAMPS } from "../../src/prototypes/animation-lab/optionBThreeRig";
 import { cleanAndReapplyOutline } from "../../src/engine/stage/optionAPixelOps";
 // A lone pixel inside one flat colour reads as dirt on a face this large.
 const despeckle = ({ data, width, height }) => {
@@ -24,8 +23,8 @@ const despeckle = ({ data, width, height }) => {
       data.set([near >> 16, (near >> 8) & 255, near & 255, 255], (y * width + x) * 4);
     }
 };
-const raster = (poses, o) => {
-  const s = new OptionABakerSession();
+const raster = (poses, o, mascotHead) => {
+  const s = new OptionABakerSession(mascotHead);
   const out = [];
   const dl = s.scene.children.find((c) => c.isDirectionalLight);
   dl.position
@@ -40,7 +39,7 @@ const raster = (poses, o) => {
   for (const [name, rig] of [
     ["human", s.humanRig],
     ["bear", s.bearRig],
-  ])
+  ].slice(0, mascotHead ? 1 : 2))
     for (const q of poses) {
       s.applyPoseClampedToGround(rig, authoredToRigPose(parsePoseRow(q.row)));
       // seat-lock: pelvis never moves, feet are IK targets on the floor
@@ -170,7 +169,7 @@ const raster = (poses, o) => {
           o.cw,
           o.ch,
         ),
-        PALETTE_RAMPS,
+        s.ramps,
       );
       cleanAndReapplyOutline(buf);
       despeckle(buf);
@@ -260,7 +259,8 @@ pose(
   hand("pelvis", [-0.28, 0.06, -0.31], [-1, 0, 0]),
   hand("pelvis", [0.13, 0.05, -0.31], [1, 0, 0]),
 );
-export function bake() {
+/** `mascotHead` (PB06): only the human poses, with that head. Same cells, so frames.json fits. */
+export function bake(mascotHead = null) {
   const cw = 128,
     ch = 150;
   const data = raster(poses, {
@@ -271,7 +271,7 @@ export function bake() {
     ppm: 76,
     pitch: 10,
     light: [-0.5, 0.75, 0.5],
-  });
+  }, mascotHead);
   const canvas = document.createElement("canvas");
   canvas.width = 8 * cw;
   canvas.height = ch * Math.ceil(data.length / 8);
@@ -307,7 +307,7 @@ export function bake() {
       right >= cw - 1 ||
       bottom >= ch - 1 ||
       right - left >= 96 ||
-      bottom - top >= 128
+      bottom - top >= (mascotHead ? 136 : 128) // horns and ears stand above the hair
     )
       throw new Error(rig + " " + id + " exceeds seated bounds");
     const x = (i % 8) * cw,

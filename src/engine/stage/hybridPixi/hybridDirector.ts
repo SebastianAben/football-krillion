@@ -11,7 +11,9 @@
 import { HYBRID_SCENES, sampleScene, type SceneSample } from "../hybrid/scenes";
 import type { HybridScene } from "../hybrid/scenes/types";
 import type { GoalAnimationId } from "@/contracts/game";
+import type { SignatureCelebrationHook } from "@/contracts/celebrations";
 import type { ModularSpriteRigSpec } from "@/contracts/skins";
+import { signatureBeatAt } from "../celebrationPlan";
 import type { BackViewAnimationSample, BackViewAnimationTimeline, StrikerRigKind } from "../backViewTimeline";
 import { sampleHybridBallFlight } from "../hybrid/ballTrack";
 import { sampleCurlTrail, type ScreenRect } from "../hybridBallLook";
@@ -34,10 +36,11 @@ import { createHybridSquadContext, sampleHybridSquadActors, type HybridSquadCont
 import type { ClipGimmickAttachment, ClipSquadSpec } from "../hybrid/squadTypes";
 import type { CameraPreset, HybridCameraState, ReducedMotionCameraPolicy } from "../hybrid/types";
 import { pickRivalKit, type RivalKit } from "../hybrid/rivalKit";
+import { shirtNumberRoster } from "../hybrid/shirtNumberRoster";
+import { allocateShirtNumbers, KEEPER_SHIRT_NUMBER } from "../hybrid/shirtNumbers";
 import { pickKeeperKit, type KeeperKit } from "../keeperKit";
 import { isOptionAStripedKit } from "../optionAAtlas";
 import type { HybridRenderActor, HybridRenderer, HybridRenderFrame } from "./hybridRenderer";
-import { PlaceholderNumberSource, type ShirtNumberSource } from "./shirtNumberLayer";
 
 export interface HybridDirectorSettings {
   /** D6 / Q5 owner decision: `hold_wide`. */
@@ -48,8 +51,6 @@ export interface HybridDirectorSettings {
 /** Kit + number baked into the Option A striker atlas (no equipped rig yet). */
 const ATLAS_KIT_HEX = "#E84C3D";
 const ATLAS_JERSEY_NUMBER = 10;
-/** Worn by no scene actor (#13-#15), so it is always free. */
-const SCENE_SPARE_NUMBER = 14;
 
 export const DEFAULT_HYBRID_DIRECTOR_SETTINGS: HybridDirectorSettings = {
   reducedMotionPolicy: "hold_wide",
@@ -78,15 +79,16 @@ interface ClipState {
   readonly spec: ClipSquadSpec | null;
   readonly squad: HybridSquadContext | null;
   readonly gimmicks: HybridGimmickContext;
-  readonly numbers: ReadonlyMap<string, number | null>;
+  readonly numbers: ReadonlyMap<string, number>;
   readonly wideCamera: HybridCameraState;
+  readonly signature?: SignatureCelebrationHook;
 }
 
 /** The clip's gimmick on the hybrid path: the spec's attachment, else drawn as in PB05b. */
 function attachmentFor(clip: GoalAnimationId, spec: ClipSquadSpec | null): ClipGimmickAttachment | null {
   if (spec) return spec.gimmick;
   const id = GIMMICK_BY_ANIMATION[clip];
-  return id ? { id, mode: "drawn", shirtNumbers: [] } : null;
+  return id ? { id, mode: "drawn" } : null;
 }
 
 export class HybridDirector {
@@ -97,7 +99,9 @@ export class HybridDirector {
   get goalZM() {return this.draw?.frame.goalZM ?? 0;}
   private camera: HybridCameraState | null = null;
   private lastLabel: HybridCameraState["presetLabel"] | null = null;
-  private lastStrikerSelection: OptionAFrameSelection | null = null;
+  private lastStrikerSelection: Pick<OptionAFrameSelection, "frameId" | "mirror"> | null = null;
+  /** The host drew a slide or backflip cell, which has no face. */
+  private strikerFaceless = false;
   private frozenAt: number | null = null;
   private prewarmTimer: ReturnType<typeof setTimeout> | null = null;
   settings: HybridDirectorSettings = DEFAULT_HYBRID_DIRECTOR_SETTINGS;
@@ -105,7 +109,6 @@ export class HybridDirector {
   constructor(
     private readonly renderer: HybridRenderer | null,
     private readonly getRig: () => ModularSpriteRigSpec | null,
-    private readonly numberSource: (spec: ClipSquadSpec | null) => ShirtNumberSource = (spec) => new PlaceholderNumberSource(spec),
   ) {}
 
   /** True when the playing clip has an authored squad spec (S3/S6-S9). */
@@ -121,7 +124,7 @@ export class HybridDirector {
     return this.state?.timeline ?? null;
   }
 
-  begin(clip: GoalAnimationId, rig: StrikerRigKind, seed: number, reducedMotion: boolean): void {
+  begin(clip: GoalAnimationId, rig: StrikerRigKind, seed: number, reducedMotion: boolean, signature?: SignatureCelebrationHook): void {
     this.cancelPrewarm();
     const timeline = getHybridBackViewTimeline(clip, rig);
     const preset = resolveHybridCameraPreset(timeline);
@@ -130,14 +133,13 @@ export class HybridDirector {
     const squad = spec ? createHybridSquadContext(spec, timeline, reducedMotion) : null;
     const gimmicks = createHybridGimmickContext(timeline, attachmentFor(clip, spec));
     const equipped = this.getRig();
-    const numbers = this.numberSource(spec).numbersFor({
-      clip, seed,
-      strikerNumber: equipped ? equipped.jerseyNumber : ATLAS_JERSEY_NUMBER,
-      keeperNumber: null,
-      mates: spec ? spec.actors.filter((a) => a.team === "mate").map((a) => a.id) : [],
-      rivals: spec ? spec.actors.filter((a) => a.team === "rival").map((a) => a.id) : [],
-    });
     const scene = HYBRID_SCENES[clip] && this.renderer?.hasScene(clip) ? HYBRID_SCENES[clip] : undefined;
+    const numbers = allocateShirtNumbers({
+      clip,
+      strikerNumber: equipped ? equipped.jerseyNumber : ATLAS_JERSEY_NUMBER,
+      keeperNumber: KEEPER_SHIRT_NUMBER,
+      ...shirtNumberRoster(clip, scene !== undefined),
+    });
     const wideCamera = scene
       ? sampleScene(scene, timeline, 0, rig, reducedMotion).frame.camera
       : evaluateHybridClipCamera(
@@ -162,10 +164,12 @@ export class HybridDirector {
       numbers,
       wideCamera,
       scene,
+      signature: signature?.tiers.includes("half_field") ? signature : undefined,
     };
     this.camera = null;
     this.lastLabel = null;
     this.lastStrikerSelection = null;
+    this.strikerFaceless = false;
     this.frozenAt = null;
     this.renderer?.beginClip(`${clip}|${rig}|${equipped?.jerseyPrimaryHex ?? ATLAS_KIT_HEX}|${reducedMotion}`,scene);
     this.schedulePrewarm();
@@ -174,7 +178,7 @@ export class HybridDirector {
   /** The setting can change while a clip plays. Camera, squad and scene effects follow from the next tick. */
   setReducedMotion(reducedMotion: boolean): void {
     const s = this.state;
-    if (s && s.reducedMotion !== reducedMotion) this.begin(s.clip, s.rig, s.seed, reducedMotion);
+    if (s && s.reducedMotion !== reducedMotion) this.begin(s.clip, s.rig, s.seed, reducedMotion, s.signature);
   }
 
   private cameraAt(elapsedMs: number): HybridCameraState {
@@ -194,6 +198,15 @@ export class HybridDirector {
     return sampleHybridClipFrame(s.timeline, elapsedMs, s.reducedMotion, camera, this.draw);
   }
 
+  /** #13 and #14: the skin's signature takes over the striker's closing pose, on into the epilogue. */
+  private withSignature<T extends SceneSample>(shot: T, elapsedMs: number): T {
+    const { scene, signature, reducedMotion } = this.state!;
+    if (!signature?.sceneBeats?.length || scene?.closingMs === undefined || elapsedMs < scene.closingMs) return shot;
+    const { beat, liftM } = signatureBeatAt(signature.sceneBeats, elapsedMs - scene.closingMs, signature.durationMs);
+    const striker = { ...shot.frame.striker, frame: beat.frame, face: beat.face, y: reducedMotion ? 0 : liftM };
+    return { ...shot, frame: { ...shot.frame, striker } };
+  }
+
   /** The trail follows the same flight override and lens as the ball. */
   curlTrailAt(sample: BackViewAnimationSample, elapsedMs: number, zone: ScreenRect): ScreenRect[] | null {
     const s = this.state;
@@ -207,7 +220,14 @@ export class HybridDirector {
   strikerFrame(clip: GoalAnimationId, elapsedMs: number, selection: OptionAFrameSelection): OptionAFrameSelection {
     const resolved = applyHybridStrikerLeadIn(clip, elapsedMs, selection);
     this.lastStrikerSelection = resolved;
+    this.strikerFaceless = false;
     return resolved;
+  }
+
+  /** The celebration pose the host drew instead of the clip's frame; null for a slide or backflip cell. */
+  celebrationFrame(frameId: OptionAFrameSelection["frameId"] | null, mirror: boolean): void {
+    if (frameId) this.lastStrikerSelection = { frameId, mirror };
+    this.strikerFaceless = frameId === null;
   }
 
   /** The small-sheet frame the host should draw at this tick, or null for the 116 px art (all but #3). */
@@ -224,13 +244,7 @@ export class HybridDirector {
         this.draw?.wallMs === elapsedMs
           ? this.draw.frame
           : sampleScene(s.scene, s.timeline, elapsedMs, s.rig, s.reducedMotion).frame;
-      const taken = this.getRig()?.jerseyNumber ?? ATLAS_JERSEY_NUMBER;
-      return frame.actors.map((a) => ({
-        ...a,
-        kind: a.role ? "gimmick" : "squad",
-        // Scenes carry their own numbers: a mate must not share the equipped skin's.
-        shirtNumber: a.team === "mate" && a.shirtNumber === taken ? SCENE_SPARE_NUMBER : a.shirtNumber,
-      }));
+      return frame.actors.map((a) => ({ ...a, kind: a.role ? "gimmick" : "squad" }));
     }
     const out: HybridRenderActor[] = [];
     if (s.squad) {
@@ -251,7 +265,7 @@ export class HybridDirector {
     const label = camera.presetLabel;
     const cut = this.lastLabel !== null && label !== this.lastLabel && (label === "cut" || this.lastLabel === "dolly");
     this.lastLabel = label;
-    const strikerFaceState = hybridStrikerFaceAt(s.anchors, at);
+    const strikerFace = hybridStrikerFaceAt(s.anchors, at);
     // Hybrid-only acting (#3) times its own poses and faces on the anim clock, like the squad.
     const strikerActing = sampleHybridStrikerActing(s.clip, sample.animClockMs, s.reducedMotion);
     const keeperActing = sampleHybridKeeperActing(s.clip, sample.animClockMs, s.reducedMotion);
@@ -265,15 +279,14 @@ export class HybridDirector {
       wideCamera: s.wideCamera,
       halfField: s.clip.startsWith("half_field_"),
       actors: this.actorsAt(at, sample.animClockMs, camera),
-      scene:this.draw ? {...this.draw,fxMs:elapsedMs,rigSpec:this.getRig(),keeperKit:this.kits().keeperKit} : undefined,
+      scene:this.draw ? {...this.withSignature(this.draw,elapsedMs),fxMs:elapsedMs,rigSpec:this.getRig(),keeperKit:this.kits().keeperKit} : undefined,
       strikerZ: this.draw ? Infinity : sample.striker.position.zM,
       striker: this.lastStrikerSelection
         ? {
             frameId: this.lastStrikerSelection.frameId,
             mirror: this.lastStrikerSelection.mirror,
             isBear: s.rig === "bear",
-            face: strikerFaceState.face,
-            cheekCols: strikerFaceState.cheekCols,
+            face: this.strikerFaceless ? "none" : strikerFace,
             small: strikerActing,
             lookDir,
           }
@@ -330,6 +343,7 @@ export class HybridDirector {
     this.state = null;
     this.camera = null;
     this.lastStrikerSelection = null;
+    this.strikerFaceless = false;
     this.renderer?.endClip();
   }
 
@@ -348,7 +362,7 @@ export class HybridDirector {
       while (i < ticks.length && performance.now() < deadline) {
         const t = ticks[i]!;
         const shot = s.scene && sampleScene(s.scene, s.timeline, t, s.rig, s.reducedMotion);
-        if (shot) renderer.prewarmScene({ ...shot, rigSpec: this.getRig(), keeperKit });
+        if (shot) renderer.prewarmScene({ ...this.withSignature(shot, t), rigSpec: this.getRig(), keeperKit });
         const camera = shot?.frame.camera ?? this.cameraAt(t);
         if (renderer.prewarm(this.actorsAt(t, t, camera), camera, s.wideCamera, teamKit, rivalKit, deadline)) i += 3;
       }

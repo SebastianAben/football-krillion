@@ -2,7 +2,12 @@
 import { createRequire } from "node:module";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { createServer } from "vite";
-mkdirSync("public/art/locker", { recursive: true });
+// `node scripts/locker/bake.mjs [imp|wildcat] [--out dir]`
+const arg = process.argv.slice(2);
+const at = arg.indexOf("--out");
+const out = at < 0 ? "public/art/locker" : arg.splice(at, 2)[1];
+const head = arg[0] ?? null;
+mkdirSync(out, { recursive: true });
 const { chromium } = createRequire(import.meta.url)(
   process.env.PLAYWRIGHT_PATH || "playwright",
 );
@@ -39,15 +44,16 @@ try {
   await p.goto(
     v.resolvedUrls.local[0] + "art/stadiums/matchday-backview-backdrop.png",
   );
-  const { png, frames } = await p.evaluate(async () =>
-    (await import("/scripts/locker/poses.mjs")).bake(),
+  const { png, frames } = await p.evaluate(async (h) =>
+    (await import("/scripts/locker/poses.mjs")).bake(h),
+    head,
   );
   writeFileSync(
-    "public/art/locker/seated.png",
+    `${out}/seated${head ? "-" + head : ""}.png`,
     Buffer.from(png.split(",")[1], "base64"),
   );
-  writeFileSync(
-    "public/art/locker/frames.json",
+  if (!head) writeFileSync(
+    `${out}/frames.json`,
     JSON.stringify(frames, null, 2) + "\n",
   );
 } finally {

@@ -144,7 +144,7 @@ Semua skin dibangun di atas **Modular Layered 64-Bit Sprite Rig** (layer tubuh/a
 - **Deterministik:** Alokasi memakai seed tetap per klip + nomor skin, sehingga klip yang sama dengan skin yang sama selalu menampilkan nomor yang sama (stabil untuk replay, screenshot, dan tes).
 - **Keterbacaan per ukuran sprite (LOD):**
   - Bucket jauh `b14`–`b30`: tanpa nomor.
-  - Bucket sedang `b44`–`b68`: font angka mini pixel `3×5` yang digambar native pada ukuran tersebut, bukan hasil downscale.
+  - Bucket sedang: font angka mini pixel `3×5` di `b44` dan `4×7` di `b68` (keputusan pemilik 25 Desember 2026), digambar native pada ukuran tersebut, bukan hasil downscale.
   - Bucket terbesar `b96`: angka penuh.
   - Nomor pada art tampak belakang tidak boleh dicerminkan (*mirror*), agar angka tidak terbalik.
 - Aturan ini berlaku sama untuk striker dan NPC (satu sistem layer nomor punggung di modular sprite rig).

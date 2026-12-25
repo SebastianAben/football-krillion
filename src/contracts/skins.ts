@@ -68,6 +68,8 @@ export interface ModularSpriteRigSpec {
   readonly jerseySecondaryHex: string;
   readonly jerseyNumber: number | null;
   readonly fxLayer: string | null;
+  /** Owner key of an exclusive Signature Celebration; absent = generic celebrations. */
+  readonly celebrationFamily?: string | null;
 }
 
 export interface SkinDefinition {

@@ -1,5 +1,6 @@
 // @vitest-environment node
 
+import { isBearRig } from "@/engine/stage/skinAppearance";
 import { describe, expect, it } from "vitest";
 import { SYNTHETIC_FIXTURE_SKINS } from "@/repositories/local/syntheticFixtures";
 import { createBackViewCamera } from "@/engine/stage/backViewCamera";
@@ -30,7 +31,6 @@ import {
   BACKVIEW_GOAL_CANVAS_Y,
   BACKVIEW_PITCH_HEIGHT,
   PixelBuffer,
-  isBearRig,
   recolorStrikerFromPng,
   renderBackViewGoalBuffers,
   renderBackViewPitchBuffer,

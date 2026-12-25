@@ -21,15 +21,19 @@ import {
   type StageRendererBackend,
   type StageState,
 } from "@/contracts/stage";
-import type { CelebrationPlan } from "@/contracts/celebrations";
+import type { CelebrationPlan, SignatureCelebrationRegistry } from "@/contracts/celebrations";
 import { KNEE_SLIDE_PX_PER_M } from "./kneeSlide";
 import {
   CELEBRATION_EPILOGUE_MAX_MS,
   createCelebrationSampleScratch,
   resolveCelebration,
-  sampleGenericCelebration,
+  sampleCelebration,
+  validateSignatureRegistry,
   type CelebrationSample,
 } from "./celebrationPlan";
+import { SIGNATURE_REGISTRY } from "./signatureRegistry";
+import { SKIN_FX, type ScreenPixelParticle, type SkinFxTable } from "./skinFx";
+import { isBearRig, resolveSkinAppearance, type MascotHead } from "./skinAppearance";
 import {
   MAX_GIMMICK_ACTORS,
   MAX_GIMMICK_PROPS,
@@ -62,7 +66,7 @@ import {
   type ScreenRect,
 } from "./hybridBallLook";
 import { HybridDirector, type HybridDirectorSettings } from "./hybridPixi/hybridDirector";
-import { HybridRenderer, isSceneClip, loadSceneLibrary, type SceneLibrary, type HybridRenderStats } from "./hybridPixi/hybridRenderer";
+import { dressScenes, HybridRenderer, isSceneClip, loadSceneLibrary, type SceneLibrary, type HybridRenderStats } from "./hybridPixi/hybridRenderer";
 import { productionNpcRect, resolveProductionNpcLod, shouldCullProductionNpc } from "./productionNpcLod";
 import type { KeeperPose, TrailStyle } from "./animationTimeline";
 import {
@@ -115,7 +119,6 @@ import {
   destroyHybridFarBallTextures,
   destroyStadiumThemeTextures,
   destroyStrikerRigTextures,
-  isBearRig,
   loadRealStageArtSources,
   renderBackViewGoal3D,
   renderBackViewPitch3D,
@@ -128,6 +131,7 @@ import {
   OptionAStrikerTextureCache,
   buildOptionAKeeperAtlasTextures,
   buildOptionAWrapTailTextures,
+  loadImageToPixelBufferRaw,
   loadOptionAAtlasSources,
   selectOptionAFrame,
   selectOptionAKeeperFrame,
@@ -137,6 +141,12 @@ import {
   type OptionAKeeperAtlasTextures,
   type OptionAWrapTailTextureSet,
 } from "./optionAAtlas";
+import {
+  dressAtlas,
+  loadMascotHead,
+  mascotHeadOf,
+  type MascotHeadSheets,
+} from "./mascotHeads";
 import { dressKeeper, pickKeeperKit, type KeeperKit } from "./keeperKit";
 import {
   CHRISTMAS_RAMPS,
@@ -164,19 +174,6 @@ interface SnowParticle {
   y: number;
   readonly speedY: number;
   readonly windFactor: number;
-}
-
-interface ScreenPixelParticle {
-  x: number;
-  y: number;
-  vx: number;
-  vy: number;
-  gravity: number;
-  size: number;
-  color: number;
-  lifeMs: number;
-  maxLifeMs: number;
-  readonly isStatic?: boolean;
 }
 
 interface FireworkRing {
@@ -305,6 +302,9 @@ export interface StadiumStageControllerOptions
   readonly reportFps?: boolean;
   /** Draw the hybrid debug overlay (PAR guides + actor boxes). */
   readonly hybridDebugOverlay?: boolean;
+  /** Signature celebrations by skin family (default: the shipped registry). */
+  readonly signatureRegistry?: SignatureCelebrationRegistry;
+  readonly skinFx?: SkinFxTable;
 }
 
 /** Lab / debug readout of the hybrid director (PB05c S5). */
@@ -436,6 +436,8 @@ export class StadiumStageController {
   private readonly celebrationScratch: CelebrationSample =
     createCelebrationSampleScratch();
   private epilogue: CelebrationEpilogueState | null = null;
+  private readonly signatureRegistry: SignatureCelebrationRegistry;
+  private readonly skinFx: SkinFxTable;
 
   // Scene actor & overlay sprites
   private strikerShadowSprite: Sprite | null = null;
@@ -482,6 +484,12 @@ export class StadiumStageController {
   private hybridDebugOverlay: boolean;
   private hybridPhoneCrop = false;
   private sceneLibrary:SceneLibrary = {};
+  /** Atlas and scenes as loaded; `optionAAtlas` / `sceneLibrary` are these with the skin's head on. */
+  private plainAtlas: LoadedOptionAAtlasSources | null = null;
+  private plainScenes: SceneLibrary = {};
+  private mascot: MascotHeadSheets | null = null;
+  private mascotLoading: MascotHead | null = null;
+  private readonly missingHeads = new Set<MascotHead>();
   private scenesLoading = false;
   private sceneGoal: StadiumThemeTextures["goal"] | null = null;
   private get sceneActive() { return this.clipDirector?.sceneActive === true; }
@@ -510,6 +518,9 @@ export class StadiumStageController {
       options.pauseOnHidden ?? DEFAULT_STAGE_VIEWPORT_CONFIG.pauseOnHidden;
     this.reportFps = options.reportFps ?? false;
     this.hybridDebugOverlay = options.hybridDebugOverlay ?? false;
+    this.signatureRegistry = options.signatureRegistry ?? SIGNATURE_REGISTRY;
+    validateSignatureRegistry(this.signatureRegistry);
+    this.skinFx = options.skinFx ?? SKIN_FX;
 
     this.handleVisibilityChangeBound = () => this.onVisibilityChange();
     this.handleTickBound = (ticker: Ticker) => this.onTick(ticker);
@@ -653,8 +664,12 @@ export class StadiumStageController {
         }
 
         this.artSources = loadedArt;
+        this.plainAtlas = loadedOptionA;
         this.optionAAtlas = loadedOptionA;
         if (loadedOptionA) {
+          const head = mascotHeadOf(this.state.equippedRig);
+          if (head) this.mascot = await loadMascotHead(head, loadImageToPixelBufferRaw);
+          if (this.isDestroyed) return;
           this.optionAStrikerCache = new OptionAStrikerTextureCache(loadedOptionA);
           this.changeKeeperKit();
           this.optionAWrapTail = buildOptionAWrapTailTextures();
@@ -732,7 +747,35 @@ export class StadiumStageController {
     void loadSceneLibrary().then((scenes) => {
       this.scenesLoading = false;
       if (this.isDestroyed) return;
-      this.sceneLibrary = { ...scenes, ...this.sceneLibrary };
+      this.plainScenes = { ...scenes, ...this.plainScenes };
+      this.sceneLibrary = dressScenes(this.plainScenes, this.mascot?.sheets);
+      this.playPendingAnimation();
+    });
+  }
+
+  /**
+   * Puts the equipped skin's head on the striker sheets. A head that is not in memory loads first and
+   * the ordinary one stands in; a clip asked for meanwhile waits for it.
+   */
+  private syncMascotHead(): void {
+    if (!this.plainAtlas || !this.optionAStrikerCache) return;
+    const head = mascotHeadOf(this.state.equippedRig);
+    if (this.mascot && this.mascot.head !== head) this.mascot = null;
+    if ((this.optionAAtlas?.mascot?.head ?? null) !== (this.mascot?.head ?? null)) {
+      this.optionAAtlas = dressAtlas(this.plainAtlas, this.mascot);
+      this.sceneLibrary = dressScenes(this.plainScenes, this.mascot?.sheets);
+      this.optionAStrikerCache.setSources(this.optionAAtlas);
+    }
+    if (!head) this.mascotLoading = null;
+    if (!head || this.mascot || this.mascotLoading === head || this.missingHeads.has(head)) return;
+    this.mascotLoading = head;
+    void loadMascotHead(head, loadImageToPixelBufferRaw).then((mascot) => {
+      if (this.mascotLoading !== head) return;
+      this.mascotLoading = null;
+      if (this.isDestroyed || !this.isInitialized) return;
+      if (!mascot) this.missingHeads.add(head);
+      this.mascot = mascot;
+      if (mascot && !this.activeAnimation && !this.epilogue) this.rebuildStrikerAssets();
       this.playPendingAnimation();
     });
   }
@@ -746,7 +789,7 @@ export class StadiumStageController {
 
   /** A clip cannot start before the stage is up, nor before its own scene sheets are in. */
   private isWaitingForArt(animationId: GoalAnimationId): boolean {
-    if (!this.isInitialized) return true;
+    if (!this.isInitialized || this.mascotLoading) return true;
     return this.scenesLoading && isSceneClip(animationId) && !this.sceneLibrary[animationId];
   }
 
@@ -968,6 +1011,10 @@ export class StadiumStageController {
     this.clipDirector = null;
     this.hybridRenderer?.destroy();
     this.sceneLibrary={};
+    this.plainScenes = {};
+    this.plainAtlas = null;
+    this.mascot = null;
+    this.mascotLoading = null;
     this.sceneGoal?.back.texture.destroy(true);
     this.sceneGoal?.front.texture.destroy(true);
     this.sceneGoal=null;
@@ -1511,6 +1558,7 @@ export class StadiumStageController {
   }
 
   private rebuildStrikerAssets(): void {
+    this.syncMascotHead();
     const bearActive = isBearRig(this.state.equippedRig);
 
     if (this.optionAStrikerCache) {
@@ -1882,7 +1930,9 @@ export class StadiumStageController {
     this.clipDirector?.end();
     const director = this.ensureHybridDirector();
     this.clipDirector = director;
-    director.begin(animationId, rigKind, cosmeticSeed, this.state.reducedMotion);
+    const skinFamily = resolveSkinAppearance(this.state.equippedRig).celebrationFamily;
+    const signature = skinFamily === null ? undefined : this.signatureRegistry.get(skinFamily);
+    director.begin(animationId, rigKind, cosmeticSeed, this.state.reducedMotion, signature);
     const initialSample = director.sample(0);
 
     this.epilogue = null;
@@ -1915,6 +1965,8 @@ export class StadiumStageController {
       animationId,
       tier: outcome,
       startMs: reactionAtMs,
+      skinFamily,
+      registry: this.signatureRegistry,
     });
 
     if (celebrationPlan?.id === "acrobatic_backflip" && !this.state.reducedMotion) {
@@ -2036,6 +2088,19 @@ export class StadiumStageController {
       windowBottom: (win.y + win.height - (world?.y ?? 0)) / (world?.scale.y ?? 1),
       worldOffset: { x: world?.x ?? 0, y: world?.y ?? 0 },
     });
+    this.emitSkinFx(elapsedMs);
+  }
+
+  /** The equipped skin's own effect. #13-#15 draw the striker themselves and keep their own effects. */
+  private emitSkinFx(elapsedMs: number): void {
+    const { fx } = resolveSkinAppearance(this.state.equippedRig);
+    const emit = fx && this.skinFx[fx];
+    const striker = this.strikerSprite;
+    if (!emit || !striker?.visible) return;
+    const born = emit({
+      xPx: striker.x, yPx: striker.y, elapsedMs, reducedMotion: this.state.reducedMotion, rng: () => this.rng(),
+    });
+    this.fxParticles.push(...born.slice(0, Math.max(0, 160 - this.fxParticles.length)));
   }
 
   /** PB05c lab / debug: overlay, phone crop and director settings. */
@@ -2475,7 +2540,7 @@ export class StadiumStageController {
     if (!this.activeAnimation && this.epilogue) {
       const ep = this.epilogue;
       ep.elapsedMs += FIXED_TICK_MS;
-      const celebActive = sampleGenericCelebration(
+      const celebActive = sampleCelebration(
         ep.plan,
         ep.elapsedMs,
         ep.slideBaseX ?? ep.frozenSample.striker.projected.screenX,
@@ -2840,7 +2905,7 @@ export class StadiumStageController {
       anim.slideBaseX = sample.striker.projected.screenX;
       this.optionAStrikerCache?.getOrBuild(this.state.equippedRig, anim.slideBaseX > 320).getKneeSlideFrame("load");
     }
-    const celebActive = sampleGenericCelebration(
+    const celebActive = sampleCelebration(
       anim.celebrationPlan,
       anim.elapsedMs,
       anim.slideBaseX ?? sample.striker.projected.screenX,
@@ -2919,7 +2984,7 @@ export class StadiumStageController {
       const celebEndMs = celebPlan
         ? Math.min(
             timeline.durationMs + CELEBRATION_EPILOGUE_MAX_MS,
-            celebPlan.startMs + celebPlan.durationMs
+            celebPlan.startMs + Math.max(celebPlan.durationMs, celebPlan.volley?.durationMs ?? 0)
           )
         : 0;
       const needsEpilogue =
@@ -4006,7 +4071,7 @@ export class StadiumStageController {
     }
 
     // 2. Generic Tiered Celebration overlay on striker + Tier 4 2x smash zoom (§C.3)
-    const celebActive = sampleGenericCelebration(
+    const celebActive = sampleCelebration(
       anim.celebrationPlan,
       anim.elapsedMs,
       anim.slideBaseX ?? sample.striker.projected.screenX,
@@ -4113,6 +4178,7 @@ export class StadiumStageController {
       const flip = c.backflipFrame === null ? undefined : texSet.getBackflipFrame(c.backflipFrame);
       const slide = c.kneeSlideFrame ? texSet.getKneeSlideFrame(c.kneeSlideFrame) : undefined;
       this.strikerSprite.texture = slide ?? flip ?? texSet.getFrame(c.frameId);
+      this.clipDirector?.celebrationFrame(slide || flip ? null : c.frameId, c.mirror);
       this.strikerSprite.anchor.set(
         texSet.ax / texSet.cell,
         texSet.ay / texSet.cell
@@ -4155,7 +4221,7 @@ export class StadiumStageController {
   private applyEpilogueVisuals(ep: CelebrationEpilogueState): void {
     const reduced = this.state.reducedMotion;
     const sample = ep.frozenSample;
-    const celebActive = sampleGenericCelebration(
+    const celebActive = sampleCelebration(
       ep.plan,
       ep.elapsedMs,
       ep.slideBaseX ?? sample.striker.projected.screenX,

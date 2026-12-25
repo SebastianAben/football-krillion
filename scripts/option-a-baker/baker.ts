@@ -52,6 +52,7 @@ import {
   type CharacterRigInstance,
   type MatIdValue,
 } from "../../src/prototypes/animation-lab/optionBThreeRig";
+import { attachMascotHead, mascotRamps, type AttachedMascotHead, type MascotHead } from "./mascotHeads";
 import poses13 from "./poses13";
 import poses14 from "./poses14";
 import poses15 from "./poses15";
@@ -515,8 +516,13 @@ class OptionABakerSession {
   private readonly bearRig: CharacterRigInstance;
   private readonly keeperRig: CharacterRigInstance;
   private readonly orthoCam: THREE.OrthographicCamera;
+  /** Colours of the striker sheets; a mascot session swaps the skin and head colours. */
+  private readonly ramps: typeof PALETTE_RAMPS;
+  private readonly paletteHexes: ReadonlySet<string>;
+  private readonly mascot: AttachedMascotHead | null;
 
-  constructor() {
+  /** With a mascot head only the human row of each striker sheet is baked; the bear row stays empty. */
+  constructor(private readonly head: MascotHead | null = null) {
     this.renderer = new THREE.WebGLRenderer({
       antialias: false,
       alpha: true,
@@ -557,6 +563,12 @@ class OptionABakerSession {
       isKeeper: true,
     });
 
+    this.mascot = head ? attachMascotHead(this.humanRig, head, this.materials) : null;
+    this.ramps = head ? mascotRamps(head) : PALETTE_RAMPS;
+    this.paletteHexes = head
+      ? new Set([...OPTION_A_STRIKER_PALETTE_HEXES, ...Object.values(this.ramps).flat()])
+      : OPTION_A_STRIKER_PALETTE_HEXES;
+
     this.humanRig.root.visible = false;
     this.bearRig.root.visible = false;
     this.keeperRig.root.visible = false;
@@ -570,6 +582,50 @@ class OptionABakerSession {
     );
     this.orthoCam.lookAt(0, 0, 0);
     this.orthoCam.updateMatrixWorld(true);
+  }
+
+  /** Runs a measurement with the ordinary human head, so horns and ears never move or resize a frame. */
+  private plainHead<T>(fn: () => T): T {
+    return this.mascot ? this.mascot.withPlainHead(fn) : fn();
+  }
+
+  /** Opaque bounds a pose has with the ordinary head (before outline and squash). */
+  private plainBounds(rig: CharacterRigInstance, cell: number, outlined = false) {
+    return this.plainHead(() => {
+      const buf = resolveIdGridToPixelBuffer(
+        downsampleGbufByMode(this.renderRigToSupersampledGbuf(rig, cell, cell), cell, cell),
+        this.ramps
+      );
+      if (outlined) cleanAndReapplyOutline(buf);
+      return measureOpaqueBounds(buf);
+    });
+  }
+
+  /** `applyPixelSquashAnchored` whose stretch is measured on the ordinary head (same result without a mascot). */
+  private squash(rig: CharacterRigInstance, src: PixelBuffer, deltaW: number, deltaH: number): PixelBuffer {
+    if (!this.mascot || (deltaW === 0 && deltaH === 0)) return applyPixelSquashAnchored(src, deltaW, deltaH);
+    const b = this.plainBounds(rig, src.width);
+    const srcW = b.maxX - b.minX + 1;
+    const srcH = b.maxY - b.minY + 1;
+    const dstW = Math.max(8, srcW + deltaW);
+    const dstH = Math.max(8, srcH + deltaH);
+    const dstMinX = Math.round((b.minX + b.maxX) * 0.5 - dstW * 0.5);
+    const dstMinY = b.maxY - dstH + 1;
+    const out = new PixelBuffer(src.width, src.height);
+    for (let y = 0; y < out.height; y += 1) {
+      const sy = b.minY + Math.floor(((y - dstMinY) * srcH) / dstH);
+      for (let x = 0; x < out.width; x += 1) {
+        const sx = b.minX + Math.floor(((x - dstMinX) * srcW) / dstW);
+        if (sx < 0 || sy < 0 || sx >= src.width || sy >= src.height) continue;
+        const [r, g, bl, a] = src.getRgba(sx, sy);
+        if (a >= 128) out.setRgba(x, y, r, g, bl, 255);
+      }
+    }
+    return out;
+  }
+
+  private get strikerBodies(): readonly CharacterRigInstance[] {
+    return this.head ? [this.humanRig] : [this.humanRig, this.bearRig];
   }
 
   private configureOrthoCamera(
@@ -711,7 +767,7 @@ class OptionABakerSession {
       this.applyPoseClampedToGround(this.humanRig, idlePose);
       const gbuf = this.renderRigToSupersampledGbuf(this.humanRig, cell, cell);
       const grid = downsampleGbufByMode(gbuf, cell, cell);
-      const buf = resolveIdGridToPixelBuffer(grid, PALETTE_RAMPS);
+      const buf = resolveIdGridToPixelBuffer(grid, this.ramps);
       cleanAndReapplyOutline(buf);
       const bounds = measureOpaqueBounds(buf);
       const h = bounds.hasPixels ? bounds.maxY - bounds.minY + 1 : 0;
@@ -949,7 +1005,7 @@ class OptionABakerSession {
       const torso = m === MAT_ID.NUMBER_INK;
       buf.setRgba(i % cell, Math.floor(i / cell), torso ? 255 : 1, 0, torso ? 255 : 1, 255);
     }
-    if (dW !== 0 || dH !== 0) buf = applyPixelSquashAnchored(buf, dW, dH);
+    if (dW !== 0 || dH !== 0) buf = this.squash(rig, buf, dW, dH);
     const mask = new Uint8Array(cell * cell);
     for (let i = 0; i < cell * cell; i += 1) {
       mask[i] = buf.data[i * 4] === 255 && buf.data[i * 4 + 3] === 255 ? 1 : 0;
@@ -977,7 +1033,7 @@ class OptionABakerSession {
   private bakeBackflip(cell: number, ax: number, ay: number, pxPerM: number): PixelBuffer {
     const sheet = new PixelBuffer(BACKFLIP_COLS * cell, 2 * BACKFLIP_ROWS * cell);
     this.configureOrthoCamera(cell, cell, ax, ay, pxPerM);
-    for (const [body, rig] of [this.humanRig, this.bearRig].entries()) {
+    for (const [body, rig] of this.strikerBodies.entries()) {
       BACKFLIP_POSES.forEach(([ms, angle], index) => {
         const planted = ms < 117 || ms >= 450;
         const tuck = Math.max(0, Math.min(1, (angle - 10) / 90, (350 - angle) / 92));
@@ -994,15 +1050,16 @@ class OptionABakerSession {
         );
         this.applyPoseClampedToGround(rig, authoredToRigPose(pose));
         const grid = downsampleGbufByMode(this.renderRigToSupersampledGbuf(rig, cell, cell), cell, cell);
-        const pixels = resolveIdGridToPixelBuffer(grid, PALETTE_RAMPS);
+        const pixels = resolveIdGridToPixelBuffer(grid, this.ramps);
         cleanAndReapplyOutline(pixels);
         const bounds = measureOpaqueBounds(pixels);
         if (!bounds.hasPixels || bounds.minY < 2 || bounds.maxY >= cell - 2 ||
             bounds.minX < 2 || bounds.maxX >= cell - 2) throw new Error(`Clipped backflip ${body}/${index}`);
-        const dx = ax - Math.round((bounds.minX + bounds.maxX) / 2);
+        const centre = this.mascot ? this.plainBounds(rig, cell, true) : bounds;
+        const dx = ax - Math.round((centre.minX + centre.maxX) / 2);
         const dy = planted || ms === 117 || ms === 433
-          ? ay + 5 - bounds.maxY
-          : ay - 52 - Math.round((bounds.minY + bounds.maxY) / 2);
+          ? ay + 5 - centre.maxY
+          : ay - 52 - Math.round((centre.minY + centre.maxY) / 2);
         const x = (index % BACKFLIP_COLS) * cell;
         const y = (body * BACKFLIP_ROWS + Math.floor(index / BACKFLIP_COLS)) * cell;
         sheet.blitFrom(pixels, -dx, -dy, cell, cell, x, y);
@@ -1032,11 +1089,11 @@ class OptionABakerSession {
     this.configureOrthoCamera(cell, cell, ax, ay, pxPerM);
     const sheet = new PixelBuffer(KNEE_SLIDE_FRAMES.length * cell, 2 * cell);
     const layout = { striker: {}, bear: {} } as KneeSlideLayout;
-    for (const [body, rig] of [this.humanRig, this.bearRig].entries()) {
+    for (const [body, rig] of this.strikerBodies.entries()) {
       KNEE_SLIDE_FRAMES.forEach((id, index) => {
         this.applyPoseClampedToGround(rig, authoredToRigPose(parsePoseRow(rows[id])));
         const grid = downsampleGbufByMode(this.renderRigToSupersampledGbuf(rig, cell, cell), cell, cell);
-        const pixels = resolveIdGridToPixelBuffer(grid, PALETTE_RAMPS);
+        const pixels = resolveIdGridToPixelBuffer(grid, this.ramps);
         cleanAndReapplyOutline(pixels);
         const label = `knee slide ${body}/${id}`;
         const bounds = this.assertClipGuard(pixels, label, 2);
@@ -1105,7 +1162,7 @@ class OptionABakerSession {
     const frames = {} as Record<OptionAStrikerFrameId, BakedFrameMeta>;
 
     const jerseyPacked = new Set(
-      PALETTE_RAMPS[MAT_ID.KIT_CORAL].map((h) => {
+      this.ramps[MAT_ID.KIT_CORAL].map((h) => {
         const c = hexToRgb(h);
         return packRgbKey(c.r, c.g, c.b);
       })
@@ -1196,7 +1253,7 @@ class OptionABakerSession {
 
       const gbuf = this.renderRigToSupersampledGbuf(rig, cell, cell);
       const grid = downsampleGbufByMode(gbuf, cell, cell);
-      let bodyBuf = resolveIdGridToPixelBuffer(grid, PALETTE_RAMPS);
+      let bodyBuf = resolveIdGridToPixelBuffer(grid, this.ramps);
 
       for (let py = 0; py < cell; py += 1) {
         for (let px = 0; px < cell; px += 1) {
@@ -1207,7 +1264,7 @@ class OptionABakerSession {
         }
       }
 
-      const preSquashBounds = measureOpaqueBounds(bodyBuf);
+      const preSquashBounds = this.mascot ? this.plainBounds(rig, cell) : measureOpaqueBounds(bodyBuf);
       const [dW, dH] = spec.squash;
       const mapPointThroughSquash = (pt: { x: number; y: number }): { x: number; y: number } => {
         if ((dW === 0 && dH === 0) || !preSquashBounds.hasPixels) return pt;
@@ -1224,7 +1281,7 @@ class OptionABakerSession {
         };
       };
       if (dW !== 0 || dH !== 0) {
-        bodyBuf = applyPixelSquashAnchored(bodyBuf, dW, dH);
+        bodyBuf = this.squash(rig, bodyBuf, dW, dH);
       }
 
       const probeNx = Math.round(mapPointThroughSquash(chestCenterPt).x);
@@ -1319,9 +1376,9 @@ class OptionABakerSession {
           this.applyStrikerPose(rig, ghostPose, ghostLabCtx, p.groundShiftM);
           const gGbuf = this.renderRigToSupersampledGbuf(rig, cell, cell);
           const gGrid = downsampleGbufByMode(gGbuf, cell, cell);
-          let gBuf = resolveIdGridToPixelBuffer(gGrid, PALETTE_RAMPS);
+          let gBuf = resolveIdGridToPixelBuffer(gGrid, this.ramps);
           if (dW !== 0 || dH !== 0) {
-            gBuf = applyPixelSquashAnchored(gBuf, dW, dH);
+            gBuf = this.squash(rig, gBuf, dW, dH);
           }
           return gBuf;
         };
@@ -1374,7 +1431,7 @@ class OptionABakerSession {
       cleanAndReapplyOutline(working);
 
       const bbox = this.assertClipGuard(working, `${bodyLabel}:${spec.id}`, 2);
-      this.assertStrictPalette(working, OPTION_A_STRIKER_PALETTE_HEXES, `${bodyLabel}:${spec.id}`);
+      this.assertStrictPalette(working, this.paletteHexes, `${bodyLabel}:${spec.id}`);
 
       // Jersey-back decal mask on the FINAL cell: torso shirt in the ID pass AND still a jersey
       // hex after squash, ghosts, crescents and outline.
@@ -1856,23 +1913,23 @@ class OptionABakerSession {
     const cell = STRIKER_SMALL_CELL;
     const ax = STRIKER_SMALL_AX;
     const ay = STRIKER_SMALL_AY;
-    const jerseyPacked = new Set(PALETTE_RAMPS[MAT_ID.KIT_CORAL].map((h) => {
+    const jerseyPacked = new Set(this.ramps[MAT_ID.KIT_CORAL].map((h) => {
       const c = hexToRgb(h);
       return packRgbKey(c.r, c.g, c.b);
     }));
     const render = (rig: CharacterRigInstance) =>
-      resolveIdGridToPixelBuffer(downsampleGbufByMode(this.renderRigToSupersampledGbuf(rig, cell, cell), cell, cell), PALETTE_RAMPS);
+      resolveIdGridToPixelBuffer(downsampleGbufByMode(this.renderRigToSupersampledGbuf(rig, cell, cell), cell, cell), this.ramps);
 
     // Exact upright height: nearest px/m to the plain ratio whose outlined idle_0 is the target.
     const idlePose = resolveStrikerFramePose("idle_0", "human_10").pose;
-    const idleHeight = (pxPerM: number): number => {
+    const idleHeight = (pxPerM: number): number => this.plainHead(() => {
       this.configureOrthoCamera(cell, cell, ax, ay, pxPerM);
       this.applyPoseClampedToGround(this.humanRig, idlePose);
       const buf = render(this.humanRig);
       cleanAndReapplyOutline(buf);
       const b = measureOpaqueBounds(buf);
       return b.maxY - b.minY + 1;
-    };
+    });
     const ratioPxPerM = fullPxPerM * STRIKER_SMALL_HEIGHT_PX / STRIKER_FULL_HEIGHT_PX;
     let pxPerM: number | null = null;
     for (let k = 0; k <= 40 && pxPerM === null; k += 1) {
@@ -1915,11 +1972,11 @@ class OptionABakerSession {
         const dW = Math.round(spec.squash[0] * STRIKER_SMALL_SCALE);
         const dH = Math.round(spec.squash[1] * STRIKER_SMALL_SCALE);
         let buf = render(rig);
-        if (dW !== 0 || dH !== 0) buf = applyPixelSquashAnchored(buf, dW, dH);
+        if (dW !== 0 || dH !== 0) buf = this.squash(rig, buf, dW, dH);
         const torso = this.renderTorsoMask(rig, cell, dW, dH);
         cleanAndReapplyOutline(buf);
         const bbox = this.assertClipGuard(buf, label, 2);
-        this.assertStrictPalette(buf, OPTION_A_STRIKER_PALETTE_HEXES, label);
+        this.assertStrictPalette(buf, this.paletteHexes, label);
 
         const back = new Uint8Array(cell * cell);
         for (let i = 0; i < back.length; i += 1) {
@@ -1978,7 +2035,7 @@ class OptionABakerSession {
       return metas;
     };
     const striker = bakeBody("human_10", 0, fullNumberOffsetPx.human);
-    const bear = bakeBody("bear_9", cell, fullNumberOffsetPx.bear);
+    const bear = this.head ? striker : bakeBody("bear_9", cell, fullNumberOffsetPx.bear);
     if (this.clipViolations.length > before) {
       throw new Error(`striker_small clip guard failed:\n  ${this.clipViolations.slice(before).join("\n  ")}`);
     }
@@ -2014,7 +2071,7 @@ class OptionABakerSession {
 
     // §6.3 sock twin hex presence check
     const sockTwinPacked = new Set(
-      PALETTE_RAMPS[MAT_ID.SOCK_CORAL].map((h) => {
+      this.ramps[MAT_ID.SOCK_CORAL].map((h) => {
         const c = hexToRgb(h);
         return packRgbKey(c.r, c.g, c.b);
       })
@@ -2148,6 +2205,28 @@ class OptionABakerSession {
     };
   }
 
+  /** The striker sheets of one mascot head, laid out exactly like the shipped ones (bear rows empty). */
+  bakeMascot() {
+    const cell = DEFAULT_CELL;
+    const ax = cell / 2;
+    const ay = cell - 26;
+    const [labHeight, pxPerM] = this.plainHead(() => [this.measureLabStrikerPixelHeight(), this.calibrateBakePxPerM(cell, ax, ay)]);
+    const main = this.bakeStrikerBody("human_10", cell, ax, ay, pxPerM, 116 / labHeight);
+    const out = {
+      "striker-option-a-sheet": main.sheet,
+      "knee-slide": this.bakeKneeSlide(cell, ax, ay, pxPerM).sheet,
+      backflip: this.bakeBackflip(cell, ax, ay, pxPerM),
+      "striker-small": this.bakeStrikerSmallSheet(pxPerM, { human: main.numberOffsetPx, bear: main.numberOffsetPx }).sheet,
+    };
+    if (this.clipViolations.length) throw new Error(`Mascot clip guard:\n  ${this.clipViolations.join("\n  ")}`);
+    return {
+      frames: main.frames,
+      sheets: Object.fromEntries(
+        Object.entries(out).map(([name, sheet]) => [name, { w: sheet.width, rgba: uint8ArrayToBase64(sheet.data) }])
+      ),
+    };
+  }
+
   /** Isolated scene sheets. The shared atlas always bakes in its own session. */
   bakeScene(
     {
@@ -2161,7 +2240,9 @@ class OptionABakerSession {
     keeperHexes: readonly string[]
   ) {
     const out: Record<string, unknown> = {};
-    const fullPxPerM = this.calibrateBakePxPerM(DEFAULT_CELL, DEFAULT_CELL / 2, DEFAULT_CELL - 26);
+    const fullPxPerM = this.plainHead(() =>
+      this.calibrateBakePxPerM(DEFAULT_CELL, DEFAULT_CELL / 2, DEFAULT_CELL - 26)
+    );
     const warn: string[] = [];
     const keeper: [string, AuthoredPoseDef, boolean][] = authored.map(([id, pose]) => [id, pose, false]);
     for (const id of reuseKeeper) {
@@ -2223,7 +2304,7 @@ class OptionABakerSession {
       ax = 88,
       ay = 150;
     const jersey = new Set(
-      PALETTE_RAMPS[MAT_ID.KIT_CORAL].map((h) => {
+      this.ramps[MAT_ID.KIT_CORAL].map((h) => {
         const c = hexToRgb(h);
         return packRgbKey(c.r, c.g, c.b);
       })
@@ -2238,6 +2319,7 @@ class OptionABakerSession {
       const ppm = fullPxPerM * scale;
       this.configureOrthoCamera(cell, cell, ax, ay, ppm);
       (["human_10", "bear_9"] as const).forEach((skin, si) => {
+        if (si && this.head) return;
         const rig = skin === "bear_9" ? this.bearRig : this.humanRig;
         this.applyPoseClampedToGround(rig, resolveStrikerFramePose("idle_0", skin).pose);
         const sole = this.minSoleWorldY(rig);
@@ -2250,7 +2332,7 @@ class OptionABakerSession {
           this.applyStrikerPose(rig, pose, undefined, shift);
           const buf = resolveIdGridToPixelBuffer(
             downsampleGbufByMode(this.renderRigToSupersampledGbuf(rig, cell, cell), cell, cell),
-            PALETTE_RAMPS
+            this.ramps
           );
           const backDot = new THREE.Vector3(0, 0, 1)
             .transformDirection(rig.bones.chest.matrixWorld)
@@ -2335,10 +2417,18 @@ type ScenePoses = {
   heights: readonly number[];
 };
 const scenePoses: Record<number, ScenePoses | null> = { 13: poses13, 14: poses14, 15: poses15 };
-window.__bakeScene = (id, palette) => {
+window.__bakeMascot = (head) => {
+  const session = new OptionABakerSession(head);
+  try {
+    return session.bakeMascot();
+  } finally {
+    session.dispose();
+  }
+};
+window.__bakeScene = (id, palette, head = null) => {
   const poses = scenePoses[id];
   if (!poses) return null;
-  const session = new OptionABakerSession();
+  const session = new OptionABakerSession(head);
   try {
     return session.bakeScene(poses, palette);
   } finally {
@@ -2348,7 +2438,8 @@ window.__bakeScene = (id, palette) => {
 
 declare global {
   interface Window {
-    __bakeScene: (id: number, palette: string[]) => unknown;
+    __bakeScene: (id: number, palette: string[], head?: MascotHead | null) => unknown;
+    __bakeMascot: (head: MascotHead) => unknown;
     __optionABakerReady?: boolean;
     __bakeOptionA?: (keeperSampledHexes: string[]) => BakePayload;
   }

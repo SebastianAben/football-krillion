@@ -5,17 +5,21 @@ import { createServer as createNetServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { deflateSync, inflateSync } from "node:zlib";
 import { createServer as createViteServer } from "vite";
+import { keepNumbersClear } from "./option-a-baker/keepNumbersClear.mjs";
+import { decodeRgbaPng, encodeRgbaPng } from "./option-a-baker/png.mjs";
 
 const __dirname = fileURLToPath(new URL(".", import.meta.url));
 const ROOT_DIR = resolve(__dirname, "..");
 // `--out <dir>` bakes to a scratch folder (proof sheet pass) instead of the shipped atlas.
 const OUT_FLAG_INDEX = process.argv.indexOf("--out");
+// `--head imp|wildcat` bakes only that mascot head, into `option-a/<head>/`.
+const HEAD_FLAG_INDEX = process.argv.indexOf("--head");
+const MASCOT_HEAD = HEAD_FLAG_INDEX >= 0 ? process.argv[HEAD_FLAG_INDEX + 1] : null;
 const OUTPUT_DIR =
   OUT_FLAG_INDEX >= 0 && process.argv[OUT_FLAG_INDEX + 1]
     ? resolve(process.argv[OUT_FLAG_INDEX + 1])
-    : resolve(ROOT_DIR, "public/art/sprites/option-a");
+    : resolve(ROOT_DIR, "public/art/sprites/option-a", MASCOT_HEAD ?? "");
 const KEEPER_SRC_PNG = resolve(ROOT_DIR, "public/art/sprites/keeper-frontview.png");
 
 const CHROME_CANDIDATES = [
@@ -55,108 +59,11 @@ function getFreePort() {
 }
 
 // ============================================================================
-// Pure Node Deterministic PNG Decoder (keeper palette) & Encoder (RGBA output)
+// Keeper palette
 // ============================================================================
 
-const CRC_TABLE = (() => {
-  const table = new Uint32Array(256);
-  for (let n = 0; n < 256; n += 1) {
-    let c = n;
-    for (let k = 0; k < 8; k += 1) {
-      c = (c & 1) !== 0 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
-    }
-    table[n] = c >>> 0;
-  }
-  return table;
-})();
-
-function crc32(buf) {
-  let c = 0xffffffff;
-  for (let i = 0; i < buf.length; i += 1) {
-    c = CRC_TABLE[(c ^ buf[i]) & 0xff] ^ (c >>> 8);
-  }
-  return (c ^ 0xffffffff) >>> 0;
-}
-
-function makePngChunk(type, data) {
-  const typeBuf = Buffer.from(type, "ascii");
-  const lenBuf = Buffer.alloc(4);
-  lenBuf.writeUInt32BE(data.length, 0);
-  const crcInput = Buffer.concat([typeBuf, data]);
-  const crcBuf = Buffer.alloc(4);
-  crcBuf.writeUInt32BE(crc32(crcInput), 0);
-  return Buffer.concat([lenBuf, typeBuf, data, crcBuf]);
-}
-
-function encodeRgbaPng(width, height, rgba) {
-  const sig = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
-  const ihdr = Buffer.alloc(13);
-  ihdr.writeUInt32BE(width, 0);
-  ihdr.writeUInt32BE(height, 4);
-  ihdr[8] = 8; // bit depth
-  ihdr[9] = 6; // color type RGBA
-  ihdr[10] = 0; // compression
-  ihdr[11] = 0; // filter
-  ihdr[12] = 0; // interlace
-
-  const stride = width * 4;
-  const raw = Buffer.alloc((stride + 1) * height);
-  for (let y = 0; y < height; y += 1) {
-    const rowOut = y * (stride + 1);
-    raw[rowOut] = 0; // filter None (deterministic)
-    rgba.copy(raw, rowOut + 1, y * stride, (y + 1) * stride);
-  }
-  const compressed = deflateSync(raw, { level: 9 });
-
-  return Buffer.concat([
-    sig,
-    makePngChunk("IHDR", ihdr),
-    makePngChunk("IDAT", compressed),
-    makePngChunk("IEND", Buffer.alloc(0)),
-  ]);
-}
-
 function sampleOpaqueHexesFromPng(filePath) {
-  const buf = readFileSync(filePath);
-  const width = buf.readUInt32BE(16);
-  const height = buf.readUInt32BE(20);
-  let off = 8;
-  const idats = [];
-  while (off < buf.length) {
-    const len = buf.readUInt32BE(off);
-    const type = buf.toString("ascii", off + 4, off + 8);
-    if (type === "IDAT") {
-      idats.push(buf.subarray(off + 8, off + 8 + len));
-    }
-    off += 12 + len;
-  }
-  const raw = inflateSync(Buffer.concat(idats));
-  const bpp = 4;
-  const stride = width * bpp;
-  const recon = Buffer.alloc(height * stride);
-  for (let y = 0; y < height; y += 1) {
-    const f = raw[y * (stride + 1)];
-    const ri = y * (stride + 1) + 1;
-    const ro = y * stride;
-    for (let x = 0; x < stride; x += 1) {
-      const v = raw[ri + x];
-      const a = x >= bpp ? recon[ro + x - bpp] : 0;
-      const b = y > 0 ? recon[ro - stride + x] : 0;
-      const c = x >= bpp && y > 0 ? recon[ro - stride + x - bpp] : 0;
-      let o = v;
-      if (f === 1) o = (v + a) & 255;
-      else if (f === 2) o = (v + b) & 255;
-      else if (f === 3) o = (v + ((a + b) >> 1)) & 255;
-      else if (f === 4) {
-        const p = a + b - c;
-        const pa = Math.abs(p - a);
-        const pb = Math.abs(p - b);
-        const pc = Math.abs(p - c);
-        o = (v + (pa <= pb && pa <= pc ? a : pb <= pc ? b : c)) & 255;
-      }
-      recon[ro + x] = o;
-    }
-  }
+  const { rgba: recon } = decodeRgbaPng(filePath);
   const hexes = new Set();
   for (let i = 0; i < recon.length; i += 4) {
     if (recon[i + 3] >= 128) {
@@ -339,6 +246,23 @@ async function main() {
 
     console.log("[bake-option-a] Running 4x supersampled Material-ID bake...");
     mkdirSync(OUTPUT_DIR, { recursive: true });
+    if (MASCOT_HEAD) {
+      // PB06: only this head's striker sheets, in the layout (and with the metadata) of the shipped ones.
+      const { sheets, frames } = await cdp.evaluate(`window.__bakeMascot(${JSON.stringify(MASCOT_HEAD)})`);
+      for (const id of [13, 14, 15]) {
+        const scene = await cdp.evaluate(`window.__bakeScene(${id}, ${JSON.stringify(keeperHexes)}, ${JSON.stringify(MASCOT_HEAD)})`);
+        if (scene.warn.length) throw new Error(scene.warn.join(", "));
+        sheets[`scene${id}-striker`] = scene.striker;
+      }
+      for (const [name, sheet] of Object.entries(sheets)) {
+        const rgba = Buffer.from(sheet.rgba, "base64");
+        writeFileSync(join(OUTPUT_DIR, `${name}.png`), encodeRgbaPng(sheet.w, rgba.length / (4 * sheet.w), rgba));
+      }
+      keepNumbersClear(OUTPUT_DIR, resolve(ROOT_DIR, "public/art/sprites/option-a"));
+      if (process.env.MASCOT_FRAMES) writeFileSync(process.env.MASCOT_FRAMES, JSON.stringify(frames));
+      console.log(`[bake-option-a] Saved ${Object.keys(sheets).length} ${MASCOT_HEAD} sheets to ${OUTPUT_DIR}`);
+      return;
+    }
     for (const id of [13, 14, 15]) {
       if (process.env.SCENE && process.env.SCENE !== String(id)) continue;
       const result = await cdp.evaluate(`window.__bakeScene(${id}, ${JSON.stringify(keeperHexes)})`);

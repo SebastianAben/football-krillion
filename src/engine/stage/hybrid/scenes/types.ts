@@ -45,6 +45,8 @@ export interface HybridScene {
   still?: { atMs: number; fromMs: number };
   /** Where the stadium cat sits down, if the sampler's own spot (1.8, 8) is out of this scene's picture. */
   catSpot?: { x: number; z: number };
+  /** From here a Signature Celebration may take over the striker's poses (absent = never). */
+  closingMs?: number;
   sample(clock: SceneClock): SceneFrame;
 }
 export const pitchPoint = ({ x, y, z }: Point) => ({ xM: x, yM: y, zM: z });

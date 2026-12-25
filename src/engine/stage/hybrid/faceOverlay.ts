@@ -6,6 +6,7 @@ import type { PixelBuffer } from "../pixelArtFactory";
 import type { KeeperSizeBucket } from "../pitchProjection";
 import { hexToRgb } from "../stagePalette";
 import type { StrikerSmallFrame } from "../strikerSmall";
+import type { MascotHead } from "../skinAppearance";
 import type { NpcFaceState, StrikerFaceState } from "./types";
 
 /** Exact allowed face palette hexes (§2.3 & §2.5, Option A hexes only). */
@@ -218,6 +219,12 @@ function fillFaceRect(
   }
 }
 
+interface FaceSpot {
+  readonly fx: number;
+  readonly fy: number;
+  readonly mouthY?: number;
+}
+
 /**
  * Stamps the §2.3 expressive face overlay onto a front-facing Option A striker
  * or bear cell buffer BEFORE `applyPixelSquashAnchored`.
@@ -226,9 +233,11 @@ export function stampStrikerFrontFace(
   buf: PixelBuffer,
   state: StrikerFaceState,
   isBear: boolean,
-  ballDir: -1 | 0 | 1 = 0
+  ballDir: -1 | 0 | 1 = 0,
+  /** Known face spot, for a pose that `detectFaceAnchor` cannot read (see `RAISED_ARM_FACE`). */
+  spot?: FaceSpot
 ): FaceAnchor {
-  const anchor = detectFaceAnchor(buf, isBear);
+  const anchor = { ...detectFaceAnchor(buf, isBear), ...spot };
   if (state === "none") return anchor;
 
   const { fx, fy } = anchor;
@@ -285,7 +294,7 @@ export function stampStrikerFrontFace(
   }
 
   // Compact mouth centered on chin
-  const my = isBear ? fy + 6 : fy + 5;
+  const my = spot?.mouthY ?? (isBear ? fy + 6 : fy + 5);
   if (state === "focus") {
     fillFaceRect(buf, fx - 1, my, 2, 1, HYBRID_FACE_HEX.focusMouth);
   } else if (state === "grit") {
@@ -305,71 +314,10 @@ export function stampStrikerFrontFace(
   return anchor;
 }
 
-/**
- * Stamps the §2.3 3/4 or profile cheek-reveal glance on rear frames so the
- * striker's head visibly turns to track the ball during coil & watch loop.
- */
-export function stampStrikerCheekReveal(
-  buf: PixelBuffer,
-  state: StrikerFaceState,
-  isBear: boolean,
-  cheekCols: 4 | 7,
-  lookDir: -1 | 1
-): FaceAnchor {
-  const anchor = detectFaceAnchor(buf, isBear);
-  if (state === "none") return anchor;
-
-  const topY = anchor.headMinY + 3;
-  const botY = Math.min(anchor.headMaxY - 1, topY + 10);
-  const edgeX = lookDir > 0 ? anchor.headMaxX - 1 : anchor.headMinX + 1;
-  const xStart = lookDir > 0 ? edgeX - cheekCols + 1 : edgeX;
-  const xEnd = lookDir > 0 ? edgeX : edgeX + cheekCols - 1;
-
-  const skinS = isBear ? HYBRID_FACE_HEX.bearFurShadow : HYBRID_FACE_HEX.skinShadow;
-  const skinB = isBear ? HYBRID_FACE_HEX.bearFurBase : HYBRID_FACE_HEX.skinBase;
-  const skinL = isBear ? HYBRID_FACE_HEX.bearFurLight : HYBRID_FACE_HEX.skinLight;
-
-  for (let y = topY; y <= botY; y += 1) {
-    for (let x = xStart; x <= xEnd; x += 1) {
-      if (!buf.hasPixel(x, y)) continue;
-      const distFromEdge = lookDir > 0 ? xEnd - x : x - xStart;
-      const hex = distFromEdge <= 1 ? skinL : distFromEdge >= cheekCols - 2 ? skinS : skinB;
-      buf.setPixel(x, y, hex);
-    }
-  }
-
-  // Stamp one expressive profile eye + brow + 1px ear notch
-  const eyeX = lookDir > 0 ? xEnd - 2 : xStart + 1;
-  const eyeY = topY + 3;
-  const brow = isBear ? HYBRID_FACE_HEX.bearBrow : HYBRID_FACE_HEX.humanBrow;
-  if (state === "grit") {
-    buf.fillRect(eyeX, eyeY, 2, 1, HYBRID_FACE_HEX.ink);
-    buf.fillRect(eyeX, eyeY - 1, 2, 1, brow);
-    buf.fillRect(eyeX, eyeY + 4, 2, 1, HYBRID_FACE_HEX.teeth);
-  } else if (state === "grin" || state === "happy") {
-    buf.fillRect(eyeX, eyeY, 2, 1, HYBRID_FACE_HEX.ink);
-    buf.fillRect(eyeX, eyeY + 3, 3, 1, HYBRID_FACE_HEX.teeth);
-    buf.fillRect(eyeX, eyeY + 4, 3, 1, HYBRID_FACE_HEX.mouth);
-  } else {
-    // wide / focus
-    if (isBear) {
-      buf.fillRect(eyeX, eyeY, 2, 2, HYBRID_FACE_HEX.bearEye);
-      buf.setPixel(eyeX, eyeY, HYBRID_FACE_HEX.bearGlint);
-    } else {
-      buf.fillRect(eyeX, eyeY, 2, 2, HYBRID_FACE_HEX.eyeWhite);
-      buf.setPixel(lookDir > 0 ? eyeX + 1 : eyeX, eyeY + 1, HYBRID_FACE_HEX.ink);
-    }
-    buf.fillRect(eyeX, eyeY - 1, 2, 1, brow);
-  }
-
-  // 1px ear notch at back edge of cheek reveal
-  const earX = lookDir > 0 ? xStart - 1 : xEnd + 1;
-  if (buf.hasPixel(earX, eyeY + 1)) {
-    buf.setPixel(earX, eyeY + 1, skinB);
-  }
-
-  return anchor;
-}
+/** `celebrate_point`: the raised fist is the top of the sprite, so detection looks for a face up there. */
+export const RAISED_ARM_FACE: Readonly<Record<string, Record<"striker" | "bear", FaceSpot>>> = {
+  celebrate_point: { striker: { fx: 88, fy: 50 }, bear: { fx: 88, fy: 50, mouthY: 59 } },
+};
 
 type SmallFace = readonly [eyeL: number, eyeR: number, eyeY: number, mouthX: number, mouthY: number];
 const face = (striker: SmallFace, bear: SmallFace) => ({ striker, bear });
@@ -464,6 +412,34 @@ export function stampStrikerSmallFrontFace(
   } else {
     fillFaceRect(buf, mouthX, mouthY, 4, 1, teeth);
     fillFaceRect(buf, mouthX, mouthY + 1, 4, 1, mouth);
+  }
+}
+
+/** Striker faces are stamped on the human head; these are a mascot's colours for the same pixels. */
+const MASCOT_FACE_HEX: Readonly<Record<MascotHead, Readonly<Record<string, string>>>> = {
+  imp: {
+    [HYBRID_FACE_HEX.skinShadow]: "#6B1238",
+    [HYBRID_FACE_HEX.skinBase]: "#A81F48",
+    [HYBRID_FACE_HEX.skinLight]: "#DB4460",
+    [HYBRID_FACE_HEX.humanBrow]: "#150A18",
+  },
+  wildcat: {
+    [HYBRID_FACE_HEX.skinShadow]: "#8A4520",
+    [HYBRID_FACE_HEX.skinBase]: "#C8722C",
+    [HYBRID_FACE_HEX.skinLight]: "#EFA24C",
+    [HYBRID_FACE_HEX.humanBrow]: "#4C2618",
+  },
+};
+
+export function recolorMascotFace(patch: PixelBuffer, head: MascotHead): void {
+  const swaps = Object.entries(MASCOT_FACE_HEX[head]).map(([from, to]) => [hexToRgb(from), to] as const);
+  for (let y = 0; y < patch.height; y += 1) {
+    for (let x = 0; x < patch.width; x += 1) {
+      const [r, g, b, a] = patch.getRgba(x, y);
+      if (a === 0) continue;
+      const swap = swaps.find(([c]) => c.r === r && c.g === g && c.b === b);
+      if (swap) patch.setPixel(x, y, swap[1]);
+    }
   }
 }
 

@@ -157,7 +157,7 @@ describe("PB04 Option A Production Keyframe Sprite System (OA-1..OA-7)", () => {
 
     it("after runtime kit recolor + number stamping, every opaque pixel stays strictly in allowed ramps", () => {
       const rig = makeKitRig({
-        jerseyLayer: "jersey_blaugrana_stripe",
+        jerseyLayer: "jersey_blaugrana_stripes",
         jerseyPrimaryHex: "#A81B38",
         jerseySecondaryHex: "#1B3F8B",
         jerseyNumber: 19,
@@ -288,7 +288,7 @@ describe("PB04 Option A Production Keyframe Sprite System (OA-1..OA-7)", () => {
       {
         name: "Argentina Stripes #10",
         rig: makeKitRig({
-          jerseyLayer: "jersey_vertical_stripe",
+          jerseyLayer: "jersey_stripes_sky_white",
           jerseyPrimaryHex: "#6CC5F0",
           jerseySecondaryHex: "#F9F9F6",
           jerseyNumber: 10,
@@ -306,7 +306,7 @@ describe("PB04 Option A Production Keyframe Sprite System (OA-1..OA-7)", () => {
       {
         name: "Barca Blaugrana #7",
         rig: makeKitRig({
-          jerseyLayer: "jersey_blaugrana_stripe",
+          jerseyLayer: "jersey_blaugrana_stripes",
           jerseyPrimaryHex: "#A81B38",
           jerseySecondaryHex: "#1B3F8B",
           jerseyNumber: 7,
@@ -317,7 +317,7 @@ describe("PB04 Option A Production Keyframe Sprite System (OA-1..OA-7)", () => {
         rig: makeKitRig({
           bodyLayer: "body_animal_stout",
           headMascotLayer: "bear_grizzly",
-          jerseyLayer: "jersey_vertical_stripe",
+          jerseyLayer: "jersey_stripes_sky_white",
           jerseyPrimaryHex: "#20A4F3",
           jerseySecondaryHex: "#FF9F1C",
           jerseyNumber: 19,
@@ -405,7 +405,7 @@ describe("PB04 Option A Production Keyframe Sprite System (OA-1..OA-7)", () => {
 
     it("stamps crisp unflipped 7x9 back numbers on showNumber:true frames (including mirrored rabona) and hides them on front-facing/acrobatic frames", () => {
       const rig = makeKitRig({
-        jerseyLayer: "jersey_vertical_stripe",
+        jerseyLayer: "jersey_stripes_sky_white",
         jerseyPrimaryHex: "#6CC5F0",
         jerseySecondaryHex: "#F9F9F6",
         jerseyNumber: 19,

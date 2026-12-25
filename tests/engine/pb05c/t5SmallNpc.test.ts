@@ -64,7 +64,7 @@ describe("PB05c S9 small hybrid art", () => {
     const actors = [false, true].map((back): HybridRenderActor => ({
       kind: "squad", id: String(back), team: "mate", xM: back ? -1 : 1, zM: 0, pose: "def_ready",
       back, rearView: back, mirror: false, liftPx: 0, squash: [0, 0], face: "none",
-      icon: null, iconSizePx: 0, skinToneIdx: 0, hairToneIdx: 0, shirtNumber: null,
+      icon: null, iconSizePx: 0, skinToneIdx: 0, hairToneIdx: 0,
     }));
     try {
       for (let tick = 0; tick <= 430; tick++) {

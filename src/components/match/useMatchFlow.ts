@@ -45,7 +45,7 @@ import {
   type MatchEngineState,
 } from "@/engine/match";
 import { getBackViewTimeline } from "@/engine/stage/backViewTimeline";
-import { isBearRig } from "@/engine/stage/pixelArtFactory";
+import { isBearRig } from "@/engine/stage/skinAppearance";
 import type {
   StageAnimationEvent,
   StageContactEvent,

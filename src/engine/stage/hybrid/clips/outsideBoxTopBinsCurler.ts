@@ -24,7 +24,7 @@ import type { ClipSquadSpec, SquadActorSpec } from "../squadTypes";
 const actors: readonly SquadActorSpec[] = [
   {
     id: "t3_dummy", team: "mate", role: "dummy runner beside the ball",
-    skinToneIdx: 2, hairToneIdx: 0, start: [0.16, 19.05], numberSlot: 0,
+    skinToneIdx: 2, hairToneIdx: 0, start: [0.16, 19.05],
     legs: [
       { from: ["contact", -330], to: ["contact", -80], xM: 1.36, zM: 17.75 },
       { from: ["post", 80], to: ["post", 760], xM: 0.06, zM: 18.65 },
@@ -34,49 +34,49 @@ const actors: readonly SquadActorSpec[] = [
   },
   {
     id: "t3_mate_post", team: "mate", role: "attacker outside the left post",
-    skinToneIdx: 0, hairToneIdx: 1, start: [-4.4, 4.84], numberSlot: 1,
+    skinToneIdx: 0, hairToneIdx: 1, start: [-4.4, 4.84],
     legs: [{ from: ["flight", 0], to: ["impact", -60], xM: -4.0, zM: 3.79 }],
     idle: "def_ready", reaction: "watch", icon: false,
     post: { goal: "arms_up", miss: "hands_head" }, postDelayMs: 40, mirrorIdle: false, bobPhase: 0,
   },
   {
     id: "t3_rival_post", team: "rival", role: "marker on the near-side post",
-    skinToneIdx: 1, hairToneIdx: 2, start: [-3.9, 4.24], numberSlot: 0,
+    skinToneIdx: 1, hairToneIdx: 2, start: [-3.9, 4.24],
     legs: [{ from: ["flight", 40], to: ["impact", -40], xM: -3.55, zM: 3.41 }],
     idle: "def_ready", reaction: "turn", icon: false,
     post: { goal: "hands_head", miss: "arms_up" }, postDelayMs: 100, mirrorIdle: true, bobPhase: 2,
   },
   {
     id: "t3_mate_left", team: "mate", role: "attacker on the left of the box",
-    skinToneIdx: 1, hairToneIdx: 0, start: [-3.75, 8.78], numberSlot: 2,
+    skinToneIdx: 1, hairToneIdx: 0, start: [-3.75, 8.78],
     legs: [{ from: ["contact", -120], to: ["impact", -80], xM: -3.4, zM: 6.81 }],
     idle: "def_ready", reaction: "watch", icon: false,
     post: { goal: "jump", miss: "hands_head" }, postDelayMs: 160, mirrorIdle: true, bobPhase: 3,
   },
   {
     id: "t3_rival_left", team: "rival", role: "marker goal-side on the left",
-    skinToneIdx: 0, hairToneIdx: 1, start: [-3.3, 8.18], numberSlot: 1,
+    skinToneIdx: 0, hairToneIdx: 1, start: [-3.3, 8.18],
     legs: [{ from: ["contact", -80], to: ["impact", -60], xM: -3.0, zM: 6.36 }],
     idle: "def_block", reaction: "turn", icon: false,
     post: { goal: "hands_hips", miss: "arms_up" }, postDelayMs: 60, mirrorIdle: false, bobPhase: 1,
   },
   {
     id: "t3_mate_right", team: "mate", role: "attacker in the right channel",
-    skinToneIdx: 2, hairToneIdx: 1, start: [3.4, 10.14], numberSlot: 3,
+    skinToneIdx: 2, hairToneIdx: 1, start: [3.4, 10.14],
     legs: [{ from: ["contact", -60], to: ["impact", -100], xM: 3.75, zM: 8.9 }],
     idle: "def_ready", reaction: "watch", icon: false,
     post: { goal: "arms_up", miss: "hands_head" }, postDelayMs: 120, mirrorIdle: false, bobPhase: 2,
   },
   {
     id: "t3_rival_right", team: "rival", role: "marker goal-side in the right channel",
-    skinToneIdx: 2, hairToneIdx: 2, start: [3.0, 9.54], numberSlot: 2,
+    skinToneIdx: 2, hairToneIdx: 2, start: [3.0, 9.54],
     legs: [{ from: ["contact", -40], to: ["impact", -80], xM: 3.5, zM: 8.3 }],
     idle: "def_ready", reaction: "turn", icon: true,
     post: { goal: "hands_hips", miss: "arms_up" }, postDelayMs: 40, mirrorIdle: true, bobPhase: 0,
   },
   {
     id: "t3_rival_edge", team: "rival", role: "zonal defender on the far edge of the box",
-    skinToneIdx: 1, hairToneIdx: 0, start: [-2.7, 12.6], numberSlot: 3,
+    skinToneIdx: 1, hairToneIdx: 0, start: [-2.7, 12.6],
     legs: [],
     idle: "def_ready", reaction: "turn", icon: false,
     post: { goal: "stare", miss: "arms_up" }, postDelayMs: 0, mirrorIdle: false, bobPhase: 3,
@@ -116,9 +116,7 @@ export const OUTSIDE_BOX_TOP_BINS_CURLER_SQUAD: ClipSquadSpec = {
       reason: "Production wall + Excluder bang on the pass (approved lab look peaked at 5 icons)",
     },
   ],
-  // Production wall + Excluder, drawn on the hybrid path; numbers = lab HYBRID_T3_WALL_SHIRT_NUMBERS.
-  gimmick: { id: "t3_free_kick_wall", mode: "drawn", shirtNumbers: [5, 4, 6, 15] },
+  // Production wall + Excluder, drawn on the hybrid path.
+  gimmick: { id: "t3_free_kick_wall", mode: "drawn" },
   dollyContainment: "fly_past",
-  // Lab numbers (unique per team incl. the wall's 5/4/6/15); teammates never carry #10.
-  placeholderShirtNumbers: { rival: [2, 3, 14, 18], mate: [8, 9, 7, 11] },
 };

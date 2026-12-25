@@ -272,7 +272,6 @@ type ManPose = readonly [ms: number, pose: HybridNpcPoseId, face?: NpcFaceState,
 interface Man {
   readonly id: string;
   readonly team: "rival" | "mate" | "ref";
-  readonly n: number;
   readonly skin: 0 | 1 | 2;
   readonly hair: 0 | 1 | 2;
   readonly x: number;
@@ -294,36 +293,36 @@ const SAT: HybridNpcPoseId = "def_sit_dazed",
   DOWN: HybridNpcPoseId = "def_tackle_beaten";
 export const MEN: readonly Man[] = [
   {
-    id: "m1", team: "mate", n: 8, skin: 1, hair: 0, x: -3.2, z: 45.2, fate: "sit", afterX: -3.3,
+    id: "m1", team: "mate", skin: 1, hair: 0, x: -3.2, z: 45.2, fate: "sit", afterX: -3.3,
     before: [[0, "def_linked", "happy"], [420, "def_ready", "wide"]],
     after: [[CUT, SAT, "wide", "sat"], ...cheer(2900).slice(1)],
   },
   {
-    id: "r1", team: "rival", n: 6, skin: 0, hair: 1, x: 1.9, z: 41.6, fate: "fly",
+    id: "r1", team: "rival", skin: 0, hair: 1, x: 1.9, z: 41.6, fate: "fly",
     before: [[0, "def_ready", "focus"], [300, "def_hop_load", "focus"], [520, "def_hop_load", "shock"]],
     after: [[CUT, DOWN, "none", "lie_beaten_r"], [3060, SAT, "dazed", "sat"]],
   },
   {
-    id: "r2", team: "rival", n: 4, skin: 2, hair: 0, x: -2.8, z: 35.6, fate: "fly",
+    id: "r2", team: "rival", skin: 2, hair: 0, x: -2.8, z: 35.6, fate: "fly",
     before: [[0, "def_ready", "focus"], [520, "def_ready", "shock"]],
     after: [[CUT, DOWN, "none", "lie_beaten_l"], [3200, SAT, "dazed", "sat"]],
   },
   {
-    id: "m2", team: "mate", n: 11, skin: 2, hair: 0, x: 6.5, z: 33.5, fate: "duck", afterX: 5.1,
+    id: "m2", team: "mate", skin: 2, hair: 0, x: 6.5, z: 33.5, fate: "duck", afterX: 5.1,
     before: [[0, "def_ready", "happy"], [560, "def_ready", "wide"]],
     after: cheer(2840),
   },
   {
-    id: "ref", team: "ref", n: 0, skin: 1, hair: 0, x: 2.9, z: 28.4, fate: "sit",
+    id: "ref", team: "ref", skin: 1, hair: 0, x: 2.9, z: 28.4, fate: "sit",
     before: [[0, "ref_watch_0"], [300, "ref_watch_1"], [560, "ref_watch_0", "shock"]],
     after: [[CUT, SAT, "dazed", "sat"], [3000, "def_hop_load", "shock", "set"], [3080, "ref_card_lost_0"], [3300, "ref_card_lost_1"]],
   },
   {
-    id: "r3", team: "rival", n: 3, skin: 1, hair: 2, x: -2.6, z: 21.5, fate: "fly",
+    id: "r3", team: "rival", skin: 1, hair: 2, x: -2.6, z: 21.5, fate: "fly",
     before: [[0, "def_ready", "focus"], [700, "def_hop_load", "shock"]],
   },
   {
-    id: "m3", team: "mate", n: 7, skin: 0, hair: 2, x: 6.8, z: 17.5, fate: "duck", afterX: 5.8,
+    id: "m3", team: "mate", skin: 0, hair: 2, x: 6.8, z: 17.5, fate: "duck", afterX: 5.8,
     before: [[0, "def_ready", "happy"], [800, "def_ready", "wide"]],
     after: cheer(2900),
   },
@@ -413,13 +412,13 @@ function manAt(m: Man, ms: number, rm: boolean, camera: HybridCameraState): Scen
     iconSizePx: icon ? 9 : 0,
     skinToneIdx: m.skin,
     hairToneIdx: m.hair,
-    shirtNumber: null,
   };
 }
 
 export const scene14: HybridScene = {
   clip: "half_field_halfway_meteor_strike",
   sheet: "scene14",
+  closingMs: 3270,
   impact: ballAt(IMPACT),
   catSpot: { x: 2.4, z: 1 },
   sample({ wallMs, reducedMotion: rm }) {
