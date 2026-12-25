@@ -140,15 +140,15 @@ Ask for players in the top ten by the named metric, including all ties at tenth.
 
 ## B09 · Transfer · heavy
 
-Ask for players signed by the specified men's first team, permanently or on loan, across the three named summer windows, inclusive. Expect 8–25 distinct arrivals per topic. Start with Premier League summer transfer roundups for each year and reconcile with dated announcements from the named club and selling clubs. Include confirmed free transfers, incoming loans (owner decision, 24 December 2026) and permanent conversions in the effective window. Exclude academy promotions, loan returns, development-squad loans and future registrations. Narrow or replace a topic if the first-team boundary cannot be verified.
+Ask for players signed by the specified men's first team, permanently or on loan, across the named summer windows, inclusive. Expect 8–25 distinct arrivals per topic. Start with Premier League summer transfer roundups for each year and reconcile with dated announcements from the named club and selling clubs. Include confirmed free transfers, incoming loans (owner decision, 24 December 2026) and permanent conversions in the effective window. Exclude academy promotions, loan returns, development-squad loans and future registrations. Narrow or replace a topic if the first-team boundary cannot be verified.
 
 1. Arsenal, 2021–2023 — Premier League and Arsenal
-2. Liverpool, 2015–2017 — Premier League and Liverpool
+2. Liverpool, 2016–2017 (2015 dropped: disputed registration) — Premier League and Liverpool
 3. Manchester City, 2016–2018 — Premier League and Manchester City
 4. Manchester United, 2019–2021 — Premier League and Manchester United
 5. Chelsea, 2014–2016 — Premier League and Chelsea
 6. Tottenham Hotspur, 2020–2022 — Premier League and Tottenham Hotspur
 7. Everton, 2017–2019 — Premier League and Everton
-8. West Ham United, 2018–2020 — Premier League and West Ham United
+8. West Ham United, 2018–2019 (2020 dropped: disputed registration) — Premier League and West Ham United
 9. Brighton & Hove Albion, 2021–2023 — Premier League and Brighton & Hove Albion
 10. Newcastle United, 2022–2024 — Premier League and Newcastle United

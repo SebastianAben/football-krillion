@@ -1,6 +1,6 @@
 {
-  "version": "1.1.3",
-  "verifiedAt": "2026-12-24",
+  "version": "1.1.4",
+  "verifiedAt": "2026-12-25",
   "entities": [
     {
       "id": "club-1-fc-kaiserslautern",
@@ -7773,6 +7773,274 @@
     {
       "id": "player-ansu-fati",
       "canonicalName": "Ansu Fati",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-georginio-wijnaldum",
+      "canonicalName": "Georginio Wijnaldum",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-andrew-robertson",
+      "canonicalName": "Andrew Robertson",
+      "aliases": [
+        "Andy Robertson"
+      ],
+      "category": "player"
+    },
+    {
+      "id": "player-joel-matip",
+      "canonicalName": "Joël Matip",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-alex-oxlade-chamberlain",
+      "canonicalName": "Alex Oxlade-Chamberlain",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-loris-karius",
+      "canonicalName": "Loris Karius",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-dominic-solanke",
+      "canonicalName": "Dominic Solanke",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-ragnar-klavan",
+      "canonicalName": "Ragnar Klavan",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-alex-manninger",
+      "canonicalName": "Alex Manninger",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-bernardo-silva",
+      "canonicalName": "Bernardo Silva",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-ederson",
+      "canonicalName": "Ederson",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-kyle-walker",
+      "canonicalName": "Kyle Walker",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-riyad-mahrez",
+      "canonicalName": "Riyad Mahrez",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-leroy-sane",
+      "canonicalName": "Leroy Sané",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-ilkay-gundogan",
+      "canonicalName": "İlkay Gündoğan",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-john-stones",
+      "canonicalName": "John Stones",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-claudio-bravo",
+      "canonicalName": "Claudio Bravo",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-benjamin-mendy",
+      "canonicalName": "Benjamin Mendy",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-danilo",
+      "canonicalName": "Danilo",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-nolito",
+      "canonicalName": "Nolito",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-douglas-luiz",
+      "canonicalName": "Douglas Luiz",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-aaron-mooy",
+      "canonicalName": "Aaron Mooy",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-pablo-mari",
+      "canonicalName": "Pablo Marí",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-geronimo-rulli",
+      "canonicalName": "Gerónimo Rulli",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-marlos-moreno",
+      "canonicalName": "Marlos Moreno",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-philippe-sandler",
+      "canonicalName": "Philippe Sandler",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-daniel-arzani",
+      "canonicalName": "Daniel Arzani",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-olarenwaju-kayode",
+      "canonicalName": "Olarenwaju Kayode",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-uriel-antuna",
+      "canonicalName": "Uriel Antuna",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-luka-ilic",
+      "canonicalName": "Luka Ilić",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-sebastien-haller",
+      "canonicalName": "Sébastien Haller",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-jack-wilshere",
+      "canonicalName": "Jack Wilshere",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-lukasz-fabianski",
+      "canonicalName": "Łukasz Fabiański",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-felipe-anderson",
+      "canonicalName": "Felipe Anderson",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-andriy-yarmolenko",
+      "canonicalName": "Andriy Yarmolenko",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-pablo-fornals",
+      "canonicalName": "Pablo Fornals",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-issa-diop",
+      "canonicalName": "Issa Diop",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-lucas-perez",
+      "canonicalName": "Lucas Pérez",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-ryan-fredericks",
+      "canonicalName": "Ryan Fredericks",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-fabian-balbuena",
+      "canonicalName": "Fabián Balbuena",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-carlos-sanchez",
+      "canonicalName": "Carlos Sánchez",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-albian-ajeti",
+      "canonicalName": "Albian Ajeti",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-david-martin",
+      "canonicalName": "David Martin",
+      "aliases": [],
+      "category": "player"
+    },
+    {
+      "id": "player-roberto-jimenez",
+      "canonicalName": "Roberto Jiménez",
+      "aliases": [
+        "Roberto"
+      ],
+      "category": "player"
+    },
+    {
+      "id": "player-goncalo-cardoso",
+      "canonicalName": "Gonçalo Cardoso",
       "aliases": [],
       "category": "player"
     }

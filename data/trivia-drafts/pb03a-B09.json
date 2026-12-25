@@ -270,13 +270,13 @@
     },
     {
       "batchLine": 2,
-      "status": "hold",
-      "id": "prompt-liverpool-summer-signings-2015-2017",
-      "auditStatus": "HOLD",
-      "auditedBy": "claude-opus-5-5",
-      "auditedAt": "2026-12-19",
-      "questionText": "Name a permanent signing for Liverpool’s men’s first team in the 2015–2017 summer windows.",
-      "cutoffNote": "English summer registrations only (2015 10 Jun–1 Sep, 2016 9 Jun–31 Aug, 2017 9 Jun–31 Aug). Include free transfers and permanent conversions effective in-window. Count senior permanent signings even if immediately loaned out. Exclude signings the club announced for the academy or under-23 squad (including U21s), academy promotions, incoming loans, loan returns and later registrations. Origi signed in 2014 and Grujić in January 2016. Their summer loan returns do not count. Count Awoniyi (31 Aug 2015, loaned to FSV Frankfurt). Lennon and Adekanye joined the academy. Allan is pending: PLACEHOLDER until his registration time on 1–2 Sep 2015 is confirmed.",
+      "status": "merged",
+      "id": "prompt-liverpool-summer-signings-2016-2017",
+      "auditStatus": "PASS",
+      "auditedBy": "antigravity/gemini-4-neon (high)",
+      "auditedAt": "2026-12-25",
+      "questionText": "Name a permanent or loan signing for Liverpool’s men’s first team in the 2016 and 2017 summer windows.",
+      "cutoffNote": "English summer registrations only (2016 9 Jun–31 Aug, 2017 9 Jun–31 Aug). Loans, free transfers and permanent conversions count, and so does a signing loaned straight out. Exclude loan returns, academy promotions, later registrations and signings for the academy or under-23 squad.",
       "category": "transfer",
       "answerEntityType": "player",
       "modePools": [
@@ -465,36 +465,29 @@
         {
           "canonicalName": "Alex Oxlade-Chamberlain",
           "aliases": [],
-          "rarityTier": "outside_box",
-          "seedPickCount": 109,
+          "rarityTier": "inside_box",
+          "seedPickCount": 230,
           "hintEra": "Summer 2017"
         },
         {
           "canonicalName": "Loris Karius",
           "aliases": [],
           "rarityTier": "outside_box",
-          "seedPickCount": 106,
+          "seedPickCount": 109,
           "hintEra": "Summer 2016"
-        },
-        {
-          "canonicalName": "Nathaniel Clyne",
-          "aliases": [],
-          "rarityTier": "screamer",
-          "seedPickCount": 40,
-          "hintEra": "Summer 2015"
         },
         {
           "canonicalName": "Dominic Solanke",
           "aliases": [],
-          "rarityTier": "screamer",
-          "seedPickCount": 39,
+          "rarityTier": "outside_box",
+          "seedPickCount": 92,
           "hintEra": "Summer 2017"
         },
         {
           "canonicalName": "Ragnar Klavan",
           "aliases": [],
-          "rarityTier": "half_field",
-          "seedPickCount": 9,
+          "rarityTier": "screamer",
+          "seedPickCount": 40,
           "hintEra": "Summer 2016"
         },
         {
@@ -503,73 +496,22 @@
           "rarityTier": "half_field",
           "seedPickCount": 8,
           "hintEra": "Summer 2016"
-        },
-        {
-          "canonicalName": "Roberto Firmino",
-          "aliases": [],
-          "rarityTier": "tap_in",
-          "seedPickCount": 490,
-          "hintEra": "Summer 2015"
-        },
-        {
-          "canonicalName": "James Milner",
-          "aliases": [],
-          "rarityTier": "inside_box",
-          "seedPickCount": 231,
-          "hintEra": "Summer 2015"
-        },
-        {
-          "canonicalName": "Joe Gomez",
-          "aliases": [],
-          "rarityTier": "inside_box",
-          "seedPickCount": 190,
-          "hintEra": "Summer 2015"
-        },
-        {
-          "canonicalName": "Christian Benteke",
-          "aliases": [],
-          "rarityTier": "outside_box",
-          "seedPickCount": 91,
-          "hintEra": "Summer 2015"
-        },
-        {
-          "canonicalName": "Danny Ings",
-          "aliases": [],
-          "rarityTier": "outside_box",
-          "seedPickCount": 77,
-          "hintEra": "Summer 2015"
-        },
-        {
-          "canonicalName": "Ádám Bogdán",
-          "aliases": [],
-          "rarityTier": "half_field",
-          "seedPickCount": 5,
-          "hintEra": "Summer 2015"
-        },
-        {
-          "canonicalName": "Taiwo Awoniyi",
-          "aliases": [
-            "Awoniyi"
-          ],
-          "rarityTier": "half_field",
-          "seedPickCount": 6,
-          "hintEra": "Summer 2015"
         }
       ],
       "redraftedBy": "codex/gpt-6.3-astra",
-      "needsCorrectionReaudit": true,
       "correctedBy": "claude-opus-5-5",
       "correctedAt": "2026-12-20",
-      "holdReason": "PLACEHOLDER — Owner-rule correction HOLD (2026-12-20). Awoniyi was appended as answer 18 under the owner rule of 20 Dec 2026. Allan Rodrigues de Souza is now ambiguous on squad (three U21 friendlies plus the first-team Helsinki trip), so he counts if his registration fell inside the 2015 window. The window is unproven: Sky Sports (2 Sep 2015) says Liverpool submitted the paperwork on Tuesday 1 Sep, deadline day, but gives no time against the 18:00 deadline; lfchistory and the club notice header date the deal 2 Sep; the Wikipedia 2015–16 table omits him. Sky's 2015 ins-and-outs list is the same outlet and not independent. A Premier League registration record (or an equivalent league transfer list) placing his registration by 18:00 on 1 Sep 2015 is needed. If found, append him as answer 19; if it shows a later registration, exclude him on the window.",
-      "ownerRuleNote": "Owner decision 24 December 2026: incoming loans count and HOLD is only for window disputes. Allan stays disputed on the window, so the HOLD stands. Check incoming loans before release."
+      "ownerRuleNote": "Owner decision 24 December 2026: incoming loans count and HOLD is only for window disputes. Allan stays disputed on the window, so the HOLD stands. Check incoming loans before release.",
+      "previousHoldReason": "PLACEHOLDER — Owner-rule correction HOLD (2026-12-20). Awoniyi was appended as answer 18 under the owner rule of 20 Dec 2026. Allan Rodrigues de Souza is now ambiguous on squad (three U21 friendlies plus the first-team Helsinki trip), so he counts if his registration fell inside the 2015 window. The window is unproven: Sky Sports (2 Sep 2015) says Liverpool submitted the paperwork on Tuesday 1 Sep, deadline day, but gives no time against the 18:00 deadline; lfchistory and the club notice header date the deal 2 Sep; the Wikipedia 2015–16 table omits him. Sky's 2015 ins-and-outs list is the same outlet and not independent. A Premier League registration record (or an equivalent league transfer list) placing his registration by 18:00 on 1 Sep 2015 is needed. If found, append him as answer 19; if it shows a later registration, exclude him on the window.",
+      "mergedAt": "2026-12-25",
+      "curationDecisions": "The summer 2015 window is left out because Allan Rodrigues de Souza’s registration time on 1 Sep 2015 is disputed. Grujić (signed January 2016) returned from loan and does not count. Van Dijk registered in January 2018."
     },
     {
       "batchLine": 3,
-      "status": "needs-research",
-      "holdReason": "PLACEHOLDER — The 2016 and 2017 “EDS, Academy and other” tables do not distinguish development contracts from senior purchases sent on loan. Resolve Mooy, Rulli, Marí, Luiz, Antuna, Ilić and Kayode individually before treating the first-team rows as complete.",
+      "status": "merged",
       "id": "prompt-manchester-city-summer-signings-2016-2018",
-      "questionText": "Name a permanent signing for Manchester City’s men’s first team in the 2016–2018 summer windows.",
-      "cutoffNote": "English summer registrations only (2016 9 Jun–31 Aug, 2017 9 Jun–31 Aug, 2018 17 May–9 Aug). Include free transfers and permanent conversions effective in-window. Count senior permanent signings even if immediately loaned out. Exclude signings assigned to the academy or under-23 squad (including U21s), academy promotions, incoming loans, loan returns and later registrations. Count Moreno despite the Deportivo loan and Sandler as a senior arrival. Exclude Gabriel Jesus (January 2017), Gomes and Arzani (academy).",
+      "questionText": "Name a permanent or loan signing for Manchester City’s men’s first team in the 2016–2018 summer windows.",
+      "cutoffNote": "English summer registrations only (2016 9 Jun–31 Aug, 2017 9 Jun–31 Aug, 2018 17 May–9 Aug). Loans, free transfers and permanent conversions count, and so does a signing loaned straight out. Exclude loan returns, academy promotions, later registrations and signings for the academy or under-23 squad.",
       "category": "transfer",
       "answerEntityType": "player",
       "modePools": [
@@ -674,6 +616,30 @@
           "title": "The origins of the transfer window system",
           "accessedAt": "2026-12-19",
           "proves": "League history gives the 9 June opening and the traditional 31 August deadline before the 2018 change."
+        },
+        {
+          "url": "https://www.mancity.com/meta/media/eltniv3k/2016-mancity-annual-and-financial-report.pdf",
+          "title": "Added for the 25 December 2026 merge",
+          "accessedAt": "2026-12-25",
+          "proves": "See curationDecisions."
+        },
+        {
+          "url": "https://www.mancity.com/meta/media/frnny0dk/2017-mancity-annual-and-financial-report.pdf",
+          "title": "Added for the 25 December 2026 merge",
+          "accessedAt": "2026-12-25",
+          "proves": "See curationDecisions."
+        },
+        {
+          "url": "https://www.mancity.com/meta/media/s5jn3l5f/2018-mancity-financial-report.pdf",
+          "title": "Added for the 25 December 2026 merge",
+          "accessedAt": "2026-12-25",
+          "proves": "See curationDecisions."
+        },
+        {
+          "url": "https://www.mancity.com/meta/media/fffhltwo/2019-mancity-financial-report.pdf",
+          "title": "Added for the 25 December 2026 merge",
+          "accessedAt": "2026-12-25",
+          "proves": "See curationDecisions."
         }
       ],
       "answers": [
@@ -701,82 +667,144 @@
         {
           "canonicalName": "Riyad Mahrez",
           "aliases": [],
-          "rarityTier": "inside_box",
-          "seedPickCount": 248,
+          "rarityTier": "tap_in",
+          "seedPickCount": 467,
           "hintEra": "Summer 2018"
         },
         {
           "canonicalName": "Leroy Sané",
           "aliases": [],
           "rarityTier": "inside_box",
-          "seedPickCount": 239,
+          "seedPickCount": 248,
           "hintEra": "Summer 2016"
         },
         {
           "canonicalName": "İlkay Gündoğan",
+          "aliases": [],
+          "rarityTier": "inside_box",
+          "seedPickCount": 239,
+          "hintEra": "Summer 2016"
+        },
+        {
+          "canonicalName": "John Stones",
+          "aliases": [],
+          "rarityTier": "inside_box",
+          "seedPickCount": 230,
+          "hintEra": "Summer 2016"
+        },
+        {
+          "canonicalName": "Oleksandr Zinchenko",
+          "aliases": [],
+          "rarityTier": "inside_box",
+          "seedPickCount": 221,
+          "hintEra": "Summer 2016"
+        },
+        {
+          "canonicalName": "Claudio Bravo",
           "aliases": [],
           "rarityTier": "outside_box",
           "seedPickCount": 109,
           "hintEra": "Summer 2016"
         },
         {
-          "canonicalName": "John Stones",
+          "canonicalName": "Benjamin Mendy",
           "aliases": [],
           "rarityTier": "outside_box",
           "seedPickCount": 106,
-          "hintEra": "Summer 2016"
+          "hintEra": "Summer 2017"
         },
         {
-          "canonicalName": "Oleksandr Zinchenko",
+          "canonicalName": "Danilo",
           "aliases": [],
           "rarityTier": "outside_box",
           "seedPickCount": 103,
-          "hintEra": "Summer 2016"
+          "hintEra": "Summer 2017"
         },
         {
-          "canonicalName": "Claudio Bravo",
+          "canonicalName": "Nolito",
           "aliases": [],
           "rarityTier": "screamer",
           "seedPickCount": 40,
           "hintEra": "Summer 2016"
         },
         {
-          "canonicalName": "Benjamin Mendy",
+          "canonicalName": "Douglas Luiz",
           "aliases": [],
           "rarityTier": "screamer",
           "seedPickCount": 39,
           "hintEra": "Summer 2017"
         },
         {
-          "canonicalName": "Danilo",
+          "canonicalName": "Aaron Mooy",
           "aliases": [],
-          "rarityTier": "half_field",
-          "seedPickCount": 9,
-          "hintEra": "Summer 2017"
+          "rarityTier": "screamer",
+          "seedPickCount": 38,
+          "hintEra": "Summer 2016"
         },
         {
-          "canonicalName": "Nolito",
+          "canonicalName": "Pablo Marí",
           "aliases": [],
-          "rarityTier": "half_field",
-          "seedPickCount": 8,
+          "rarityTier": "screamer",
+          "seedPickCount": 36,
+          "hintEra": "Summer 2016"
+        },
+        {
+          "canonicalName": "Gerónimo Rulli",
+          "aliases": [],
+          "rarityTier": "screamer",
+          "seedPickCount": 35,
           "hintEra": "Summer 2016"
         },
         {
           "canonicalName": "Marlos Moreno",
           "aliases": [],
           "rarityTier": "half_field",
-          "seedPickCount": 6,
+          "seedPickCount": 9,
           "hintEra": "Summer 2016"
         },
         {
           "canonicalName": "Philippe Sandler",
           "aliases": [],
           "rarityTier": "half_field",
-          "seedPickCount": 4,
+          "seedPickCount": 8,
           "hintEra": "Summer 2018"
+        },
+        {
+          "canonicalName": "Daniel Arzani",
+          "aliases": [],
+          "rarityTier": "half_field",
+          "seedPickCount": 7,
+          "hintEra": "Summer 2018"
+        },
+        {
+          "canonicalName": "Olarenwaju Kayode",
+          "aliases": [],
+          "rarityTier": "half_field",
+          "seedPickCount": 5,
+          "hintEra": "Summer 2017"
+        },
+        {
+          "canonicalName": "Uriel Antuna",
+          "aliases": [],
+          "rarityTier": "half_field",
+          "seedPickCount": 3,
+          "hintEra": "Summer 2017"
+        },
+        {
+          "canonicalName": "Luka Ilić",
+          "aliases": [],
+          "rarityTier": "half_field",
+          "seedPickCount": 2,
+          "hintEra": "Summer 2017"
         }
       ],
-      "ownerRuleNote": "Owner decision 24 December 2026: incoming loans count and HOLD is only for window disputes. Squad ambiguity no longer holds this prompt. Mooy, Rulli, Marí, Luiz, Antuna, Luka Ilić and Kayode count unless a City record places them in the EDS or academy. The youth arrivals (e.g. Garré, Eric García, Ivan Ilić, Aminu) still need a City record or a registration-date check before the set is complete."
+      "ownerRuleNote": "Owner decision 24 December 2026: incoming loans count and HOLD is only for window disputes. Squad ambiguity no longer holds this prompt. Mooy, Rulli, Marí, Luiz, Antuna, Luka Ilić and Kayode count unless a City record places them in the EDS or academy. The youth arrivals (e.g. Garré, Eric García, Ivan Ilić, Aminu) still need a City record or a registration-date check before the set is complete.",
+      "previousHoldReason": "PLACEHOLDER — The 2016 and 2017 “EDS, Academy and other” tables do not distinguish development contracts from senior purchases sent on loan. Resolve Mooy, Rulli, Marí, Luiz, Antuna, Ilić and Kayode individually before treating the first-team rows as complete.",
+      "mergedAt": "2026-12-25",
+      "curationDecisions": "The club’s annual reports (2016 p. 66, 2017 p. 70, 2018 p. 39, “Events after the reporting date”) name Rulli, Moreno, Luiz, Kayode, Luka Ilić, Antuna and Arzani beside the senior arrivals. Mooy is in the league’s 2016 list and the 2017 report (p. 33). The 2019 report (p. 47) records the sale of Marí’s registration. Count Sandler. Exclude Gabriel Jesus (registered January 2017), Ivan Ilić (agreed at 16 in 2017, absent from the league’s 2017/18 and 2018/19 retained lists, first listed in 2019/20), Aminu (transfer dated 10 Aug 2018, after the window) and Braaf (31 Aug 2018). Garré, Lorenzo González, Eric García and Knight first appear as scholars in the league’s retained lists, and Moulden joined the academy at 14. Exclude Claudio Gomes and Bernabé, whom club pages from 2018/19 describe as EDS or academy players. Those two pages refuse automated reading and were checked through search excerpts only.",
+      "auditStatus": "PASS",
+      "auditedBy": "antigravity/gemini-4-neon (high)",
+      "auditedAt": "2026-12-25"
     },
     {
       "batchLine": 4,
@@ -1835,11 +1863,10 @@
     },
     {
       "batchLine": 8,
-      "status": "hold",
-      "holdReason": "PLACEHOLDER — Souček is provisionally included because the league explicitly counts him in the summer window. The club dates completion to 24 July 2020, before the 27 July opening. Confirm effective registration to settle 16 versus 17 answers.",
-      "id": "prompt-west-ham-united-summer-signings-2018-2020",
-      "questionText": "Name a permanent signing for West Ham United’s men’s first team in the 2018–2020 summer windows.",
-      "cutoffNote": "English summer registrations only (2018 17 May–9 Aug, 2019 16 May–8 Aug, 2020 27 Jul–5 Oct, EFL deals through 16 Oct). Include free transfers and permanent conversions effective in-window. Count senior permanent signings even if immediately loaned out. Exclude signings assigned to the academy or under-23 squad (including U21s), academy promotions, incoming loans, loan returns and later registrations. Count Cardoso. Exclude Silva, Nebyla and Ashley as development recruits and Dawson and Benrahma as incoming loans.",
+      "status": "merged",
+      "id": "prompt-west-ham-united-summer-signings-2018-2019",
+      "questionText": "Name a permanent or loan signing for West Ham United’s men’s first team in the 2018 and 2019 summer windows.",
+      "cutoffNote": "English summer registrations only (2018 17 May–9 Aug, 2019 16 May–8 Aug). Loans, free transfers and permanent conversions count, and so does a signing loaned straight out. Exclude loan returns, academy promotions, later registrations and signings for the academy or under-23 squad.",
       "category": "transfer",
       "answerEntityType": "player",
       "modePools": [
@@ -1938,6 +1965,12 @@
           "title": "West Ham sign Soucek on permanent deal",
           "accessedAt": "2026-12-19",
           "proves": "24 July announcement expressly counts Souček as the first summer addition."
+        },
+        {
+          "url": "https://www.whufc.com/en/news/hammers-youngster-nebyla-sets-big-targets-2019",
+          "title": "Added for the 25 December 2026 merge",
+          "accessedAt": "2026-12-25",
+          "proves": "See curationDecisions."
         }
       ],
       "answers": [
@@ -1956,17 +1989,10 @@
           "hintEra": "Summer 2018"
         },
         {
-          "canonicalName": "Tomáš Souček",
-          "aliases": [],
-          "rarityTier": "tap_in",
-          "seedPickCount": 500,
-          "hintEra": "Summer 2020"
-        },
-        {
           "canonicalName": "Łukasz Fabiański",
           "aliases": [],
           "rarityTier": "tap_in",
-          "seedPickCount": 467,
+          "seedPickCount": 500,
           "hintEra": "Summer 2018"
         },
         {
@@ -1984,73 +2010,68 @@
           "hintEra": "Summer 2018"
         },
         {
-          "canonicalName": "Vladimír Coufal",
+          "canonicalName": "Pablo Fornals",
           "aliases": [],
           "rarityTier": "inside_box",
           "seedPickCount": 230,
-          "hintEra": "Summer 2020"
-        },
-        {
-          "canonicalName": "Pablo Fornals",
-          "aliases": [],
-          "rarityTier": "outside_box",
-          "seedPickCount": 109,
           "hintEra": "Summer 2019"
         },
         {
           "canonicalName": "Issa Diop",
           "aliases": [],
           "rarityTier": "outside_box",
-          "seedPickCount": 106,
+          "seedPickCount": 109,
           "hintEra": "Summer 2018"
         },
         {
           "canonicalName": "Lucas Pérez",
           "aliases": [],
           "rarityTier": "outside_box",
-          "seedPickCount": 103,
+          "seedPickCount": 106,
           "hintEra": "Summer 2018"
         },
         {
           "canonicalName": "Ryan Fredericks",
           "aliases": [],
-          "rarityTier": "screamer",
-          "seedPickCount": 40,
+          "rarityTier": "outside_box",
+          "seedPickCount": 103,
           "hintEra": "Summer 2018"
         },
         {
           "canonicalName": "Fabián Balbuena",
           "aliases": [],
           "rarityTier": "screamer",
-          "seedPickCount": 39,
+          "seedPickCount": 40,
           "hintEra": "Summer 2018"
         },
         {
           "canonicalName": "Carlos Sánchez",
           "aliases": [],
           "rarityTier": "screamer",
-          "seedPickCount": 38,
+          "seedPickCount": 39,
           "hintEra": "Summer 2018"
         },
         {
           "canonicalName": "Albian Ajeti",
           "aliases": [],
-          "rarityTier": "half_field",
-          "seedPickCount": 9,
+          "rarityTier": "screamer",
+          "seedPickCount": 38,
           "hintEra": "Summer 2019"
         },
         {
           "canonicalName": "David Martin",
           "aliases": [],
           "rarityTier": "half_field",
-          "seedPickCount": 8,
+          "seedPickCount": 9,
           "hintEra": "Summer 2019"
         },
         {
-          "canonicalName": "Roberto (West Ham)",
-          "aliases": [],
+          "canonicalName": "Roberto Jiménez",
+          "aliases": [
+            "Roberto"
+          ],
           "rarityTier": "half_field",
-          "seedPickCount": 7,
+          "seedPickCount": 8,
           "hintEra": "Summer 2019"
         },
         {
@@ -2061,7 +2082,13 @@
           "hintEra": "Summer 2019"
         }
       ],
-      "ownerRuleNote": "Owner decision 24 December 2026: incoming loans count and HOLD is only for window disputes. Souček stays disputed on the window, so the HOLD stands. When it is lifted, add the 2020 loans Dawson and Benrahma after audit."
+      "ownerRuleNote": "Owner decision 24 December 2026: incoming loans count and HOLD is only for window disputes. Souček stays disputed on the window, so the HOLD stands. When it is lifted, add the 2020 loans Dawson and Benrahma after audit.",
+      "previousHoldReason": "PLACEHOLDER — Souček is provisionally included because the league explicitly counts him in the summer window. The club dates completion to 24 July 2020, before the 27 July opening. Confirm effective registration to settle 16 versus 17 answers.",
+      "mergedAt": "2026-12-25",
+      "curationDecisions": "The summer 2020 window is left out because the date of Souček’s permanent registration is disputed. Count Cardoso. Exclude Xande Silva (academy director: joined the U23 group), Nebyla (academy scholarship, 2018) and Veliky (scholar in the league’s 2019/20 retained list).",
+      "auditStatus": "PASS",
+      "auditedBy": "antigravity/gemini-4-neon (high)",
+      "auditedAt": "2026-12-25"
     },
     {
       "batchLine": 9,

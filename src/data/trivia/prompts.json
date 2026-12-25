@@ -1,6 +1,6 @@
 {
-  "version": "1.1.3",
-  "verifiedAt": "2026-12-24",
+  "version": "1.1.4",
+  "verifiedAt": "2026-12-25",
   "prompts": [
     {
       "id": "prompt-wc-winners",
@@ -16249,6 +16249,407 @@
           "rarityTier": "screamer",
           "seedPickCount": 24,
           "hintEra": "Summer 2023"
+        }
+      ]
+    },
+    {
+      "id": "prompt-liverpool-summer-signings-2016-2017",
+      "questionText": "Name a permanent or loan signing for Liverpool’s men’s first team in the 2016 and 2017 summer windows.",
+      "cutoffNote": "English summer registrations only (2016 9 Jun–31 Aug, 2017 9 Jun–31 Aug). Loans, free transfers and permanent conversions count, and so does a signing loaned straight out. Exclude loan returns, academy promotions, later registrations and signings for the academy or under-23 squad.",
+      "context": {
+        "gender": "men",
+        "eraFrom": 2016,
+        "eraTo": 2017
+      },
+      "category": "transfer",
+      "answerEntityType": "player",
+      "modePools": [
+        "daily",
+        "casual",
+        "ranked"
+      ],
+      "sourceNote": "Verified 2026-12-25 against Premier League summer transfer records and club records for Liverpool, 2016–2017, permanent and loan first-team registrations (https://www.premierleague.com/en/news/61463, https://www.premierleague.com/en/news/397434, https://www.premierleague.com/en/news/464696, https://www.premierleague.com/en/news/422514, https://www.premierleague.com/en/news/60258, https://www.skysports.com/football/news/10280331/when-does-the-transfer-window-open, https://en.wikipedia.org/wiki/2016%E2%80%9317_Liverpool_F.C._season, https://en.wikipedia.org/wiki/2017%E2%80%9318_Liverpool_F.C._season). The rarityTier and seedPickCount values are editorial placeholders. Curation decisions: The summer 2015 window is left out because Allan Rodrigues de Souza’s registration time on 1 Sep 2015 is disputed. Grujić (signed January 2016) returned from loan and does not count. Van Dijk registered in January 2018.",
+      "verifiedAt": "2026-12-25",
+      "answers": [
+        {
+          "canonicalName": "Mohamed Salah",
+          "aliases": [
+            "Mo Salah",
+            "Salah"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 566,
+          "hintEra": "Summer 2017"
+        },
+        {
+          "canonicalName": "Sadio Mané",
+          "aliases": [
+            "Mane"
+          ],
+          "rarityTier": "tap_in",
+          "seedPickCount": 533,
+          "hintEra": "Summer 2016"
+        },
+        {
+          "canonicalName": "Georginio Wijnaldum",
+          "aliases": [],
+          "rarityTier": "tap_in",
+          "seedPickCount": 500,
+          "hintEra": "Summer 2016"
+        },
+        {
+          "canonicalName": "Andrew Robertson",
+          "aliases": [
+            "Andy Robertson"
+          ],
+          "rarityTier": "inside_box",
+          "seedPickCount": 248,
+          "hintEra": "Summer 2017"
+        },
+        {
+          "canonicalName": "Joël Matip",
+          "aliases": [],
+          "rarityTier": "inside_box",
+          "seedPickCount": 239,
+          "hintEra": "Summer 2016"
+        },
+        {
+          "canonicalName": "Alex Oxlade-Chamberlain",
+          "aliases": [],
+          "rarityTier": "inside_box",
+          "seedPickCount": 230,
+          "hintEra": "Summer 2017"
+        },
+        {
+          "canonicalName": "Loris Karius",
+          "aliases": [],
+          "rarityTier": "outside_box",
+          "seedPickCount": 109,
+          "hintEra": "Summer 2016"
+        },
+        {
+          "canonicalName": "Dominic Solanke",
+          "aliases": [],
+          "rarityTier": "outside_box",
+          "seedPickCount": 92,
+          "hintEra": "Summer 2017"
+        },
+        {
+          "canonicalName": "Ragnar Klavan",
+          "aliases": [],
+          "rarityTier": "screamer",
+          "seedPickCount": 40,
+          "hintEra": "Summer 2016"
+        },
+        {
+          "canonicalName": "Alex Manninger",
+          "aliases": [],
+          "rarityTier": "half_field",
+          "seedPickCount": 8,
+          "hintEra": "Summer 2016"
+        }
+      ]
+    },
+    {
+      "id": "prompt-manchester-city-summer-signings-2016-2018",
+      "questionText": "Name a permanent or loan signing for Manchester City’s men’s first team in the 2016–2018 summer windows.",
+      "cutoffNote": "English summer registrations only (2016 9 Jun–31 Aug, 2017 9 Jun–31 Aug, 2018 17 May–9 Aug). Loans, free transfers and permanent conversions count, and so does a signing loaned straight out. Exclude loan returns, academy promotions, later registrations and signings for the academy or under-23 squad.",
+      "context": {
+        "gender": "men",
+        "eraFrom": 2016,
+        "eraTo": 2018
+      },
+      "category": "transfer",
+      "answerEntityType": "player",
+      "modePools": [
+        "daily",
+        "casual",
+        "ranked"
+      ],
+      "sourceNote": "Verified 2026-12-25 against Premier League summer transfer records and club records for Manchester City, 2016–2018, permanent and loan first-team registrations (https://www.premierleague.com/en/news/61463, https://www.premierleague.com/en/news/397434, https://www.premierleague.com/en/news/667700, https://www.premierleague.com/en/news/464696, https://www.premierleague.com/en/news/690895, https://www.premierleague.com/en/news/60258, https://www.skysports.com/football/news/10280331/when-does-the-transfer-window-open, https://www.mancity.com/meta/media/eltniv3k/2016-mancity-annual-and-financial-report.pdf, https://www.mancity.com/meta/media/frnny0dk/2017-mancity-annual-and-financial-report.pdf, https://www.mancity.com/meta/media/s5jn3l5f/2018-mancity-financial-report.pdf, https://www.mancity.com/meta/media/fffhltwo/2019-mancity-financial-report.pdf, https://www.mancity.com/news/mens/ilkay-gundogan-leaving-manchester-city-63823361, https://en.wikipedia.org/wiki/2016%E2%80%9317_Manchester_City_F.C._season, https://en.wikipedia.org/wiki/2017%E2%80%9318_Manchester_City_F.C._season, https://en.wikipedia.org/wiki/2018%E2%80%9319_Manchester_City_F.C._season, https://www.premierleague.com/en/news/408901, https://www.premierleague.com/en/news/698775, https://www.premierleague.com/en/news/1238361, https://www.premierleague.com/en/news/1697050, https://www.mancity.com/news/first-team/first-team-news/2018/november/man-city-who-is-claudio-gomes, https://www.mancity.com/news/first%20team/first%20team%20news/2019/february/man%20city%20carabao%20cup%20academy%20players). The rarityTier and seedPickCount values are editorial placeholders. Curation decisions: The club’s annual reports (2016 p. 66, 2017 p. 70, 2018 p. 39, “Events after the reporting date”) name Rulli, Moreno, Luiz, Kayode, Luka Ilić, Antuna and Arzani beside the senior arrivals. Mooy is in the league’s 2016 list and the 2017 report (p. 33). The 2019 report (p. 47) records the sale of Marí’s registration. Count Sandler. Exclude Gabriel Jesus (registered January 2017), Ivan Ilić (agreed at 16 in 2017, absent from the league’s 2017/18 and 2018/19 retained lists, first listed in 2019/20), Aminu (transfer dated 10 Aug 2018, after the window) and Braaf (31 Aug 2018). Garré, Lorenzo González, Eric García and Knight first appear as scholars in the league’s retained lists, and Moulden joined the academy at 14. Exclude Claudio Gomes and Bernabé, whom club pages from 2018/19 describe as EDS or academy players. Those two pages refuse automated reading and were checked through search excerpts only.",
+      "verifiedAt": "2026-12-25",
+      "answers": [
+        {
+          "canonicalName": "Bernardo Silva",
+          "aliases": [],
+          "rarityTier": "tap_in",
+          "seedPickCount": 566,
+          "hintEra": "Summer 2017"
+        },
+        {
+          "canonicalName": "Ederson",
+          "aliases": [],
+          "rarityTier": "tap_in",
+          "seedPickCount": 533,
+          "hintEra": "Summer 2017"
+        },
+        {
+          "canonicalName": "Kyle Walker",
+          "aliases": [],
+          "rarityTier": "tap_in",
+          "seedPickCount": 500,
+          "hintEra": "Summer 2017"
+        },
+        {
+          "canonicalName": "Riyad Mahrez",
+          "aliases": [],
+          "rarityTier": "tap_in",
+          "seedPickCount": 467,
+          "hintEra": "Summer 2018"
+        },
+        {
+          "canonicalName": "Leroy Sané",
+          "aliases": [],
+          "rarityTier": "inside_box",
+          "seedPickCount": 248,
+          "hintEra": "Summer 2016"
+        },
+        {
+          "canonicalName": "İlkay Gündoğan",
+          "aliases": [],
+          "rarityTier": "inside_box",
+          "seedPickCount": 239,
+          "hintEra": "Summer 2016"
+        },
+        {
+          "canonicalName": "John Stones",
+          "aliases": [],
+          "rarityTier": "inside_box",
+          "seedPickCount": 230,
+          "hintEra": "Summer 2016"
+        },
+        {
+          "canonicalName": "Oleksandr Zinchenko",
+          "aliases": [],
+          "rarityTier": "inside_box",
+          "seedPickCount": 221,
+          "hintEra": "Summer 2016"
+        },
+        {
+          "canonicalName": "Claudio Bravo",
+          "aliases": [],
+          "rarityTier": "outside_box",
+          "seedPickCount": 109,
+          "hintEra": "Summer 2016"
+        },
+        {
+          "canonicalName": "Benjamin Mendy",
+          "aliases": [],
+          "rarityTier": "outside_box",
+          "seedPickCount": 106,
+          "hintEra": "Summer 2017"
+        },
+        {
+          "canonicalName": "Danilo",
+          "aliases": [],
+          "rarityTier": "outside_box",
+          "seedPickCount": 103,
+          "hintEra": "Summer 2017"
+        },
+        {
+          "canonicalName": "Nolito",
+          "aliases": [],
+          "rarityTier": "screamer",
+          "seedPickCount": 40,
+          "hintEra": "Summer 2016"
+        },
+        {
+          "canonicalName": "Douglas Luiz",
+          "aliases": [],
+          "rarityTier": "screamer",
+          "seedPickCount": 39,
+          "hintEra": "Summer 2017"
+        },
+        {
+          "canonicalName": "Aaron Mooy",
+          "aliases": [],
+          "rarityTier": "screamer",
+          "seedPickCount": 38,
+          "hintEra": "Summer 2016"
+        },
+        {
+          "canonicalName": "Pablo Marí",
+          "aliases": [],
+          "rarityTier": "screamer",
+          "seedPickCount": 36,
+          "hintEra": "Summer 2016"
+        },
+        {
+          "canonicalName": "Gerónimo Rulli",
+          "aliases": [],
+          "rarityTier": "screamer",
+          "seedPickCount": 35,
+          "hintEra": "Summer 2016"
+        },
+        {
+          "canonicalName": "Marlos Moreno",
+          "aliases": [],
+          "rarityTier": "half_field",
+          "seedPickCount": 9,
+          "hintEra": "Summer 2016"
+        },
+        {
+          "canonicalName": "Philippe Sandler",
+          "aliases": [],
+          "rarityTier": "half_field",
+          "seedPickCount": 8,
+          "hintEra": "Summer 2018"
+        },
+        {
+          "canonicalName": "Daniel Arzani",
+          "aliases": [],
+          "rarityTier": "half_field",
+          "seedPickCount": 7,
+          "hintEra": "Summer 2018"
+        },
+        {
+          "canonicalName": "Olarenwaju Kayode",
+          "aliases": [],
+          "rarityTier": "half_field",
+          "seedPickCount": 5,
+          "hintEra": "Summer 2017"
+        },
+        {
+          "canonicalName": "Uriel Antuna",
+          "aliases": [],
+          "rarityTier": "half_field",
+          "seedPickCount": 3,
+          "hintEra": "Summer 2017"
+        },
+        {
+          "canonicalName": "Luka Ilić",
+          "aliases": [],
+          "rarityTier": "half_field",
+          "seedPickCount": 2,
+          "hintEra": "Summer 2017"
+        }
+      ]
+    },
+    {
+      "id": "prompt-west-ham-united-summer-signings-2018-2019",
+      "questionText": "Name a permanent or loan signing for West Ham United’s men’s first team in the 2018 and 2019 summer windows.",
+      "cutoffNote": "English summer registrations only (2018 17 May–9 Aug, 2019 16 May–8 Aug). Loans, free transfers and permanent conversions count, and so does a signing loaned straight out. Exclude loan returns, academy promotions, later registrations and signings for the academy or under-23 squad.",
+      "context": {
+        "gender": "men",
+        "eraFrom": 2018,
+        "eraTo": 2019
+      },
+      "category": "transfer",
+      "answerEntityType": "player",
+      "modePools": [
+        "daily",
+        "casual",
+        "ranked"
+      ],
+      "sourceNote": "Verified 2026-12-25 against Premier League summer transfer records and club records for West Ham United, 2018–2019, permanent and loan first-team registrations (https://www.premierleague.com/en/news/667700, https://www.premierleague.com/en/news/690895, https://www.premierleague.com/en/news/1213395, https://www.premierleague.com/en/news/1220224, https://www.premierleague.com/en/news/742558, https://www.premierleague.com/en/news/1301782, https://www.skysports.com/football/news/11457806/west-ham-sign-xande-silva-from-vitoria-de-guimaraes, https://www.whufc.com/en/news/hammers-youngster-nebyla-sets-big-targets-2019, https://www.premierleague.com/en/news/1238361, https://www.premierleague.com/en/news/1697050, https://en.wikipedia.org/wiki/2018%E2%80%9319_West_Ham_United_F.C._season, https://en.wikipedia.org/wiki/2019%E2%80%9320_West_Ham_United_F.C._season). The rarityTier and seedPickCount values are editorial placeholders. Curation decisions: The summer 2020 window is left out because the date of Souček’s permanent registration is disputed. Count Cardoso. Exclude Xande Silva (academy director: joined the U23 group), Nebyla (academy scholarship, 2018) and Veliky (scholar in the league’s 2019/20 retained list).",
+      "verifiedAt": "2026-12-25",
+      "answers": [
+        {
+          "canonicalName": "Sébastien Haller",
+          "aliases": [],
+          "rarityTier": "tap_in",
+          "seedPickCount": 566,
+          "hintEra": "Summer 2019"
+        },
+        {
+          "canonicalName": "Jack Wilshere",
+          "aliases": [],
+          "rarityTier": "tap_in",
+          "seedPickCount": 533,
+          "hintEra": "Summer 2018"
+        },
+        {
+          "canonicalName": "Łukasz Fabiański",
+          "aliases": [],
+          "rarityTier": "tap_in",
+          "seedPickCount": 500,
+          "hintEra": "Summer 2018"
+        },
+        {
+          "canonicalName": "Felipe Anderson",
+          "aliases": [],
+          "rarityTier": "inside_box",
+          "seedPickCount": 248,
+          "hintEra": "Summer 2018"
+        },
+        {
+          "canonicalName": "Andriy Yarmolenko",
+          "aliases": [],
+          "rarityTier": "inside_box",
+          "seedPickCount": 239,
+          "hintEra": "Summer 2018"
+        },
+        {
+          "canonicalName": "Pablo Fornals",
+          "aliases": [],
+          "rarityTier": "inside_box",
+          "seedPickCount": 230,
+          "hintEra": "Summer 2019"
+        },
+        {
+          "canonicalName": "Issa Diop",
+          "aliases": [],
+          "rarityTier": "outside_box",
+          "seedPickCount": 109,
+          "hintEra": "Summer 2018"
+        },
+        {
+          "canonicalName": "Lucas Pérez",
+          "aliases": [],
+          "rarityTier": "outside_box",
+          "seedPickCount": 106,
+          "hintEra": "Summer 2018"
+        },
+        {
+          "canonicalName": "Ryan Fredericks",
+          "aliases": [],
+          "rarityTier": "outside_box",
+          "seedPickCount": 103,
+          "hintEra": "Summer 2018"
+        },
+        {
+          "canonicalName": "Fabián Balbuena",
+          "aliases": [],
+          "rarityTier": "screamer",
+          "seedPickCount": 40,
+          "hintEra": "Summer 2018"
+        },
+        {
+          "canonicalName": "Carlos Sánchez",
+          "aliases": [],
+          "rarityTier": "screamer",
+          "seedPickCount": 39,
+          "hintEra": "Summer 2018"
+        },
+        {
+          "canonicalName": "Albian Ajeti",
+          "aliases": [],
+          "rarityTier": "screamer",
+          "seedPickCount": 38,
+          "hintEra": "Summer 2019"
+        },
+        {
+          "canonicalName": "David Martin",
+          "aliases": [],
+          "rarityTier": "half_field",
+          "seedPickCount": 9,
+          "hintEra": "Summer 2019"
+        },
+        {
+          "canonicalName": "Roberto Jiménez",
+          "aliases": [
+            "Roberto"
+          ],
+          "rarityTier": "half_field",
+          "seedPickCount": 8,
+          "hintEra": "Summer 2019"
+        },
+        {
+          "canonicalName": "Gonçalo Cardoso",
+          "aliases": [],
+          "rarityTier": "half_field",
+          "seedPickCount": 4,
+          "hintEra": "Summer 2019"
         }
       ]
     }

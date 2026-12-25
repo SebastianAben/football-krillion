@@ -198,3 +198,15 @@ Owner decision of 2026-12-24: incoming loans count. Drafted by claude-opus-5-6, 
 Zouma: Everton lodged the deal sheet before the 17:00 deadline on 9 Aug 2018 and announced him on 10 Aug, so the window is not disputed.
 
 After the audit, the named decisions moved unchanged from `cutoffNote` to the end of `sourceNote`, because players see `cutoffNote` while answering. No answer changed.
+
+## B09 last three clubs added (v1.1.4)
+
+Owner approval of 2026-12-25: shorten Liverpool and West Ham to remove the disputed windows, and research Manchester City player by player. Drafted by claude-opus-5-6, audited independently by antigravity/gemini-4-neon (high) on 2026-12-25. Sources are in each prompt's `sourceNote`.
+
+| Prompt ID | Answers | Audit result | Corrections |
+| --- | --- | --- | --- |
+| prompt-liverpool-summer-signings-2016-2017 | 10 | PASS | none |
+| prompt-manchester-city-summer-signings-2016-2018 | 22 | PASS-WITH-CORRECTIONS, applied | Ivan Ilić removed: the league's retained lists first name him in 2019/20 ([2017/18](https://www.premierleague.com/en/news/698775), [2018/19](https://www.premierleague.com/en/news/1238361), [2019/20](https://www.premierleague.com/en/news/1697050)). Retained lists added as evidence. |
+| prompt-west-ham-united-summer-signings-2018-2019 | 15 | PASS-WITH-CORRECTIONS, applied | Broken Nebyla URL replaced, evidence added for Veliky, tracking parameter removed. |
+
+Open point: the auditor could not read mancity.com pages (HTTP 403) and asked for a citable club page before excluding Claudio Gomes. The drafter found two club pages from 2018/19, a [November 2018 profile](https://www.mancity.com/news/first-team/first-team-news/2018/november/man-city-who-is-claudio-gomes) ("a key figure in the Club's EDS squad") and a February 2019 article on academy players in the Carabao Cup. Both were seen through search excerpts only. The exclusion was not re-audited. Check the pages in a browser. If neither places him in the EDS or academy, add him.
