@@ -191,7 +191,7 @@ export function PromptCard({
         </p>
 
         {ruleNote ? (
-          <div className="flex items-baseline gap-2 rounded-[2px] border border-line border-l-[3px] border-l-gold bg-raised px-2 py-0.5 text-sm font-semibold text-fg">
+          <div className="flex items-center gap-2 rounded-[2px] border border-line border-l-[3px] border-l-gold bg-raised px-2 py-0.5 text-sm font-semibold text-fg">
             <span className="shrink-0 whitespace-nowrap text-fg-secondary">Rules</span>
             <span>{ruleNote}</span>
           </div>
