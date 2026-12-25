@@ -28,7 +28,7 @@ import {
 } from "@/engine/match";
 import {
   SYNTHETIC_FIXTURE_PROMPTS,
-  SYNTHETIC_FIXTURE_SKINS,
+  SKIN_ROSTER,
 } from "@/repositories/local";
 
 const PUBLIC_PROMPTS: readonly TriviaPromptPublic[] =
@@ -91,7 +91,7 @@ function makeSummary(mode: GameMode): MatchSummary {
     totalScore: baseScore + skinBonusScore,
     maxBaseScore: 700,
     skinBonusActive,
-    equippedSkinId: SYNTHETIC_FIXTURE_SKINS[3]!.id,
+    equippedSkinId: SKIN_ROSTER[3]!.id,
     krillCoinsEarned: 40,
     gachaTicketsEarned: 0,
     results,
@@ -108,7 +108,7 @@ describe("PB02 Check 2 — Daily & Ranked DOM integrity (no skin bonus pill, Hin
   it.each(["daily", "ranked"] as const)(
     "omits skin-bonus pill, Hint button, and extra-time chip in %s mode even with SSR/UR skin",
     (mode) => {
-      const ssrSkin = SYNTHETIC_FIXTURE_SKINS.find((s) => s.rarity === "SSR")!;
+      const ssrSkin = SKIN_ROSTER.find((s) => s.rarity === "SSR")!;
       const skinBonusActive = isSkinBonusActive(mode);
       const hintVisible = hasAvailableMatchHint(mode, ssrSkin, false);
       const extraTimeSeconds = skinBonusActive ? 2 : 0;
@@ -595,7 +595,7 @@ describe("PB02 Check 7 — Distinct miss banner titles & Post-match rare example
         <PlayLobby
           selectedMode="casual"
           onSelectMode={vi.fn()}
-          equippedSkin={SYNTHETIC_FIXTURE_SKINS[0]!}
+          equippedSkin={SKIN_ROSTER[0]!}
           dailyResetAtIso="2026-12-11T00:00:00.000Z"
           isStarting={false}
           onKickOff={vi.fn()}

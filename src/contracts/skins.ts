@@ -80,7 +80,6 @@ export interface SkinDefinition {
   readonly homageTag: string;
   readonly description: string;
   readonly isSeasonalChristmas: boolean;
-  readonly isSyntheticFixture?: boolean;
   readonly casualBonuses: readonly CasualSkinBonusEffect[];
   readonly rig: ModularSpriteRigSpec;
   readonly shardConversionValue: number;

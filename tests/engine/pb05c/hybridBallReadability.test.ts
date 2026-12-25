@@ -39,7 +39,7 @@ import {
 } from "@/engine/stage/hybridBallLook";
 import type { BallSizePx } from "@/engine/stage/pitchProjection";
 import { StadiumStageController } from "@/engine/stage/stadiumStageController";
-import { SYNTHETIC_FIXTURE_SKINS } from "@/repositories/local/syntheticFixtures";
+import { SKIN_ROSTER } from "@/repositories/local/skinRoster";
 import { decodeShippedRgbaPng } from "../decodeTestPng";
 
 const pixi = vi.hoisted(() => ({ tick: vi.fn() }));
@@ -84,7 +84,7 @@ vi.mock("@/engine/stage/optionAAtlas", async (importOriginal) => ({
 }));
 
 const TICK_MS = 1000 / 60;
-const HUMAN_RIG = SYNTHETIC_FIXTURE_SKINS.find((s) => s.rig.bodyLayer === "body_human_striker")!.rig;
+const HUMAN_RIG = SKIN_ROSTER.find((s) => s.rig.bodyLayer === "body_human_striker")!.rig;
 
 let atlasCache: LoadedOptionAAtlasSources | null = null;
 function atlas(): LoadedOptionAAtlasSources {

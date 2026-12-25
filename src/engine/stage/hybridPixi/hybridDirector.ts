@@ -198,12 +198,20 @@ export class HybridDirector {
     return sampleHybridClipFrame(s.timeline, elapsedMs, s.reducedMotion, camera, this.draw);
   }
 
+  /** When the signature starts inside a scene of #13 or #14; null when the clip has none. */
+  sceneSignatureStartMs(): number | null {
+    const { scene, signature } = this.state!;
+    return !signature?.sceneBeats?.length || scene?.closingMs === undefined ? null : scene.closingMs + (scene.signatureHoldMs ?? 0);
+  }
+
   /** #13 and #14: the skin's signature takes over the striker's closing pose, on into the epilogue. */
   private withSignature<T extends SceneSample>(shot: T, elapsedMs: number): T {
     const { scene, signature, reducedMotion } = this.state!;
     if (!signature?.sceneBeats?.length || scene?.closingMs === undefined || elapsedMs < scene.closingMs) return shot;
-    const { beat, liftM } = signatureBeatAt(signature.sceneBeats, elapsedMs - scene.closingMs, signature.durationMs);
-    const striker = { ...shot.frame.striker, frame: beat.frame, face: beat.face, y: reducedMotion ? 0 : liftM };
+    const localMs = Math.max(0, elapsedMs - this.sceneSignatureStartMs()!);
+    const { beat, liftM, xM } = signatureBeatAt(signature.sceneBeats, localMs, signature.durationMs);
+    const from = shot.frame.striker;
+    const striker = { ...from, frame: beat.frame, face: beat.face, x: from.x + (reducedMotion ? 0 : xM), y: reducedMotion ? 0 : liftM, ...(beat.wide && { shadowWidthM: 1.6, shadowDepthM: 0.72 }) };
     return { ...shot, frame: { ...shot.frame, striker } };
   }
 

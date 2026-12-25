@@ -4,7 +4,7 @@ import type { TriviaRepository } from "@/contracts/repositories";
 import type { StageCommand } from "@/contracts/stage";
 import { useMatchFlow, type UseMatchFlowOptions } from "@/components/match/useMatchFlow";
 import { ApiRequestError, type ServerMatchTiming } from "@/repositories/api/apiClient";
-import { SYNTHETIC_FIXTURE_SKINS } from "@/repositories/local";
+import { SKIN_ROSTER } from "@/repositories/local";
 import { createLocalServerStore, createServerTriviaService, isTriviaServiceError, loadCuratedDataset, type ServerTriviaStore } from "@/server/trivia";
 
 const dataset = loadCuratedDataset();
@@ -165,7 +165,7 @@ describe("the match never gets stuck", () => {
 
 describe("smaller seams", () => {
   it("a hint that arrives after the answer is still spent", async () => {
-    const skin = SYNTHETIC_FIXTURE_SKINS.find((s) => s.casualBonuses.some((b) => b.type === "match_hint"))!;
+    const skin = SKIN_ROSTER.find((s) => s.casualBonuses.some((b) => b.type === "match_hint"))!;
     const m = setup({ equippedSkin: skin });
     await m.start();
     expect(m.flow().hintVisible).toBe(true);

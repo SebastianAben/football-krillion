@@ -16,6 +16,7 @@
  * (spec §6.1): ≤ 128 NPC texture keys per clip (LRU beyond, never evicting a key drawn this frame),
  * pools of 16 on-pitch humans, 24 shadows, 8 icons.
  */
+import { isBeakHead } from "../skinAppearance";
 import type { Application } from "pixi.js";
 import type { GoalAnimationId } from "@/contracts/game";
 import type { HybridScene,SceneActor } from "../hybrid/scenes/types";
@@ -37,6 +38,7 @@ import {
   stampStrikerFrontFace,
   stampStrikerSmallFrontFace,
   RAISED_ARM_FACE,
+  dropStampedMouth,
   recolorMascotFace,
 } from "../hybrid/faceOverlay";
 import {
@@ -1068,7 +1070,10 @@ export class HybridRenderer {
       stampStrikerFrontFace(stamped, sf.face, sf.isBear, sf.lookDir, at && { ...at, fx: sf.mirror ? rw - 1 - at.fx : at.fx });
     }
     const diff = diffPatch(stamped, base);
-    if (diff && mascot && !sf.isBear) recolorMascotFace(diff.buffer, mascot.head);
+    if (diff && mascot && !sf.isBear) {
+      if (isBeakHead(mascot.head)) dropStampedMouth(diff.buffer);
+      recolorMascotFace(diff.buffer, mascot.head);
+    }
     const patch = diff ? { texture: this.textures.fromBuffer(diff.buffer), x: diff.x, y: diff.y } : null;
     this.strikerFaceEntries.set(key, patch);
     return patch;

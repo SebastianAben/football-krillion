@@ -60,7 +60,7 @@ import {
   normalizeFootballText,
   type AutocompleteEntity,
 } from "@/engine/match/normalize";
-import { SYNTHETIC_FIXTURE_SKINS } from "@/repositories/local/syntheticFixtures";
+import { SKIN_ROSTER } from "@/repositories/local/skinRoster";
 import {
   isGameMode,
   loadCuratedDataset,
@@ -852,7 +852,7 @@ export function createServerTriviaService(
 ): ServerTriviaService {
   const dataset = options.dataset ?? loadCuratedDataset();
   const store = options.store ?? createLocalServerStore();
-  const skins = options.skins ?? SYNTHETIC_FIXTURE_SKINS;
+  const skins = options.skins ?? SKIN_ROSTER;
   const injectedClock = options.now;
   const now = typeof injectedClock === "function"
     ? injectedClock

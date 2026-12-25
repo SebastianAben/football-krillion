@@ -1,13 +1,13 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { ArrowLeft } from "lucide-react";
 import type { ThemeId } from "@/contracts/game";
 import {
   resolveEffectiveSkinBonuses,
   type SkinCategory,
   type SkinDefinition,
 } from "@/contracts/skins";
-import { cleanFixtureSkinName } from "@/components/match/EquippedStrikerPlate";
 import { SKIN_RARITY_TOKENS, tintedChipBackground } from "@/ui/tokens";
 import {
   LockerRoomCanvas,
@@ -20,6 +20,7 @@ export interface LockerRoomPreviewProps {
   readonly skins: readonly SkinDefinition[];
   readonly equippedSkin: SkinDefinition;
   readonly onSelectSkin: (skin: SkinDefinition) => void;
+  readonly onBack: () => void;
   readonly theme: ThemeId;
   /** System or in-app setting, already resolved by the shell. */
   readonly reducedMotion: boolean;
@@ -36,6 +37,7 @@ export function LockerRoomPreview({
   skins,
   equippedSkin,
   onSelectSkin,
+  onBack,
   theme,
   reducedMotion,
 }: LockerRoomPreviewProps) {
@@ -48,7 +50,7 @@ export function LockerRoomPreview({
   const [announcement, setAnnouncement] = useState("");
   if (announcedId !== equippedSkin.id) {
     setAnnouncedId(equippedSkin.id);
-    setAnnouncement(`${cleanFixtureSkinName(equippedSkin.name)} equipped`);
+    setAnnouncement(`${equippedSkin.name} equipped`);
   }
 
   const handlePress = (skin: SkinDefinition) => {
@@ -58,6 +60,18 @@ export function LockerRoomPreview({
 
   return (
     <section className="locker" aria-labelledby="locker-room-title">
+      <button
+        type="button"
+        onClick={onBack}
+        aria-label="Back to main menu"
+        data-sfx="tap"
+        data-testid="locker-back"
+        className="locker__back tactile-press inline-flex h-11 items-center gap-1.5 rounded-control border border-line-strong bg-raised px-3 text-sm font-semibold text-fg"
+      >
+        <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+        Back
+      </button>
+
       <div className="locker__room">
         <LockerRoomCanvas
           ref={roomRef}
@@ -77,21 +91,21 @@ export function LockerRoomPreview({
           >
             Locker Room
           </h2>
-          <span className="notch-chip border border-line-strong bg-raised px-2 py-0.5 text-xs font-semibold text-fg-secondary">
-            Sample skins
-          </span>
         </div>
 
-        <div className="locker__cards">
-          {skins.map((skin) => (
-            <SkinCard
-              key={skin.id}
-              skin={skin}
-              dpr={dpr}
-              isEquipped={skin.id === equippedSkin.id}
-              onPress={handlePress}
-            />
-          ))}
+        <div className="locker__list">
+          <div className="locker__cards">
+            {skins.map((skin) => (
+              <SkinCard
+                key={skin.id}
+                skin={skin}
+                dpr={dpr}
+                isEquipped={skin.id === equippedSkin.id}
+                onPress={handlePress}
+              />
+            ))}
+          </div>
+          <p className="text-xs text-fg-muted">Category filters arrive in PB08.</p>
         </div>
 
         <div className="space-y-0.5 rounded-control border border-line bg-raised px-3 py-1.5 text-xs">
@@ -103,8 +117,6 @@ export function LockerRoomPreview({
           </p>
           <p className="text-fg-secondary">In Daily and Ranked: cosmetic only</p>
         </div>
-
-        <p className="text-xs text-fg-muted">Category filters arrive in PB08.</p>
       </div>
 
       <p role="status" aria-live="polite" className="sr-only">
@@ -167,7 +179,7 @@ function SkinCard({
             </span>
           </span>
           <span className="line-clamp-2 text-sm leading-tight font-semibold text-fg">
-            {cleanFixtureSkinName(skin.name)}
+            {skin.name}
           </span>
           <span className="line-clamp-2 text-xs leading-tight text-fg-muted">
             {CATEGORY_LABELS[skin.category]}

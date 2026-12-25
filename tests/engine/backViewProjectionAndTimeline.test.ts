@@ -44,7 +44,7 @@ import {
   selectKeeperSizeBucket,
   SIX_YARD_Z_M,
 } from "@/engine/stage/pitchProjection";
-import { SYNTHETIC_FIXTURE_SKINS } from "@/repositories/local/syntheticFixtures";
+import { SKIN_ROSTER } from "@/repositories/local/skinRoster";
 
 const TICK_MS = 1000 / 60;
 
@@ -336,9 +336,9 @@ describe("back-view art metadata", () => {
       expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual(cell.slice(0, 2));
       expect([asset.frameWidth, asset.frameHeight, asset.anchor.x, asset.anchor.y]).toEqual(cell);
     }
-    expect(SYNTHETIC_FIXTURE_SKINS.find(({ category }) => category === "animal_jersey")?.rig)
+    expect(SKIN_ROSTER.find(({ category }) => category === "animal_jersey")?.rig)
       .toMatchObject({ bodyLayer: "body_animal_stout", headMascotLayer: "bear_grizzly", frameHeight: 128 });
-    expect(SYNTHETIC_FIXTURE_SKINS.every(({ rig }) => rig.frameHeight === 128)).toBe(true);
+    expect(SKIN_ROSTER.every(({ rig }) => rig.frameHeight === 128)).toBe(true);
   });
 });
 

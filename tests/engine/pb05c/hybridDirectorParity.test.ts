@@ -21,7 +21,7 @@ import type { ModularSpriteRigSpec } from "@/contracts/skins";
 import type { LoadedOptionAAtlasSources, OptionAAtlasManifest } from "@/engine/stage/optionAAtlas";
 import { PixelBuffer } from "@/engine/stage/pixelArtFactory";
 import { StadiumStageController, type StageAnimationEvent } from "@/engine/stage/stadiumStageController";
-import { SYNTHETIC_FIXTURE_SKINS } from "@/repositories/local/syntheticFixtures";
+import { SKIN_ROSTER } from "@/repositories/local/skinRoster";
 import { decodeShippedRgbaPng } from "../decodeTestPng";
 
 interface GoldenEvent {
@@ -52,11 +52,11 @@ const TICK_MS = 1000 / 60;
 const roundMs = (ms: number) => Math.round(ms * 1000) / 1000;
 
 function skinRig(category: string): ModularSpriteRigSpec {
-  const skin = SYNTHETIC_FIXTURE_SKINS.find((s) => s.category === category);
+  const skin = SKIN_ROSTER.find((s) => s.category === category);
   if (!skin) throw new Error(`no ${category} skin in the catalogue`);
   return skin.rig;
 }
-const HUMAN_RIG = SYNTHETIC_FIXTURE_SKINS.find((s) => s.rig.bodyLayer === "body_human_striker")!.rig;
+const HUMAN_RIG = SKIN_ROSTER.find((s) => s.rig.bodyLayer === "body_human_striker")!.rig;
 const BEAR_RIG = skinRig("animal_jersey");
 
 let atlasCache: LoadedOptionAAtlasSources | null = null;

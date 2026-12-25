@@ -802,6 +802,8 @@ export interface StadiumThemeTextures {
   readonly strikerShadowBear: Texture;
   readonly strikerShadowsHuman: readonly [Texture, Texture, Texture];
   readonly strikerShadowsBear: readonly [Texture, Texture, Texture];
+  /** Under a striker who lies down or stands with his legs wide apart. */
+  readonly strikerShadowWide: Texture;
   /** Grounded contact shadows of the small striker art (hybrid #3, `strikerSmall.ts`). */
   readonly strikerShadowsSmall: { readonly striker: Texture; readonly bear: Texture };
   readonly keeperShadows: BackViewKeeperShadowAtlas;
@@ -2961,6 +2963,7 @@ export function buildStadiumThemeTextures(
     strikerShadowBear: strikerShadowsBear[0],
     strikerShadowsHuman,
     strikerShadowsBear,
+    strikerShadowWide: buildContactShadowTexture(88, 7, shadowHex),
     strikerShadowsSmall,
     keeperShadows,
     keeper: includeLegacyKeeperAtlas
@@ -2999,6 +3002,7 @@ export function destroyStadiumThemeTextures(
   push(textures.strikerShadowBear);
   for (const t of textures.strikerShadowsHuman) push(t);
   for (const t of textures.strikerShadowsBear) push(t);
+  push(textures.strikerShadowWide);
   push(textures.strikerShadowsSmall.striker);
   push(textures.strikerShadowsSmall.bear);
   push(textures.snowFar);

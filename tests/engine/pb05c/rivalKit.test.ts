@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { kitColourDistance, kitNeedsDarkNumber, pickRivalKit, RIVAL_KIT_MIN_DISTANCE, RIVAL_KITS } from "@/engine/stage/hybrid/rivalKit";
-import { SYNTHETIC_FIXTURE_SKINS } from "@/repositories/local/syntheticFixtures";
+import { SKIN_ROSTER } from "@/repositories/local/skinRoster";
 
 const gapTo = (team: readonly string[]) =>
   Math.min(...team.map((hex) => kitColourDistance(pickRivalKit(team).primaryHex, hex)));
@@ -21,7 +21,7 @@ describe("rival kit clash guard", () => {
   });
 
   it("keeps every shipped skin and every single-colour shirt clear of the rivals", () => {
-    for (const { rig } of SYNTHETIC_FIXTURE_SKINS) {
+    for (const { rig } of SKIN_ROSTER) {
       expect(gapTo([rig.jerseyPrimaryHex, rig.jerseySecondaryHex])).toBeGreaterThanOrEqual(RIVAL_KIT_MIN_DISTANCE);
     }
     for (let r = 0; r <= 255; r += 17) for (let g = 0; g <= 255; g += 17) for (let b = 0; b <= 255; b += 17) {

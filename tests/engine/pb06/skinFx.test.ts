@@ -7,7 +7,7 @@ import { GOAL_ANIMATIONS } from "@/contracts/game";
 import { PixelBuffer } from "@/engine/stage/pixelArtFactory";
 import { SKIN_FX, type SkinFxMoment } from "@/engine/stage/skinFx";
 import { StadiumStageController } from "@/engine/stage/stadiumStageController";
-import { SYNTHETIC_FIXTURE_SKINS as skins } from "@/repositories/local/syntheticFixtures";
+import { SKIN_ROSTER as skins } from "@/repositories/local/skinRoster";
 
 const base = "public/art/sprites/option-a/";
 const sheet = (name: string) => {

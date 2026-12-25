@@ -14,9 +14,11 @@ import { validateSignatureRegistry } from "@/engine/stage/celebrationPlan";
 import { HYBRID_SCENES } from "@/engine/stage/hybrid/scenes";
 import { PixelBuffer } from "@/engine/stage/pixelArtFactory";
 import { SIGNATURE_REGISTRY } from "@/engine/stage/signatureRegistry";
+import { SHIPPED_SIGNATURES, SIGNATURE_FRAME_PREFIX, signaturePath } from "@/engine/stage/signatureSheet";
+import { SIGNATURE_HEIGHTS, SIGNATURE_POSES } from "../../../scripts/option-a-baker/signaturePoses";
 import { StadiumStageController } from "@/engine/stage/stadiumStageController";
 import type { OptionAStrikerFrameId } from "@/engine/stage/optionAFrameIds";
-import { SYNTHETIC_FIXTURE_SKINS as skins } from "@/repositories/local/syntheticFixtures";
+import { SKIN_ROSTER as skins } from "@/repositories/local/skinRoster";
 
 const base = "public/art/sprites/option-a/";
 const json = (name: string) => JSON.parse(readFileSync(`${base}${name}.json`, "utf8"));
@@ -112,7 +114,10 @@ describe("PB06 signature hook", () => {
       expect(changes(after.map((s) => s.frame))).toEqual(["arms_wide", "arms_wide_high", "arms_rise"]);
       expect(Math.max(...after.map((s) => s.y))).toBeGreaterThan(0.4);
       // Confetti and fireworks of a Half Field goal stay.
-      expect(signed.shots.map((s) => s.confetti)).toEqual(own.shots.map((s) => s.confetti));
+      // A signature may run on longer than the clip's own ending; the shared part is the same.
+      const shared = Math.min(signed.shots.length, own.shots.length);
+      expect(shared).toBeGreaterThanOrEqual(own.shots.length);
+      expect(signed.shots.slice(0, shared).map((s) => s.confetti)).toEqual(own.shots.slice(0, shared).map((s) => s.confetti));
       expect(signed.cues.filter((c) => c === "firework_pop")).toEqual(own.cues.filter((c) => c === "firework_pop"));
     }, 60_000);
 
@@ -135,13 +140,26 @@ describe("PB06 signature hook", () => {
     expect(check({ beats: [{ atMs: 0, frame: "moonwalk" }] })).toThrow(/unknown frame/);
   });
 
-  it("the shipped registry is valid and its scene poses are baked for both bodies in #13 and #14", () => {
+  it("the shipped registry is valid and every pose of its own is baked by one skin at each size", () => {
     validateSignatureRegistry(SIGNATURE_REGISTRY);
     const closing = Object.values(HYBRID_SCENES).filter((s) => s.closingMs !== undefined);
     expect(closing.map((s) => s.sheet)).toEqual(["scene13", "scene14"]);
-    for (const hook of SIGNATURE_REGISTRY.values()) for (const { frame } of hook.sceneBeats ?? []) for (const scene of closing) {
-      const { striker, heights } = scenes[scene.clip]!;
-      for (const rig of ["striker", "bear"]) for (const h of heights) expect(striker, `${rig}:${h}:${frame}`).toHaveProperty([`${rig}:${h}:${frame}`]);
+    const isOwn = (frame: string) => frame.startsWith(SIGNATURE_FRAME_PREFIX);
+    for (const hook of SIGNATURE_REGISTRY.values()) {
+      for (const { frame } of (hook.sceneBeats ?? []).filter((b) => !isOwn(b.frame))) for (const scene of closing) {
+        const { striker, heights } = scenes[scene.clip]!;
+        for (const rig of ["striker", "bear"]) for (const h of heights) expect(striker, `${rig}:${h}:${frame}`).toHaveProperty([`${rig}:${h}:${frame}`]);
+      }
+      const own = [...hook.beats, ...(hook.sceneBeats ?? [])].map((b) => b.frame).filter(isOwn);
+      const authored = Object.values(SIGNATURE_POSES).map((poses) => new Set(poses.map(([id]) => id)));
+      expect(authored.some((ids) => own.every((frame) => ids.has(frame))), hook.celebrationId).toBe(true);
+    }
+    for (const head of SHIPPED_SIGNATURES) {
+      const cells = JSON.parse(readFileSync(`public${signaturePath(head)}.json`, "utf8"));
+      const skin = head === "human" ? "playmaker" : head;
+      for (const [id] of SIGNATURE_POSES[skin]!) for (const h of SIGNATURE_HEIGHTS) {
+        expect(cells).toHaveProperty([`${head === "bear" ? "bear" : "striker"}:${h}:${id}`]);
+      }
     }
   });
 });

@@ -1,6 +1,6 @@
 import { PIXEL_FONT_5X7_BOLD as digits } from "../stage/pixelArtFactory";
 import type { SkinDefinition } from "@/contracts/skins";
-import { isBearRig, resolveSkinAppearance } from "../stage/skinAppearance";
+import { hasBeak, isBearRig, resolveSkinAppearance } from "../stage/skinAppearance";
 import { buildHueShiftedKitRamp, hexToRgb } from "../stage/stagePalette";
 import {
   OPTION_A_JERSEY_CORAL_PACKED_INDEX as kit,
@@ -86,6 +86,7 @@ export function figure(
       if (!down) dot(a + 1, 0, 1, 1, "#9cbad4");
     }
   }
+  if (hasBeak(skin.rig)) return c.canvas;
   const mouth = bear ? 11 : dip >= 3 ? 4 : 6;
   dot(-2, mouth, 4, 1, "#411c26");
   dot(2, mouth - 1, 1, 1, "#411c26");

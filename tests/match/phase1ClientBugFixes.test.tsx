@@ -21,7 +21,7 @@ import {
 } from "@/repositories/api/apiClient";
 import {
   SYNTHETIC_FIXTURE_PROMPTS,
-  SYNTHETIC_FIXTURE_SKINS,
+  SKIN_ROSTER,
 } from "@/repositories/local";
 
 const PUBLIC_PROMPTS: readonly TriviaPromptPublic[] =
@@ -472,7 +472,7 @@ describe("Phase 1 bug fixes — client match flow, reducer & daily helpers", () 
       listRecentMatches: vi.fn(async () => []),
     };
     const triviaRepo = makeTriviaRepo();
-    const skin = SYNTHETIC_FIXTURE_SKINS[0]!;
+    const skin = SKIN_ROSTER[0]!;
 
     const { result, rerender } = renderHook(
       ({ tick }: { tick: number }) => {

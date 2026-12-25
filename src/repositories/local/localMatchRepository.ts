@@ -13,7 +13,7 @@ import type {
 import { calculateKrillCoinsReward } from "@/engine/match/casualBonus";
 import { createLocalTriviaRepository } from "./localTriviaRepository";
 import { createSafeLocalStorage, type KeyValueStore } from "./storage";
-import { SYNTHETIC_FIXTURE_SKINS } from "./syntheticFixtures";
+import { SKIN_ROSTER } from "./skinRoster";
 
 export const LOCAL_RECENT_MATCHES_STORAGE_KEY =
   "football_krillion:recent_matches:v1";
@@ -56,7 +56,7 @@ export function createLocalMatchRepository(
   store: KeyValueStore = createSafeLocalStorage()
 ): MatchRepository {
   const activeMatches = new Map<string, MatchState>();
-  const skinIndexById = new Map(SYNTHETIC_FIXTURE_SKINS.map((s) => [s.id, s]));
+  const skinIndexById = new Map(SKIN_ROSTER.map((s) => [s.id, s]));
 
   function readRecentMatches(): MatchSummary[] {
     const raw = store.getItem(LOCAL_RECENT_MATCHES_STORAGE_KEY);

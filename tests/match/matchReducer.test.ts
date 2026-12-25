@@ -18,10 +18,8 @@ import {
   toContractMatchState,
 } from "@/engine/match";
 import { createLocalTriviaRepository } from "@/repositories/local/localTriviaRepository";
-import {
-  SYNTHETIC_FIXTURE_PROMPTS,
-  SYNTHETIC_FIXTURE_SKINS,
-} from "@/repositories/local/syntheticFixtures";
+import { SKIN_ROSTER } from "@/repositories/local/skinRoster";
+import { SYNTHETIC_FIXTURE_PROMPTS } from "@/repositories/local/syntheticFixtures";
 
 const PUBLIC_FIXTURE_PROMPTS: readonly TriviaPromptPublic[] =
   SYNTHETIC_FIXTURE_PROMPTS.map((p) => ({
@@ -75,7 +73,7 @@ describe("deadline timer helpers", () => {
 
 describe("matchReducer — full 7-prompt lifecycle", () => {
   it("runs a complete 7-prompt Ranked match from idle -> preview -> answering -> revealing -> summary with 0 skin bonus", () => {
-    const urSkin = SYNTHETIC_FIXTURE_SKINS.find((s) => s.rarity === "UR")!;
+    const urSkin = SKIN_ROSTER.find((s) => s.rarity === "UR")!;
     expect(urSkin).toBeDefined();
 
     let state = createInitialMatchState({
@@ -203,7 +201,7 @@ describe("matchReducer — full 7-prompt lifecycle", () => {
   });
 
   it("applies Casual UR rarity_upgrade_once once (never on miss) and transparent +20% score bonus", () => {
-    const urSkin = SYNTHETIC_FIXTURE_SKINS.find((s) => s.rarity === "UR")!;
+    const urSkin = SKIN_ROSTER.find((s) => s.rarity === "UR")!;
     let state = matchReducer(createInitialMatchState(), {
       type: "START_MATCH",
       matchId: "casual-ur-1",
@@ -261,7 +259,7 @@ describe("matchReducer — full 7-prompt lifecycle", () => {
   });
 
   it("allows 1x USE_HINT in Casual Mode with SSR skin and blocks a second use", () => {
-    const ssrSkin = SYNTHETIC_FIXTURE_SKINS.find((s) => s.rarity === "SSR")!;
+    const ssrSkin = SKIN_ROSTER.find((s) => s.rarity === "SSR")!;
     let state = matchReducer(createInitialMatchState(), {
       type: "START_MATCH",
       matchId: "casual-ssr-1",
@@ -342,7 +340,7 @@ describe("matchReducer — full 7-prompt lifecycle", () => {
       mode: "daily",
       theme: "christmas",
       prompts: pack,
-      equippedSkin: SYNTHETIC_FIXTURE_SKINS[3]!,
+      equippedSkin: SKIN_ROSTER[3]!,
       nowMs: 1_000,
       dailyDateUtc: "2026-12-10",
     });
@@ -355,7 +353,7 @@ describe("matchReducer — full 7-prompt lifecycle", () => {
       promptIndex: 0,
       rawInput: p1Suggestions[0]!.entity.canonicalName,
       submittedAtMs: 7_000,
-      equippedSkinId: SYNTHETIC_FIXTURE_SKINS[3]!.id,
+      equippedSkinId: SKIN_ROSTER[3]!.id,
     });
     state = matchReducer(state, {
       type: "SUBMIT_ANSWER",
@@ -378,7 +376,7 @@ describe("matchReducer — full 7-prompt lifecycle", () => {
       promptIndex: 1,
       rawInput: p2Suggestions[0]!.entity.canonicalName,
       submittedAtMs: 16_000,
-      equippedSkinId: SYNTHETIC_FIXTURE_SKINS[3]!.id,
+      equippedSkinId: SKIN_ROSTER[3]!.id,
     });
     state = matchReducer(state, {
       type: "SUBMIT_ANSWER",

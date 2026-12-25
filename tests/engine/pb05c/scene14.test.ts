@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Container, Sprite } from "pixi.js";
 import type { GoalAnimationId } from "@/contracts/game";
-import { SYNTHETIC_FIXTURE_SKINS } from "@/repositories/local/syntheticFixtures";
+import { SKIN_ROSTER } from "@/repositories/local/skinRoster";
 import { StadiumStageController } from "@/engine/stage/stadiumStageController";
 import { getHybridBackViewTimeline } from "@/engine/stage/hybrid/cameraPresets";
 import type { HybridRigKind } from "@/engine/stage/hybrid/types";
@@ -249,8 +249,8 @@ const sheet = (name: string) => {
   const png = decodeShippedRgbaPng(base + name + ".png");
   return new PixelBuffer(png.width, png.height, png.data);
 };
-const HUMAN = SYNTHETIC_FIXTURE_SKINS.find((s) => s.rig.bodyLayer === "body_human_striker")!;
-const BEAR = SYNTHETIC_FIXTURE_SKINS.find((s) => s.category === "animal_jersey")!;
+const HUMAN = SKIN_ROSTER.find((s) => s.rig.bodyLayer === "body_human_striker")!;
+const BEAR = SKIN_ROSTER.find((s) => s.category === "animal_jersey")!;
 const TICK = 1000 / 60;
 const OTHER: GoalAnimationId = "screamer_30_yard_thunderbastard";
 

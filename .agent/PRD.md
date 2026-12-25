@@ -230,9 +230,10 @@ Aktif sebagai tema musiman default saat periode Desember/Natal dan dapat di-togg
 Daftar keputusan/aset yang belum dikunci dan memerlukan konfirmasi pemilik produk sebelum implementasi final:
 1. **Nama final & domain web** (`Football Krillion` masih working title).
 2. **Daftar awal 100+ prompt trivia terkurasi** beserta tier rarity-nya (harus dikurasi/diverifikasi, dilarang dikarang tanpa cek fakta).
-3. **Roster awal skin MVP** per masing-masing dari 4 kategori & nilai ekonomi *Krill Coins* pasca simulasi balance.
+3. **Nilai ekonomi *Krill Coins*** pasca simulasi balance, termasuk nilai shard Common yang masih sementara (10, ditetapkan di `PB08`).
 
 *Keputusan yang sudah dikunci (10–12 Desember 2026):*
+- **Roster awal skin (25 Desember 2026):** 14 skin di 4 kategori, dengan nama samaran, rarity, nomor, dan Signature Celebration masing-masing: `docs/pb07-roster-signature-spec.md`.
 - **Bahasa UI & Soal Trivia:** English penuh.
 - **Deployment & Database Strategy:** Local-first untuk development/testing → self-host di home server pribadi (skala awal, `output: 'standalone'` + arsitektur repository contract) → migrasi/scale ke cloud ketika bertumbuh.
 - **Package Manager:** `pnpm`.

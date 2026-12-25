@@ -9,7 +9,9 @@ import type { HybridRendererHost, HybridRendererOptions, HybridTextureFactory } 
 import type { SceneSheets } from "./index";
 import type { SceneDraw, SceneFxContext, SceneTools, SceneFxFactory } from "./types";
 import { placeBody } from "../../hybrid/scenes/geometry";
-import { pitchPoint, sceneBallDepth, sceneDepth, type Face } from "../../hybrid/scenes/types";
+import { pitchPoint, sceneBallDepth, sceneDepth } from "../../hybrid/scenes/types";
+import { stampFace } from "../../faceStamp";
+import { hasBeak } from "../../skinAppearance";
 const INK = "#0E1528";
 /** Football of any size: icosahedron patches on a turning sphere. */
 function ballArt(d: number, step: number, glow: boolean, winter: boolean): PixelBuffer {
@@ -82,83 +84,6 @@ function iconArt(question: boolean, h: number): PixelBuffer {
   return out;
 }
 
-/** Eyes and mouth round the baked forehead point; only ever on top of the head. */
-function stampFace(buf: PixelBuffer, hx: number, hy: number, px: number, face: Face, bear: boolean, look = 0): void {
-  if (face === "none") return;
-  const big = px >= 96,
-    mid = px >= 68 && !big;
-  const put = (x: number, y: number, w: number, h: number, hex: string) => {
-    for (let j = 0; j < h; j += 1)
-      for (let i = 0; i < w; i += 1)
-        if (buf.hasPixel(hx + x + i, hy + y + j)) buf.setPixel(hx + x + i, hy + y + j, hex);
-  };
-  const ink = "#1A1420",
-    white = bear ? "#F2E3C8" : "#F9F9F6",
-    red = "#7A1F2B",
-    teeth = "#F9F9F6",
-    brow = bear ? "#2E1A12" : "#3A2218";
-  if (!big && !mid) {
-    if (px < 40) return;
-    // 44 / 56 px: one pixel per eye.
-    if (face === "shut" || face === "happy" || face === "calm") {
-      put(-3, 0, 2, 1, ink);
-      put(1, 0, 2, 1, ink);
-    } else
-      for (const x of [-3, 1]) {
-        put(x, 0, 2, 1, white);
-        put(x === 1 ? 1 : -2, 0, 1, 1, ink);
-      }
-    if (face === "wide" || face === "despair") put(-1, 2, 2, 1, red);
-    else if (face === "happy" || face === "grin") put(-2, 2, 4, 1, teeth);
-    return;
-  }
-  const e = big ? 3 : 2,
-    L = big ? -6 : -4,
-    R = big ? 3 : 1,
-    y = big ? 1 : 0,
-    my = big ? 7 : 3;
-  for (const [x, right] of [
-    [L, false],
-    [R, true],
-  ] as const) {
-    if (face === "shut" || face === "calm") {
-      put(x, y + 1, e, 1, ink);
-      if (face === "calm") put(x, y - 1, e, 1, brow);
-      continue;
-    }
-    if (face === "happy") {
-      put(x, y + 1, 1, 1, ink);
-      put(x + 1, y, e - 1, 1, ink);
-      put(x + e, y + 1, 1, 1, ink);
-      continue;
-    }
-    put(x, face === "wide" ? y - 1 : y, e, face === "wide" ? e + 1 : e, white);
-    if (face === "despair") {
-      put(x + (right ? 0 : 1), y + 1, e - 1, e - 1, ink);
-      put(right ? x + 1 : x, y - 1, e - 1, 1, brow);
-      put(right ? x : x + e - 1, y - 2, 1, 1, brow);
-      continue;
-    }
-    put(
-      x + (look ? (look > 0 ? e - (big ? 2 : 1) : 0) : right ? 0 : e - 1) - (big && !right && !look ? 1 : 0),
-      y,
-      big ? 2 : 1,
-      face === "wide" ? e - 1 : e,
-      ink,
-    );
-    put(x, face === "wide" ? y - 3 : y - 1, e, 1, brow);
-  }
-  if (face === "wide") put(-2, my, big ? 4 : 3, big ? 3 : 2, red);
-  else if (face === "happy" || face === "grin") {
-    put(big ? -4 : -3, my - 1, big ? 8 : 5, 1, teeth);
-    put(big ? -3 : -2, my, big ? 6 : 3, 1, red);
-  } else if (face === "despair") {
-    put(-2, my, big ? 4 : 3, 1, red);
-    put(big ? -3 : -3, my + 1, 1, 1, red);
-    put(big ? 2 : 1, my + 1, 1, 1, red);
-  } else if (face === "focus") put(-1, my, 2, 1, red);
-}
-
 export class SceneRenderer implements SceneTools {
   readonly icons: Sprite[] = [];
   private readonly tex = new Map<string, Texture>();
@@ -212,12 +137,12 @@ export class SceneRenderer implements SceneTools {
     for (const s of this.pool) s.visible = false;
   }
 
-  shadow(x: number, z: number, y: number, widthM: number, cam: HybridCameraState): void {
+  shadow(x: number, z: number, y: number, widthM: number, cam: HybridCameraState, depthM = widthM): void {
     const p = projectPitch({ xM: x, yM: 0, zM: z }, cam);
     if (!p.visible || p.screenX < -60 || p.screenX > 700) return;
     const k = Math.max(0.45, 1 - y / 9),
       w = Math.max(3, Math.min(160, Math.round(widthM * p.scale * k)));
-    const h = Math.max(2, Math.round(w * Math.min(0.42, Math.max(0.24, cam.camY / p.depthM + 0.06))));
+    const h = Math.max(2, Math.round(w * (depthM / widthM) * Math.min(0.42, Math.max(0.24, cam.camY / p.depthM + 0.06))));
     this.sprite(
       this.host.shadows,
       this.texture(`sh${w}x${h}`, () => buildHybridShadowEllipse(w, h)),
@@ -239,7 +164,7 @@ export class SceneRenderer implements SceneTools {
         buf.blitFrom(this.sheets.keeperSheet, x, y, w, h, 0, 0);
         dressKeeper(buf, draw.keeperKit ?? null);
       } else
-        buf = recolorOptionAFrameBuffer(this.sheets.strikerSheet, this.sheets.striker[key]!, w, rigSpec, {
+        buf = recolorOptionAFrameBuffer(this.sheets.striker[key]!.sheet ?? this.sheets.strikerSheet, this.sheets.striker[key]!, w, rigSpec, {
           smallArt: bucket < 100,
         });
       if (kind === "keeper" || this.sheets.striker[key]!.front)
@@ -251,6 +176,7 @@ export class SceneRenderer implements SceneTools {
           b.face,
           kind === "striker" && rig === "bear",
           b.lookDir,
+          kind === "striker" && hasBeak(rigSpec),
         );
       return buf;
     });
@@ -273,7 +199,7 @@ export class SceneRenderer implements SceneTools {
     const layer = (b.inNet ?? b.z < -0.1) ? this.host.behindGoal! : this.host.onPitch;
     const z = sceneDepth(b.z);
     const t = this.bodyTexture(kind, draw, at);
-    this.shadow(b.x, b.z, b.y, b.shadowWidthM ?? 0.72, frame.camera);
+    this.shadow(b.x, b.z, b.y, b.shadowWidthM ?? 0.72, frame.camera, b.shadowDepthM);
     const sprite = this.sprite(layer, t, at.x, at.y, z, at.scale);
     if (b.icon) {
       const px = p.scale > 24 ? 13 : 9;

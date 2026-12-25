@@ -52,7 +52,8 @@ import {
   type CharacterRigInstance,
   type MatIdValue,
 } from "../../src/prototypes/animation-lab/optionBThreeRig";
-import { attachMascotHead, mascotRamps, type AttachedMascotHead, type MascotHead } from "./mascotHeads";
+import { addSignatureProps, attachMascotHead, mascotRamps, type AttachedMascotHead, type MascotHead } from "./mascotHeads";
+import { SIGNATURE_HEIGHTS, SIGNATURE_POSES, type SignaturePoses, type SignatureSkin } from "./signaturePoses";
 import poses13 from "./poses13";
 import poses14 from "./poses14";
 import poses15 from "./poses15";
@@ -2227,6 +2228,144 @@ class OptionABakerSession {
     };
   }
 
+  /** Striker cells of the scene and signature sheets: one row per height and body, one column per pose. */
+  private bakeStrikerCells({ ids, heights, fullPxPerM, skins, place, warn }: {
+    ids: readonly string[];
+    heights: readonly number[];
+    fullPxPerM: number;
+    skins: readonly LabSkinId[];
+    place: (rig: CharacterRigInstance, skin: LabSkinId, id: string, sole: number, pxPerM: number) => void;
+    warn: string[];
+  }) {
+    const cell = 176,
+      ax = 88,
+      ay = 150;
+    const jersey = new Set(
+      this.ramps[MAT_ID.KIT_CORAL].map((h) => {
+        const c = hexToRgb(h);
+        return packRgbKey(c.r, c.g, c.b);
+      })
+    );
+    const sSheet = new PixelBuffer(ids.length * cell, heights.length * skins.length * cell);
+    const sMeta: Record<string, unknown> = {};
+    heights.forEach((height, hi) => {
+      const scale = height / 116;
+      const ppm = fullPxPerM * scale;
+      this.configureOrthoCamera(cell, cell, ax, ay, ppm);
+      skins.forEach((skin, si) => {
+        if (skin === "bear_9" && this.head) return;
+        const rig = skin === "bear_9" ? this.bearRig : this.humanRig;
+        this.applyPoseClampedToGround(rig, resolveStrikerFramePose("idle_0", skin).pose);
+        const sole = this.minSoleWorldY(rig);
+        ids.forEach((id, i) => {
+          place(rig, skin, id, sole, ppm);
+          const buf = resolveIdGridToPixelBuffer(
+            downsampleGbufByMode(this.renderRigToSupersampledGbuf(rig, cell, cell), cell, cell),
+            this.ramps
+          );
+          const backDot = new THREE.Vector3(0, 0, 1)
+            .transformDirection(rig.bones.chest.matrixWorld)
+            .normalize()
+            .dot(this.orthoCam.position.clone().normalize());
+          const probeX = Math.round(this.projectObjectToCell(rig.chestBackProbe, cell, cell).x);
+          const torso = this.renderTorsoMask(rig, cell, 0, 0);
+          cleanAndReapplyOutline(buf);
+          const b = measureOpaqueBounds(buf);
+          if (b.minX < 2 || b.minY < 2 || b.maxX > cell - 3) warn.push(`clip striker ${id} ${height}`);
+          const back = new Uint8Array(cell * cell);
+          for (let k = 0; k < back.length; k += 1) {
+            const [r, g, bb, a] = buf.getRgba(k % cell, Math.floor(k / cell));
+            if (torso[k] && a >= 128 && jersey.has(packRgbKey(r, g, bb))) back[k] = 1;
+          }
+          const full = height === 116;
+          const dw = full ? 17 : 11,
+            dh = full ? 9 : 7;
+          const pair = height === 56 ? 9 : dw;
+          const top = this.measureMaskTop(back, cell, probeX);
+          const nx = probeX,
+            ny = (top ?? 60) + Math.max(1, Math.round(3 * scale));
+          let n = 0;
+          for (let y = ny; y < ny + dh; y += 1)
+            for (let x = nx - (pair >> 1); x <= nx + (pair >> 1); x += 1) n += back[y * cell + x] ?? 0;
+          const cov = n / ((2 * (pair >> 1) + 1) * dh);
+          const showNumber = backDot >= NUMBER_SHOW_BACK_DOT && cov > 0.75;
+          const mx = nx - NUMBER_MASK_HALF_W,
+            my = ny - NUMBER_MASK_ABOVE;
+          const rows: string[] = [];
+          for (let y = my; y < my + NUMBER_MASK_H; y += 1) {
+            let bits = 0n;
+            for (let x = mx; x < mx + NUMBER_MASK_W; x += 1) bits = (bits << 1n) | (back[y * cell + x] ? 1n : 0n);
+            rows.push(bits.toString(16).padStart(Math.ceil(NUMBER_MASK_W / 4), "0"));
+          }
+          const y0 = (hi * skins.length + si) * cell;
+          sSheet.blitFrom(buf, 0, 0, cell, cell, i * cell, y0);
+          const pt = (o: THREE.Object3D) => {
+            const v = this.projectObjectToCell(o, cell, cell);
+            return [Math.round(v.x - ax), Math.round(v.y - ay)];
+          };
+          sMeta[`${skin === "bear_9" ? "bear" : "striker"}:${height}:${id}`] = {
+            rect: [i * cell, y0, cell, cell],
+            bbox: [b.minX, b.minY, b.maxX, b.maxY],
+            nx,
+            ny,
+            showNumber,
+            numberShear: 0,
+            numberNarrow: height === 56 || cov < 0.9,
+            numberMask: { x: mx, y: my, w: NUMBER_MASK_W, h: NUMBER_MASK_H, rows },
+            stripeX: probeX,
+            contact: null,
+            gl: pt(rig.gloveLProbe),
+            gr: pt(rig.gloveRProbe),
+            head: pt(rig.foreheadProbe),
+            front: backDot < 0,
+          };
+        });
+      });
+    });
+    return { sheet: sSheet, meta: sMeta };
+  }
+
+  /**
+   * PB07: a skin's own celebration poses at every size a clip draws them. Whatever touches the grass
+   * (boots, knees, belly) stands on the row of the boots.
+   */
+  bakeSignature(owner: SignatureSkin, poses: SignaturePoses) {
+    const skin: LabSkinId = owner === "bear" ? "bear_9" : "human_10";
+    addSignatureProps(owner === "bear" ? this.bearRig : this.humanRig, owner, this.materials);
+    const warn: string[] = [];
+    const own = new Map(poses.map(([id, pose, look]) => [id, { pose, look }]));
+    const fullPxPerM = this.plainHead(() =>
+      this.calibrateBakePxPerM(DEFAULT_CELL, DEFAULT_CELL / 2, DEFAULT_CELL - 26)
+    );
+    const { sheet, meta } = this.bakeStrikerCells({
+      ids: poses.map(([id]) => id),
+      heights: SIGNATURE_HEIGHTS,
+      fullPxPerM,
+      skins: [skin],
+      place: (rig, _skin, id, _sole, pxPerM) => {
+        this.applyPoseClampedToGround(rig, resolveStrikerFramePose("idle_0", skin).pose);
+        const feet = this.plainBounds(rig, DEFAULT_CELL).maxY;
+        const { pose, look } = own.get(id)!;
+        this.applyPoseClampedToGround(rig, authoredToRigPose(pose));
+        if (look) {
+          const [pitch, yaw, roll] = look.map(THREE.MathUtils.degToRad) as [number, number, number];
+          const world = new THREE.Quaternion().setFromEuler(new THREE.Euler(pitch, yaw, roll, "YXZ"));
+          rig.bones.head.quaternion.copy(rig.bones.chest.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(world));
+          rig.root.updateMatrixWorld(true);
+        }
+        rig.root.position.y += (this.plainBounds(rig, DEFAULT_CELL).maxY - feet) / pxPerM / Math.cos(PITCH_RAD);
+        rig.root.updateMatrixWorld(true);
+      },
+      warn,
+    });
+    // A head turned on its own decides whether we see the face; such a body never shows its back squarely.
+    for (const [key, cell] of Object.entries(meta) as [string, { front: boolean; showNumber: boolean }][]) {
+      const look = own.get(key.split(":")[2]!)!.look;
+      if (look) Object.assign(cell, { front: Math.abs(look[1]) > 90, showNumber: false });
+    }
+    return { w: sheet.width, rgba: uint8ArrayToBase64(sheet.data), meta, warn };
+  }
+
   /** Isolated scene sheets. The shared atlas always bakes in its own session. */
   bakeScene(
     {
@@ -2300,98 +2439,21 @@ class OptionABakerSession {
     });
     out.keeper = { w: kSheet.width, rgba: uint8ArrayToBase64(kSheet.data), meta: { cell: M, frames: kMeta } };
     // Striker
-    const cell = 176,
-      ax = 88,
-      ay = 150;
-    const jersey = new Set(
-      this.ramps[MAT_ID.KIT_CORAL].map((h) => {
-        const c = hexToRgb(h);
-        return packRgbKey(c.r, c.g, c.b);
-      })
-    );
-    const ids: string[] = [...reuse, ...striker.map(([id]) => id)];
     const own = new Map(striker);
-
-    const sSheet = new PixelBuffer(ids.length * cell, heights.length * 2 * cell);
-    const sMeta: Record<string, unknown> = {};
-    heights.forEach((height, hi) => {
-      const scale = height / 116;
-      const ppm = fullPxPerM * scale;
-      this.configureOrthoCamera(cell, cell, ax, ay, ppm);
-      (["human_10", "bear_9"] as const).forEach((skin, si) => {
-        if (si && this.head) return;
-        const rig = skin === "bear_9" ? this.bearRig : this.humanRig;
-        this.applyPoseClampedToGround(rig, resolveStrikerFramePose("idle_0", skin).pose);
-        const sole = this.minSoleWorldY(rig);
-        ids.forEach((id, i) => {
-          const mine = own.get(id);
-          const spec = mine ? null : strikerFrameSpec(id as StrikerBakeFrameId);
-          const pose = mine ? authoredToRigPose(mine) : resolveStrikerFramePose(id as StrikerBakeFrameId, skin).pose;
-          this.applyPoseClampedToGround(rig, pose);
-          const shift = mine || spec!.ground ? sole - this.minSoleWorldY(rig) : 0;
-          this.applyStrikerPose(rig, pose, undefined, shift);
-          const buf = resolveIdGridToPixelBuffer(
-            downsampleGbufByMode(this.renderRigToSupersampledGbuf(rig, cell, cell), cell, cell),
-            this.ramps
-          );
-          const backDot = new THREE.Vector3(0, 0, 1)
-            .transformDirection(rig.bones.chest.matrixWorld)
-            .normalize()
-            .dot(this.orthoCam.position.clone().normalize());
-          const probeX = Math.round(this.projectObjectToCell(rig.chestBackProbe, cell, cell).x);
-          const torso = this.renderTorsoMask(rig, cell, 0, 0);
-          cleanAndReapplyOutline(buf);
-          const b = measureOpaqueBounds(buf);
-          if (b.minX < 2 || b.minY < 2 || b.maxX > cell - 3) warn.push(`clip striker ${id} ${height}`);
-          const back = new Uint8Array(cell * cell);
-          for (let k = 0; k < back.length; k += 1) {
-            const [r, g, bb, a] = buf.getRgba(k % cell, Math.floor(k / cell));
-            if (torso[k] && a >= 128 && jersey.has(packRgbKey(r, g, bb))) back[k] = 1;
-          }
-          const full = height === 116;
-          const dw = full ? 17 : 11,
-            dh = full ? 9 : 7;
-          const pair = height === 56 ? 9 : dw;
-          const top = this.measureMaskTop(back, cell, probeX);
-          const nx = probeX,
-            ny = (top ?? 60) + Math.max(1, Math.round(3 * scale));
-          let n = 0;
-          for (let y = ny; y < ny + dh; y += 1)
-            for (let x = nx - (pair >> 1); x <= nx + (pair >> 1); x += 1) n += back[y * cell + x] ?? 0;
-          const cov = n / ((2 * (pair >> 1) + 1) * dh);
-          const showNumber = backDot >= NUMBER_SHOW_BACK_DOT && cov > 0.75;
-          const mx = nx - NUMBER_MASK_HALF_W,
-            my = ny - NUMBER_MASK_ABOVE;
-          const rows: string[] = [];
-          for (let y = my; y < my + NUMBER_MASK_H; y += 1) {
-            let bits = 0n;
-            for (let x = mx; x < mx + NUMBER_MASK_W; x += 1) bits = (bits << 1n) | (back[y * cell + x] ? 1n : 0n);
-            rows.push(bits.toString(16).padStart(Math.ceil(NUMBER_MASK_W / 4), "0"));
-          }
-          const y0 = (hi * 2 + si) * cell;
-          sSheet.blitFrom(buf, 0, 0, cell, cell, i * cell, y0);
-          const pt = (o: THREE.Object3D) => {
-            const v = this.projectObjectToCell(o, cell, cell);
-            return [Math.round(v.x - ax), Math.round(v.y - ay)];
-          };
-          sMeta[`${si ? "bear" : "striker"}:${height}:${id}`] = {
-            rect: [i * cell, y0, cell, cell],
-            bbox: [b.minX, b.minY, b.maxX, b.maxY],
-            nx,
-            ny,
-            showNumber,
-            numberShear: 0,
-            numberNarrow: height === 56 || cov < 0.9,
-            numberMask: { x: mx, y: my, w: NUMBER_MASK_W, h: NUMBER_MASK_H, rows },
-            stripeX: probeX,
-            contact: null,
-            gl: pt(rig.gloveLProbe),
-            gr: pt(rig.gloveRProbe),
-            head: pt(rig.foreheadProbe),
-            front: backDot < 0,
-          };
-        });
-      });
+    const { sheet: sSheet, meta: sMeta } = this.bakeStrikerCells({
+      ids: [...reuse, ...striker.map(([id]) => id)],
+      heights,
+      fullPxPerM,
+      skins: ["human_10", "bear_9"],
+      place: (rig, skin, id, sole) => {
+        const mine = own.get(id);
+        const spec = mine ? null : strikerFrameSpec(id as StrikerBakeFrameId);
+        const pose = mine ? authoredToRigPose(mine) : resolveStrikerFramePose(id as StrikerBakeFrameId, skin).pose;
+        this.applyPoseClampedToGround(rig, pose);
+        const shift = mine || spec!.ground ? sole - this.minSoleWorldY(rig) : 0;
+        this.applyStrikerPose(rig, pose, undefined, shift);
+      },
+      warn,
     });
     out.striker = { w: sSheet.width, rgba: uint8ArrayToBase64(sSheet.data), meta: sMeta };
     out.warn = warn;
@@ -2425,6 +2487,16 @@ window.__bakeMascot = (head) => {
     session.dispose();
   }
 };
+window.__bakeSignature = (skin) => {
+  const poses = SIGNATURE_POSES[skin];
+  if (!poses) return null;
+  const session = new OptionABakerSession(skin === "playmaker" || skin === "bear" ? null : skin);
+  try {
+    return session.bakeSignature(skin, poses);
+  } finally {
+    session.dispose();
+  }
+};
 window.__bakeScene = (id, palette, head = null) => {
   const poses = scenePoses[id];
   if (!poses) return null;
@@ -2440,6 +2512,7 @@ declare global {
   interface Window {
     __bakeScene: (id: number, palette: string[], head?: MascotHead | null) => unknown;
     __bakeMascot: (head: MascotHead) => unknown;
+    __bakeSignature: (skin: SignatureSkin) => unknown;
     __optionABakerReady?: boolean;
     __bakeOptionA?: (keeperSampledHexes: string[]) => BakePayload;
   }

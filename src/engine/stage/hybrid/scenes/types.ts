@@ -1,4 +1,5 @@
 import type { GoalAnimationId } from "@/contracts/game";
+import type { Face } from "../../faceStamp";
 import type { NpcRole, ShockIconId } from "../../gimmicks/gimmickTypes";
 import type { HybridCameraState, HybridFieldActorSample, HybridRigKind } from "../types";
 
@@ -13,7 +14,7 @@ export interface Point {
   y: number;
   z: number;
 }
-export type Face = "none" | "calm" | "shut" | "wide" | "grin" | "happy" | "focus" | "despair";
+export type { Face };
 export interface SceneBody extends Point {
   frame: string;
   face: Face;
@@ -22,6 +23,8 @@ export interface SceneBody extends Point {
   inNet?: boolean;
   heightPx?: number;
   shadowWidthM?: number;
+  /** Set when the shadow is wide but not deep: legs apart, or lying across the view. */
+  shadowDepthM?: number;
 }
 export interface SceneActor extends HybridFieldActorSample {
   role?: NpcRole;
@@ -47,6 +50,8 @@ export interface HybridScene {
   catSpot?: { x: number; z: number };
   /** From here a Signature Celebration may take over the striker's poses (absent = never). */
   closingMs?: number;
+  /** The closing shot finds the striker this much later: a signature waits for it. */
+  signatureHoldMs?: number;
   sample(clock: SceneClock): SceneFrame;
 }
 export const pitchPoint = ({ x, y, z }: Point) => ({ xM: x, yM: y, zM: z });

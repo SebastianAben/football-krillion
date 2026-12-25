@@ -475,6 +475,7 @@ export const scene13: HybridScene = {
   clip: "half_field_center_circle_lob",
   sheet: "scene13",
   closingMs: 2700,
+  signatureHoldMs: 200,
   impact: LOB,
   sample({ wallMs, reducedMotion: rm }) {
     const ms = clamp(wallMs, 0, END);

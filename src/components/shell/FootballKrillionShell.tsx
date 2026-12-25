@@ -93,7 +93,7 @@ import {
   LOCAL_DAILY_PROGRESS_STORAGE_KEY,
   LOCAL_PREFERENCES_STORAGE_KEY,
   LOCAL_SKIN_INVENTORY_STORAGE_KEY,
-  SYNTHETIC_FIXTURE_SKINS,
+  SKIN_ROSTER,
   createLocalDailyProgressRepository,
   createLocalSkinInventoryRepository,
   createLocalUserPreferencesRepository,
@@ -240,7 +240,7 @@ export function FootballKrillionShell({
   const [activeTab, setActiveTab] = useState<NavTabId>("play");
   const [mode, setMode] = useState<GameMode>("casual");
   const [selectedSkinId, setSelectedSkinId] = useState<string>(
-    SYNTHETIC_FIXTURE_SKINS[0]!.id
+    SKIN_ROSTER[0]!.id
   );
   const [krillCoins, setKrillCoins] = useState<number>(0);
   const [displayedKrillCoins, setDisplayedKrillCoins] = useState<number>(0);
@@ -276,7 +276,7 @@ export function FootballKrillionShell({
   const [stageState, setStageState] = useState<StageState>({
     ...INITIAL_STAGE_STATE,
     theme: initialTheme,
-    equippedSkinId: SYNTHETIC_FIXTURE_SKINS[0]!.id,
+    equippedSkinId: SKIN_ROSTER[0]!.id,
   });
   const [fitResult, setFitResult] = useState<StageCoverFitResult | null>(null);
   const handleFitChange = useCallback((fit: StageCoverFitResult) => {
@@ -299,8 +299,8 @@ export function FootballKrillionShell({
 
   const equippedSkin = useMemo(
     () =>
-      SYNTHETIC_FIXTURE_SKINS.find((skin) => skin.id === selectedSkinId) ??
-      SYNTHETIC_FIXTURE_SKINS[0]!,
+      SKIN_ROSTER.find((skin) => skin.id === selectedSkinId) ??
+      SKIN_ROSTER[0]!,
     [selectedSkinId]
   );
 
@@ -736,7 +736,7 @@ export function FootballKrillionShell({
       }
       if (
         prefs.equippedSkinId &&
-        SYNTHETIC_FIXTURE_SKINS.some((s) => s.id === prefs.equippedSkinId)
+        SKIN_ROSTER.some((s) => s.id === prefs.equippedSkinId)
       ) {
         setSelectedSkinId(prefs.equippedSkinId);
       }
@@ -1118,9 +1118,10 @@ export function FootballKrillionShell({
         ) : activeTab === "locker_room" ? (
           <div key="locker_room" className="shell-page shell-page--locker">
             <LockerRoomPreview
-              skins={SYNTHETIC_FIXTURE_SKINS}
+              skins={SKIN_ROSTER}
               equippedSkin={equippedSkin}
               onSelectSkin={handleSelectSkin}
+              onBack={() => setActiveTab("play")}
               theme={theme}
               reducedMotion={effectiveReducedMotion}
             />
@@ -1138,7 +1139,8 @@ export function FootballKrillionShell({
         )}
       </main>
 
-      {debugEnabled ? (
+      {/* It drives the stage, which a page covers, and it would sit on the Back button. */}
+      {debugEnabled && shellMode !== "page" ? (
         <StageDebugDrawer
           fit={fitResult}
           liftPx={keyboardLayout.liftPx}

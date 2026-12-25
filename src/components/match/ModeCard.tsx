@@ -22,7 +22,6 @@ import {
   formatCountdownSpoken,
   formatUtcDateBadge,
 } from "./dailyHelpers";
-import { cleanFixtureSkinName } from "./EquippedStrikerPlate";
 import { StreakFlameIcon } from "./StreakFlameIcon";
 
 export const MODE_DISPLAY_META: Readonly<
@@ -261,9 +260,6 @@ export function ModeCard({
   const skinRarity = equippedSkin
     ? SKIN_RARITY_TOKENS[equippedSkin.rarity]
     : null;
-  const cleanSkinName = equippedSkin
-    ? cleanFixtureSkinName(equippedSkin.name)
-    : null;
 
   return (
     <div className="rounded-control focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-focus">
@@ -418,7 +414,7 @@ export function ModeCard({
           {mode === "casual" ? (
             <div className="flex w-full flex-col gap-1.5">
               <div className="flex flex-wrap items-center gap-1.5">
-                {equippedSkin && skinRarity && cleanSkinName ? (
+                {equippedSkin && skinRarity ? (
                   <span
                     data-testid="casual-skin-summary"
                     className="notch-chip inline-flex items-center gap-1 border border-line-strong bg-surface px-2 py-0.5 text-xs font-semibold text-fg"
@@ -429,12 +425,7 @@ export function ModeCard({
                     >
                       {skinRarity.glyph} {equippedSkin.rarity}
                     </span>
-                    <span className="truncate">{cleanSkinName}</span>
-                    {equippedSkin.isSyntheticFixture ? (
-                      <span className="text-[10px] font-semibold text-fg-muted uppercase">
-                        · Sample
-                      </span>
-                    ) : null}
+                    <span className="truncate">{equippedSkin.name}</span>
                   </span>
                 ) : null}
 

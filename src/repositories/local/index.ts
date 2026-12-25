@@ -3,6 +3,7 @@ export * from "./deviceId";
 export * from "./dailyProgressRepository";
 export * from "./userPreferencesRepository";
 export * from "./syntheticFixtures";
+export * from "./skinRoster";
 export * from "./localTriviaRepository";
 export * from "./localMatchRepository";
 export * from "./localSkinInventoryRepository";

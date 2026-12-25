@@ -82,7 +82,7 @@ import {
 } from "@/repositories/api/apiClient";
 import {
   SYNTHETIC_FIXTURE_PROMPTS,
-  SYNTHETIC_FIXTURE_SKINS,
+  SKIN_ROSTER,
   createLocalDailyProgressRepository,
   createLocalSkinInventoryRepository,
   createLocalUserPreferencesRepository,
@@ -187,7 +187,7 @@ function makeSummary(
     totalScore: baseScore + skinBonusScore,
     maxBaseScore: 700,
     skinBonusActive,
-    equippedSkinId: SYNTHETIC_FIXTURE_SKINS[2]!.id,
+    equippedSkinId: SKIN_ROSTER[2]!.id,
     krillCoinsEarned: 44,
     gachaTicketsEarned: 0,
     results,
@@ -246,7 +246,7 @@ function makeCreatedMatch(
     totalPrompts: PUBLIC_PROMPTS.length,
     prompts: PUBLIC_PROMPTS,
     results: [],
-    equippedSkinId: SYNTHETIC_FIXTURE_SKINS[2]!.id,
+    equippedSkinId: SKIN_ROSTER[2]!.id,
     skinBonusActive: isSkinBonusActive(mode),
     baseScore: 0,
     skinBonusScore: 0,
@@ -288,7 +288,7 @@ function makeFlowOptions() {
   return {
     mode: "casual" as const,
     theme: "matchday" as const,
-    equippedSkin: SYNTHETIC_FIXTURE_SKINS.find((skin) => skin.rarity === "SSR")!,
+    equippedSkin: SKIN_ROSTER.find((skin) => skin.rarity === "SSR")!,
     stageDispatch: vi.fn(),
     onSelectMode: vi.fn(),
     onToast: vi.fn(),
@@ -307,7 +307,7 @@ afterEach(() => {
 
 describe("PB05-7 — Daily & Casual Lobby states, streak SVG, countdown, and radio integrity", () => {
   it("renders State A (not played) with Daily #12, UTC date badge, pixel flame streak, Fair Field badge, Play Daily CTA, and zero nested buttons inside radio cards", () => {
-    const srSkin = SYNTHETIC_FIXTURE_SKINS.find((s) => s.rarity === "SR")!;
+    const srSkin = SKIN_ROSTER.find((s) => s.rarity === "SR")!;
     render(
       <PlayLobby
         selectedMode="daily"
@@ -359,7 +359,7 @@ describe("PB05-7 — Daily & Casual Lobby states, streak SVG, countdown, and rad
   });
 
   it("renders Starter skin cosmetic preview chip when Casual has no active bonuses", () => {
-    const starterSkin = SYNTHETIC_FIXTURE_SKINS.find(
+    const starterSkin = SKIN_ROSTER.find(
       (s) => resolveEffectiveSkinBonuses("casual", s).length === 0
     )!;
     render(
@@ -401,7 +401,7 @@ describe("PB05-7 — Daily & Casual Lobby states, streak SVG, countdown, and rad
       <PlayLobby
         selectedMode="daily"
         onSelectMode={vi.fn()}
-        equippedSkin={SYNTHETIC_FIXTURE_SKINS[2]!}
+        equippedSkin={SKIN_ROSTER[2]!}
         krillCoins={1240}
         dailyDateUtc="2026-12-12"
         dailyNumber={12}
@@ -1119,7 +1119,7 @@ describe("PB05-8 & Match Flow — Daily forfeit lock, Casual recentPromptIds + w
       useMatchFlow({
         mode: "daily",
         theme: "matchday",
-        equippedSkin: SYNTHETIC_FIXTURE_SKINS[0]!,
+        equippedSkin: SKIN_ROSTER[0]!,
         stageDispatch: vi.fn(),
         onSelectMode: vi.fn(),
         onToast: vi.fn(),
@@ -1230,7 +1230,7 @@ describe("PB05-8 & Match Flow — Daily forfeit lock, Casual recentPromptIds + w
       useMatchFlow({
         mode: "casual",
         theme: "matchday",
-        equippedSkin: SYNTHETIC_FIXTURE_SKINS[2]!,
+        equippedSkin: SKIN_ROSTER[2]!,
         stageDispatch: vi.fn(),
         onSelectMode: vi.fn(),
         onToast: vi.fn(),
@@ -1271,7 +1271,7 @@ describe("PB05-8 & Match Flow — Daily forfeit lock, Casual recentPromptIds + w
       useMatchFlow({
         mode: "casual",
         theme: "matchday",
-        equippedSkin: SYNTHETIC_FIXTURE_SKINS[0]!,
+        equippedSkin: SKIN_ROSTER[0]!,
         stageDispatch: vi.fn(),
         onSelectMode: vi.fn(),
         onToast: vi.fn(),
@@ -1380,7 +1380,7 @@ describe("PB05-8 & Match Flow — Daily forfeit lock, Casual recentPromptIds + w
       useMatchFlow({
         mode: "casual",
         theme: "matchday",
-        equippedSkin: SYNTHETIC_FIXTURE_SKINS[0]!,
+        equippedSkin: SKIN_ROSTER[0]!,
         stageDispatch: vi.fn(),
         onSelectMode: vi.fn(),
         onToast: vi.fn(),

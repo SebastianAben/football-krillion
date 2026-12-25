@@ -429,7 +429,84 @@ const MASCOT_FACE_HEX: Readonly<Record<MascotHead, Readonly<Record<string, strin
     [HYBRID_FACE_HEX.skinLight]: "#EFA24C",
     [HYBRID_FACE_HEX.humanBrow]: "#4C2618",
   },
+  sky_seven: {
+    [HYBRID_FACE_HEX.skinShadow]: "#7C4232",
+    [HYBRID_FACE_HEX.skinBase]: "#B4714C",
+    [HYBRID_FACE_HEX.skinLight]: "#DDA878",
+    [HYBRID_FACE_HEX.humanBrow]: "#191520",
+  },
+  // The face sits on the white mask.
+  penguin: {
+    [HYBRID_FACE_HEX.skinShadow]: "#A8B0C4",
+    [HYBRID_FACE_HEX.skinBase]: "#DCE2EA",
+    [HYBRID_FACE_HEX.skinLight]: "#F6F8F8",
+    [HYBRID_FACE_HEX.humanBrow]: "#272C3A",
+  },
+  samba_star: {
+    [HYBRID_FACE_HEX.skinShadow]: "#5E3022",
+    [HYBRID_FACE_HEX.skinBase]: "#935236",
+    [HYBRID_FACE_HEX.skinLight]: "#BE7C52",
+    [HYBRID_FACE_HEX.humanBrow]: "#22151A",
+  },
+  cool_blue: {
+    [HYBRID_FACE_HEX.skinShadow]: "#A06450",
+    [HYBRID_FACE_HEX.skinBase]: "#D49878",
+    [HYBRID_FACE_HEX.skinLight]: "#F0C4A0",
+    [HYBRID_FACE_HEX.humanBrow]: "#644424",
+  },
+  // The bare face, not the fur.
+  gorilla: {
+    [HYBRID_FACE_HEX.skinShadow]: "#5C4A4E",
+    [HYBRID_FACE_HEX.skinBase]: "#8E767A",
+    [HYBRID_FACE_HEX.skinLight]: "#B89EA0",
+    [HYBRID_FACE_HEX.humanBrow]: "#1B1A24",
+  },
+  dino_blast: {
+    [HYBRID_FACE_HEX.skinShadow]: "#3C2470",
+    [HYBRID_FACE_HEX.skinBase]: "#6440A8",
+    [HYBRID_FACE_HEX.skinLight]: "#8E66D6",
+    [HYBRID_FACE_HEX.humanBrow]: "#24143E",
+  },
+  blue_lion: {
+    [HYBRID_FACE_HEX.skinShadow]: "#8A5A1E",
+    [HYBRID_FACE_HEX.skinBase]: "#C68E34",
+    [HYBRID_FACE_HEX.skinLight]: "#EDC060",
+    [HYBRID_FACE_HEX.humanBrow]: "#4A2C2C",
+  },
+  royal_guard: {
+    [HYBRID_FACE_HEX.skinShadow]: "#8A4E38",
+    [HYBRID_FACE_HEX.skinBase]: "#C07E58",
+    [HYBRID_FACE_HEX.skinLight]: "#E6B488",
+    [HYBRID_FACE_HEX.humanBrow]: "#5A3A28",
+  },
+  boxer_imp: {
+    [HYBRID_FACE_HEX.skinShadow]: "#6B1238",
+    [HYBRID_FACE_HEX.skinBase]: "#A81F48",
+    [HYBRID_FACE_HEX.skinLight]: "#DB4460",
+    [HYBRID_FACE_HEX.humanBrow]: "#150A18",
+  },
+  red_heron: {
+    [HYBRID_FACE_HEX.skinShadow]: "#8C8494",
+    [HYBRID_FACE_HEX.skinBase]: "#C4C0CA",
+    [HYBRID_FACE_HEX.skinLight]: "#ECEAEC",
+    [HYBRID_FACE_HEX.humanBrow]: "#241A1C",
+  },
 };
+
+/** A beak is the skin's mouth: of the stamped face only the eyes stay. */
+export function dropStampedMouth(patch: PixelBuffer): void {
+  const ink = hexToRgb(HYBRID_FACE_HEX.ink);
+  let lastEyeRow = -1;
+  for (let y = 0; y < patch.height; y += 1) {
+    for (let x = 0; x < patch.width; x += 1) {
+      const [r, g, b, a] = patch.getRgba(x, y);
+      if (a > 0 && r === ink.r && g === ink.g && b === ink.b) lastEyeRow = y;
+    }
+  }
+  for (let y = lastEyeRow + 1; y < patch.height; y += 1) {
+    for (let x = 0; x < patch.width; x += 1) patch.setRgba(x, y, 0, 0, 0, 0);
+  }
+}
 
 export function recolorMascotFace(patch: PixelBuffer, head: MascotHead): void {
   const swaps = Object.entries(MASCOT_FACE_HEX[head]).map(([from, to]) => [hexToRgb(from), to] as const);

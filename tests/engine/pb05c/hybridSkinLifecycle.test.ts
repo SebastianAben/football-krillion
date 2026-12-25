@@ -1,4 +1,5 @@
 /** PB05c S10. Drive the same paused Locker Room and playback commands as the live stage. */
+import { isBearRig } from "@/engine/stage/skinAppearance";
 import { bootMocks, headReady, pixi } from "./controllerHarness";
 import { Sprite, Texture, type Container } from "pixi.js";
 import { buildNpcKitRamps } from "@/engine/stage/gimmicks/npcSpriteFactory";
@@ -15,7 +16,7 @@ import { HYBRID_SCENES } from "@/engine/stage/hybrid/scenes";
 import type { LoadedOptionAAtlasSources } from "@/engine/stage/optionAAtlas";
 import { PixelBuffer } from "@/engine/stage/pixelArtFactory";
 import { StadiumStageController } from "@/engine/stage/stadiumStageController";
-import { SYNTHETIC_FIXTURE_SKINS as skins } from "@/repositories/local/syntheticFixtures";
+import { SKIN_ROSTER as skins } from "@/repositories/local/skinRoster";
 import { decodeShippedRgbaPng } from "../decodeTestPng";
 import { sceneSheets } from "./sceneHarness";
 
@@ -74,7 +75,7 @@ function checkDrawn(node: Container) {
 
 function checkIdle(stage: StadiumStageController, skin: Skin) {
   expect(stage.getState().equippedSkinId).toBe(skin.id);
-  const bear = skin.category === "animal_jersey";
+  const bear = isBearRig(skin.rig);
   const set = stage["optionAStrikerCache"]!.getOrBuild(skin.rig, false);
   expect(set.body).toBe(bear ? "bear" : "striker");
   const striker = stage["strikerSprite"]!;
@@ -138,7 +139,7 @@ describe("PB05c S10 hybrid skins", () => {
     const render = vi.spyOn(HybridRenderer.prototype, "render");
     const glyphs = new ShirtNumberGlyphs();
     const rig = skin.rig;
-    const bear = skin.category === "animal_jersey";
+    const bear = isBearRig(skin.rig);
     const team = [rig.jerseyPrimaryHex];
     if (isOptionAStripedKit(rig)) team.push(rig.jerseySecondaryHex);
     const rival = pickRivalKit(team);

@@ -5,10 +5,8 @@ import type {
   SkinDefinition,
 } from "@/contracts/skins";
 import { createSafeLocalStorage, type KeyValueStore } from "./storage";
-import {
-  SYNTHETIC_FIXTURE_BANNERS,
-  SYNTHETIC_FIXTURE_SKINS,
-} from "./syntheticFixtures";
+import { SKIN_ROSTER } from "./skinRoster";
+import { SYNTHETIC_FIXTURE_BANNERS } from "./syntheticFixtures";
 
 export const LOCAL_SKIN_INVENTORY_STORAGE_KEY =
   "football_krillion:skin_inventory:v1";
@@ -34,7 +32,7 @@ function createDefaultInventory(
 
 export function createLocalSkinInventoryRepository(
   store: KeyValueStore = createSafeLocalStorage(),
-  skins: readonly SkinDefinition[] = SYNTHETIC_FIXTURE_SKINS,
+  skins: readonly SkinDefinition[] = SKIN_ROSTER,
   banners: readonly GachaBanner[] = SYNTHETIC_FIXTURE_BANNERS
 ): SkinInventoryRepository {
   const skinById = new Map(skins.map((skin) => [skin.id, skin]));

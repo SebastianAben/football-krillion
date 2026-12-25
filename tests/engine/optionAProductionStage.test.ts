@@ -175,20 +175,15 @@ describe("PB04 Option A Production Keyframe Sprite System (OA-1..OA-7)", () => {
       ]);
 
       const recolored = recolorOptionASheetBuffer(strikerBuf, manifest, "striker", rig);
+      const offPalette = new Set<string>();
       for (let i = 0; i < recolored.data.length; i += 4) {
         const a = recolored.data[i + 3] ?? 0;
-        expect(a === 0 || a === 255).toBe(true);
-        if (a === 255) {
-          const packed = packRgbKey(
-            recolored.data[i]!,
-            recolored.data[i + 1]!,
-            recolored.data[i + 2]!
-          );
-          expect(allowed.has(packed), `Off-palette recolored pixel ${packedRgbToHex(packed)}`).toBe(
-            true
-          );
-        }
+        if (a === 0) continue;
+        const packed = packRgbKey(recolored.data[i]!, recolored.data[i + 1]!, recolored.data[i + 2]!);
+        // An assertion for every pixel is slow; collect what is wrong instead.
+        if (a !== 255 || !allowed.has(packed)) offPalette.add(`${packedRgbToHex(packed)} alpha ${a}`);
       }
+      expect([...offPalette]).toEqual([]);
     }, 60_000); // ~3.9 s alone (CPU-bound recolor scan); same full-run core-sharing budget as above.
   });
 

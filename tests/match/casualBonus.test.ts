@@ -22,7 +22,6 @@ function makeTestSkin(
     homageTag: "SYNTHETIC_FIXTURE",
     description: "Test fixture skin.",
     isSeasonalChristmas: false,
-    isSyntheticFixture: true,
     casualBonuses,
     rig: {
       rigVersion: "1.0",

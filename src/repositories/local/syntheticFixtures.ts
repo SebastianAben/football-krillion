@@ -4,8 +4,9 @@ import type {
   GlobalLeaderboardEntry,
   WeeklyRankedEntry,
 } from "@/contracts/leaderboard";
-import type { GachaBanner, SkinDefinition } from "@/contracts/skins";
+import type { GachaBanner } from "@/contracts/skins";
 import type { TriviaPromptServerRecord } from "@/contracts/trivia";
+import { SKIN_ROSTER } from "./skinRoster";
 
 /**
  * SYNTHETIC_FIXTURE DATA ONLY (PB01 Stage & Contract Verification).
@@ -13,148 +14,6 @@ import type { TriviaPromptServerRecord } from "@/contracts/trivia";
  * and MUST NOT be treated as verified production football trivia or final game balance.
  */
 export const SYNTHETIC_FIXTURE_MARKER = "SYNTHETIC_FIXTURE" as const;
-
-export const SYNTHETIC_FIXTURE_SKINS: readonly SkinDefinition[] = [
-  {
-    id: "fixture-skin-direct-player",
-    name: "Playmaker #10 (SYNTHETIC_FIXTURE)",
-    category: "direct_player",
-    rarity: "SR",
-    homageTag: "SYNTHETIC_FIXTURE",
-    description:
-      "Starter synthetic direct-player striker rig for PB01 verification.",
-    isSeasonalChristmas: false,
-    isSyntheticFixture: true,
-    casualBonuses: [
-      {
-        type: "score_percent",
-        value: 10,
-        description: "+10% Casual Score Bonus",
-      },
-      {
-        type: "krill_coins_percent",
-        value: 10,
-        description: "+10% Krill Coins in Casual Mode",
-      },
-    ],
-    rig: {
-      rigVersion: "1.0",
-      frameWidth: 64,
-      frameHeight: 128,
-      bodyLayer: "body_human_striker",
-      headMascotLayer: "head_human_playmaker",
-      jerseyLayer: "jersey_stripes_sky_white",
-      jerseyPrimaryHex: "#75AADB",
-      jerseySecondaryHex: "#FFFFFF",
-      jerseyNumber: 10,
-      fxLayer: "fx_epic_spark",
-    },
-    shardConversionValue: 50,
-  },
-  {
-    id: "fixture-skin-animal-jersey",
-    name: "Bear #10 (SYNTHETIC_FIXTURE)",
-    category: "animal_jersey",
-    rarity: "R",
-    homageTag: "SYNTHETIC_FIXTURE",
-    description:
-      "Starter synthetic animal-in-jersey rig for PB01 verification.",
-    isSeasonalChristmas: false,
-    isSyntheticFixture: true,
-    casualBonuses: [
-      {
-        type: "score_percent",
-        value: 6,
-        description: "+6% Casual Score Bonus",
-      },
-    ],
-    rig: {
-      rigVersion: "1.0",
-      frameWidth: 64,
-      frameHeight: 128,
-      bodyLayer: "body_animal_stout",
-      headMascotLayer: "bear_grizzly",
-      jerseyLayer: "jersey_classic_v1",
-      jerseyPrimaryHex: "#1E88E5",
-      jerseySecondaryHex: "#F5F7FA",
-      jerseyNumber: 10,
-      fxLayer: null,
-    },
-    shardConversionValue: 20,
-  },
-  {
-    id: "fixture-skin-team-entity",
-    name: "Crimson Imp (SYNTHETIC_FIXTURE)",
-    category: "team_entity",
-    rarity: "SSR",
-    homageTag: "SYNTHETIC_FIXTURE",
-    description:
-      "Starter synthetic club-entity mascot rig for PB01 verification.",
-    isSeasonalChristmas: false,
-    isSyntheticFixture: true,
-    casualBonuses: [
-      {
-        type: "score_percent",
-        value: 15,
-        description: "+15% Casual Score Bonus",
-      },
-      {
-        type: "match_hint",
-        value: 1,
-        description: "1x Country/Era Hint per Casual match",
-      },
-    ],
-    rig: {
-      rigVersion: "1.0",
-      frameWidth: 64,
-      frameHeight: 128,
-      bodyLayer: "body_mascot_agile",
-      headMascotLayer: "head_red_imp",
-      jerseyLayer: "jersey_crimson_home",
-      jerseyPrimaryHex: "#DA291C",
-      jerseySecondaryHex: "#111111",
-      jerseyNumber: 7,
-      fxLayer: "fx_legendary_gold_trail",
-    },
-    shardConversionValue: 120,
-  },
-  {
-    id: "fixture-skin-mascot-crossover",
-    name: "Wildcat #19 (SYNTHETIC_FIXTURE)",
-    category: "mascot_player_jersey",
-    rarity: "UR",
-    homageTag: "SYNTHETIC_FIXTURE",
-    description:
-      "Starter synthetic mascot-player crossover rig for PB01 verification.",
-    isSeasonalChristmas: false,
-    isSyntheticFixture: true,
-    casualBonuses: [
-      {
-        type: "score_percent",
-        value: 20,
-        description: "+20% Casual Score Bonus",
-      },
-      {
-        type: "rarity_upgrade_once",
-        value: 1,
-        description: "1x Rarity Upgrade per Casual match",
-      },
-    ],
-    rig: {
-      rigVersion: "1.0",
-      frameWidth: 64,
-      frameHeight: 128,
-      bodyLayer: "body_mascot_agile",
-      headMascotLayer: "head_wildcat_crossover",
-      jerseyLayer: "jersey_blaugrana_stripes",
-      jerseyPrimaryHex: "#A50044",
-      jerseySecondaryHex: "#004D98",
-      jerseyNumber: 19,
-      fxLayer: "fx_mythic_prism",
-    },
-    shardConversionValue: 250,
-  },
-] as const;
 
 export const SYNTHETIC_FIXTURE_BANNERS: readonly GachaBanner[] = [
   {
@@ -166,7 +25,7 @@ export const SYNTHETIC_FIXTURE_BANNERS: readonly GachaBanner[] = [
       "fixture-skin-team-entity",
       "fixture-skin-mascot-crossover",
     ],
-    poolSkinIds: SYNTHETIC_FIXTURE_SKINS.map((skin) => skin.id),
+    poolSkinIds: SKIN_ROSTER.map((skin) => skin.id),
     costKrillCoins: 100,
     costGachaTickets: 1,
     tenPullDiscountPercent: 0,

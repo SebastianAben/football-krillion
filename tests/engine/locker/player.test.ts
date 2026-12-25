@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { mountLocker } from "@/engine/locker/player";
-import { SYNTHETIC_FIXTURE_SKINS as skins } from "@/repositories/local/syntheticFixtures";
+import { SKIN_ROSTER as skins } from "@/repositories/local/skinRoster";
 const draw = vi.fn();
 vi.mock("@/engine/locker/renderer", () => ({
   createLocker: () => ({ draw, dispose: vi.fn() }),

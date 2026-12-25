@@ -2,7 +2,7 @@
 
 import { isBearRig } from "@/engine/stage/skinAppearance";
 import { describe, expect, it } from "vitest";
-import { SYNTHETIC_FIXTURE_SKINS } from "@/repositories/local/syntheticFixtures";
+import { SKIN_ROSTER } from "@/repositories/local/skinRoster";
 import { createBackViewCamera } from "@/engine/stage/backViewCamera";
 import { computeStageFit } from "@/engine/stage/fitStage";
 import {
@@ -170,7 +170,7 @@ describe("recolorStrikerFromPng dynamic kit palette-swap", () => {
     // Semi-transparent halo test pixel (should quantize to 0)
     mockStriker.setPixel(10, 10, "#FF00FF", 60);
 
-    const blueRig = SYNTHETIC_FIXTURE_SKINS[1]!.rig; // Bear #10 (#1E88E5)
+    const blueRig = SKIN_ROSTER[1]!.rig; // Bear #10 (#1E88E5)
     const recolored = recolorStrikerFromPng(mockStriker, blueRig);
 
     // Head skin pixel untouched
@@ -204,7 +204,7 @@ describe("recolorStrikerFromPng dynamic kit palette-swap", () => {
     // Back-number center canvas area (coral jersey at x=48..64, y=40..51)
     mockBear.fillRect(45, 38, 22, 16, "#E74948", 255);
 
-    const bearRig = SYNTHETIC_FIXTURE_SKINS[1]!.rig; // Bear #10 (#1E88E5)
+    const bearRig = SKIN_ROSTER[1]!.rig; // Bear #10 (#1E88E5)
     expect(isBearRig(bearRig)).toBe(true);
     const recolored = recolorStrikerFromPng(mockBear, bearRig);
 
@@ -241,7 +241,7 @@ describe("recolorStrikerFromPng dynamic kit palette-swap", () => {
     mockHuman.setPixel(26, 48, "#E4AC91", 255); // skin arm
     mockHuman.fillRect(32, 30, 32, 40, "#EC555C", 255); // blank coral torso
 
-    const stripedRig = SYNTHETIC_FIXTURE_SKINS[0]!.rig; // Sky-blue / white stripes #10
+    const stripedRig = SKIN_ROSTER[0]!.rig; // Sky-blue / white stripes #10
     expect(isBearRig(stripedRig)).toBe(false);
     const recolored = recolorStrikerFromPng(mockHuman, stripedRig);
 

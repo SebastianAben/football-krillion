@@ -13,10 +13,6 @@ export interface EquippedStrikerPlateProps {
   readonly onPress: () => void;
 }
 
-export function cleanFixtureSkinName(name: string): string {
-  return name.replace(/\s*\(SYNTHETIC_FIXTURE\)\s*/g, "").trim();
-}
-
 export function EquippedStrikerPlate({
   skin,
   mode,
@@ -25,7 +21,7 @@ export function EquippedStrikerPlate({
   maxWidthPx,
 }: EquippedStrikerPlateProps) {
   const rarity = skin ? SKIN_RARITY_TOKENS[skin.rarity] : null;
-  const cleanName = skin ? cleanFixtureSkinName(skin.name) : "No striker equipped";
+  const name = skin?.name ?? "No striker equipped";
   const scoreBonus =
     skin?.casualBonuses.find((b) => b.type === "score_percent")?.value ?? 0;
 
@@ -50,7 +46,7 @@ export function EquippedStrikerPlate({
       <button
         type="button"
         onClick={onPress}
-        aria-label={`Change striker. Equipped: ${cleanName}. ${modeLine}`}
+        aria-label={`Change striker. Equipped: ${name}. ${modeLine}`}
         className="tactile-press notch-chip flex w-full min-h-11 max-w-full items-center gap-1.5 border border-line-strong px-2 py-1 text-left sm:gap-2 sm:px-2.5 sm:py-1.5"
         style={{ backgroundColor: "var(--fk-scrim)" }}
       >
@@ -65,13 +61,8 @@ export function EquippedStrikerPlate({
               </span>
             ) : null}
             <span className="truncate text-sm font-semibold text-fg">
-              {cleanName}
+              {name}
             </span>
-            {skin?.isSyntheticFixture ? (
-              <span className="notch-chip hidden shrink-0 border border-line-strong bg-raised px-1 text-[10px] font-semibold text-fg-secondary uppercase sm:inline">
-                Sample
-              </span>
-            ) : null}
           </div>
           <p
             className={`hidden truncate text-xs font-medium sm:block ${modeLineClass}`}

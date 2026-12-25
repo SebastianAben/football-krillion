@@ -25,6 +25,7 @@ import type { CelebrationPlan, SignatureCelebrationRegistry } from "@/contracts/
 import { KNEE_SLIDE_PX_PER_M } from "./kneeSlide";
 import {
   CELEBRATION_EPILOGUE_MAX_MS,
+  celebrationEndMs,
   createCelebrationSampleScratch,
   resolveCelebration,
   sampleCelebration,
@@ -33,7 +34,7 @@ import {
 } from "./celebrationPlan";
 import { SIGNATURE_REGISTRY } from "./signatureRegistry";
 import { SKIN_FX, type ScreenPixelParticle, type SkinFxTable } from "./skinFx";
-import { isBearRig, resolveSkinAppearance, type MascotHead } from "./skinAppearance";
+import { isBearRig, resolveSkinAppearance } from "./skinAppearance";
 import {
   MAX_GIMMICK_ACTORS,
   MAX_GIMMICK_PROPS,
@@ -143,10 +144,11 @@ import {
 } from "./optionAAtlas";
 import {
   dressAtlas,
-  loadMascotHead,
-  mascotHeadOf,
-  type MascotHeadSheets,
+  loadSkinArt,
+  skinArtOf,
+  type SkinArt,
 } from "./mascotHeads";
+import { hasSignaturePoses } from "./signatureSheet";
 import { dressKeeper, pickKeeperKit, type KeeperKit } from "./keeperKit";
 import {
   CHRISTMAS_RAMPS,
@@ -324,6 +326,8 @@ const FIXED_TICK_SEC = 1 / 60;
 /** Rows from the top of the visible window to just under the score bar, on every screen size. */
 const SLEIGH_BELOW_WINDOW_TOP = 40;
 const AURORA_FLASH_BELOW_WINDOW_TOP = 30;
+/** Where a body sliding on its front throws up turf, px from its ground point. */
+const BODY_SLIDE_CONTACTS_PX = [-14, 16] as const;
 const HELD_STEP_TICKS = 5; // 12 fps held animation steps
 const FPS_SAMPLE_MS = 500;
 /** Where sampleGimmicks ends the cat's trot. */
@@ -484,12 +488,14 @@ export class StadiumStageController {
   private hybridDebugOverlay: boolean;
   private hybridPhoneCrop = false;
   private sceneLibrary:SceneLibrary = {};
-  /** Atlas and scenes as loaded; `optionAAtlas` / `sceneLibrary` are these with the skin's head on. */
+  /** Atlas and scenes as loaded; `optionAAtlas` / `sceneLibrary` are these with the skin's own art on. */
   private plainAtlas: LoadedOptionAAtlasSources | null = null;
   private plainScenes: SceneLibrary = {};
-  private mascot: MascotHeadSheets | null = null;
-  private mascotLoading: MascotHead | null = null;
-  private readonly missingHeads = new Set<MascotHead>();
+  private skinArt: SkinArt | null = null;
+  /** What `optionAAtlas` and `sceneLibrary` wear now. */
+  private dressedArt: SkinArt | null = null;
+  private skinArtLoading: SkinArt["head"] | null = null;
+  private readonly missingHeads = new Set<SkinArt["head"]>();
   private scenesLoading = false;
   private sceneGoal: StadiumThemeTextures["goal"] | null = null;
   private get sceneActive() { return this.clipDirector?.sceneActive === true; }
@@ -667,8 +673,8 @@ export class StadiumStageController {
         this.plainAtlas = loadedOptionA;
         this.optionAAtlas = loadedOptionA;
         if (loadedOptionA) {
-          const head = mascotHeadOf(this.state.equippedRig);
-          if (head) this.mascot = await loadMascotHead(head, loadImageToPixelBufferRaw);
+          const head = skinArtOf(this.state.equippedRig);
+          if (head) this.skinArt = await loadSkinArt(head, loadImageToPixelBufferRaw);
           if (this.isDestroyed) return;
           this.optionAStrikerCache = new OptionAStrikerTextureCache(loadedOptionA);
           this.changeKeeperKit();
@@ -748,36 +754,41 @@ export class StadiumStageController {
       this.scenesLoading = false;
       if (this.isDestroyed) return;
       this.plainScenes = { ...scenes, ...this.plainScenes };
-      this.sceneLibrary = dressScenes(this.plainScenes, this.mascot?.sheets);
+      this.dressSceneLibrary();
       this.playPendingAnimation();
     });
   }
 
   /**
-   * Puts the equipped skin's head on the striker sheets. A head that is not in memory loads first and
-   * the ordinary one stands in; a clip asked for meanwhile waits for it.
+   * Puts the equipped skin's head on the striker sheets, with its own poses. Art that is not in memory
+   * loads first and the ordinary head stands in; a clip asked for meanwhile waits for it.
    */
-  private syncMascotHead(): void {
+  private syncSkinArt(): void {
     if (!this.plainAtlas || !this.optionAStrikerCache) return;
-    const head = mascotHeadOf(this.state.equippedRig);
-    if (this.mascot && this.mascot.head !== head) this.mascot = null;
-    if ((this.optionAAtlas?.mascot?.head ?? null) !== (this.mascot?.head ?? null)) {
-      this.optionAAtlas = dressAtlas(this.plainAtlas, this.mascot);
-      this.sceneLibrary = dressScenes(this.plainScenes, this.mascot?.sheets);
+    const head = skinArtOf(this.state.equippedRig);
+    if (this.skinArt && this.skinArt.head !== head) this.skinArt = null;
+    if (this.dressedArt !== this.skinArt) {
+      this.dressedArt = this.skinArt;
+      this.optionAAtlas = dressAtlas(this.plainAtlas, this.skinArt?.mascot ?? null, this.skinArt?.signature);
+      this.dressSceneLibrary();
       this.optionAStrikerCache.setSources(this.optionAAtlas);
     }
-    if (!head) this.mascotLoading = null;
-    if (!head || this.mascot || this.mascotLoading === head || this.missingHeads.has(head)) return;
-    this.mascotLoading = head;
-    void loadMascotHead(head, loadImageToPixelBufferRaw).then((mascot) => {
-      if (this.mascotLoading !== head) return;
-      this.mascotLoading = null;
+    if (!head) this.skinArtLoading = null;
+    if (!head || this.skinArt || this.skinArtLoading === head || this.missingHeads.has(head)) return;
+    this.skinArtLoading = head;
+    void loadSkinArt(head, loadImageToPixelBufferRaw).then((art) => {
+      if (this.skinArtLoading !== head) return;
+      this.skinArtLoading = null;
       if (this.isDestroyed || !this.isInitialized) return;
-      if (!mascot) this.missingHeads.add(head);
-      this.mascot = mascot;
-      if (mascot && !this.activeAnimation && !this.epilogue) this.rebuildStrikerAssets();
+      if (!art) this.missingHeads.add(head);
+      this.skinArt = art;
+      if (art && !this.activeAnimation && !this.epilogue) this.rebuildStrikerAssets();
       this.playPendingAnimation();
     });
+  }
+
+  private dressSceneLibrary(): void {
+    this.sceneLibrary = dressScenes(this.plainScenes, this.skinArt?.mascot?.sheets, this.skinArt?.signature);
   }
 
   private playPendingAnimation(): boolean {
@@ -789,7 +800,7 @@ export class StadiumStageController {
 
   /** A clip cannot start before the stage is up, nor before its own scene sheets are in. */
   private isWaitingForArt(animationId: GoalAnimationId): boolean {
-    if (!this.isInitialized || this.mascotLoading) return true;
+    if (!this.isInitialized || this.skinArtLoading) return true;
     return this.scenesLoading && isSceneClip(animationId) && !this.sceneLibrary[animationId];
   }
 
@@ -1013,8 +1024,9 @@ export class StadiumStageController {
     this.sceneLibrary={};
     this.plainScenes = {};
     this.plainAtlas = null;
-    this.mascot = null;
-    this.mascotLoading = null;
+    this.skinArt = null;
+    this.dressedArt = null;
+    this.skinArtLoading = null;
     this.sceneGoal?.back.texture.destroy(true);
     this.sceneGoal?.front.texture.destroy(true);
     this.sceneGoal=null;
@@ -1558,7 +1570,7 @@ export class StadiumStageController {
   }
 
   private rebuildStrikerAssets(): void {
-    this.syncMascotHead();
+    this.syncSkinArt();
     const bearActive = isBearRig(this.state.equippedRig);
 
     if (this.optionAStrikerCache) {
@@ -1930,8 +1942,11 @@ export class StadiumStageController {
     this.clipDirector?.end();
     const director = this.ensureHybridDirector();
     this.clipDirector = director;
-    const skinFamily = resolveSkinAppearance(this.state.equippedRig).celebrationFamily;
-    const signature = skinFamily === null ? undefined : this.signatureRegistry.get(skinFamily);
+    const { celebrationFamily } = resolveSkinAppearance(this.state.equippedRig);
+    const hook = celebrationFamily === null ? undefined : this.signatureRegistry.get(celebrationFamily);
+    // Without its own poses in memory a skin plays the ordinary celebrations.
+    const signature = hook && hasSignaturePoses(hook, this.skinArt?.signature) ? hook : undefined;
+    const skinFamily = signature ? celebrationFamily : null;
     director.begin(animationId, rigKind, cosmeticSeed, this.state.reducedMotion, signature);
     const initialSample = director.sample(0);
 
@@ -1967,6 +1982,7 @@ export class StadiumStageController {
       startMs: reactionAtMs,
       skinFamily,
       registry: this.signatureRegistry,
+      signatureStartMs: director.sceneSignatureStartMs(),
     });
 
     if (celebrationPlan?.id === "acrobatic_backflip" && !this.state.reducedMotion) {
@@ -2912,10 +2928,11 @@ export class StadiumStageController {
       reduced,
       this.celebrationScratch
     );
-    if (this.celebrationScratch.emitSlideSpray && anim.slideBaseX !== null) {
+    // A scene (#13, #14) draws its own striker, so a signature slide throws nothing up here.
+    if (this.celebrationScratch.emitSlideSpray && (anim.slideBaseX !== null || !this.sceneActive)) {
       this.emitSlideSpray(
         this.celebrationScratch,
-        anim.slideBaseX,
+        anim.slideBaseX ?? sample.striker.projected.screenX,
         sample.striker.projected.screenY,
         anim.slideSprayTickCounter++
       );
@@ -2982,10 +2999,7 @@ export class StadiumStageController {
       const completedOutcome = anim.outcome;
       const celebPlan = anim.celebrationPlan;
       const celebEndMs = celebPlan
-        ? Math.min(
-            timeline.durationMs + CELEBRATION_EPILOGUE_MAX_MS,
-            celebPlan.startMs + Math.max(celebPlan.durationMs, celebPlan.volley?.durationMs ?? 0)
-          )
+        ? Math.min(timeline.durationMs + CELEBRATION_EPILOGUE_MAX_MS, celebrationEndMs(celebPlan))
         : 0;
       const needsEpilogue =
         celebPlan !== null && celebEndMs > timeline.durationMs + FIXED_TICK_MS;
@@ -4122,16 +4136,18 @@ export class StadiumStageController {
 
   /** Fixed ticks so skipped renders and lab seeks leave the same two trails. */
   private emitSlideSpray(c: CelebrationSample, baseX: number, groundY: number, tick: number): void {
-    if (!c.kneeSlideFrame || tick % 2 !== 0) return;
+    if (tick % 2 !== 0) return;
     const body = this.getActiveRigKind() === "bear" ? "bear" : "striker";
-    const cell = this.optionAAtlas?.manifest.kneeSlide?.[body][c.kneeSlideFrame];
-    if (!cell) return;
+    const knees = c.kneeSlideFrame
+      ? this.optionAAtlas?.manifest.kneeSlide?.[body][c.kneeSlideFrame].knees
+      : c.signatureFrame && BODY_SLIDE_CONTACTS_PX;
+    if (!knees) return;
     const winter = this.state.theme === "christmas";
     const ramp = winter ? CHRISTMAS_RAMPS.xmas_snow_pitch : MATCHDAY_RAMPS.turf;
     const x = baseX + Math.round(c.lateralOffsetM * KNEE_SLIDE_PX_PER_M);
     // The first contact throws the largest clumps. Let the last few fall as the knees stop.
     const strength = Math.max(0, 1 - tick / 25);
-    for (const knee of cell.knees) {
+    for (const knee of knees) {
       for (let i = 0; i < Math.ceil(3 * strength) && this.fxParticles.length < 160; i++) {
         const speedY = 34 + strength * (52 + this.rng() * 84);
         const gravity = 720;
@@ -4177,8 +4193,10 @@ export class StadiumStageController {
       );
       const flip = c.backflipFrame === null ? undefined : texSet.getBackflipFrame(c.backflipFrame);
       const slide = c.kneeSlideFrame ? texSet.getKneeSlideFrame(c.kneeSlideFrame) : undefined;
-      this.strikerSprite.texture = slide ?? flip ?? texSet.getFrame(c.frameId);
-      this.clipDirector?.celebrationFrame(slide || flip ? null : c.frameId, c.mirror);
+      const signature = c.signatureFrame ? texSet.getSignatureFrame(c.signatureFrame, c.signatureFace) : undefined;
+      const own = signature ?? slide ?? flip;
+      this.strikerSprite.texture = own ?? texSet.getFrame(c.frameId);
+      this.clipDirector?.celebrationFrame(own ? null : c.frameId, c.mirror);
       this.strikerSprite.anchor.set(
         texSet.ax / texSet.cell,
         texSet.ay / texSet.cell
@@ -4194,7 +4212,8 @@ export class StadiumStageController {
           ? this.themeTextures.strikerShadowsBear
           : this.themeTextures.strikerShadowsHuman;
       const shadowIdx = liftPx >= 12 ? 2 : liftPx >= 4 ? 1 : 0;
-      this.strikerShadowSprite.texture = shadows[shadowIdx]!;
+      this.strikerShadowSprite.texture =
+        c.wideShadow && shadowIdx === 0 ? this.themeTextures.strikerShadowWide : shadows[shadowIdx]!;
       this.strikerShadowSprite.position.set(sx, groundScreenY);
       this.strikerShadowSprite.visible = true;
     }

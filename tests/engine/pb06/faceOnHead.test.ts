@@ -1,5 +1,5 @@
 /** On the real stage: the striker's face sits on the figure in every pose, never in the air beside it. */
-import { bootMocks, pixi } from "../pb05c/controllerHarness";
+import { bootMocks, headReady, pixi } from "../pb05c/controllerHarness";
 import { decodeShippedRgbaPng } from "../decodeTestPng";
 import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
@@ -9,7 +9,7 @@ import { HYBRID_SCENES } from "@/engine/stage/hybrid/scenes";
 import { PIXEL_BUFFER_TEXTURES } from "@/engine/stage/hybridPixi/hybridRenderer";
 import { PixelBuffer } from "@/engine/stage/pixelArtFactory";
 import { StadiumStageController } from "@/engine/stage/stadiumStageController";
-import { SYNTHETIC_FIXTURE_SKINS as skins } from "@/repositories/local/syntheticFixtures";
+import { SKIN_ROSTER as skins } from "@/repositories/local/skinRoster";
 
 const base = "public/art/sprites/option-a/";
 const json = (name: string) => JSON.parse(readFileSync(`${base}${name}.json`, "utf8"));
@@ -35,6 +35,7 @@ describe.each(["striker", "bear"] as const)("%s face", (body) => {
     const stage = new StadiumStageController({ pauseOnHidden: false, theme: "matchday" });
     await stage.init(document.createElement("div"));
     stage.dispatch({ type: "SET_SKIN", skinId: skin.id, rig: skin.rig });
+    await headReady(stage);
     stage.dispatch({ type: "PLAY_ANIMATION", animationId: clip, outcome: GOAL_ANIMATIONS[clip].outcome, pointsAwarded: 0, skinBonusPoints: 0, cosmeticSeed: 42 });
     const render = vi.spyOn(stage["hybridRenderer"]!, "render");
     const meta = manifest[body];

@@ -18,7 +18,7 @@ import {
 import {
   LOCAL_REPORTS_STORAGE_KEY,
   SYNTHETIC_FIXTURE_PROMPTS,
-  SYNTHETIC_FIXTURE_SKINS,
+  SKIN_ROSTER,
   createLocalTriviaRepository,
 } from "@/repositories/local";
 
@@ -334,7 +334,7 @@ describe("PB02 Check 6 & 7 — bannerFit, miss titles, ceil clock, hint & rare-e
   });
 
   it("makes USE_HINT without non-empty hintText a strict no-op (never consumes perk)", () => {
-    const ssrSkin = SYNTHETIC_FIXTURE_SKINS.find((s) => s.rarity === "SSR")!;
+    const ssrSkin = SKIN_ROSTER.find((s) => s.rarity === "SSR")!;
     let state = matchReducer(createInitialMatchState(), {
       type: "START_MATCH",
       matchId: "hint-noop",

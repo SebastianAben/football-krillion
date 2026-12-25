@@ -9,11 +9,11 @@ import { decodeShippedRgbaPng } from "../decodeTestPng";
 import { HYBRID_CLIP_SQUADS } from "@/engine/stage/hybrid/clips";
 import { runHybridClipHarness } from "@/engine/stage/hybrid/constraintHarness";
 import { HYBRID_SCENES } from "@/engine/stage/hybrid/scenes";
-import { SHIPPED_MASCOT_HEADS } from "@/engine/stage/mascotHeads";
+import { mascotHeadOf, SHIPPED_MASCOT_HEADS } from "@/engine/stage/mascotHeads";
 import { OPTION_A_JERSEY_CORAL_PACKED_INDEX } from "@/engine/stage/optionAPixelOps";
 import { recolorOptionAFrameBuffer } from "@/engine/stage/optionAAtlas";
 import { PixelBuffer } from "@/engine/stage/pixelArtFactory";
-import { SYNTHETIC_FIXTURE_SKINS } from "@/repositories/local/syntheticFixtures";
+import { SKIN_ROSTER } from "@/repositories/local/skinRoster";
 import atlas from "../../../public/art/sprites/option-a/atlas-manifest.json";
 import small from "../../../public/art/sprites/option-a/striker-small.json";
 
@@ -53,7 +53,7 @@ const cellsOf = (frames: object) => Object.values(frames) as Cell[];
 const MODES = [[false, "hold_wide"], [true, "hold_wide"], [true, "cut"]] as const;
 
 describe.each(SHIPPED_MASCOT_HEADS)("%s sheets", (head) => {
-  const skin = SYNTHETIC_FIXTURE_SKINS.find((s) => s.category === (head === "imp" ? "team_entity" : "mascot_player_jersey"))!;
+  const skin = SKIN_ROSTER.find((s) => mascotHeadOf(s.rig) === head)!;
   const human = load("striker-option-a-sheet");
   const mascot = load(`${head}/striker-option-a-sheet`);
 
@@ -64,12 +64,14 @@ describe.each(SHIPPED_MASCOT_HEADS)("%s sheets", (head) => {
     }
   });
 
-  it("keep the feet and sides of the figure; only the top may grow, by at most 8 px", () => {
+  // A tail shows beside a body that turns side-on after the shot. C1-C12 below measure it as part of him.
+  const tail = ({ dino_blast: 10, blue_lion: 6 } as Partial<Record<typeof head, number>>)[head] ?? 0;
+  it("keep the feet and sides of the figure; only the top may grow, by at most 8 px, and a tail to the side", () => {
     for (const { rect } of cellsOf(atlas.striker.frames)) {
       const [h, m] = [tight(human, rect), tight(mascot, rect)];
       expect(m[3]).toBe(h[3]);
-      expect(m[0]).toBeGreaterThanOrEqual(h[0]);
-      expect(m[2]).toBeLessThanOrEqual(h[2]);
+      expect(m[0]).toBeGreaterThanOrEqual(h[0] - tail);
+      expect(m[2]).toBeLessThanOrEqual(h[2] + tail);
       expect(h[1] - m[1]).toBeLessThanOrEqual(8);
     }
   });

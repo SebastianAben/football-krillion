@@ -829,7 +829,8 @@ body {
 
 /* ---------- Locker Room ----------
    Portrait: room on top, cards below. Landscape: room left, cards right.
-   Desktop landscape: the room fills the page and the cards float in a panel. */
+   Desktop landscape: the room fills the page and the cards float in a panel.
+   Only the list scrolls, so the player and the perk of a tapped skin are always in view. */
 .shell-page--locker {
   padding: 0;
   --locker-ceiling: #0F0F15;
@@ -839,7 +840,9 @@ body {
 
 .locker {
   position: relative;
-  min-height: 100%;
+  display: grid;
+  grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
+  height: 100%;
   padding-bottom: calc(var(--fk-nav-reserve) + 8px);
 }
 
@@ -852,7 +855,7 @@ body {
 .locker__view {
   position: relative;
   overflow: hidden;
-  height: clamp(300px, calc(100svh - 376px - var(--fk-safe-top) - var(--fk-safe-bottom)), 468px);
+  height: clamp(220px, 43svh, 468px);
 }
 
 .locker__view > canvas {
@@ -863,11 +866,21 @@ body {
   image-rendering: pixelated;
 }
 
+/* Always on the room, at the same corner, so it never takes a row from the list. */
+.locker__back {
+  position: absolute;
+  z-index: 1;
+  top: calc(var(--fk-hud-bottom) + 8px);
+  left: calc(12px + var(--fk-safe-left));
+}
+
 .locker__side {
   display: flex;
   flex-direction: column;
   gap: 8px;
+  width: 100%;
   max-width: 720px;
+  min-height: 0;
   margin-inline: auto;
   padding: 8px calc(12px + var(--fk-safe-right)) 0 calc(12px + var(--fk-safe-left));
 }
@@ -879,8 +892,7 @@ body {
   left: calc(12px + var(--fk-safe-left));
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
+  justify-content: flex-end;
   pointer-events: none;
 }
 
@@ -888,6 +900,18 @@ body {
   padding: 5px 8px;
   background: var(--fk-scrim);
 }
+
+/* The padding keeps focus rings inside the scroll box. */
+.locker__list {
+  flex: 0 1 auto;
+  min-height: 0;
+  margin: -4px;
+  padding: 4px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.locker__list > p { margin-top: 8px; }
 
 .locker__cards {
   display: grid;
@@ -897,7 +921,7 @@ body {
 
 /* A short room has no free wall for the title, so it moves above the cards. */
 @media (max-height: 759px) and (orientation: portrait) {
-  .locker__head { position: static; }
+  .locker__head { position: static; justify-content: flex-start; }
   .locker__title { padding: 0; background: none; }
 }
 
@@ -913,10 +937,7 @@ body {
 
 @media (orientation: landscape) {
   .locker {
-    display: grid;
     grid-template: minmax(0, 1fr) / minmax(0, 1fr) clamp(236px, 40.3%, 340px);
-    height: 100%;
-    min-height: 0;
     padding-bottom: var(--fk-nav-reserve);
   }
   .locker__room {
@@ -933,7 +954,9 @@ body {
     overflow-y: auto;
     overscroll-behavior: contain;
   }
-  .locker__head { position: static; }
+  /* Too low for a list of its own: the whole panel scrolls beside the room. */
+  .locker__list { flex: none; overflow: visible; }
+  .locker__head { position: static; justify-content: flex-start; }
   .locker__title { padding: 0; background: none; }
   .locker__cards { grid-template-columns: repeat(auto-fit, minmax(148px, 1fr)); }
   /* Two lines for every skin, so the panel keeps its size when the perk text changes. */
@@ -955,6 +978,7 @@ body {
     border: 1px solid var(--fk-border-subtle);
     background: var(--fk-dock-bg);
   }
+  .locker__list { flex: 0 1 auto; overflow-y: auto; }
   .locker__cards { grid-template-columns: minmax(0, 1fr); gap: 10px; }
 }
 

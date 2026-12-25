@@ -24,7 +24,7 @@ import {
 import { placeShirtNumberGlyph, ShirtNumberGlyphs } from "@/engine/stage/hybridPixi/shirtNumberLayer";
 import type { LoadedOptionAAtlasSources, OptionAAtlasManifest } from "@/engine/stage/optionAAtlas";
 import { PixelBuffer } from "@/engine/stage/pixelArtFactory";
-import { SYNTHETIC_FIXTURE_SKINS } from "@/repositories/local/syntheticFixtures";
+import { SKIN_ROSTER } from "@/repositories/local/skinRoster";
 import { decodeShippedRgbaPng } from "../decodeTestPng";
 
 /** Records every built buffer's size; the texture never touches a GPU. */
@@ -71,7 +71,7 @@ function makeHost() {
 }
 
 const rigByNumber = (n: number): ModularSpriteRigSpec => ({
-  ...SYNTHETIC_FIXTURE_SKINS.find((s) => s.rig.bodyLayer === "body_human_striker")!.rig,
+  ...SKIN_ROSTER.find((s) => s.rig.bodyLayer === "body_human_striker")!.rig,
   jerseyNumber: n,
 });
 

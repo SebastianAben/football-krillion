@@ -17,7 +17,6 @@ const TEST_MYTHIC_SKIN: SkinDefinition = {
   homageTag: "SYNTHETIC_FIXTURE",
   description: "Synthetic mythic test fixture skin.",
   isSeasonalChristmas: false,
-  isSyntheticFixture: true,
   casualBonuses: [
     {
       type: "score_percent",

@@ -23,6 +23,14 @@ export const SIGNATURE_CELEBRATION_IDS = [
   "shivering_shrug",
   "grizzly_roar",
   "trident_salute",
+  "belly_slide",
+  "chest_drum",
+  "dino_stomp",
+  "lion_pounce",
+  "royal_bow",
+  "paw_swipe",
+  "knockout_drop",
+  "one_leg_zen",
 ] as const;
 
 export type SignatureCelebrationId = (typeof SIGNATURE_CELEBRATION_IDS)[number];
@@ -42,14 +50,27 @@ export const AIR_SPIN_LEAP_OWNER_FAMILY = "homage_ronaldo" as const;
 export type SignatureTier = Extract<GoalTier, "screamer" | "half_field">;
 export type GoalAnimationIdForGoal = Exclude<GoalAnimationId, `miss_${string}`>;
 
+/** Faces a signature may wear. A pose from behind has none. */
+export type SignatureFace = "none" | "calm" | "shut" | "wide" | "grin" | "happy" | "focus" | "roar";
+
 /** One pose of a signature, held from `atMs` until the next beat. */
 export interface SignatureBeat {
   /** Ms after the celebration starts. The first beat is at 0. */
   readonly atMs: number;
-  /** Baked striker frame (`OPTION_A_STRIKER_FRAME_IDS`), present for every body. */
+  /** A pose of the skin's own sheet (`sig_...`) or a baked striker frame (`OPTION_A_STRIKER_FRAME_IDS`). */
   readonly frame: string;
-  /** Jump height in metres: he leaves the ground at this beat and lands at the next. */
+  /** For the skin's own poses; the shared frames get theirs from the clip. */
+  readonly face?: SignatureFace;
+  /** Jump height in metres: he leaves the ground at this beat and lands at the next, or after `airMs`. */
   readonly hopM?: number;
+  /** For one jump over several poses. */
+  readonly airMs?: number;
+  /** Metres to the right of where he started, reached at the end of this beat and kept after it. */
+  readonly xM?: number;
+  /** He lies down or stands with his legs wide apart: the shadow is as wide. */
+  readonly wide?: boolean;
+  /** Turf or snow thrown up behind him while this beat is held. */
+  readonly spray?: boolean;
   /** 2x zoom on the striker while this beat is held. */
   readonly zoom?: boolean;
   /** Dust under the boots as the beat starts. */
@@ -60,10 +81,13 @@ export interface SignatureBeat {
 /** The same signature on the small scene sheets of #13 and #14, where it replaces the closing arms-wide. */
 export interface SignatureSceneBeat {
   readonly atMs: number;
-  /** Baked frame of the scene's own striker sheet. */
+  /** A pose of the skin's own sheet (`sig_...`) or a frame of the scene's own striker sheet. */
   readonly frame: string;
-  readonly face: "none" | "grin" | "happy";
+  readonly face: SignatureFace;
   readonly hopM?: number;
+  readonly airMs?: number;
+  readonly xM?: number;
+  readonly wide?: boolean;
 }
 
 export interface SignatureCelebrationHook {
@@ -79,7 +103,7 @@ export interface SignatureCelebrationHook {
   readonly durationMs: number;
 }
 
-/** Keyed by skin family. Empty in PB05b; populated in PB07. */
+/** Keyed by skin family. */
 export type SignatureCelebrationRegistry = ReadonlyMap<
   string,
   SignatureCelebrationHook

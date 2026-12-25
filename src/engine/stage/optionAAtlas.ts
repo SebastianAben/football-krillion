@@ -29,7 +29,9 @@ import {
   resolveBackNumberColors,
   stampPixelDigits7x9Outlined,
 } from "./pixelArtFactory";
-import { isBearRig, resolveSkinAppearance, type MascotHead } from "./skinAppearance";
+import { hasBeak, isBearRig, resolveSkinAppearance, type MascotHead } from "./skinAppearance";
+import { SIGNATURE_FULL_HEIGHT, type SignatureSheet } from "./signatureSheet";
+import { stampFace, type Face } from "./faceStamp";
 import { buildHueShiftedKitRamp, hexToRgb } from "./stagePalette";
 import {
   STRIKER_SMALL_AX,
@@ -151,6 +153,8 @@ export interface LoadedOptionAAtlasSources {
   readonly keeperSheet: PixelBuffer;
   /** Set when the striker sheets above wear a mascot head; `plain` is the ordinary atlas. */
   readonly mascot?: { readonly head: MascotHead; readonly plain: LoadedOptionAAtlasSources };
+  /** The equipped skin's own celebration poses. */
+  readonly signature?: SignatureSheet;
 }
 
 export interface OptionAStrikerTextureSet {
@@ -176,6 +180,8 @@ export interface OptionAStrikerTextureSet {
   readonly getFrame: (frameId: OptionAStrikerFrameId) => Texture;
   readonly getKneeSlideFrame: (id: KneeSlideFrame) => Texture | undefined;
   readonly getBackflipFrame: (index: number) => Texture | undefined;
+  /** A pose of the skin's signature sheet with its face on; undefined when the skin has no such pose. */
+  readonly getSignatureFrame: (frame: string, face: Face) => Texture | undefined;
   readonly getImpactFlashTexture: (frameId: OptionAStrikerFrameId) => Texture;
   readonly destroy: () => void;
 }
@@ -570,6 +576,23 @@ export function buildOptionAStrikerTextureSet(
     return slideFrames.get(id);
   };
 
+  const signatureFrames = new Map<string, Texture>();
+  const getSignatureFrame = (frame: string, face: Face) => {
+    const meta = sources.signature?.cells[`${body}:${SIGNATURE_FULL_HEIGHT}:${frame}`];
+    if (!meta?.sheet || mirrored) return undefined;
+    const key = `${frame}:${face}`;
+    let tex = signatureFrames.get(key);
+    if (!tex) {
+      const pose = recolorOptionAFrameBuffer(meta.sheet, meta, cell, rig);
+      if (meta.front) {
+        stampFace(pose, bodyMeta.ax + meta.head[0], bodyMeta.ay + meta.head[1], SIGNATURE_FULL_HEIGHT, face, body === "bear", 0, hasBeak(rig));
+      }
+      tex = pose.toTexture();
+      signatureFrames.set(key, tex);
+    }
+    return tex;
+  };
+
   const flashCache = new Map<OptionAStrikerFrameId, Texture>();
   const getImpactFlashTexture = (frameId: OptionAStrikerFrameId): Texture => {
     const existing = flashCache.get(frameId);
@@ -608,11 +631,14 @@ export function buildOptionAStrikerTextureSet(
     hasFrame,
     getFrame,
     getBackflipFrame,
+    getSignatureFrame,
     getKneeSlideFrame,
     getImpactFlashTexture,
     destroy: () => {
       for (const tex of slideFrames.values()) tex.destroy(false);
       slideSource?.destroy();
+      for (const tex of signatureFrames.values()) tex.destroy(true);
+      signatureFrames.clear();
       for (const tex of flipFrames) tex.destroy(false);
       flipSource?.destroy();
       for (const tex of flashCache.values()) {
@@ -694,7 +720,8 @@ export class OptionAStrikerTextureCache {
 
   private keyOf(rig: ModularSpriteRigSpec | null, mirrored: boolean): string {
     const key = buildOptionAStrikerCacheKey(isBearRig(rig) ? "bear" : "striker", rig, mirrored);
-    return this.sources.mascot ? `${key}|${this.sources.mascot.head}` : key;
+    const { mascot, signature } = this.sources;
+    return `${key}${mascot ? `|${mascot.head}` : ""}${signature ? "|sig" : ""}`;
   }
 
   has(rig: ModularSpriteRigSpec | null, mirrored: boolean): boolean {

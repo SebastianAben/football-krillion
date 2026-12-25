@@ -69,4 +69,4 @@ export function bootMocks(sources: LoadedOptionAAtlasSources) {
 
 /** A clip waits for the head of a newly equipped mascot. */
 export const headReady = (stage: StadiumStageController) =>
-  vi.waitFor(() => { if (stage["mascotLoading"]) throw new Error("head still loading"); }, { interval: 1, timeout: 5000 });
+  vi.waitFor(() => { if (stage["skinArtLoading"]) throw new Error("head still loading"); }, { interval: 1, timeout: 5000 });

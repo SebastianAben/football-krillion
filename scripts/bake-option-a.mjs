@@ -13,13 +13,16 @@ const __dirname = fileURLToPath(new URL(".", import.meta.url));
 const ROOT_DIR = resolve(__dirname, "..");
 // `--out <dir>` bakes to a scratch folder (proof sheet pass) instead of the shipped atlas.
 const OUT_FLAG_INDEX = process.argv.indexOf("--out");
-// `--head imp|wildcat` bakes only that mascot head, into `option-a/<head>/`.
+// `--head <head>` bakes only that skin's head, into `option-a/<head>/`, with its celebration poses.
+// `--signature <skin>` bakes only the celebration poses (also for `playmaker` and `bear`).
 const HEAD_FLAG_INDEX = process.argv.indexOf("--head");
 const MASCOT_HEAD = HEAD_FLAG_INDEX >= 0 ? process.argv[HEAD_FLAG_INDEX + 1] : null;
+const SIGNATURE_FLAG_INDEX = process.argv.indexOf("--signature");
+const SIGNATURE = SIGNATURE_FLAG_INDEX >= 0 ? process.argv[SIGNATURE_FLAG_INDEX + 1] : MASCOT_HEAD;
 const OUTPUT_DIR =
   OUT_FLAG_INDEX >= 0 && process.argv[OUT_FLAG_INDEX + 1]
     ? resolve(process.argv[OUT_FLAG_INDEX + 1])
-    : resolve(ROOT_DIR, "public/art/sprites/option-a", MASCOT_HEAD ?? "");
+    : resolve(ROOT_DIR, "public/art/sprites/option-a", SIGNATURE ?? "");
 const KEEPER_SRC_PNG = resolve(ROOT_DIR, "public/art/sprites/keeper-frontview.png");
 
 const CHROME_CANDIDATES = [
@@ -246,6 +249,17 @@ async function main() {
 
     console.log("[bake-option-a] Running 4x supersampled Material-ID bake...");
     mkdirSync(OUTPUT_DIR, { recursive: true });
+    if (SIGNATURE) {
+      const bake = await cdp.evaluate(`window.__bakeSignature(${JSON.stringify(SIGNATURE)})`);
+      if (bake?.warn.length) throw new Error(bake.warn.join(", "));
+      if (bake) {
+        const rgba = Buffer.from(bake.rgba, "base64");
+        writeFileSync(join(OUTPUT_DIR, "signature.png"), encodeRgbaPng(bake.w, rgba.length / (4 * bake.w), rgba));
+        writeFileSync(join(OUTPUT_DIR, "signature.json"), JSON.stringify(bake.meta) + "\n");
+        console.log(`[bake-option-a] Saved the ${SIGNATURE} celebration to ${OUTPUT_DIR}`);
+      }
+      if (!MASCOT_HEAD) return;
+    }
     if (MASCOT_HEAD) {
       // PB06: only this head's striker sheets, in the layout (and with the metadata) of the shipped ones.
       const { sheets, frames } = await cdp.evaluate(`window.__bakeMascot(${JSON.stringify(MASCOT_HEAD)})`);

@@ -5,7 +5,25 @@
 | Terakhir diperbarui | 25 Desember 2026 |
 | Branch aktif | `main` |
 | Fase saat ini | Phase 1 — `PB05c` S0–S12 selesai; bug hunt selesai, diperbaiki, dan di-commit (§0t); temuan visual A3–A5, A10–A12 sudah diperbaiki dan di-commit |
-| PBI berikutnya | Phase 2 (`PB06`), disetujui pemilik 25 Desember 2026 dan dikerjakan di thread terpisah. Uji perangkat fisik `PB05` ditunda pemilik (24 Desember 2026), belum dijalankan |
+| PBI berikutnya | Phase 2: `PB06` selesai, `PB07` selesai (§0v), berikutnya `PB08`. Uji perangkat fisik `PB05` ditunda pemilik (24 Desember 2026), belum dijalankan |
+
+---
+
+## 0v. PB07 selesai: 14 skin dan 14 Signature Celebration (25 Desember 2026)
+
+- **Disetujui pemilik:** semua usulan di `docs/pb07-roster-signature-spec.md` dan semua gambar (percontohan, kelompok 1, kelompok 2). Bukti di `docs/pb07-proof/`; `roster-14.png` menunjukkan semua skin.
+- **Terpasang:** 14 skin di klip dan Locker Room, masing-masing dengan selebrasi sendiri di #10–#14. #15 tidak berubah.
+- **Data skin:** `src/repositories/local/skinRoster.ts` (`SKIN_ROSTER`, pengganti `SYNTHETIC_FIXTURE_SKINS`). Empat skin pertama tetap memakai id `fixture-skin-*` karena tersimpan di perangkat pemain dan server. Label "Sample" dan `SYNTHETIC_FIXTURE` untuk skin sudah dihapus.
+- **Locker Room:** hanya daftar skin yang digulir (`.locker__list`); pemain dan teks bonus selalu terlihat di HP tegak, tablet, dan desktop. Di HP mendatar panel kanan digulir utuh seperti sebelumnya.
+- **Tombol Back di Locker Room (permintaan pemilik):** pojok kiri atas gambar ruangan, kembali ke menu utama. Tombol DEBUG (`?debug=1`) disembunyikan di Locker Room, Gacha, dan Leaderboard karena menutupi tombol itu.
+- **Pengujian HP oleh pemilik:** build final dilayani dari salinan `/private/tmp/fk-s11/new` di port 3919 (Wi-Fi). Server dev di port 3000 menolak skrip lewat IP Wi-Fi saat ini karena IP itu tidak ada di `allowedDevOrigins`. Matikan 3919 setelah pemilik selesai.
+- **Cara kerja signature:** pose di `scripts/option-a-baker/signaturePoses.ts` (awalan `sig_`), jadwal di `signatureRegistry.ts`, pemuatan di `signatureSheet.ts`. Tanpa sheet, skin memakai selebrasi biasa. #13 dan #14 mulai dari shot penutup.
+- **Menambah skin:** kepala di `scripts/option-a-baker/mascotHeads.ts`, `bake-option-a.mjs --head <kepala>` (atau `--signature` untuk pose saja), `scripts/locker/bake.mjs <kepala>`, warna wajah di `faceOverlay.ts`, lapisan di `skinAppearance.ts`, daftar `SHIPPED_MASCOT_HEADS` dan `SHIPPED_SIGNATURES`, lalu `SKIN_ROSTER`.
+- **Pemeriksaan:** 92 file, 1.924 tes lulus; typecheck dan lint bersih; build lulus di salinan. Ke-14 skin dibuka di Locker Room build itu (1280×800 dan 390×844) tanpa error. Bake ulang semua 134 file sheet sama persis dengan `public/`. Nomor striker tidak pernah kembar dengan rekan setimnya untuk semua nomor di roster. C1–C12 lolos tanpa pengecualian baru (tetap hanya Imp di #9).
+- **Klip lama sebelum/sesudah** (4 skin lama, 18 klip, selebrasi biasa): 33 dari 4.104 frame di HP dan 6 dari 4.104 di desktop ditandai berbeda. Pengulangan 11 frame HP menunjukkan variasi acak (fase napas pemain diam, goyangan jaring) yang juga muncul antar putaran versi lama. Frame desktop tidak diulang satu per satu.
+- **Ekor keluar dari siluet manusia di dua pose:** Dino Blast 10 px, Blue Lion 6 px (batas khusus di `mascotSheets.test.ts`).
+- **Belum diperiksa:** HP fisik dan Safari: pemilik diberi alamat uji, hasilnya belum dilaporkan. Di-commit di branch `feat/pb07-skin-roster-signatures`, belum di-merge ke `main`.
+- **Langkah berikutnya:** PB08 (gacha, shard, filter kategori). Nilai shard Common (10) masih sementara.
 
 ---
 

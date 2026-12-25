@@ -23,10 +23,8 @@ import type {
 } from "@/contracts/trivia";
 import { normalizeFootballText } from "@/engine/match/normalize";
 import { createSafeLocalStorage, type KeyValueStore } from "./storage";
-import {
-  SYNTHETIC_FIXTURE_PROMPTS,
-  SYNTHETIC_FIXTURE_SKINS,
-} from "./syntheticFixtures";
+import { SKIN_ROSTER } from "./skinRoster";
+import { SYNTHETIC_FIXTURE_PROMPTS } from "./syntheticFixtures";
 
 export const LOCAL_REPORTS_STORAGE_KEY = "fk_reports";
 
@@ -64,7 +62,7 @@ export function createLocalTriviaRepository(
   store: KeyValueStore = createSafeLocalStorage()
 ): TriviaRepository {
   const promptIndexById = new Map(prompts.map((p) => [p.id, p]));
-  const skinIndexById = new Map(SYNTHETIC_FIXTURE_SKINS.map((s) => [s.id, s]));
+  const skinIndexById = new Map(SKIN_ROSTER.map((s) => [s.id, s]));
 
   return {
     async getDailyPack(_dailyDateUtc: string): Promise<readonly TriviaPromptPublic[]> {

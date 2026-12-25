@@ -8,6 +8,7 @@ import {
   type SignatureBeat,
   type SignatureCelebrationId,
   type SignatureCelebrationRegistry,
+  type SignatureFace,
 } from "@/contracts/celebrations";
 import type { GoalAnimationId, GoalTier } from "@/contracts/game";
 import type { StageCueId } from "@/contracts/stage";
@@ -15,6 +16,7 @@ import { BACKFLIP_POSES } from "./backflip";
 import { KNEE_SLIDE_PX_PER_M, type KneeSlideFrame } from "./kneeSlide";
 import { OPTION_A_STRIKER_FRAME_IDS, type OptionAStrikerFrameId } from "./optionAFrameIds";
 import { isCelebrationMirrorableFrame } from "./optionAFrameTimeline";
+import { SIGNATURE_FRAME_PREFIX } from "./signatureSheet";
 
 export type EnvelopeKey = "c1" | "c3" | "s2" | "s3";
 
@@ -64,6 +66,8 @@ export function resolveCelebration(input: {
   readonly startMs: number;
   readonly skinFamily?: string | null;
   readonly registry?: SignatureCelebrationRegistry;
+  /** A signature that starts later than the ordinary celebration: the closing shots of #13 and #14. */
+  readonly signatureStartMs?: number | null;
 }): CelebrationPlan | null {
   if (input.tier === "miss" || !isGoalAnimationId(input.animationId)) {
     return null;
@@ -90,7 +94,7 @@ export function resolveCelebration(input: {
       return {
         id: hook.celebrationId,
         source: "signature",
-        startMs: input.startMs,
+        startMs: input.signatureStartMs ?? input.startMs,
         durationMs: hook.durationMs,
         leadIn,
         beats: hook.beats,
@@ -107,7 +111,7 @@ export function resolveCelebration(input: {
  * Throws if an exclusive signature is owned by more than one skin family,
  * if `air_spin_leap` is assigned to any family other than `AIR_SPIN_LEAP_OWNER_FAMILY`,
  * if tiers contain non-signature tiers, if durationMs is outside [800, 1500], or if a beat is out of
- * order or names a frame no body has.
+ * order or names a frame that is neither shared nor the skin's own (`sig_`).
  */
 export function validateSignatureRegistry(
   registry: SignatureCelebrationRegistry
@@ -166,7 +170,7 @@ export function validateSignatureRegistry(
       }
     }
     for (const { frame } of hook.beats) {
-      if (!(OPTION_A_STRIKER_FRAME_IDS as readonly string[]).includes(frame)) {
+      if (!frame.startsWith(SIGNATURE_FRAME_PREFIX) && !(OPTION_A_STRIKER_FRAME_IDS as readonly string[]).includes(frame)) {
         throw new Error(`Signature "${hook.celebrationId}" uses unknown frame "${frame}".`);
       }
     }
@@ -181,6 +185,10 @@ export interface CelebrationSample {
   backflipFrame: number | null;
   backflipDegrees: number;
   kneeSlideFrame: KneeSlideFrame | null;
+  /** A pose of the skin's own signature sheet, drawn instead of `frameId`. */
+  signatureFrame: string | null;
+  signatureFace: SignatureFace;
+  wideShadow: boolean;
   /**
    * Draw `frameId` from the mirrored texture set. Only ever true for back-view frames in
    * `CELEBRATION_MIRRORABLE_OPTION_A_FRAMES`; front-facing frames are never mirrored.
@@ -218,6 +226,9 @@ export function createCelebrationSampleScratch(): CelebrationSample {
     backflipFrame: null,
     backflipDegrees: 0,
     kneeSlideFrame: null,
+    signatureFrame: null,
+    signatureFace: "none",
+    wideShadow: false,
     mirror: false,
     travelDir: 0,
     envelope: null,
@@ -256,6 +267,9 @@ export function sampleGenericCelebration(
   out.backflipFrame = null;
   out.backflipDegrees = 0;
   out.kneeSlideFrame = null;
+  out.signatureFrame = null;
+  out.signatureFace = "none";
+  out.wideShadow = false;
   out.mirror = false;
   out.travelDir = 0;
   out.envelope = null;
@@ -463,17 +477,36 @@ export function sampleGenericCelebration(
   return true;
 }
 
-/** The beat playing at `localMs` and how high the striker is off the ground, metres. */
-export function signatureBeatAt<T extends Pick<SignatureBeat, "atMs" | "hopM">>(
+/** When the celebration is over, its confetti and fireworks included. */
+export const celebrationEndMs = (plan: CelebrationPlan): number =>
+  Math.max(plan.startMs + plan.durationMs, plan.volley ? plan.volley.startMs + plan.volley.durationMs : 0);
+
+/** The beat playing at `localMs`, how high the striker is off the ground and how far he has moved, metres. */
+export function signatureBeatAt<T extends Pick<SignatureBeat, "atMs" | "hopM" | "airMs" | "xM">>(
   beats: readonly T[],
   localMs: number,
   durationMs: number
-): { readonly beat: T; readonly liftM: number } {
+): { readonly beat: T; readonly liftM: number; readonly xM: number } {
   let i = beats.length - 1;
   while (i > 0 && beats[i]!.atMs > localMs) i -= 1;
   const beat = beats[i]!;
-  const u = Math.min(1, (localMs - beat.atMs) / ((beats[i + 1]?.atMs ?? durationMs) - beat.atMs));
-  return { beat, liftM: (beat.hopM ?? 0) * 4 * u * (1 - u) };
+  const through = (j: number, ms = (beats[j + 1]?.atMs ?? durationMs) - beats[j]!.atMs) =>
+    Math.min(1, (localMs - beats[j]!.atMs) / ms);
+  const u = through(i);
+  let from = 0;
+  let liftM = 0;
+  for (let j = 0; j <= i; j += 1) {
+    const { hopM, airMs, xM } = beats[j]!;
+    if (j < i) from = xM ?? from;
+    if (hopM) {
+      const t = through(j, airMs);
+      liftM = hopM * 4 * t * (1 - t);
+    }
+  }
+  const to = beat.xM ?? from;
+  // In the air he moves evenly; on the ground he slows to a stop.
+  const xM = from + (to - from) * (beat.hopM ? u : 1 - (1 - u) * (1 - u));
+  return { beat, liftM, xM };
 }
 
 /** Every celebration, generic or signature. Same `out` contract as `sampleGenericCelebration`. */
@@ -490,16 +523,24 @@ export function sampleCelebration(
   // Also resets `out`. While the volley runs on, the striker holds the signature's last pose.
   const volleyActive = sampleGenericCelebration(plan.volley ?? null, elapsedMs, strikerBaseScreenX, reducedMotion, out);
   const localMs = elapsedMs - plan.startMs;
-  if (localMs < 0 || (localMs > plan.durationMs && !volleyActive)) {
-    return false;
-  }
-  const { beat, liftM } = signatureBeatAt(plan.beats, localMs, plan.durationMs);
+  if (localMs < 0) return volleyActive;
+  if (localMs > plan.durationMs && !volleyActive) return false;
+  const { beat, liftM, xM } = signatureBeatAt(plan.beats, localMs, plan.durationMs);
   const beatMs = localMs - beat.atMs;
   out.active = true;
   out.celebrationId = plan.id;
-  out.frameId = beat.frame as OptionAStrikerFrameId;
+  if (beat.frame.startsWith(SIGNATURE_FRAME_PREFIX)) {
+    out.signatureFrame = beat.frame;
+    out.signatureFace = beat.face ?? "none";
+  } else {
+    out.frameId = beat.frame as OptionAStrikerFrameId;
+  }
   out.envelope = null;
   out.liftM = reducedMotion ? 0 : liftM;
+  out.lateralOffsetM = reducedMotion ? 0 : xM;
+  out.travelDir = reducedMotion ? 0 : (Math.sign(xM) as -1 | 0 | 1);
+  out.emitSlideSpray = beat.spray === true && !reducedMotion;
+  out.wideShadow = beat.wide === true;
   out.smashZoom = beat.zoom === true && !reducedMotion;
   out.emitLandingDust = beat.dust === true && !reducedMotion && beatMs < 25;
   if (beat.cue && beatMs < 100) {

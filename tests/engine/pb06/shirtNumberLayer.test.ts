@@ -8,7 +8,7 @@ import { describe, expect, it, vi } from "vitest";
 import manifest from "../../../public/art/sprites/option-a/atlas-manifest.json";
 import { decodeShippedRgbaPng } from "../decodeTestPng";
 import { GOAL_ANIMATION_LIST } from "@/contracts/game";
-import { SYNTHETIC_FIXTURE_SKINS } from "@/repositories/local/syntheticFixtures";
+import { SKIN_ROSTER } from "@/repositories/local/skinRoster";
 import { buildNpcKitRamps } from "@/engine/stage/gimmicks/npcSpriteFactory";
 import { NPC_REAR_VIEW_POSES } from "@/engine/stage/gimmicks/npcRearViewPoses";
 import { shirtNumberRoster } from "@/engine/stage/hybrid/shirtNumberRoster";
@@ -95,7 +95,7 @@ describe("PB06 shirt-number layer", () => {
 
   it.each(GOAL_ANIMATION_LIST.map((a) => a.id))("%s: everybody seen from behind at b44+ wears the clip's number", (clip) => {
     vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
-    for (const skin of SYNTHETIC_FIXTURE_SKINS) {
+    for (const skin of SKIN_ROSTER) {
       const { renderer } = makeRenderer();
       const render = vi.spyOn(renderer, "render");
       const director = new HybridDirector(renderer, () => skin.rig);

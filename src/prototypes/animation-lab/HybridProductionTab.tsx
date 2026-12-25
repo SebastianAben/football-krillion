@@ -16,16 +16,16 @@ import { HYBRID_SCENES } from "@/engine/stage/hybrid/scenes";
 import { HYBRID_CLIP_SQUADS } from "@/engine/stage/hybrid/clips";
 import type { ReducedMotionCameraPolicy } from "@/engine/stage/hybrid/types";
 import type { HybridStageDebugInfo, StadiumStageController } from "@/engine/stage/stadiumStageController";
-import { SYNTHETIC_FIXTURE_SKINS } from "@/repositories/local/syntheticFixtures";
+import { SKIN_ROSTER } from "@/repositories/local/skinRoster";
 
 const TICK_MS = 1000 / 60;
 const REVIEW_SPEED = 0.35;
 
-const HUMAN_SKIN = SYNTHETIC_FIXTURE_SKINS.find((s) => s.rig.bodyLayer === "body_human_striker")!;
-const BEAR_SKIN = SYNTHETIC_FIXTURE_SKINS.find((s) => s.category === "animal_jersey")!;
+const HUMAN_SKIN = SKIN_ROSTER.find((s) => s.rig.bodyLayer === "body_human_striker")!;
+const BEAR_SKIN = SKIN_ROSTER.find((s) => s.category === "animal_jersey")!;
 /** The two club skins are here for their kits (rival kit clash guard); both use the human body for now. */
-const IMP_SKIN = SYNTHETIC_FIXTURE_SKINS.find((s) => s.category === "team_entity")!;
-const WILDCAT_SKIN = SYNTHETIC_FIXTURE_SKINS.find((s) => s.category === "mascot_player_jersey")!;
+const IMP_SKIN = SKIN_ROSTER.find((s) => s.category === "team_entity")!;
+const WILDCAT_SKIN = SKIN_ROSTER.find((s) => s.category === "mascot_player_jersey")!;
 const SKINS = { human: HUMAN_SKIN, bear: BEAR_SKIN, imp: IMP_SKIN, wildcat: WILDCAT_SKIN } as const;
 const SKIN_LABELS = { human: "Human", bear: "Bear", imp: "Crimson Imp", wildcat: "Wildcat" } as const;
 type SkinKey = keyof typeof SKINS;

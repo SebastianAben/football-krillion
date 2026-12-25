@@ -3,13 +3,14 @@
  * colours, baked by `scripts/bake-option-a.mjs --head <head>` into sheets with exactly the layout of
  * the human ones. So a mascot only swaps pictures: every rect, number spot and pose stays the same.
  */
-import { resolveSkinAppearance, type MascotHead } from "./skinAppearance";
+import { resolveSkinAppearance, type MascotHead, type SkinHead } from "./skinAppearance";
 import type { ModularSpriteRigSpec } from "@/contracts/skins";
 import type { PixelBuffer } from "./pixelArtFactory";
 import type { LoadedOptionAAtlasSources } from "./optionAAtlas";
+import { loadSignatureSheet, SHIPPED_SIGNATURES, type SignatureSheet } from "./signatureSheet";
 
 /** Heads whose sheets ship. A skin with any other head keeps the human one. */
-export const SHIPPED_MASCOT_HEADS: readonly MascotHead[] = ["imp", "wildcat"];
+export const SHIPPED_MASCOT_HEADS: readonly MascotHead[] = ["imp", "wildcat", "sky_seven", "penguin", "samba_star", "cool_blue", "gorilla", "dino_blast", "blue_lion", "royal_guard", "boxer_imp", "red_heron"];
 
 const SHEETS = {
   striker: "striker-option-a-sheet",
@@ -46,8 +47,39 @@ export async function loadMascotHead(
   return { head, sheets: Object.fromEntries(ids.map((id, i) => [id, loaded[i]!])) as Record<SheetId, PixelBuffer> };
 }
 
-/** The atlas with the mascot's pictures in place of the human striker's. */
-export function dressAtlas(base: LoadedOptionAAtlasSources, mascot: MascotHeadSheets | null): LoadedOptionAAtlasSources {
+/** Every picture a skin has of its own. */
+export interface SkinArt {
+  readonly head: SkinHead;
+  readonly mascot: MascotHeadSheets | null;
+  readonly signature: SignatureSheet | null;
+}
+
+/** The skin's head if it has pictures of its own to load, else null. */
+export function skinArtOf(rig: ModularSpriteRigSpec | null): SkinHead | null {
+  const { head } = resolveSkinAppearance(rig);
+  return mascotHeadOf(rig) ?? (SHIPPED_SIGNATURES.includes(head) ? head : null);
+}
+
+/** Null when the head cannot load. Without its poses a skin still plays, with the generic celebrations. */
+export async function loadSkinArt(
+  head: SkinHead,
+  loadImage: (src: string) => Promise<PixelBuffer | null>
+): Promise<SkinArt | null> {
+  const isMascot = head !== "human" && head !== "bear";
+  const [mascot, signature] = await Promise.all([
+    isMascot ? loadMascotHead(head, loadImage) : null,
+    SHIPPED_SIGNATURES.includes(head) ? loadSignatureSheet(head, loadImage) : null,
+  ]);
+  return isMascot && !mascot ? null : { head, mascot, signature };
+}
+
+/** The atlas with the mascot's pictures in place of the human striker's, and the skin's own poses. */
+export function dressAtlas(
+  plain: LoadedOptionAAtlasSources,
+  mascot: MascotHeadSheets | null,
+  signature: SignatureSheet | null = null
+): LoadedOptionAAtlasSources {
+  const base = signature ? { ...plain, signature } : plain;
   if (!mascot) return base;
   const { sheets } = mascot;
   return {
@@ -56,6 +88,6 @@ export function dressAtlas(base: LoadedOptionAAtlasSources, mascot: MascotHeadSh
     kneeSlideSheet: base.kneeSlideSheet && sheets.kneeSlide,
     backflipSheet: base.backflipSheet && sheets.backflip,
     strikerSmall: base.strikerSmall && { ...base.strikerSmall, sheet: sheets.strikerSmall },
-    mascot: { head: mascot.head, plain: base },
+    mascot: { head: mascot.head, plain },
   };
 }

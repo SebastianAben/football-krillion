@@ -5,7 +5,7 @@ import { HYBRID_FACE_HEX, recolorMascotFace } from "@/engine/stage/hybrid/faceOv
 import { dressScenes, type SceneLibrary } from "@/engine/stage/hybridPixi/scenes";
 import type { LoadedOptionAAtlasSources } from "@/engine/stage/optionAAtlas";
 import { PixelBuffer } from "@/engine/stage/pixelArtFactory";
-import { SYNTHETIC_FIXTURE_SKINS } from "@/repositories/local/syntheticFixtures";
+import { SKIN_ROSTER } from "@/repositories/local/skinRoster";
 import { existsSync } from "node:fs";
 
 const buf = () => new PixelBuffer(2, 2);
@@ -41,7 +41,7 @@ describe("PB06 mascot heads", () => {
   });
 
   it("only asks for heads whose sheets ship", () => {
-    for (const { rig } of SYNTHETIC_FIXTURE_SKINS) {
+    for (const { rig } of SKIN_ROSTER) {
       const head = mascotHeadOf(rig);
       expect(head === null || SHIPPED_MASCOT_HEADS.includes(head)).toBe(true);
     }

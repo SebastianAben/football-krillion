@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { GOAL_TIER_BASE_POINTS, MATCH_CONFIG, type GoalTier } from "@/contracts/game";
 import type { SkinDefinition } from "@/contracts/skins";
 import { normalizeFootballText } from "@/engine/match/normalize";
-import { SYNTHETIC_FIXTURE_SKINS } from "@/repositories/local/syntheticFixtures";
+import { SKIN_ROSTER } from "@/repositories/local/skinRoster";
 import type {
   CuratedEntityRecord,
   CuratedPromptRecord,
@@ -31,7 +31,7 @@ const EXTRA_TIME_RARE_SKIN: SkinDefinition = {
       description: "+2s extra time in Casual Mode",
     },
   ],
-  rig: SYNTHETIC_FIXTURE_SKINS[1]!.rig,
+  rig: SKIN_ROSTER[1]!.rig,
   shardConversionValue: 20,
 };
 
@@ -226,7 +226,7 @@ describe("serverTriviaService", () => {
   it("enforces strict 0-bonus, null-hint, and no extra time in Daily and Ranked even with UR/SSR/R skins", () => {
     const dataset = buildMultiPromptDataset(10);
     let clockMs = Date.parse("2026-12-10T12:00:00.000Z");
-    const allSkins = [...SYNTHETIC_FIXTURE_SKINS, EXTRA_TIME_RARE_SKIN];
+    const allSkins = [...SKIN_ROSTER, EXTRA_TIME_RARE_SKIN];
 
     for (const mode of ["daily", "ranked"] as const) {
       const service = createServerTriviaService({
@@ -280,7 +280,7 @@ describe("serverTriviaService", () => {
   it("applies Casual extra_time_seconds, match_hint, score_percent, and automatic UR rarity_upgrade_once", () => {
     const dataset = buildMultiPromptDataset(16);
     let clockMs = Date.parse("2026-12-10T12:00:00.000Z");
-    const allSkins = [...SYNTHETIC_FIXTURE_SKINS, EXTRA_TIME_RARE_SKIN];
+    const allSkins = [...SKIN_ROSTER, EXTRA_TIME_RARE_SKIN];
     const service = createServerTriviaService({
       dataset,
       skins: allSkins,

@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { LockerRoomPreview } from "@/components/tabs/LockerRoomPreview";
 import type { SkinDefinition } from "@/contracts/skins";
-import { SYNTHETIC_FIXTURE_SKINS as skins } from "@/repositories/local";
+import { SKIN_ROSTER as skins } from "@/repositories/local";
 
 const engine = vi.hoisted(() => ({
   mount: vi.fn(),
@@ -23,6 +23,7 @@ const card = (skin: SkinDefinition) => screen.getByTestId(`skin-card-${skin.id}`
 const live = () => engine.rooms.at(-1)!;
 
 const onSelect = vi.fn();
+const onBack = vi.fn();
 
 function Harness({ theme = "matchday", reduced = false }: {
   readonly theme?: "matchday" | "christmas";
@@ -36,6 +37,7 @@ function Harness({ theme = "matchday", reduced = false }: {
         skins={skins}
         equippedSkin={skin}
         onSelectSkin={(next) => { onSelect(next.id); setSkin(next); }}
+        onBack={onBack}
         theme={theme}
         reducedMotion={reduced}
       />
@@ -92,7 +94,7 @@ it("shows a skin that was changed somewhere else", () => {
   render(<Harness />);
   fireEvent.click(screen.getByText("Imp from elsewhere"));
   expect(live().equip.mock.calls).toEqual([[imp.id]]);
-  expect(screen.getByRole("status").textContent).toBe("Crimson Imp equipped");
+  expect(screen.getByRole("status").textContent).toBe("Crimson Imp #7 equipped");
 });
 
 it("passes theme and motion changes to the same room", () => {
@@ -129,7 +131,12 @@ it("keeps the picture out of the accessibility tree and the product copy in plac
   render(<Harness />);
   expect(screen.getByTestId("locker-room-canvas").getAttribute("aria-hidden")).toBe("true");
   expect(screen.getByRole("heading", { name: "Locker Room" })).toBeTruthy();
-  expect(screen.getByText("Sample skins")).toBeTruthy();
   expect(screen.getByText("In Daily and Ranked: cosmetic only")).toBeTruthy();
   expect(screen.getByText("Category filters arrive in PB08.")).toBeTruthy();
+});
+
+it("has its own way back to the main menu", () => {
+  render(<Harness />);
+  fireEvent.click(screen.getByRole("button", { name: "Back to main menu" }));
+  expect(onBack).toHaveBeenCalledTimes(1);
 });

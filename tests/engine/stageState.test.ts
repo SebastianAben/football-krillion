@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { SYNTHETIC_FIXTURE_SKINS } from "@/repositories/local/syntheticFixtures";
+import { SKIN_ROSTER } from "@/repositories/local/skinRoster";
 import {
   completeStageAnimation,
   createInitialStageControllerState,
@@ -24,7 +24,7 @@ describe("stage controller pure state reducer", () => {
     });
     expect(winter.theme).toBe("christmas");
 
-    const skin = SYNTHETIC_FIXTURE_SKINS[3]!;
+    const skin = SKIN_ROSTER[3]!;
     const withSkin = reduceStageControllerState(winter, {
       type: "SET_SKIN",
       skinId: skin.id,
