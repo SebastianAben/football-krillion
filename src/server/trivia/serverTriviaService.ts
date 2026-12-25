@@ -1,13 +1,10 @@
 import { randomUUID } from "node:crypto";
 import {
-  closeSync,
   existsSync,
   mkdirSync,
-  openSync,
   readFileSync,
   renameSync,
   statSync,
-  unlinkSync,
   writeFileSync,
 } from "node:fs";
 import { dirname, join } from "node:path";
@@ -17,6 +14,7 @@ import {
   getUtcDateKey,
   isUtcDateKey,
 } from "@/contracts/daily";
+import { GACHA_ECONOMY } from "@/contracts/gacha";
 import {
   GOAL_ANIMATIONS,
   GOAL_OUTCOME_BASE_POINTS,
@@ -61,6 +59,18 @@ import {
   type AutocompleteEntity,
 } from "@/engine/match/normalize";
 import { SKIN_ROSTER } from "@/repositories/local/skinRoster";
+import { acquireFileLock, releaseFileLock } from "../wallet/fileLock";
+import {
+  TRIVIA_SERVICE_ERROR_BRAND,
+  TriviaServiceError,
+  isTriviaServiceError,
+  type TriviaServiceStatusCode,
+} from "../wallet/serviceError";
+import {
+  getServerWalletService,
+  type PendingCoinMatch,
+  type WalletService,
+} from "../wallet/walletService";
 import {
   isGameMode,
   loadCuratedDataset,
@@ -70,65 +80,21 @@ import {
   type LoadedTriviaDataset,
 } from "./datasetLoader";
 
+export {
+  TRIVIA_SERVICE_ERROR_BRAND,
+  TriviaServiceError,
+  isTriviaServiceError,
+  type TriviaServiceStatusCode,
+};
+
 const THEME_SET = new Set<string>(THEME_IDS);
 const MAX_STORED_RECENT_MATCHES = 50;
 const MAX_STORED_ACTIVE_MATCHES = 500;
 const ABANDONED_MATCH_INACTIVITY_MS = 2 * 60 * 60 * 1000;
-const LOCK_STALE_MS = 10_000;
-const LOCK_WAIT_TIMEOUT_MS = 2_000;
-const LOCK_POLL_INTERVAL_MS = 5;
 const MAX_PRUNED_MATCH_IDS = 1_000;
 const PREVIEW_CLOCK_TOLERANCE_MS = 500;
 // Bump when the public shape or on-disk data changes across dev hot reloads.
-const SERVICE_VERSION = 7;
-
-export const TRIVIA_SERVICE_ERROR_BRAND = Symbol.for(
-  "football_krillion.TriviaServiceError"
-);
-
-const VALID_SERVICE_STATUS_CODES = new Set<number>([400, 403, 404, 409, 413]);
-
-export type TriviaServiceStatusCode = 400 | 403 | 404 | 409 | 413;
-
-export class TriviaServiceError extends Error {
-  readonly [TRIVIA_SERVICE_ERROR_BRAND] = true;
-  readonly statusCode: TriviaServiceStatusCode;
-  readonly code: string;
-
-  constructor(
-    statusCode: TriviaServiceStatusCode,
-    code: string,
-    message: string,
-    readonly details?: Readonly<Record<string, unknown>>
-  ) {
-    super(message);
-    this.name = "TriviaServiceError";
-    this.statusCode = statusCode;
-    this.code = code;
-  }
-}
-
-export function isTriviaServiceError(
-  error: unknown
-): error is TriviaServiceError {
-  if (error instanceof TriviaServiceError) {
-    return true;
-  }
-  if (!error || typeof error !== "object") {
-    return false;
-  }
-  const candidate = error as Partial<TriviaServiceError> & {
-    readonly [TRIVIA_SERVICE_ERROR_BRAND]?: unknown;
-  };
-  return (
-    (candidate[TRIVIA_SERVICE_ERROR_BRAND] === true ||
-      candidate.name === "TriviaServiceError") &&
-    typeof candidate.statusCode === "number" &&
-    VALID_SERVICE_STATUS_CODES.has(candidate.statusCode) &&
-    typeof candidate.code === "string" &&
-    typeof candidate.message === "string"
-  );
-}
+const SERVICE_VERSION = 9;
 
 export interface StoredServerMatch {
   readonly matchId: string;
@@ -155,6 +121,7 @@ export interface StoredServerMatch {
   readonly startedAtIso: string;
   readonly completedAtIso: string | null;
   readonly summary: MatchSummary | null;
+  readonly coinsPending?: boolean;
 }
 
 export interface StoredServerMissingAnswerReport {
@@ -188,6 +155,8 @@ export interface ServerTriviaStore {
   ): number;
   saveMissingAnswerReport(report: StoredServerMissingAnswerReport): void;
   listMissingAnswerReports(): readonly StoredServerMissingAnswerReport[];
+  listPendingCoinMatches(clientId: string): readonly PendingCoinMatch[];
+  clearMatchCoinsPending(matchId: string): void;
 }
 
 interface LocalPersistedState {
@@ -219,19 +188,6 @@ function resolveDefaultPersistPath(): string | null {
   return join(process.cwd(), ".data", "local-state.json");
 }
 
-function sleepSyncMs(ms: number): void {
-  if (ms <= 0) return;
-  if (typeof SharedArrayBuffer !== "undefined" && typeof Atomics?.wait === "function") {
-    const view = new Int32Array(new SharedArrayBuffer(4));
-    Atomics.wait(view, 0, 0, ms);
-    return;
-  }
-  const until = Date.now() + ms;
-  while (Date.now() < until) {
-    // Bounded fallback spin when SharedArrayBuffer is unavailable.
-  }
-}
-
 function getMatchLastActivityMs(match: StoredServerMatch): number {
   let latest = Number.isFinite(match.promptStartedAtMs) ? match.promptStartedAtMs : 0;
   const startedMs = Date.parse(match.startedAtIso);
@@ -257,6 +213,13 @@ function isMoreAdvancedMatch(
 ): boolean {
   if (Boolean(candidate.completedAtIso) !== Boolean(existing.completedAtIso)) {
     return Boolean(candidate.completedAtIso);
+  }
+  if (
+    candidate.completedAtIso &&
+    existing.completedAtIso &&
+    Boolean(candidate.coinsPending) !== Boolean(existing.coinsPending)
+  ) {
+    return !candidate.coinsPending;
   }
   if (candidate.results.length !== existing.results.length) {
     return candidate.results.length > existing.results.length;
@@ -394,66 +357,11 @@ export function createLocalServerStore(
     }
   }
 
-  function acquireFileLock(): boolean {
-    if (!lockFilePath || !persistFilePath) {
-      return false;
-    }
-    mkdirSync(dirname(persistFilePath), { recursive: true });
-    const deadlineMs = Date.now() + LOCK_WAIT_TIMEOUT_MS;
-    while (true) {
-      try {
-        const fd = openSync(lockFilePath, "wx");
-        try {
-          writeFileSync(
-            fd,
-            JSON.stringify({ pid: process.pid, createdAtMs: Date.now() }),
-            "utf-8"
-          );
-        } finally {
-          closeSync(fd);
-        }
-        return true;
-      } catch (error) {
-        const code = (error as NodeJS.ErrnoException | null)?.code;
-        if (code !== "EEXIST") {
-          return false;
-        }
-        try {
-          const stat = statSync(lockFilePath);
-          if (Date.now() - stat.mtimeMs > LOCK_STALE_MS) {
-            try {
-              unlinkSync(lockFilePath);
-            } catch {
-              // Another process already removed the stale lock.
-            }
-            continue;
-          }
-        } catch {
-          // Lock disappeared between EEXIST and statSync; retry immediately.
-          continue;
-        }
-        if (Date.now() >= deadlineMs) {
-          return false;
-        }
-        sleepSyncMs(LOCK_POLL_INTERVAL_MS);
-      }
-    }
-  }
-
-  function releaseFileLock(): void {
-    if (!lockFilePath) return;
-    try {
-      unlinkSync(lockFilePath);
-    } catch {
-      // Ignore ENOENT if already removed.
-    }
-  }
-
   function withLockedPersist<T>(mutate: () => T): T {
-    if (!persistFilePath) {
+    if (!persistFilePath || !lockFilePath) {
       return mutate();
     }
-    const locked = acquireFileLock();
+    const locked = acquireFileLock(lockFilePath) === "acquired";
     try {
       syncFromDisk(true);
       const result = mutate();
@@ -481,7 +389,7 @@ export function createLocalServerStore(
       return result;
     } finally {
       if (locked) {
-        releaseFileLock();
+        releaseFileLock(lockFilePath);
       }
     }
   }
@@ -530,6 +438,7 @@ export function createLocalServerStore(
         (match) =>
           match.matchId !== preserveMatchId &&
           match.completedAtIso !== null &&
+          match.coinsPending !== true &&
           !isProtectedTodayDaily(match, referenceDateUtc)
       )
       .sort((a, b) =>
@@ -661,6 +570,34 @@ export function createLocalServerStore(
     listMissingAnswerReports(): readonly StoredServerMissingAnswerReport[] {
       syncFromDisk();
       return [...reportsById.values()];
+    },
+
+    listPendingCoinMatches(clientId: string): readonly PendingCoinMatch[] {
+      syncFromDisk();
+      const normalized = clientId.toLowerCase();
+      const pending: PendingCoinMatch[] = [];
+      for (const match of matchesMap.values()) {
+        if (
+          match.clientId === normalized &&
+          match.coinsPending === true &&
+          match.summary &&
+          match.summary.krillCoinsEarned > 0
+        ) {
+          pending.push({
+            matchId: match.matchId,
+            coins: match.summary.krillCoinsEarned,
+          });
+        }
+      }
+      return pending;
+    },
+
+    clearMatchCoinsPending(matchId: string): void {
+      withLockedPersist(() => {
+        const match = matchesMap.get(matchId);
+        if (!match || !match.coinsPending) return;
+        matchesMap.set(matchId, { ...match, coinsPending: false });
+      });
     },
   };
 }
@@ -842,6 +779,7 @@ export interface ServerTriviaService {
 export interface CreateServerTriviaServiceOptions {
   readonly dataset?: LoadedTriviaDataset;
   readonly store?: ServerTriviaStore;
+  readonly wallet?: WalletService;
   readonly skins?: readonly SkinDefinition[];
   readonly now?: Date | (() => number);
   readonly rng?: () => number;
@@ -852,6 +790,10 @@ export function createServerTriviaService(
 ): ServerTriviaService {
   const dataset = options.dataset ?? loadCuratedDataset();
   const store = options.store ?? createLocalServerStore();
+  const wallet = options.wallet;
+  if (wallet) {
+    wallet.attachPendingCoinsSource(store);
+  }
   const skins = options.skins ?? SKIN_ROSTER;
   const injectedClock = options.now;
   const now = typeof injectedClock === "function"
@@ -1349,7 +1291,23 @@ export function createServerTriviaService(
         );
       }
 
-      const equippedSkinId = input.equippedSkinId ?? null;
+      let equippedSkinId = input.equippedSkinId ?? null;
+      if (wallet) {
+        if (!clientId) {
+          equippedSkinId = GACHA_ECONOMY.starterSkinId;
+        } else {
+          try {
+            const deviceWallet = wallet.getWallet(clientId);
+            equippedSkinId =
+              equippedSkinId &&
+              deviceWallet.ownedSkinIds.includes(equippedSkinId)
+                ? equippedSkinId
+                : deviceWallet.equippedSkinId;
+          } catch {
+            equippedSkinId = GACHA_ECONOMY.starterSkinId;
+          }
+        }
+      }
       const equippedSkin = resolveSkin(equippedSkinId);
       const skinBonusActive = isSkinBonusActive(input.mode);
       const answerDurationMs = getEffectiveAnswerDurationMs(
@@ -1863,6 +1821,23 @@ export function createServerTriviaService(
       const rareExamples = getPostMatchRareExamples(match.mode, match.promptIds);
 
       if (match.summary) {
+        if (
+          match.coinsPending === true &&
+          wallet &&
+          match.clientId &&
+          match.summary.krillCoinsEarned > 0
+        ) {
+          try {
+            wallet.creditMatchCoins(
+              match.clientId,
+              match.matchId,
+              match.summary.krillCoinsEarned
+            );
+            store.clearMatchCoinsPending(match.matchId);
+          } catch {
+            // Leave coinsPending set so a later retry or wallet read settles it.
+          }
+        }
         return {
           summary: match.summary,
           rareExamples,
@@ -1874,9 +1849,19 @@ export function createServerTriviaService(
         match.playerSubmittedAnswer ?? match.results.some((r) => !r.timedOut);
       const forfeitedWithoutAnswers =
         options.forfeit === true && !hasSubmittedAnswer;
-      const krillCoinsEarned = forfeitedWithoutAnswers
-        ? 0
-        : calculateKrillCoinsReward(match.mode, match.baseScore, resolveSkin(match.equippedSkinId)).totalCoins;
+      const completedAllPrompts =
+        options.forfeit !== true && match.results.length === match.promptIds.length;
+      const coinReward = forfeitedWithoutAnswers
+        ? { baseCoins: 0, dailyBonusCoins: 0, skinBonusCoins: 0, totalCoins: 0, bonusPercent: 0 }
+        : calculateKrillCoinsReward(
+            match.mode,
+            match.baseScore,
+            resolveSkin(match.equippedSkinId),
+            { completedAllPrompts, hasSubmittedAnswer }
+          );
+      const krillCoinsEarned = coinReward.totalCoins;
+      const krillCoinsDailyBonus =
+        coinReward.dailyBonusCoins > 0 ? coinReward.dailyBonusCoins : undefined;
       const completedAtIso = new Date(nowMs).toISOString();
       const results = [...match.results];
       let animationSelector = match.animationSelector;
@@ -1903,6 +1888,7 @@ export function createServerTriviaService(
         skinBonusActive: match.skinBonusActive,
         equippedSkinId: match.equippedSkinId,
         krillCoinsEarned,
+        ...(krillCoinsDailyBonus !== undefined ? { krillCoinsDailyBonus } : {}),
         ...(forfeitedWithoutAnswers ? { forfeitedWithoutAnswers } : {}),
         gachaTicketsEarned: 0,
         results,
@@ -1910,12 +1896,23 @@ export function createServerTriviaService(
         completedAtIso,
       };
 
+      // Pay before saving the completed match; if payment fails, complete anyway and mark coinsPending.
+      let coinsPending = false;
+      if (wallet && match.clientId && krillCoinsEarned > 0) {
+        try {
+          wallet.creditMatchCoins(match.clientId, match.matchId, krillCoinsEarned);
+        } catch {
+          coinsPending = true;
+        }
+      }
+
       store.saveMatch({
         ...match,
         results,
         animationSelector,
         completedAtIso,
         summary,
+        ...(coinsPending ? { coinsPending: true } : {}),
       });
 
       return {
@@ -1993,18 +1990,32 @@ interface GlobalTriviaServiceContainer {
 
 const globalForService = globalThis as unknown as GlobalTriviaServiceContainer;
 
+export function getSharedLocalTriviaStore(): ServerTriviaStore {
+  // A store from before a dev hot reload may miss newer methods.
+  if (typeof globalForService.__fkServerTriviaStore?.listPendingCoinMatches !== "function") {
+    globalForService.__fkServerTriviaStore = createLocalServerStore();
+  }
+  return globalForService.__fkServerTriviaStore;
+}
+
 export function getServerTriviaService(): ServerTriviaService {
   const existing = globalForService.__fkServerTriviaService;
   if (existing?.__serviceVersion === SERVICE_VERSION && typeof existing.getDailyStatus === "function") {
     return existing;
   }
-  const store = globalForService.__fkServerTriviaStore ?? createLocalServerStore();
-  globalForService.__fkServerTriviaStore = store;
+  const store = getSharedLocalTriviaStore();
   // The module-level JSON cache can outlive the previous HMR singleton.
   const dataset = loadCuratedDataset({ bypassCache: true });
-  const service = Object.assign(createServerTriviaService({ store, dataset }), {
-    __serviceVersion: SERVICE_VERSION,
-  });
+  const service = Object.assign(
+    createServerTriviaService({
+      store,
+      dataset,
+      wallet: getServerWalletService(),
+    }),
+    {
+      __serviceVersion: SERVICE_VERSION,
+    }
+  );
   globalForService.__fkServerTriviaService = service;
   return service;
 }

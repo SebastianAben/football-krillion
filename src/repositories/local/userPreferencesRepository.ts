@@ -62,6 +62,8 @@ function sanitizePreferences(raw: unknown): UserPreferences {
     ...(isValidGameMode(candidate.lastMode)
       ? { lastMode: candidate.lastMode }
       : {}),
+    ...(typeof candidate.goalSkinId === "string" ? { goalSkinId: candidate.goalSkinId } : {}),
+    ...(typeof candidate.quickReveal === "boolean" ? { quickReveal: candidate.quickReveal } : {}),
     updatedAtIso:
       typeof candidate.updatedAtIso === "string"
         ? candidate.updatedAtIso

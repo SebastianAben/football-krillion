@@ -9,10 +9,12 @@ import {
   getGameSoundEngine,
   playMatchSoundEvent,
   playStageCueSound,
+  playTunnelCue,
   STAGE_CUE_SOUND,
   type SoundEngine,
   type SoundId,
 } from "@/engine/audio";
+import type { TunnelCue } from "@/engine/tunnel/player";
 
 class MockParam {
   constructor(public value = 0) {}
@@ -405,6 +407,7 @@ const cooldowns = {
   wall_gasp: 600, shutter_flash: 90, camera_bump: 90, bird_flutter: 800,
   drone_whir: 800, bottle_drop: 500, panic_slide: 800, wind_whoosh: 600,
   firework_pop: 150, turf_slide: 600, cheer_swell: 1200, cat_chirp: 2000,
+  tunnel_lamp: 300, tunnel_step: 120, board_click: 150, rarity_note: 200, shard_chime: 200,
 } satisfies Record<SoundId, number>;
 const directCues = Object.keys(cooldowns) as SoundId[];
 
@@ -669,5 +672,23 @@ describe("match cue routing", () => {
     cleanup();
     root.querySelector("span")?.click();
     expect(play.mock.calls).toEqual([["ui_tap"], ["ui_lockin"]]);
+  });
+});
+
+describe("tunnel sounds", () => {
+  const cuesOf = (cue: TunnelCue) => {
+    const play = vi.fn(() => true);
+    playTunnelCue({ play } as unknown as SoundEngine, cue);
+    return play.mock.calls;
+  };
+
+  it("keeps the reveal melody for the moment the player is visible", () => {
+    expect(cuesOf({ type: "rarity", rarity: "UR" })).toEqual([["board_click"]]);
+    expect(cuesOf({ type: "out", rarity: "UR" })).toEqual([["rarity_note", { rarity: "UR" }]]);
+  });
+
+  it("cheers at the best moment of the celebration, louder for a rarer skin", () => {
+    expect(cuesOf({ type: "stage", cueId: "cheer_swell", rarity: "C" })).toEqual([["cheer_swell", { tier: "tap_in" }]]);
+    expect(cuesOf({ type: "stage", cueId: "cheer_swell", rarity: "UR" })).toEqual([["cheer_swell", { tier: "half_field" }]]);
   });
 });

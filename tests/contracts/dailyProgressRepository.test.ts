@@ -14,10 +14,6 @@ import {
   resolveStreakForDisplay,
 } from "@/repositories/local/dailyProgressRepository";
 import { DEVICE_ID_STORAGE_KEY, getDeviceId } from "@/repositories/local/deviceId";
-import {
-  createLocalSkinInventoryRepository,
-  LOCAL_SKIN_INVENTORY_STORAGE_KEY,
-} from "@/repositories/local/localSkinInventoryRepository";
 import { createSafeLocalStorage, type KeyValueStore } from "@/repositories/local/storage";
 
 function createMemoryStore(): KeyValueStore {
@@ -242,35 +238,5 @@ describe("PB05 device ID and wallet", () => {
     expect(first.getItem(DEVICE_ID_STORAGE_KEY)).toBe(id);
     expect(getDeviceId(first)).toBe(id);
     expect(getDeviceId(createMemoryStore())).not.toBe(id);
-  });
-
-  it("credits once per match across concurrent credits, equips, and repository recreation", async () => {
-    const storage = createMemoryStore();
-    const repo = createLocalSkinInventoryRepository(storage);
-    expect((await repo.getInventory()).krillCoins).toBe(300);
-    await Promise.all([
-      repo.creditKrillCoins("m1", 44),
-      repo.equipSkin(null),
-      createLocalSkinInventoryRepository(storage).creditKrillCoins("m2", 6),
-      repo.creditKrillCoins("m1", 44),
-    ]);
-    const restored = createLocalSkinInventoryRepository(storage);
-    expect(await restored.creditKrillCoins("m1", 99)).toMatchObject({
-      krillCoins: 350, creditedMatchIds: ["m1", "m2"], equippedSkinId: null,
-    });
-    await expect(restored.creditKrillCoins("negative", -1)).rejects.toThrow();
-    await expect(restored.creditKrillCoins("fraction", 0.5)).rejects.toThrow();
-    expect((await restored.getInventory()).krillCoins).toBe(350);
-  });
-
-  it("retains legacy balances and old credit IDs", async () => {
-    const storage = createMemoryStore();
-    storage.setItem(LOCAL_SKIN_INVENTORY_STORAGE_KEY, JSON.stringify({ krillCoins: 123 }));
-    const repo = createLocalSkinInventoryRepository(storage);
-    expect(await repo.creditKrillCoins("old", 1)).toMatchObject({ krillCoins: 124 });
-    for (let i = 0; i < 101; i += 1) {
-      await repo.creditKrillCoins(`new-${i}`, 1);
-    }
-    expect(await repo.creditKrillCoins("old", 500)).toMatchObject({ krillCoins: 225 });
   });
 });

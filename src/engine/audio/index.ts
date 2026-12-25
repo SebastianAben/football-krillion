@@ -5,6 +5,7 @@ export {
   getGameSoundEngine,
   playMatchSoundEvent,
   playStageCueSound,
+  playTunnelCue,
   STAGE_CUE_SOUND,
   type AudioContextFactory,
   type MatchSoundContext,

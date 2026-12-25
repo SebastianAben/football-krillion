@@ -1,3 +1,4 @@
+import { DEVICE_ID_COOKIE } from "@/contracts/gacha";
 import { DEVICE_ID_PATTERN } from "@/contracts/repositories";
 import { createSafeLocalStorage, type KeyValueStore } from "./storage";
 
@@ -20,6 +21,17 @@ function generateDeviceId(): string | null {
   return [hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16), hex.slice(16, 20), hex.slice(20)].join("-");
 }
 
+/** The server's copy. It outlives the browser's own storage, which Safari clears after a week away. */
+function readDeviceIdCookie(): string | null {
+  try {
+    const pair = document.cookie.split("; ").find((entry) => entry.startsWith(`${DEVICE_ID_COOKIE}=`));
+    const id = pair?.slice(DEVICE_ID_COOKIE.length + 1) ?? "";
+    return DEVICE_ID_PATTERN.test(id) ? id : null;
+  } catch {
+    return null;
+  }
+}
+
 export function getDeviceId(store?: KeyValueStore): string | null {
   if (!store && typeof window === "undefined") {
     // A server process must not share a generated identity among all guests.
@@ -30,7 +42,7 @@ export function getDeviceId(store?: KeyValueStore): string | null {
   if (existing && DEVICE_ID_PATTERN.test(existing)) {
     return existing;
   }
-  const created = generateDeviceId();
+  const created = (store ? null : readDeviceIdCookie()) ?? generateDeviceId();
   if (created) {
     storage.setItem(DEVICE_ID_STORAGE_KEY, created);
   }

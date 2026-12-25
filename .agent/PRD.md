@@ -230,9 +230,10 @@ Aktif sebagai tema musiman default saat periode Desember/Natal dan dapat di-togg
 Daftar keputusan/aset yang belum dikunci dan memerlukan konfirmasi pemilik produk sebelum implementasi final:
 1. **Nama final & domain web** (`Football Krillion` masih working title).
 2. **Daftar awal 100+ prompt trivia terkurasi** beserta tier rarity-nya (harus dikurasi/diverifikasi, dilarang dikarang tanpa cek fakta).
-3. **Nilai ekonomi *Krill Coins*** pasca simulasi balance, termasuk nilai shard Common yang masih sementara (10, ditetapkan di `PB08`).
 
 *Keputusan yang sudah dikunci (10–12 Desember 2026):*
+- **Ekonomi gacha (25 Desember 2026):** satu pull 100 *Krill Coins* atau 1 tiket, ×10 tanpa diskon; match yang selesai 20 + poin ÷ 10, Daily yang selesai +80; pemain baru 300 koin, 1 tiket, dan Penguin. Shard dari duplikat C10/R20/SR50/SSR120/UR250, harga *Shard Shop* C80/R160/SR400/SSR1.000/UR2.000. Pull ke-50 yang dijamin memberi Legendary yang belum dimiliki. Hasil simulasi: `docs/pb08-gacha-spec.md` §6.
+- **Koleksi pemain (25 Desember 2026):** koin, tiket, shard, skin, dan pity disimpan di server per id perangkat sampai akun ada di `PB10`. Skin yang belum dimiliki terkunci, tetapi bisa dicoba di Locker Room. Banner pertama hanya *All-Star Mix*.
 - **Roster awal skin (25 Desember 2026):** 14 skin di 4 kategori, dengan nama samaran, rarity, nomor, dan Signature Celebration masing-masing: `docs/pb07-roster-signature-spec.md`.
 - **Bahasa UI & Soal Trivia:** English penuh.
 - **Deployment & Database Strategy:** Local-first untuk development/testing → self-host di home server pribadi (skala awal, `output: 'standalone'` + arsitektur repository contract) → migrasi/scale ke cloud ketika bertumbuh.

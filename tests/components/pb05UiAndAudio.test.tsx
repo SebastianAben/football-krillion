@@ -84,10 +84,10 @@ import {
   SYNTHETIC_FIXTURE_PROMPTS,
   SKIN_ROSTER,
   createLocalDailyProgressRepository,
-  createLocalSkinInventoryRepository,
   createLocalUserPreferencesRepository,
   type KeyValueStore,
 } from "@/repositories/local";
+import { createMemoryWallet } from "../helpers/memoryWallet";
 
 function createMemoryKeyValueStore(): KeyValueStore {
   const map = new Map<string, string>();
@@ -684,10 +684,9 @@ describe("match progress animation lifetimes", () => {
 });
 
 describe("PB05-6, PB05-7 & PB05-8 — Shell integration: Daily status fetch, UTC rollover, wallet persistence, audio wiring", () => {
-  it("hydrates Krill Coins from localSkinInventoryRepository (not hard-coded 300), fetches daily-status without calling getDailyPack/createMatch, and syncs mute/theme/unlock", async () => {
+  it("hydrates Krill Coins from the wallet (not hard-coded 300), fetches daily-status without calling getDailyPack/createMatch, and syncs mute/theme/unlock", async () => {
     const memStore = createMemoryKeyValueStore();
-    const skinInventoryRepo = createLocalSkinInventoryRepository(memStore);
-    await skinInventoryRepo.creditKrillCoins("prior-match", 940); // 300 + 940 = 1,240
+    const { repo: walletRepo } = createMemoryWallet({ krillCoins: 1240 });
 
     const localPrefs = createLocalUserPreferencesRepository(memStore);
     const saved = await localPrefs.savePreferences({ isMuted: false, lastMode: "daily" });
@@ -734,7 +733,7 @@ describe("PB05-6, PB05-7 & PB05-8 — Shell integration: Daily status fetch, UTC
         soundEngine={audio.engine}
         prefsRepo={prefsRepo}
         dailyProgressRepo={dailyProgressRepo}
-        skinInventoryRepo={skinInventoryRepo}
+        walletRepo={walletRepo}
         triviaRepo={mockTriviaRepo}
         matchRepo={mockMatchRepo}
         nowFn={() => Date.parse("2026-12-12T18:00:00.000Z")}
@@ -791,7 +790,7 @@ describe("PB05-6, PB05-7 & PB05-8 — Shell integration: Daily status fetch, UTC
     async (scenario) => {
       const store = createMemoryKeyValueStore();
       const dailyProgressRepo = createLocalDailyProgressRepository(store);
-      const skinInventoryRepo = createLocalSkinInventoryRepository(store);
+      const { repo: walletRepo, change } = createMemoryWallet();
       const matchId = "fk-daily-recovery";
       const hasLocalPlay = scenario !== "no local play";
       if (hasLocalPlay) {
@@ -806,14 +805,18 @@ describe("PB05-6, PB05-7 & PB05-8 — Shell integration: Daily status fetch, UTC
         forfeitedWithoutAnswers: scenario === "unanswered forfeit",
       });
       const shouldComplete = scenario === "unfinished status";
-      const completeMatch = vi.fn(async () => summary);
+      // The server pays while it completes the match.
+      const completeMatch = vi.fn(async () => {
+        change({ krillCoins: 344 });
+        return summary;
+      });
       const flowOptions = makeFlowOptions();
       const renderShell = () => render(
         <FootballKrillionShell
           initialTheme="matchday"
           initialMotionPreference="reduce"
           dailyProgressRepo={dailyProgressRepo}
-          skinInventoryRepo={skinInventoryRepo}
+          walletRepo={walletRepo}
           prefsRepo={createLocalUserPreferencesRepository(store)}
           soundEngine={makeMockSoundEngine().engine}
           matchRepo={{ ...flowOptions.matchRepo, completeMatch }}
@@ -831,30 +834,26 @@ describe("PB05-6, PB05-7 & PB05-8 — Shell integration: Daily status fetch, UTC
       );
       const { unmount } = renderShell();
       await screen.findByText("135 / 700");
-      const earnsCoins = scenario === "status" || shouldComplete;
-      await waitFor(async () => {
-        expect((await skinInventoryRepo.getInventory()).krillCoins).toBe(earnsCoins ? 344 : 300);
+      await waitFor(() => {
+        expect(screen.getByTestId("header-krill-coins").textContent).toContain(shouldComplete ? "344" : "300");
       });
       expect(completeMatch).toHaveBeenCalledTimes(shouldComplete ? 1 : 0);
 
       unmount();
       renderShell();
       await screen.findByText("135 / 700");
-      expect((await skinInventoryRepo.getInventory()).creditedMatchIds).toEqual(
-        earnsCoins ? [matchId] : []
-      );
       expect(completeMatch).toHaveBeenCalledTimes(shouldComplete ? 1 : 0);
     }
   );
 
   it.each(["only the final whistle missing", "already played"] as const)(
-    "only credits a Daily this device finishes itself (%s)",
+    "asks for the new balance only after a Daily this device finishes itself (%s)",
     async (scenario) => {
       const store = createMemoryKeyValueStore();
       const prefsRepo = createLocalUserPreferencesRepository(store);
       await prefsRepo.savePreferences({ lastMode: "daily" });
       const dailyProgressRepo = createLocalDailyProgressRepository(store);
-      const skinInventoryRepo = createLocalSkinInventoryRepository(store);
+      const { repo: walletRepo } = createMemoryWallet();
       const matchId = "fk-daily-duplicate";
       const summary = makeSummary("daily", { matchId });
       const shouldComplete = scenario === "only the final whistle missing";
@@ -866,7 +865,7 @@ describe("PB05-6, PB05-7 & PB05-8 — Shell integration: Daily status fetch, UTC
           initialMotionPreference="reduce"
           prefsRepo={prefsRepo}
           dailyProgressRepo={dailyProgressRepo}
-          skinInventoryRepo={skinInventoryRepo}
+          walletRepo={walletRepo}
           soundEngine={makeMockSoundEngine().engine}
           matchRepo={{
             ...options.matchRepo,
@@ -890,9 +889,8 @@ describe("PB05-6, PB05-7 & PB05-8 — Shell integration: Daily status fetch, UTC
       fireEvent.click(screen.getByTestId("kick-off-button"));
       await screen.findByTestId("daily-complete-heading");
       expect(completeMatch).toHaveBeenCalledTimes(shouldComplete ? 1 : 0);
-      expect((await skinInventoryRepo.getInventory()).creditedMatchIds).toEqual(
-        shouldComplete ? [matchId] : []
-      );
+      // Once on arrival, and once more when the server has paid.
+      await waitFor(() => expect(walletRepo.getWallet).toHaveBeenCalledTimes(shouldComplete ? 2 : 1));
     }
   );
 
@@ -928,7 +926,7 @@ describe("PB05-6, PB05-7 & PB05-8 — Shell integration: Daily status fetch, UTC
     await prefsRepo.savePreferences({ lastMode: "daily" });
     const dailyProgressRepo = createLocalDailyProgressRepository(memStore);
     await dailyProgressRepo.recordCompletion(makeDailyEntry());
-    const skinInventoryRepo = createLocalSkinInventoryRepository(memStore);
+    const { repo: walletRepo } = createMemoryWallet();
 
     const getDailyStatus = vi.fn(
       async () => {
@@ -956,7 +954,7 @@ describe("PB05-6, PB05-7 & PB05-8 — Shell integration: Daily status fetch, UTC
         soundEngine={audio.engine}
         prefsRepo={prefsRepo}
         dailyProgressRepo={dailyProgressRepo}
-        skinInventoryRepo={skinInventoryRepo}
+        walletRepo={walletRepo}
         triviaRepo={{
           getDailyStatus,
           getDailyPack: vi.fn(),
@@ -1025,7 +1023,7 @@ describe("PB05-6, PB05-7 & PB05-8 — Shell integration: Daily status fetch, UTC
     const prefsRepo = createLocalUserPreferencesRepository(memStore);
     await prefsRepo.savePreferences({ lastMode: "daily" });
     const dailyProgressRepo = createLocalDailyProgressRepository(memStore);
-    const skinInventoryRepo = createLocalSkinInventoryRepository(memStore);
+    const { repo: walletRepo } = createMemoryWallet();
 
     const getDailyStatus = vi.fn(async () => {
       throw new Error("Daily status is unavailable");
@@ -1046,7 +1044,7 @@ describe("PB05-6, PB05-7 & PB05-8 — Shell integration: Daily status fetch, UTC
         soundEngine={audio.engine}
         prefsRepo={prefsRepo}
         dailyProgressRepo={dailyProgressRepo}
-        skinInventoryRepo={skinInventoryRepo}
+        walletRepo={walletRepo}
         triviaRepo={{
           getDailyStatus,
           getDailyPack: vi.fn(),
@@ -1213,18 +1211,7 @@ describe("PB05-8 & Match Flow — Daily forfeit lock, Casual recentPromptIds + w
     );
   });
 
-  it("passes recentPromptIds for Casual matches and supports idempotent Krill Coins credit across reloads", async () => {
-    const memStore = createMemoryKeyValueStore();
-    const skinRepo1 = createLocalSkinInventoryRepository(memStore);
-    const afterFirst = await skinRepo1.creditKrillCoins("casual-m1", 44);
-    expect(afterFirst.krillCoins).toBe(344);
-    // Repeat credit with same matchId is a strict no-op
-    const afterDup = await skinRepo1.creditKrillCoins("casual-m1", 44);
-    expect(afterDup.krillCoins).toBe(344);
-    // Survives repository re-creation over the same storage
-    const skinRepo2 = createLocalSkinInventoryRepository(memStore);
-    expect((await skinRepo2.getInventory()).krillCoins).toBe(344);
-
+  it("passes recentPromptIds for Casual matches", async () => {
     const createMatch = vi.fn(async () => makeCreatedMatch("casual"));
     const { result } = renderHook(() =>
       useMatchFlow({

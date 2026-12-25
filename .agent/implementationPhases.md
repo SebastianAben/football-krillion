@@ -29,15 +29,15 @@ Syarat sebuah PBI berstatus `done`:
 - Skill yang relevan dari `.agent/rules.md` §3 telah diterapkan.
 - Status pada dokumen ini dan `.agent/sessionHandoff.md` diperbarui.
 
-### Rekap Progres — 18 Desember 2026
+### Rekap Progres — 18 Desember 2026 (baris Phase 2 dan total diperbarui 25 Desember 2026)
 
 | Fase | `done` | `in_progress` | `planned` | `blocked` | Total |
 | --- | :---: | :---: | :---: | :---: | :---: |
 | Phase 1 — MVP Web Core & Pixel Goal Stage (`PB01`–`PB05b`, termasuk `PB03a`) | 6 | 2 | 0 | 0 | 8 |
-| Phase 2 — 4-Category Skins, Modular Rig & Gacha (`PB06`–`PB09`) | 0 | 0 | 4 | 0 | 4 |
+| Phase 2 — 4-Category Skins, Modular Rig & Gacha (`PB06`–`PB09`) | 3 | 0 | 1 | 0 | 4 |
 | Phase 3 — Ranked Mode, Anti-Cheat & Leaderboards (`PB10`–`PB13`) | 0 | 0 | 4 | 0 | 4 |
 | Phase 4 — Christmas Seasonal Event & Launch Polish (`PB14`–`PB16`) | 0 | 0 | 3 | 0 | 3 |
-| **Total PBI** | **6** | **2** | **11** | **0** | **19** |
+| **Total PBI** | **9** | **2** | **8** | **0** | **19** |
 
 ---
 
@@ -158,7 +158,7 @@ Syarat sebuah PBI berstatus `done`:
 - **Deliverable:** Roster awal minimal 12–16 skin mencakup 4 kategori: Direct Player (*Messi #10*, *Ronaldo #7*), Animal ber-jersey (*Beruang #10*, dll.), Team Entity (*Setan MU*, *Bango Liverpool*, *Singa Chelsea*, dll.), dan Team Mascot ber-jersey pemain (*Maskot Barça Lamine Yamal #19*, dll.) — setiap skin wajib memiliki nomor punggung di data skin, dan acceptance `PB07` mencakup tes yang menjalankan alokator `PB06` untuk **seluruh nomor skin di roster** dengan hasil 0 nomor kembar di tim striker — lengkap dengan **Signature Celebration eksklusif per skin** untuk gol spektakuler (Tier 4–5) menggunakan nama samaran aman hak cipta — termasuk ***Air Spin Leap*** (homage bergaya *Siuu*) yang **eksklusif hanya untuk skin homage Ronaldo**, serta selebrasi ikonik masing-masing untuk skin pemain/hewan/maskot lainnya.
 
 ### `PB08` — Locker Room & Gacha System (F2P, Pity & Jersey Shards)
-- **Status:** `planned`
+- **Status:** `done` — 25 Desember 2026: keputusan D1–D8 disetujui pemilik, semua deliverable dibangun, dan pemilik meminta commit setelah mencobanya (spec `docs/pb08-gacha-spec.md`, bukti `docs/pb08-proof/game-*`). Verifikasi: 1.989 tes, typecheck, lint, build di salinan, cek di Chrome dari 320×568 sampai 1920×1080. Belum diuji: Safari dan HP fisik.
 - **Dimajukan, 23 Desember 2026:** ruang ganti bergambar, karakter duduk, dan pergantian skin untuk 4 skin contoh sudah dibuat atas permintaan pemilik dan disetujui. Filter kategori, gacha dan shard tetap di PB08.
 - **Dependency:** `PB03`, `PB07`
 - **Skill Prioritas:** `game-balance-analysis`, `game-design-review`, `emil-design-eng`, `choreograph`, `ui-sound-design`.

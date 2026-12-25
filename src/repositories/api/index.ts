@@ -13,6 +13,7 @@ export * from "./apiClient";
 export * from "./entityCatalogClient";
 export * from "./apiTriviaRepository";
 export * from "./apiMatchRepository";
+export * from "./apiWalletRepository";
 
 export interface ApiRepositoriesBundle {
   readonly triviaRepo: ApiTriviaRepository;

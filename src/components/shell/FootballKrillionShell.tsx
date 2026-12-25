@@ -29,10 +29,15 @@ import type {
   DailyProgress,
   DailyProgressRepository,
   MatchRepository,
-  SkinInventoryRepository,
   TriviaRepository,
   UserPreferencesRepository,
 } from "@/contracts/repositories";
+import {
+  GACHA_ECONOMY,
+  type WalletDevAction,
+  type WalletRepository,
+  type WalletView,
+} from "@/contracts/gacha";
 import { isSkinBonusActive, type SkinDefinition } from "@/contracts/skins";
 import {
   INITIAL_STAGE_STATE,
@@ -64,7 +69,8 @@ import {
   PixelStadiumStage,
   type PixelStadiumStageHandle,
 } from "@/components/stage/PixelStadiumStage";
-import { GachaPreview } from "@/components/tabs/GachaPreview";
+import { GachaPage } from "@/components/tabs/GachaPage";
+import { celebrationName } from "@/components/tabs/gachaText";
 import { LeaderboardPreview } from "@/components/tabs/LeaderboardPreview";
 import { LockerRoomPreview } from "@/components/tabs/LockerRoomPreview";
 import { Toast, type ToastMessage } from "@/components/ui/Toast";
@@ -72,6 +78,7 @@ import {
   attachUiTapListener,
   getGameSoundEngine,
   playMatchSoundEvent,
+  playTunnelCue,
   type SoundEngine,
 } from "@/engine/audio";
 import {
@@ -87,15 +94,16 @@ import type { StageAnimationEvent } from "@/engine/stage/stadiumStageController"
 import {
   createApiRepositories,
   fetchEntityCatalog,
+  WALLET_CACHE_STORAGE_KEY,
+  createApiWalletRepository,
   type ApiDailyStatus,
 } from "@/repositories/api";
 import {
   LOCAL_DAILY_PROGRESS_STORAGE_KEY,
   LOCAL_PREFERENCES_STORAGE_KEY,
-  LOCAL_SKIN_INVENTORY_STORAGE_KEY,
+  ALL_STAR_MIX,
   SKIN_ROSTER,
   createLocalDailyProgressRepository,
-  createLocalSkinInventoryRepository,
   createLocalUserPreferencesRepository,
   resolveStreakForDisplay,
 } from "@/repositories/local";
@@ -106,6 +114,7 @@ import {
   type MotionPreference,
 } from "@/ui/theme";
 import { GOAL_OUTCOME_TOKENS, readStageLayoutInsets } from "@/ui/tokens";
+import type { TunnelCue } from "@/engine/tunnel/player";
 import { StageDebugDrawer } from "./StageDebugDrawer";
 import { KrillIcon } from "./KrillIcon";
 
@@ -137,13 +146,18 @@ export interface FootballKrillionShellProps {
   readonly soundEngine?: SoundEngine;
   readonly prefsRepo?: UserPreferencesRepository;
   readonly dailyProgressRepo?: DailyProgressRepository;
-  readonly skinInventoryRepo?: SkinInventoryRepository;
+  readonly walletRepo?: WalletRepository;
   readonly triviaRepo?: TriviaRepository & {
     readonly getDailyStatus?: (clientId?: string) => Promise<ApiDailyStatus>;
   };
   readonly matchRepo?: MatchRepository;
   readonly nowFn?: () => number;
 }
+
+/** The goal before a celebration that was asked for in the Locker Room. */
+const CELEBRATION_CLIP: GoalAnimationId = "screamer_banana_trivela_rocket";
+/** The last part of a celebration may run this long after the clip reports its end. */
+const CELEBRATION_TAIL_MS = 1100;
 
 const EMPTY_DAILY_PROGRESS: DailyProgress = {
   version: 1,
@@ -181,7 +195,7 @@ export function FootballKrillionShell({
   soundEngine: providedSoundEngine,
   prefsRepo: providedPrefsRepo,
   dailyProgressRepo: providedDailyProgressRepo,
-  skinInventoryRepo: providedSkinInventoryRepo,
+  walletRepo: providedWalletRepo,
   triviaRepo: providedTriviaRepo,
   matchRepo: providedMatchRepo,
   nowFn = Date.now,
@@ -200,12 +214,8 @@ export function FootballKrillionShell({
   );
   const dailyProgressRepo =
     providedDailyProgressRepo ?? defaultDailyProgressRepo;
-  const defaultSkinInventoryRepo = useMemo(
-    () => createLocalSkinInventoryRepository(),
-    []
-  );
-  const skinInventoryRepo =
-    providedSkinInventoryRepo ?? defaultSkinInventoryRepo;
+  const defaultWalletRepo = useMemo(() => createApiWalletRepository(), []);
+  const walletRepo = providedWalletRepo ?? defaultWalletRepo;
   const defaultApiRepos = useMemo(() => createApiRepositories(), []);
   const triviaRepo = providedTriviaRepo ?? defaultApiRepos.triviaRepo;
   const matchRepo = providedMatchRepo ?? defaultApiRepos.matchRepo;
@@ -240,9 +250,18 @@ export function FootballKrillionShell({
   const [activeTab, setActiveTab] = useState<NavTabId>("play");
   const [mode, setMode] = useState<GameMode>("casual");
   const [selectedSkinId, setSelectedSkinId] = useState<string>(
-    SKIN_ROSTER[0]!.id
+    GACHA_ECONOMY.starterSkinId
   );
-  const [krillCoins, setKrillCoins] = useState<number>(0);
+  /** The server's wallet, or the last copy of it. Null for a first visit without a connection. */
+  const [wallet, setWallet] = useState<WalletView | null>(null);
+  const krillCoins = wallet?.krillCoins ?? 0;
+  const equipRequestRef = useRef(0);
+  const equipsInFlightRef = useRef(0);
+  const [goalSkinId, setGoalSkinId] = useState<string | null>(null);
+  const [quickReveal, setQuickReveal] = useState(false);
+  /** A skin's own celebration on the pitch, asked for in the Locker Room. */
+  const [celebrating, setCelebrating] = useState<SkinDefinition | null>(null);
+  const [trySkinId, setTrySkinId] = useState<string | null>(null);
   const [displayedKrillCoins, setDisplayedKrillCoins] = useState<number>(0);
   const walletHydratedRef = useRef(false);
   const displayedKrillCoinsRef = useRef(0);
@@ -276,7 +295,7 @@ export function FootballKrillionShell({
   const [stageState, setStageState] = useState<StageState>({
     ...INITIAL_STAGE_STATE,
     theme: initialTheme,
-    equippedSkinId: SKIN_ROSTER[0]!.id,
+    equippedSkinId: GACHA_ECONOMY.starterSkinId,
   });
   const [fitResult, setFitResult] = useState<StageCoverFitResult | null>(null);
   const handleFitChange = useCallback((fit: StageCoverFitResult) => {
@@ -348,16 +367,23 @@ export function FootballKrillionShell({
 
   const getStagePlayback = useCallback(() => stageRef.current?.getPlayback(), []);
 
-  const creditMatchReward = useCallback(async (summary: MatchSummary) => {
-    if (summary.provisional || summary.forfeitedWithoutAnswers || summary.krillCoinsEarned <= 0) {
-      return;
+  const applyWallet = useCallback((next: WalletView) => {
+    if (!walletHydratedRef.current) {
+      // The first balance appears at once; only later changes count up.
+      walletHydratedRef.current = true;
+      displayedKrillCoinsRef.current = next.krillCoins;
+      setDisplayedKrillCoins(next.krillCoins);
     }
-    const inventory = await skinInventoryRepo.creditKrillCoins(
-      summary.matchId,
-      summary.krillCoinsEarned
-    );
-    setKrillCoins(inventory.krillCoins);
-  }, [skinInventoryRepo]);
+    setWallet(next);
+    // A tap that the server has not answered yet is newer than this wallet.
+    if (equipsInFlightRef.current > 0) return;
+    setSelectedSkinId(next.equippedSkinId);
+    void prefsRepo.savePreferences({ equippedSkinId: next.equippedSkinId });
+  }, [prefsRepo]);
+
+  const refreshWallet = useCallback(async () => {
+    applyWallet(await walletRepo.getWallet());
+  }, [walletRepo, applyWallet]);
 
   const refreshDailyStatus = useCallback(async (requestedDate?: string) => {
     if (typeof triviaRepo.getDailyStatus !== "function") {
@@ -391,17 +417,17 @@ export function FootballKrillionShell({
         attempt.summary?.dailyDateUtc ?? status.serverDailyDateUtc
       ];
       const playedLocally = localEntry?.provisional && localEntry.matchId === attempt.matchId;
+      let finishedNow = false;
       let summary = attempt.summary;
       if (!summary && playedLocally) {
         summary = await matchRepo.completeMatch(attempt.matchId, { forfeit: true });
+        finishedNow = true;
       }
       if (!summary) {
         return;
       }
-      if (playedLocally && localEntry.matchId === summary.matchId) {
-        // Retain the provisional entry if crediting fails so a later refresh can retry.
-        await creditMatchReward(summary);
-      }
+      // The server paid the match while finishing it.
+      if (finishedNow) void refreshWallet().catch(() => {});
       const entry = summaryToDailyEntry(summary, status.serverDailyDateUtc);
       const updated = await dailyProgressRepo.recordCompletion(entry);
       if (dailyStatusRequestRef.current === request) {
@@ -410,7 +436,7 @@ export function FootballKrillionShell({
     } catch {
       // Keep using the last clock reference and local progress while offline.
     }
-  }, [triviaRepo, matchRepo, dailyProgressRepo, nowFn, creditMatchReward]);
+  }, [triviaRepo, matchRepo, dailyProgressRepo, nowFn, refreshWallet]);
 
   const handleSelectMode = useCallback(
     (nextMode: GameMode) => {
@@ -448,7 +474,8 @@ export function FootballKrillionShell({
     (summary: MatchSummary, promptIds: readonly string[]) => {
       setLeaderboardRefreshKey((k) => k + 1);
 
-      void creditMatchReward(summary).catch(() => {});
+      // The server pays a match when it completes it; the browser only asks for the new balance.
+      if (!summary.provisional) void refreshWallet().catch(() => {});
 
       if (summary.mode === "daily") {
         void recordDailySummary(summary, activeDailyDateUtc).then(() =>
@@ -464,7 +491,7 @@ export function FootballKrillionShell({
       }
     },
     [
-      creditMatchReward,
+      refreshWallet,
       recordDailySummary,
       activeDailyDateUtc,
       refreshDailyStatus,
@@ -530,6 +557,7 @@ export function FootballKrillionShell({
   });
 
   const shellMode = flow.isInMatch ? "match"
+    : celebrating ? "celebration"
     : activeTab !== "play" ? "page"
     : flow.ui.beat === "summary" || flow.ui.restarting ? "summary"
     : "lobby";
@@ -593,19 +621,9 @@ export function FootballKrillionShell({
     soundEngine.setTheme(theme);
   }, [soundEngine, theme]);
 
-  // Hydrate persisted wallet balance & local Daily progress on mount
+  // Hydrate local Daily progress on mount
   useEffect(() => {
     let cancelled = false;
-
-    void skinInventoryRepo.getInventory().then((inventory) => {
-      if (cancelled) {
-        return;
-      }
-      walletHydratedRef.current = true;
-      displayedKrillCoinsRef.current = inventory.krillCoins;
-      setKrillCoins(inventory.krillCoins);
-      setDisplayedKrillCoins(inventory.krillCoins);
-    });
 
     void dailyProgressRepo.getProgress().then((progress) => {
       if (cancelled) {
@@ -617,13 +635,30 @@ export function FootballKrillionShell({
     return () => {
       cancelled = true;
     };
-  }, [skinInventoryRepo, dailyProgressRepo]);
+  }, [dailyProgressRepo]);
+
+  // The wallet: the last known copy at once, then the server's.
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      const cached = walletRepo.getCachedWallet?.() ?? null;
+      if (cached) applyWallet(cached);
+      const fresh = await walletRepo.getWallet();
+      if (!cancelled) applyWallet(fresh);
+    })().catch(() => {
+      // The Gacha page offers another try; everything else works with the last copy.
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [walletRepo, applyWallet]);
 
   // Another tab changed the coins, the Daily result or the sound setting.
   useEffect(() => {
     const onStorage = (event: StorageEvent) => {
-      if (event.key === LOCAL_SKIN_INVENTORY_STORAGE_KEY) {
-        void skinInventoryRepo.getInventory().then((inventory) => setKrillCoins(inventory.krillCoins));
+      if (event.key === WALLET_CACHE_STORAGE_KEY) {
+        const changed = walletRepo.getCachedWallet?.();
+        if (changed) applyWallet(changed);
       } else if (event.key === LOCAL_DAILY_PROGRESS_STORAGE_KEY) {
         void dailyProgressRepo.getProgress().then(setDailyProgress);
       } else if (event.key === LOCAL_PREFERENCES_STORAGE_KEY) {
@@ -632,7 +667,7 @@ export function FootballKrillionShell({
     };
     window.addEventListener("storage", onStorage);
     return () => window.removeEventListener("storage", onStorage);
-  }, [skinInventoryRepo, dailyProgressRepo, prefsRepo]);
+  }, [walletRepo, applyWallet, dailyProgressRepo, prefsRepo]);
 
   useEffect(() => () => {
     dailyStatusRequestRef.current += 1;
@@ -734,7 +769,10 @@ export function FootballKrillionShell({
         setIsMuted(prefs.isMuted);
         setPrefsHydrated(true);
       }
+      setGoalSkinId(prefs.goalSkinId ?? null);
+      setQuickReveal(prefs.quickReveal ?? false);
       if (
+        !walletHydratedRef.current &&
         prefs.equippedSkinId &&
         SKIN_ROSTER.some((s) => s.id === prefs.equippedSkinId)
       ) {
@@ -789,11 +827,48 @@ export function FootballKrillionShell({
 
   const handleSelectSkin = useCallback(
     (skin: SkinDefinition) => {
+      if (skin.id === selectedSkinId) return;
       setSelectedSkinId(skin.id);
-      void prefsRepo.savePreferences({ equippedSkinId: skin.id });
+      const request = ++equipRequestRef.current;
+      equipsInFlightRef.current += 1;
+      void walletRepo.equipSkin(skin.id)
+        .then((next) => {
+          equipsInFlightRef.current -= 1;
+          if (equipRequestRef.current === request) applyWallet(next);
+        })
+        .catch(() => {
+          equipsInFlightRef.current -= 1;
+          if (equipRequestRef.current !== request) return;
+          showToast("That skin could not be saved. Try again.");
+          if (wallet) setSelectedSkinId(wallet.equippedSkinId);
+        });
     },
-    [prefsRepo]
+    [walletRepo, applyWallet, selectedSkinId, wallet, showToast]
   );
+
+  const handleSelectGoal = useCallback((skinId: string | null) => {
+    setGoalSkinId(skinId);
+    void prefsRepo.savePreferences({ goalSkinId: skinId });
+  }, [prefsRepo]);
+
+  const handleToggleQuickReveal = useCallback(() => {
+    setQuickReveal(!quickReveal);
+    void prefsRepo.savePreferences({ quickReveal: !quickReveal });
+  }, [prefsRepo, quickReveal]);
+
+  const soundOn = prefsHydrated && !isMuted;
+  const handleTunnelCue = useCallback((cue: TunnelCue) => {
+    if (soundOn) playTunnelCue(soundEngine, cue);
+  }, [soundOn, soundEngine]);
+  const handleShardsShown = useCallback(() => {
+    if (soundOn) soundEngine.play("shard_chime");
+  }, [soundOn, soundEngine]);
+
+  const handleWalletDevAction = useCallback((action: WalletDevAction) => {
+    void walletRepo.runDevAction?.(action)
+      .then(applyWallet)
+      .catch(() => showToast("Wallet tools are off on this server."));
+  }, [walletRepo, applyWallet, showToast]);
 
   const handleDebugPreviewAnimation = useCallback(
     (animationId: GoalAnimationId) => {
@@ -826,9 +901,58 @@ export function FootballKrillionShell({
     [equippedSkin, mode, stageDispatch]
   );
 
+  const celebrationTimerRef = useRef<number | null>(null);
+  const endCelebration = useCallback(() => {
+    if (celebrationTimerRef.current !== null) window.clearTimeout(celebrationTimerRef.current);
+    celebrationTimerRef.current = null;
+    stageDispatch({ type: "RESET_STAGE" });
+    setCelebrating(null);
+  }, [stageDispatch]);
+  // After the stage has the skin on: a child's effects run before these.
+  useEffect(() => {
+    if (!celebrating) return;
+    stageDispatch({
+      type: "PLAY_ANIMATION",
+      animationId: CELEBRATION_CLIP,
+      outcome: "screamer",
+      pointsAwarded: 0,
+      skinBonusPoints: 0,
+    });
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") endCelebration();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [celebrating, stageDispatch, endCelebration]);
+  useEffect(() => () => {
+    if (celebrationTimerRef.current !== null) window.clearTimeout(celebrationTimerRef.current);
+  }, []);
+  const handleCelebrate = useCallback((skin: SkinDefinition) => {
+    setTrySkinId(skin.id);
+    setCelebrating(skin);
+  }, []);
+  const openTab = useCallback((tab: NavTabId) => {
+    if (celebrating) endCelebration();
+    if (tab !== "locker_room") setTrySkinId(null);
+    setActiveTab(tab);
+    // Coins from a match that could not be paid at once arrive when the wallet is read.
+    if (tab === "gacha" || tab === "locker_room") void refreshWallet().catch(() => {});
+  }, [celebrating, endCelebration, refreshWallet]);
+
   const receiveMatchStageEvent = flow.handleStageAnimationEvent;
   const handleStageAnimationEvent = useCallback(
     (event: StageAnimationEvent) => {
+      if (celebrating) {
+        if (event.animationId !== CELEBRATION_CLIP) return;
+        if (event.type === "touch") handleSoundEvent({ type: "ball_touch" });
+        else if (event.type === "contact") handleSoundEvent({ type: "kick_contact", outcome: "screamer" });
+        else if (event.type === "impact") handleSoundEvent({ type: "goal", tier: "screamer" });
+        else if (event.type === "cue" && event.cueId) handleSoundEvent({ type: "stage_cue", cueId: event.cueId, tier: "screamer" });
+        else if (event.type === "complete") {
+          celebrationTimerRef.current = window.setTimeout(endCelebration, CELEBRATION_TAIL_MS);
+        }
+        return;
+      }
       receiveMatchStageEvent(event);
       const pending = pendingDebugAnimRef.current;
       if (!pending || pending.animationId !== event.animationId) {
@@ -869,7 +993,7 @@ export function FootballKrillionShell({
         setDebugBanner(null);
       }
     },
-    [receiveMatchStageEvent, getStagePlayback, handleSoundEvent]
+    [celebrating, endCelebration, receiveMatchStageEvent, getStagePlayback, handleSoundEvent]
   );
 
   const matchBanner = flow.ui.beat === "reveal_playing" || flow.ui.beat === "reveal_holding"
@@ -878,7 +1002,8 @@ export function FootballKrillionShell({
   const banner = useExitPresence(visibleBanner, 160);
   const strikerMaxWidth = (fitResult?.anchors.parLeftX ?? 0) - 32;
   const stageStrikerFits = strikerMaxWidth >= 200;
-  const openLockerRoom = () => setActiveTab("locker_room");
+  const openLockerRoom = () => openTab("locker_room");
+  const stageSkin = celebrating ?? equippedSkin;
   const clockRunning = dockOpen;
   const showDebugControls = shellMode === "lobby" && flow.ui.beat === "lobby";
 
@@ -904,9 +1029,9 @@ export function FootballKrillionShell({
         ref={stageRef}
         theme={theme}
         reducedMotion={effectiveReducedMotion}
-        equippedSkinId={equippedSkin.id}
-        equippedRig={equippedSkin.rig}
-        skinDisplayName={equippedSkin.name}
+        equippedSkinId={stageSkin.id}
+        equippedRig={stageSkin.rig}
+        skinDisplayName={stageSkin.name}
         layoutInsets={readStageLayoutInsets}
         paused={shellMode === "page"}
         reportFps={debugEnabled}
@@ -985,7 +1110,7 @@ export function FootballKrillionShell({
                   <button
                     key={tab.id}
                     type="button"
-                    onClick={() => setActiveTab(tab.id)}
+                    onClick={() => openTab(tab.id)}
                     aria-current={isActive ? "page" : undefined}
                     data-sfx="tap"
                     className={`tactile-press inline-flex h-11 items-center gap-2 whitespace-nowrap rounded-control border px-2.5 text-sm lg:px-3.5 font-semibold ${
@@ -1073,7 +1198,16 @@ export function FootballKrillionShell({
       />
 
       <main>
-        {shellMode !== "page" ? (
+        {celebrating && shellMode === "celebration" ? (
+          <div className="celebration-plate" data-testid="celebration-plate">
+            <p className="min-w-0 truncate text-sm font-semibold text-fg">
+              {celebrating.name} · <span className="text-gold">{celebrationName(celebrating) ?? "Celebration"}</span>
+            </p>
+            <button type="button" onClick={endCelebration} data-sfx="tap" className="btn btn-secondary">
+              <span className="btn-face h-11 px-3 text-sm">Back to Locker Room</span>
+            </button>
+          </div>
+        ) : shellMode !== "page" ? (
           <MatchScreen
             flow={flow}
             selectedMode={mode}
@@ -1120,20 +1254,40 @@ export function FootballKrillionShell({
             <LockerRoomPreview
               skins={SKIN_ROSTER}
               equippedSkin={equippedSkin}
+              ownedSkinIds={wallet?.ownedSkinIds ?? null}
               onSelectSkin={handleSelectSkin}
-              onBack={() => setActiveTab("play")}
+              onCelebrate={handleCelebrate}
+              onOpenGacha={() => openTab("gacha")}
+              initialTrySkinId={trySkinId}
+              onBack={() => openTab("play")}
               theme={theme}
               reducedMotion={effectiveReducedMotion}
+            />
+          </div>
+        ) : activeTab === "gacha" ? (
+          <div key="gacha" className="shell-page shell-page--tunnel">
+            <GachaPage
+              skins={SKIN_ROSTER}
+              banner={ALL_STAR_MIX}
+              wallet={wallet}
+              walletRepo={walletRepo}
+              onWalletChange={applyWallet}
+              onReloadWallet={refreshWallet}
+              onEquip={handleSelectSkin}
+              goalSkinId={goalSkinId}
+              onSelectGoal={handleSelectGoal}
+              quickReveal={quickReveal}
+              onToggleQuickReveal={handleToggleQuickReveal}
+              theme={theme}
+              reducedMotion={effectiveReducedMotion}
+              onCue={handleTunnelCue}
+              onShards={handleShardsShown}
             />
           </div>
         ) : (
           <div className="shell-page">
             <div className="mx-auto w-full max-w-[720px] lg:max-w-[1200px]">
-              {activeTab === "gacha" ? (
-                <GachaPreview />
-              ) : (
-                <LeaderboardPreview matchRepo={matchRepo} refreshKey={leaderboardRefreshKey} />
-              )}
+              <LeaderboardPreview matchRepo={matchRepo} refreshKey={leaderboardRefreshKey} />
             </div>
           </div>
         )}
@@ -1155,6 +1309,7 @@ export function FootballKrillionShell({
           onTogglePause={() => stageDispatch({ type: "SET_PAUSED", paused: !stageState.isPaused })}
           onReset={resetDebugStage}
           onPreview={handleDebugPreviewAnimation}
+          onWalletAction={walletRepo.runDevAction ? handleWalletDevAction : undefined}
         />
       ) : null}
 
@@ -1192,7 +1347,7 @@ export function FootballKrillionShell({
                 <button
                   key={tab.id}
                   type="button"
-                  onClick={() => setActiveTab(tab.id)}
+                  onClick={() => openTab(tab.id)}
                   aria-current={isActive ? "page" : undefined}
                   data-sfx="tap"
                   className={`tactile-press flex min-h-11 flex-col items-center justify-center gap-1 px-1 text-xs font-semibold ${

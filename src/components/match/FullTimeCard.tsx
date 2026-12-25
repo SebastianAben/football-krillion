@@ -248,7 +248,10 @@ export function FullTimeCard({
             }}
           >
             <KrillIcon className="h-3.5 w-3.5" />
-            <span>+{summary.krillCoinsEarned} Krill Coins</span>
+            <span>
+              +{summary.krillCoinsEarned} Krill Coins
+              {summary.krillCoinsDailyBonus ? ` (${summary.krillCoinsDailyBonus} for the Daily)` : ""}
+            </span>
           </span>
 
           {summary.gachaTicketsEarned > 0 ? (

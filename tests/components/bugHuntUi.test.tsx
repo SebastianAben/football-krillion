@@ -9,9 +9,11 @@ import { MATCH_CONFIG } from "@/contracts/game";
 import type { MatchSummary } from "@/contracts/trivia";
 import type { AutocompleteSuggestion } from "@/engine/match/normalize";
 import {
-  LOCAL_PREFERENCES_STORAGE_KEY, LOCAL_SKIN_INVENTORY_STORAGE_KEY, SYNTHETIC_FIXTURE_PROMPTS,
-  createLocalMatchRepository, createLocalSkinInventoryRepository, createLocalUserPreferencesRepository,
+  LOCAL_PREFERENCES_STORAGE_KEY, SYNTHETIC_FIXTURE_PROMPTS,
+  createLocalMatchRepository, createLocalUserPreferencesRepository,
 } from "@/repositories/local";
+import { WALLET_CACHE_STORAGE_KEY } from "@/repositories/api";
+import { createMemoryWallet } from "../helpers/memoryWallet";
 
 vi.mock("@/components/stage/PixelStadiumStage", () => ({ PixelStadiumStage: () => null }));
 
@@ -110,12 +112,16 @@ describe("browser storage", () => {
 
   it("an open tab follows the sound setting and the coins of another tab", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => Response.json({ error: "offline" }, { status: 503 })));
+    const { change, current } = createMemoryWallet();
+    const save = () => localStorage.setItem(WALLET_CACHE_STORAGE_KEY, JSON.stringify(current()));
+    save();
     const tab = within(render(<FootballKrillionShell initialTheme="matchday" initialMotionPreference="reduce" />).container);
     await waitFor(() => expect(tab.getByTestId("header-krill-coins").textContent).toContain("300"));
     await act(async () => {
-      await createLocalSkinInventoryRepository().creditKrillCoins("other-tab", 70);
+      change({ krillCoins: 370 });
+      save();
       await createLocalUserPreferencesRepository().savePreferences({ isMuted: true });
-      for (const key of [LOCAL_SKIN_INVENTORY_STORAGE_KEY, LOCAL_PREFERENCES_STORAGE_KEY]) window.dispatchEvent(new StorageEvent("storage", { key }));
+      for (const key of [WALLET_CACHE_STORAGE_KEY, LOCAL_PREFERENCES_STORAGE_KEY]) window.dispatchEvent(new StorageEvent("storage", { key }));
     });
     await waitFor(() => expect(tab.getByTestId("header-krill-coins").textContent).toContain("370"));
     expect(tab.getByTestId("header-sound-toggle").getAttribute("aria-label")).toBe("Sound: Muted");

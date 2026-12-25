@@ -4,9 +4,7 @@ import type {
   GlobalLeaderboardEntry,
   WeeklyRankedEntry,
 } from "@/contracts/leaderboard";
-import type { GachaBanner } from "@/contracts/skins";
 import type { TriviaPromptServerRecord } from "@/contracts/trivia";
-import { SKIN_ROSTER } from "./skinRoster";
 
 /**
  * SYNTHETIC_FIXTURE DATA ONLY (PB01 Stage & Contract Verification).
@@ -14,26 +12,6 @@ import { SKIN_ROSTER } from "./skinRoster";
  * and MUST NOT be treated as verified production football trivia or final game balance.
  */
 export const SYNTHETIC_FIXTURE_MARKER = "SYNTHETIC_FIXTURE" as const;
-
-export const SYNTHETIC_FIXTURE_BANNERS: readonly GachaBanner[] = [
-  {
-    id: "fixture-banner-starter",
-    name: "Starter Mix (SYNTHETIC_FIXTURE)",
-    type: "all_star_mix",
-    description: "Synthetic starter banner for PB01 contract verification.",
-    featuredSkinIds: [
-      "fixture-skin-team-entity",
-      "fixture-skin-mascot-crossover",
-    ],
-    poolSkinIds: SKIN_ROSTER.map((skin) => skin.id),
-    costKrillCoins: 100,
-    costGachaTickets: 1,
-    tenPullDiscountPercent: 0,
-    isActive: true,
-    startsAtIso: "2026-12-01T00:00:00.000Z",
-    endsAtIso: null,
-  },
-] as const;
 
 interface SyntheticAnswerSeed {
   readonly canonicalName: string;

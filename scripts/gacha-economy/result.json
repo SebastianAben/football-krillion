@@ -1,0 +1,99 @@
+{
+  "seed": 20261225,
+  "trials": 20000,
+  "effectiveRates": {
+    "C": 52.96,
+    "R": 26,
+    "SR": 14.76,
+    "SSR": 5.28,
+    "UR": 1
+  },
+  "shardsPerDuplicatePull": 26.7,
+  "checks": "pass",
+  "segments": [
+    {
+      "segment": "light",
+      "coinsPerPlayedDay": 144,
+      "pullsPerPlayedDay": 1.44,
+      "skins": {
+        "day1": 4.5,
+        "day7": 6.7,
+        "day30": 10.4
+      },
+      "firstLegendaryDay": {
+        "median": 9,
+        "p90": 42
+      },
+      "completeDay": {
+        "p10": 58,
+        "median": 100,
+        "p90": 143
+      },
+      "completePulls": {
+        "median": 87,
+        "p90": 118
+      },
+      "longestRunWithoutNewSkin": {
+        "median": 32,
+        "p90": 56
+      },
+      "boughtWithShards": 0.99
+    },
+    {
+      "segment": "regular",
+      "coinsPerPlayedDay": 240,
+      "pullsPerPlayedDay": 2.4,
+      "skins": {
+        "day1": 5.1,
+        "day7": 8.9,
+        "day30": 12.7
+      },
+      "firstLegendaryDay": {
+        "median": 4,
+        "p90": 17
+      },
+      "completeDay": {
+        "p10": 24,
+        "median": 41,
+        "p90": 57
+      },
+      "completePulls": {
+        "median": 87,
+        "p90": 118
+      },
+      "longestRunWithoutNewSkin": {
+        "median": 32,
+        "p90": 56
+      },
+      "boughtWithShards": 0.99
+    },
+    {
+      "segment": "heavy",
+      "coinsPerPlayedDay": 630,
+      "pullsPerPlayedDay": 6.3,
+      "skins": {
+        "day1": 6.7,
+        "day7": 11.8,
+        "day30": 14
+      },
+      "firstLegendaryDay": {
+        "median": 2,
+        "p90": 6
+      },
+      "completeDay": {
+        "p10": 8,
+        "median": 14,
+        "p90": 19
+      },
+      "completePulls": {
+        "median": 87,
+        "p90": 118
+      },
+      "longestRunWithoutNewSkin": {
+        "median": 32,
+        "p90": 55
+      },
+      "boughtWithShards": 1
+    }
+  ]
+}

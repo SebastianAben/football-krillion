@@ -3,7 +3,6 @@ import { GOAL_ANIMATIONS, MATCH_CONFIG } from "@/contracts/game";
 import { SKIN_CATEGORIES } from "@/contracts/skins";
 import {
   SKIN_ROSTER,
-  createLocalSkinInventoryRepository,
   createLocalTriviaRepository,
 } from "@/repositories/local";
 
@@ -20,9 +19,8 @@ describe("local-first synthetic fixture adapters", () => {
     }
   });
 
-  it("covers all 4 skin categories and ships no sample label", async () => {
-    const skinRepo = createLocalSkinInventoryRepository();
-    const skins = await skinRepo.listAllSkins();
+  it("covers all 4 skin categories and ships no sample label", () => {
+    const skins = SKIN_ROSTER;
 
     expect(skins.length).toBeGreaterThanOrEqual(4);
     expect(JSON.stringify(skins)).not.toContain("SYNTHETIC");

@@ -1,3 +1,4 @@
+import { GACHA_ECONOMY } from "@/contracts/gacha";
 import {
   GOAL_TIERS,
   MATCH_CONFIG,
@@ -38,9 +39,15 @@ export interface RarityUpgradeResolution {
 
 export interface KrillCoinsRewardBreakdown {
   readonly baseCoins: number;
+  readonly dailyBonusCoins: number;
   readonly skinBonusCoins: number;
   readonly totalCoins: number;
   readonly bonusPercent: number;
+}
+
+export interface CalculateKrillCoinsOptions {
+  readonly completedAllPrompts?: boolean;
+  readonly hasSubmittedAnswer?: boolean;
 }
 
 function sumBonusEffectValue(
@@ -174,28 +181,44 @@ export function applyRarityUpgradeIfAvailable(
 }
 
 /**
- * Computes earned Krill Coins for a completed match plus Casual-only
- * `krill_coins_percent` skin bonus.
+ * Computes earned Krill Coins for a match:
+ * - 20 completion base coins only when all prompts were played (not by quitting)
+ *   and at least one real answer was submitted
+ * - points / 10 always
+ * - Daily finished that way adds GACHA_ECONOMY.dailyFinishedBonusCoins
+ * - Casual-only krill_coins_percent skin bonus applies strictly in Casual Mode
  */
 export function calculateKrillCoinsReward(
   mode: GameMode,
   totalBasePoints: number,
-  skin: SkinDefinition | null
+  skin: SkinDefinition | null,
+  options: CalculateKrillCoinsOptions = {}
 ): KrillCoinsRewardBreakdown {
   const safePoints =
     Number.isFinite(totalBasePoints) && totalBasePoints > 0
       ? totalBasePoints
       : 0;
+  const completedAllPrompts = options.completedAllPrompts ?? true;
+  const hasSubmittedAnswer = options.hasSubmittedAnswer ?? true;
+  const qualifiedForCompletion = completedAllPrompts && hasSubmittedAnswer;
 
+  const completionBase = qualifiedForCompletion
+    ? PROVISIONAL_KRILL_COINS_CONFIG.matchCompletionBase
+    : 0;
   const baseCoins =
-    PROVISIONAL_KRILL_COINS_CONFIG.matchCompletionBase +
+    completionBase +
     Math.floor(safePoints / PROVISIONAL_KRILL_COINS_CONFIG.basePointsPerCoin);
+  const dailyBonusCoins =
+    mode === "daily" && qualifiedForCompletion
+      ? GACHA_ECONOMY.dailyFinishedBonusCoins
+      : 0;
 
   if (!isSkinBonusActive(mode) || !skin) {
     return {
       baseCoins,
+      dailyBonusCoins,
       skinBonusCoins: 0,
-      totalCoins: baseCoins,
+      totalCoins: baseCoins + dailyBonusCoins,
       bonusPercent: 0,
     };
   }
@@ -205,8 +228,9 @@ export function calculateKrillCoinsReward(
 
   return {
     baseCoins,
+    dailyBonusCoins,
     skinBonusCoins,
-    totalCoins: baseCoins + skinBonusCoins,
+    totalCoins: baseCoins + dailyBonusCoins + skinBonusCoins,
     bonusPercent,
   };
 }

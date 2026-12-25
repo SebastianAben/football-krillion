@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { DEVICE_ID_PATTERN } from "@/contracts/repositories";
 import { TriviaServiceError, isTriviaServiceError } from "./serverTriviaService";
 
 const MAX_JSON_BODY_BYTES = 64 * 1024;
@@ -14,6 +15,18 @@ export function jsonNoStore<T>(body: T, status = 200): NextResponse<T> {
 
 export function getMatchClientId(request: NextRequest): string | undefined {
   return request.headers.get("x-fk-client-id") ?? request.nextUrl.searchParams.get("clientId") ?? undefined;
+}
+
+export function requireClientId(request: NextRequest): string {
+  const raw = getMatchClientId(request);
+  if (typeof raw !== "string" || !DEVICE_ID_PATTERN.test(raw)) {
+    throw new TriviaServiceError(
+      400,
+      "INVALID_CLIENT_ID",
+      "A valid device UUID is required in the x-fk-client-id header."
+    );
+  }
+  return raw.toLowerCase();
 }
 
 async function readBodyText(request: Request): Promise<string> {

@@ -600,7 +600,8 @@ describe("Phase 1 bug fixes — server & persistence", () => {
     expect(timeoutForfeit.summary.forfeitedWithoutAnswers).toBe(true);
     expect(timeoutForfeit.summary.krillCoinsEarned).toBe(0);
 
-    // Case 2: player actively submits a wrong answer on prompt 1, then quits Daily -> NOT forfeitedWithoutAnswers
+    // Case 2: player actively submits a wrong answer on prompt 1, then quits Daily -> NOT forfeitedWithoutAnswers,
+    // and under PB08 coin rules quitting yields 0 base coins + points/10 = 0 coins.
     const submittedWrongMatch = service.createMatch({ mode: "daily", clientId: DEVICE_B });
     nowMs = Date.parse(submittedWrongMatch.previewEndsAtIso);
     service.evaluateAnswer(
@@ -614,7 +615,7 @@ describe("Phase 1 bug fixes — server & persistence", () => {
       DEVICE_B
     );
     expect(submittedForfeit.summary.forfeitedWithoutAnswers).toBeUndefined();
-    expect(submittedForfeit.summary.krillCoinsEarned).toBeGreaterThan(0);
+    expect(submittedForfeit.summary.krillCoinsEarned).toBe(0);
   });
 
   it("route handler advance/hint work with the new idempotency and preview guards", async () => {

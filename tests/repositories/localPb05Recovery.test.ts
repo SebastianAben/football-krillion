@@ -1,9 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { createLocalMatchRepository } from "@/repositories/local/localMatchRepository";
-import {
-  createLocalSkinInventoryRepository,
-  LOCAL_SKIN_INVENTORY_STORAGE_KEY,
-} from "@/repositories/local/localSkinInventoryRepository";
 
 function memoryStore() {
   const values = new Map<string, string>();
@@ -78,24 +74,5 @@ describe("local match completion", () => {
       krillCoinsEarned: 0,
       forfeitedWithoutAnswers: true,
     });
-  });
-});
-
-it("repairs invalid currency fields individually and preserves valid credit IDs", async () => {
-  const store = memoryStore();
-  store.setItem(LOCAL_SKIN_INVENTORY_STORAGE_KEY, JSON.stringify({
-    krillCoins: -5.5,
-    creditedMatchIds: ["earlier-match", false],
-    gachaTickets: 8,
-    jerseyShards: Number.MAX_SAFE_INTEGER + 1,
-  }));
-  const wallet = createLocalSkinInventoryRepository(store);
-
-  await expect(wallet.creditKrillCoins("earlier-match", 3)).resolves.toMatchObject({ krillCoins: 300 });
-  await expect(wallet.creditKrillCoins("new-match", 3)).resolves.toMatchObject({
-    krillCoins: 303,
-    creditedMatchIds: ["earlier-match", "new-match"],
-    gachaTickets: 8,
-    jerseyShards: 0,
   });
 });

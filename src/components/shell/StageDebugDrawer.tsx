@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Pause, Play, RotateCcw, Snowflake, Wind } from "lucide-react";
 import { GOAL_OUTCOMES, getAnimationsForOutcome, type GoalAnimationId, type ThemeId } from "@/contracts/game";
+import type { WalletDevAction } from "@/contracts/gacha";
 import { DEFAULT_STAGE_VIEWPORT_CONFIG, type StageState } from "@/contracts/stage";
 import type { StageCoverFitResult } from "@/engine/stage/fitStage";
 import { GOAL_OUTCOME_TOKENS, tintedChipBackground } from "@/ui/tokens";
@@ -24,11 +25,18 @@ interface StageDebugDrawerProps {
   readonly onTogglePause: () => void;
   readonly onReset: () => void;
   readonly onPreview: (animationId: GoalAnimationId) => void;
+  readonly onWalletAction?: (action: WalletDevAction) => void;
 }
+
+const WALLET_ACTIONS: readonly { readonly action: WalletDevAction; readonly label: string }[] = [
+  { action: "unlock_all", label: "Unlock all skins" },
+  { action: "add_coins", label: "+1,000 coins, +500 shards" },
+  { action: "reset", label: "Reset wallet" },
+];
 
 export function StageDebugDrawer({
   fit, liftPx, stageState, canPreview, theme, reducedMotion, safeZones,
-  onToggleSafeZones, onToggleTheme, onToggleMotion, onTogglePause, onReset, onPreview,
+  onToggleSafeZones, onToggleTheme, onToggleMotion, onTogglePause, onReset, onPreview, onWalletAction,
 }: StageDebugDrawerProps) {
   const [expanded, setExpanded] = useState(() => {
     try {
@@ -98,6 +106,14 @@ export function StageDebugDrawer({
               <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" /> Reset
             </button>
           </div>
+
+          {onWalletAction ? (
+            <div className="flex flex-wrap gap-1.5">
+              {WALLET_ACTIONS.map(({ action, label }) => (
+                <button key={action} type="button" onClick={() => onWalletAction(action)} className={controlClass}>{label}</button>
+              ))}
+            </div>
+          ) : null}
 
           <div className="space-y-1.5">
             {GOAL_OUTCOMES.map((outcome) => {

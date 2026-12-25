@@ -5,7 +5,27 @@
 | Terakhir diperbarui | 25 Desember 2026 |
 | Branch aktif | `main` |
 | Fase saat ini | Phase 1 — `PB05c` S0–S12 selesai; bug hunt selesai, diperbaiki, dan di-commit (§0t); temuan visual A3–A5, A10–A12 sudah diperbaiki dan di-commit |
-| PBI berikutnya | Phase 2: `PB06` selesai, `PB07` selesai (§0v), berikutnya `PB08`. Uji perangkat fisik `PB05` ditunda pemilik (24 Desember 2026), belum dijalankan |
+| PBI berikutnya | Phase 2: `PB06` selesai, `PB07` selesai (§0v), `PB08` selesai (§0w), berikutnya `PB09`. Uji perangkat fisik `PB05` ditunda pemilik (24 Desember 2026), belum dijalankan |
+
+---
+
+## 0w. PB08 selesai: dompet server, gacha, Shard Shop, Locker Room (25 Desember 2026)
+
+- **Disetujui pemilik:** D1–D8 di `docs/pb08-gacha-spec.md`. Pemilik mencoba hasilnya, memberi satu temuan (suara, di bawah), lalu meminta commit. Gambar dan rekaman: `docs/pb08-proof/game-*`.
+- **Dompet:** `src/server/wallet/`, file `.data/wallets.json` (cadangan `.bak`), satu dompet per id perangkat. File yang tidak terbaca tidak pernah ditimpa; semua perubahan ditolak dengan 503. Server juga menyimpan id perangkat di cookie `fk_device_id`.
+- **Koin match dibayar server** saat match selesai, sekali per match. Kalau gagal, match ditandai `coinsPending` dan dibayar saat dompet dibaca lagi. `localSkinInventoryRepository` dihapus; koin lamanya dipindah sekali lewat `/api/wallet/import`.
+- **Celah yang ditutup:** skin yang tidak dimiliki diganti server saat match dibuat; keluar lebih awal tidak memberi 20 koin.
+- **Gambar lorong:** `src/engine/tunnel/` (`art.ts` melukis, `cast.ts` memuat pemain, `reveal.ts` jadwal, `player.ts` memutar). Tidak ada sheet baru di `public/`, dan klip lama tidak disentuh.
+- **Halaman:** `GachaPage`, `GachaReveal`, `LockerRoomPreview` di `src/components/tabs/`. Tombol selebrasi di Locker Room memutar klip #12 di stadion.
+- **Alat uji:** `?debug=1` di lobby punya "Unlock all skins", "+1,000 coins, +500 shards", dan "Reset wallet" (hanya development, atau server dengan `FK_DEV_TOOLS=1`).
+- **Pemeriksaan:** 99 file, 1.989 tes lulus; typecheck dan lint bersih; build lulus di salinan. Di build itu: 4 pull pertama, id permintaan yang sama tiga kali (dibayar sekali), hapus data browser (koleksi kembali lewat cookie), pemain lama dengan 5.000 koin (jadi 2.000), satu Daily dan satu Casual penuh (100 dan 20 koin). Ukuran layar 320×568, 375×667, 390×844, 768×1024, 844×390, 1280×800, 1920×1080 di Chrome.
+- **Nilai tes yang berubah karena aturan koin:** `casualBonus.test.ts` (Daily +80) dan `phase1BugFixes.test.ts` (keluar setelah satu jawaban salah: 0 koin). Tidak ada golden yang berubah.
+- **Temuan pemilik (suara terlalu cepat):** melodi reveal dulu berbunyi saat rarity muncul, 0,2–0,65 s sebelum pemainnya terlihat, dan sorakan mendahului puncak selebrasi. Sekarang melodi berbunyi saat pemain keluar, dan sorakan mengikuti jadwal selebrasi. Build di salinan diulang setelah perubahan ini: alur penuh lolos dan waktu suara diukur lagi di ukuran desktop dan HP.
+- **Belum dijalankan:** Safari dan HP fisik.
+- **Batas yang diketahui:** pindah browser atau HP berarti dompet baru sampai `PB10`; beberapa server yang berbagi satu file tetap ditunda (B11, B12, B14).
+- **Berikutnya:** `PB09` (bonus skin di Casual).
+- **Catatan Gomes** di `data/trivia-drafts/audit-B04-B07-B08-B09.md` dihapus atas permintaan pemilik di thread PB07; keputusannya tetap: Gomes tidak termasuk jawaban.
+- **Git:** di-commit di branch `feat/pb08-locker-room-gacha` atas permintaan pemilik. Di-merge ke `main` atas permintaan pemilik.
 
 ---
 

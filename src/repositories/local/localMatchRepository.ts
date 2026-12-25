@@ -197,16 +197,25 @@ export function createLocalMatchRepository(
       const equippedSkin = existing.equippedSkinId
         ? skinIndexById.get(existing.equippedSkinId) ?? null
         : null;
+      const completedAllPrompts =
+        !forfeit && existing.results.length === existing.totalPrompts;
+      const hasSubmittedAnswer = existing.results.some((result) => !result.timedOut);
       const krillCoins = calculateKrillCoinsReward(
         existing.mode,
         existing.baseScore,
-        equippedSkin
+        equippedSkin,
+        { completedAllPrompts, hasSubmittedAnswer }
       );
       const forfeitedWithoutAnswers = forfeit && (
         existing.mode === "daily"
           ? existing.results.every((result) => result.timedOut)
           : existing.results.length === 0
       );
+      const krillCoinsEarned = forfeitedWithoutAnswers ? 0 : krillCoins.totalCoins;
+      const krillCoinsDailyBonus =
+        !forfeitedWithoutAnswers && krillCoins.dailyBonusCoins > 0
+          ? krillCoins.dailyBonusCoins
+          : undefined;
       const completedAtIso = new Date().toISOString();
       const results = forfeit ? padForfeitResults(existing, completedAtIso) : existing.results;
 
@@ -222,7 +231,8 @@ export function createLocalMatchRepository(
           existing.totalPrompts * MATCH_CONFIG.maxBasePointsPerPrompt,
         skinBonusActive: existing.skinBonusActive,
         equippedSkinId: existing.equippedSkinId,
-        krillCoinsEarned: forfeitedWithoutAnswers ? 0 : krillCoins.totalCoins,
+        krillCoinsEarned,
+        ...(krillCoinsDailyBonus !== undefined ? { krillCoinsDailyBonus } : {}),
         ...(forfeitedWithoutAnswers ? { forfeitedWithoutAnswers } : {}),
         gachaTicketsEarned: 0,
         results,

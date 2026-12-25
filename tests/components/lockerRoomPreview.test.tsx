@@ -24,10 +24,13 @@ const live = () => engine.rooms.at(-1)!;
 
 const onSelect = vi.fn();
 const onBack = vi.fn();
+const onCelebrate = vi.fn();
+const onOpenGacha = vi.fn();
 
-function Harness({ theme = "matchday", reduced = false }: {
+function Harness({ theme = "matchday", reduced = false, owned = null }: {
   readonly theme?: "matchday" | "christmas";
   readonly reduced?: boolean;
+  readonly owned?: readonly SkinDefinition[] | null;
 }) {
   const [skin, setSkin] = useState<SkinDefinition>(playmaker);
   return (
@@ -36,6 +39,9 @@ function Harness({ theme = "matchday", reduced = false }: {
       <LockerRoomPreview
         skins={skins}
         equippedSkin={skin}
+        ownedSkinIds={owned && owned.map((s) => s.id)}
+        onCelebrate={onCelebrate}
+        onOpenGacha={onOpenGacha}
         onSelectSkin={(next) => { onSelect(next.id); setSkin(next); }}
         onBack={onBack}
         theme={theme}
@@ -53,6 +59,7 @@ beforeEach(() => {
     return room;
   });
   onSelect.mockClear();
+  onCelebrate.mockClear();
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
 });
 
@@ -132,11 +139,43 @@ it("keeps the picture out of the accessibility tree and the product copy in plac
   expect(screen.getByTestId("locker-room-canvas").getAttribute("aria-hidden")).toBe("true");
   expect(screen.getByRole("heading", { name: "Locker Room" })).toBeTruthy();
   expect(screen.getByText("In Daily and Ranked: cosmetic only")).toBeTruthy();
-  expect(screen.getByText("Category filters arrive in PB08.")).toBeTruthy();
 });
 
 it("has its own way back to the main menu", () => {
   render(<Harness />);
   fireEvent.click(screen.getByRole("button", { name: "Back to main menu" }));
   expect(onBack).toHaveBeenCalledTimes(1);
+});
+
+it("tries a locked skin on without equipping it, and takes it off again", () => {
+  render(<Harness owned={[playmaker, bear]} />);
+  expect(card(imp).textContent).toContain("Not owned yet");
+  fireEvent.click(card(imp));
+  expect(onSelect).not.toHaveBeenCalled();
+  expect(live().equip.mock.calls).toEqual([[imp.id]]);
+  expect(screen.getByRole("status").textContent).toBe("Trying on Crimson Imp #7. Not yours yet.");
+  // Playmaker is still the one that plays.
+  expect(card(playmaker).textContent).toContain("Equipped");
+  expect(screen.getByTestId("locker-info").textContent).toContain("1,000 shards");
+  fireEvent.click(screen.getByText("Go to Gacha"));
+  expect(onOpenGacha).toHaveBeenCalledTimes(1);
+
+  fireEvent.click(card(playmaker));
+  expect(live().equip.mock.calls.at(-1)).toEqual([playmaker.id]);
+  expect(screen.getByTestId("locker-info").textContent).toContain("In Daily and Ranked: cosmetic only");
+});
+
+it("filters by category and counts what is owned", () => {
+  render(<Harness owned={[playmaker, bear]} />);
+  expect(screen.getByRole("button", { name: "All, 2 of 14 owned" }).getAttribute("aria-pressed")).toBe("true");
+  fireEvent.click(screen.getByRole("button", { name: "Animals, 1 of 3 owned" }));
+  const shown = screen.getAllByTestId(/^skin-card-/).map((element) => element.dataset.testid);
+  expect(shown).toEqual(skins.filter((s) => s.category === "animal_jersey").map((s) => `skin-card-${s.id}`));
+});
+
+it("shows the celebration of the skin he wears, locked ones too", () => {
+  render(<Harness owned={[playmaker]} />);
+  fireEvent.click(card(wildcat));
+  fireEvent.click(screen.getByRole("button", { name: "Watch the celebration: Paw Swipe" }));
+  expect(onCelebrate).toHaveBeenCalledWith(wildcat);
 });

@@ -6,11 +6,6 @@ import type {
   WeeklyResetWindow,
 } from "./leaderboard";
 import type {
-  GachaBanner,
-  PlayerSkinInventory,
-  SkinDefinition,
-} from "./skins";
-import type {
   AnswerEvaluationResult,
   AnswerSubmission,
   MatchState,
@@ -27,6 +22,9 @@ export interface UserPreferences {
   readonly equippedSkinId: string | null;
   readonly reducedMotion: boolean;
   readonly lastMode?: GameMode;
+  /** The skin the player saves Jersey Shards for. */
+  readonly goalSkinId?: string | null;
+  readonly quickReveal?: boolean;
   readonly updatedAtIso: string;
 }
 
@@ -153,18 +151,6 @@ export interface MatchRepository {
   ): Promise<MatchState>;
   completeMatch(matchId: string, options?: CompleteMatchOptions): Promise<MatchSummary>;
   listRecentMatches(limit?: number): Promise<readonly MatchSummary[]>;
-}
-
-export interface SkinInventoryRepository {
-  listAllSkins(): Promise<readonly SkinDefinition[]>;
-  getSkinById(skinId: string): Promise<SkinDefinition | null>;
-  getInventory(playerId?: string): Promise<PlayerSkinInventory>;
-  creditKrillCoins(matchId: string, amount: number): Promise<PlayerSkinInventory>;
-  equipSkin(
-    skinId: string | null,
-    playerId?: string
-  ): Promise<PlayerSkinInventory>;
-  listActiveBanners(): Promise<readonly GachaBanner[]>;
 }
 
 export interface LeaderboardRepository {

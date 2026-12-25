@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { GACHA_ECONOMY } from "@/contracts/gacha";
 import { MATCH_CONFIG, type GameMode, type GoalOutcome } from "@/contracts/game";
 import type { SkinDefinition } from "@/contracts/skins";
 import {
@@ -105,7 +106,10 @@ describe("casualBonus — strict Ranked & Daily 0-bonus invariant", () => {
         const coins = calculateKrillCoinsReward(mode, 500, skin);
         expect(coins.skinBonusCoins).toBe(0);
         expect(coins.bonusPercent).toBe(0);
-        expect(coins.totalCoins).toBe(coins.baseCoins);
+        expect(coins.dailyBonusCoins).toBe(
+          mode === "daily" ? GACHA_ECONOMY.dailyFinishedBonusCoins : 0
+        );
+        expect(coins.totalCoins).toBe(coins.baseCoins + coins.dailyBonusCoins);
 
         expect(hasAvailableMatchHint(mode, skin, false)).toBe(false);
         expect(hasAvailableRarityUpgrade(mode, skin, false)).toBe(false);

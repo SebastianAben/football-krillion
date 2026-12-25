@@ -1,9 +1,11 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Lock, Play } from "lucide-react";
 import type { ThemeId } from "@/contracts/game";
+import { GACHA_ECONOMY } from "@/contracts/gacha";
 import {
+  SKIN_CATEGORIES,
   resolveEffectiveSkinBonuses,
   type SkinCategory,
   type SkinDefinition,
@@ -15,35 +17,57 @@ import {
   useDevicePixelRatio,
   type LockerRoomCanvasHandle,
 } from "./LockerRoomCanvas";
+import { CATEGORY_LABELS, amount, celebrationName } from "./gachaText";
 
 export interface LockerRoomPreviewProps {
   readonly skins: readonly SkinDefinition[];
   readonly equippedSkin: SkinDefinition;
+  /** Null while the wallet is unknown: nothing is locked, the server still checks. */
+  readonly ownedSkinIds: readonly string[] | null;
   readonly onSelectSkin: (skin: SkinDefinition) => void;
+  /** Plays the skin's own celebration on the pitch. */
+  readonly onCelebrate: (skin: SkinDefinition) => void;
+  readonly onOpenGacha: () => void;
+  /** A skin that was tried on before a look at its celebration. */
+  readonly initialTrySkinId?: string | null;
   readonly onBack: () => void;
   readonly theme: ThemeId;
   /** System or in-app setting, already resolved by the shell. */
   readonly reducedMotion: boolean;
 }
 
-const CATEGORY_LABELS: Readonly<Record<SkinCategory, string>> = {
-  direct_player: "Direct Player",
-  animal_jersey: "Animal Jersey",
-  team_entity: "Team Entity",
-  mascot_player_jersey: "Mascot Crossover",
+type Filter = "all" | SkinCategory;
+const FILTER_LABELS: Readonly<Record<Filter, string>> = {
+  all: "All",
+  direct_player: "Players",
+  animal_jersey: "Animals",
+  team_entity: "Clubs",
+  mascot_player_jersey: "Crossover",
 };
 
 export function LockerRoomPreview({
   skins,
   equippedSkin,
+  ownedSkinIds,
   onSelectSkin,
+  onCelebrate,
+  onOpenGacha,
+  initialTrySkinId = null,
   onBack,
   theme,
   reducedMotion,
 }: LockerRoomPreviewProps) {
   const roomRef = useRef<LockerRoomCanvasHandle | null>(null);
   const dpr = useDevicePixelRatio();
-  const casualBonuses = resolveEffectiveSkinBonuses("casual", equippedSkin);
+  const [filter, setFilter] = useState<Filter>("all");
+  const [tryId, setTryId] = useState(initialTrySkinId);
+  const owns = (skin: SkinDefinition) => ownedSkinIds === null || ownedSkinIds.includes(skin.id);
+  /** A locked skin he wears in the room only. It stops being one the moment it is owned. */
+  const trying = skins.find((skin) => skin.id === tryId && skin.id !== equippedSkin.id && !owns(skin)) ?? null;
+  const worn = trying ?? equippedSkin;
+  const casualBonuses = resolveEffectiveSkinBonuses("casual", worn);
+  const celebration = celebrationName(worn);
+  const inFilter = (id: Filter) => (id === "all" ? skins : skins.filter((skin) => skin.category === id));
 
   // Say the new skin once per change, wherever the change came from, and nothing on arrival.
   const [announcedId, setAnnouncedId] = useState(equippedSkin.id);
@@ -54,7 +78,14 @@ export function LockerRoomPreview({
   }
 
   const handlePress = (skin: SkinDefinition) => {
-    if (skin.id === equippedSkin.id) roomRef.current?.acknowledge();
+    if (!owns(skin)) {
+      if (skin.id === trying?.id) roomRef.current?.acknowledge();
+      setTryId(skin.id);
+      setAnnouncement(`Trying on ${skin.name}. Not yours yet.`);
+      return;
+    }
+    if (skin.id === equippedSkin.id && !trying) roomRef.current?.acknowledge();
+    setTryId(null);
     onSelectSkin(skin);
   };
 
@@ -76,7 +107,7 @@ export function LockerRoomPreview({
         <LockerRoomCanvas
           ref={roomRef}
           skins={skins}
-          equippedId={equippedSkin.id}
+          equippedId={worn.id}
           theme={theme}
           reducedMotion={reducedMotion}
           dpr={dpr}
@@ -93,29 +124,79 @@ export function LockerRoomPreview({
           </h2>
         </div>
 
+        <div role="group" aria-label="Filter skins" className="locker__filters">
+          {(["all", ...SKIN_CATEGORIES] as const).map((id) => {
+            const group = inFilter(id);
+            return (
+              <button
+                key={id}
+                type="button"
+                aria-pressed={filter === id}
+                aria-label={ownedSkinIds ? `${FILTER_LABELS[id]}, ${group.filter(owns).length} of ${group.length} owned` : undefined}
+                data-sfx="tap"
+                onClick={(event) => {
+                  setFilter(id);
+                  event.currentTarget.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+                }}
+                className="tactile-press"
+              >
+                {FILTER_LABELS[id]}
+                {ownedSkinIds ? <small className="tabular">{group.filter(owns).length}/{group.length}</small> : null}
+              </button>
+            );
+          })}
+        </div>
+
         <div className="locker__list">
           <div className="locker__cards">
-            {skins.map((skin) => (
+            {inFilter(filter).map((skin) => (
               <SkinCard
                 key={skin.id}
                 skin={skin}
                 dpr={dpr}
                 isEquipped={skin.id === equippedSkin.id}
+                isLocked={!owns(skin)}
+                isWorn={skin.id === worn.id}
                 onPress={handlePress}
               />
             ))}
           </div>
-          <p className="text-xs text-fg-muted">Category filters arrive in PB08.</p>
         </div>
 
-        <div className="space-y-0.5 rounded-control border border-line bg-raised px-3 py-1.5 text-xs">
-          <p className="locker__perk font-semibold text-emerald">
+        <div className="locker__info" data-testid="locker-info">
+          <p className="truncate text-sm font-bold text-fg">
+            {trying ? `Trying on ${trying.name}` : worn.name}
+          </p>
+          <p className="locker__perk text-xs font-semibold text-emerald">
             In Casual:{" "}
             {casualBonuses.length > 0
               ? casualBonuses.map((b) => b.description).join(" · ")
               : "No bonus"}
           </p>
-          <p className="text-fg-secondary">In Daily and Ranked: cosmetic only</p>
+          <p className="text-xs text-fg-secondary">
+            {trying
+              ? `Not yours yet. In the Gacha, or ${amount(GACHA_ECONOMY.shopPrices[trying.rarity])} shards in the shop.`
+              : "In Daily and Ranked: cosmetic only"}
+          </p>
+          {celebration || trying ? (
+            <div className="locker__actions">
+              {celebration ? (
+                <button
+                  type="button"
+                  onClick={() => onCelebrate(worn)}
+                  aria-label={`Watch the celebration: ${celebration}`}
+                  className="btn btn-secondary"
+                >
+                  <span className="btn-face"><Play className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />{celebration}</span>
+                </button>
+              ) : null}
+              {trying ? (
+                <button type="button" onClick={onOpenGacha} className="btn btn-primary">
+                  <span className="btn-face">Go to Gacha</span>
+                </button>
+              ) : null}
+            </div>
+          ) : null}
         </div>
       </div>
 
@@ -130,11 +211,16 @@ function SkinCard({
   skin,
   dpr,
   isEquipped,
+  isLocked,
+  isWorn,
   onPress,
 }: {
   readonly skin: SkinDefinition;
   readonly dpr: number;
   readonly isEquipped: boolean;
+  readonly isLocked: boolean;
+  /** Equipped, or a locked one he tries on. */
+  readonly isWorn: boolean;
   readonly onPress: (skin: SkinDefinition) => void;
 }) {
   const rarity = SKIN_RARITY_TOKENS[skin.rarity];
@@ -143,13 +229,14 @@ function SkinCard({
     <button
       type="button"
       onClick={() => onPress(skin)}
-      aria-pressed={isEquipped}
+      aria-pressed={isWorn}
+      data-locked={isLocked || undefined}
       data-testid={`skin-card-${skin.id}`}
       className={`locker-card tactile-press ${
-        isEquipped && rarity.hasGradientFrame ? "rarity-ur-frame" : ""
+        isWorn && rarity.hasGradientFrame ? "rarity-ur-frame" : ""
       }`}
       style={
-        isEquipped && !rarity.hasGradientFrame
+        isWorn && !rarity.hasGradientFrame
           ? { backgroundColor: rarity.colorVar }
           : undefined
       }
@@ -157,7 +244,7 @@ function SkinCard({
       <span
         className="locker-card__face"
         style={
-          isEquipped
+          isWorn
             ? { backgroundColor: tintedChipBackground(rarity.colorVar) }
             : undefined
         }
@@ -165,6 +252,7 @@ function SkinCard({
         <span className="locker-card__peg">
           <ShirtThumbnail skin={skin} dpr={dpr} />
           {isEquipped ? <span className="locker-card__equipped">Equipped</span> : null}
+          {isLocked ? <span className="locker-card__lock"><Lock className="h-3.5 w-3.5" aria-hidden="true" /></span> : null}
         </span>
         <span className="flex min-w-0 flex-1 flex-col gap-1">
           <span className="flex items-center justify-between gap-1">
@@ -182,7 +270,7 @@ function SkinCard({
             {skin.name}
           </span>
           <span className="line-clamp-2 text-xs leading-tight text-fg-muted">
-            {CATEGORY_LABELS[skin.category]}
+            {isLocked ? "Not owned yet" : CATEGORY_LABELS[skin.category]}
           </span>
         </span>
       </span>

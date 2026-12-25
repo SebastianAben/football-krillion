@@ -133,6 +133,7 @@ export interface MatchSummary {
   readonly skinBonusActive: boolean;
   readonly equippedSkinId: string | null;
   readonly krillCoinsEarned: number;
+  readonly krillCoinsDailyBonus?: number;
   readonly gachaTicketsEarned: number;
   readonly results: readonly AnswerEvaluationResult[];
   readonly dailyDateUtc: string | null;

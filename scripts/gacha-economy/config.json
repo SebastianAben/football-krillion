@@ -1,0 +1,51 @@
+{
+  "proposed": {
+    "seed": 20261225,
+    "trials": 20000,
+    "days": 400,
+    "marks": [1, 7, 30],
+    "rates": { "C": 0.55, "R": 0.27, "SR": 0.12, "SSR": 0.05, "UR": 0.01 },
+    "epicPity": 10,
+    "legendaryPity": 50,
+    "pool": { "C": ["penguin", "gorilla", "dino_blast", "blue_lion"], "R": ["bear", "cool_blue", "royal_guard"], "SR": ["playmaker", "samba_star", "boxer_imp"], "SSR": ["crimson_imp", "sky_seven", "red_heron"], "UR": ["wildcat"] },
+    "starter": "penguin",
+    "startCoins": 300,
+    "startTickets": 1,
+    "price": 100,
+    "matchBase": 20,
+    "pointsPerCoin": 10,
+    "dailyBonus": 80,
+    "promisePicksMissing": true,
+    "saveForRarest": true,
+    "streakTicketEvery": 0,
+    "shards": { "C": 10, "R": 20, "SR": 50, "SSR": 120, "UR": 250 },
+    "shop": { "C": 80, "R": 160, "SR": 400, "SSR": 1000, "UR": 2000 },
+    "players": {
+      "light": { "daysPerWeek": 4, "daily": true, "casual": 1, "score": 120 },
+      "regular": { "daysPerWeek": 6, "daily": true, "casual": 3, "score": 200 },
+      "heavy": { "daysPerWeek": 7, "daily": true, "casual": 10, "score": 300 }
+    }
+  },
+  "candidates": {
+    "before PB08: no Daily bonus, no shop": {
+      "dailyBonus": 0,
+      "shop": { "C": 1e9, "R": 1e9, "SR": 1e9, "SSR": 1e9, "UR": 1e9 },
+      "starter": "playmaker",
+      "promisePicksMissing": false
+    },
+    "proposed": {},
+    "Epic starter (Playmaker)": { "starter": "playmaker" },
+    "price 80": { "price": 80 },
+    "price 150": { "price": 150 },
+    "no Daily bonus": { "dailyBonus": 0 },
+    "Daily bonus 50": { "dailyBonus": 50 },
+    "50th pull may be a duplicate": { "promisePicksMissing": false },
+    "always buys the cheapest skin": { "saveForRarest": false },
+    "shop x6": {
+      "shop": { "C": 60, "R": 120, "SR": 300, "SSR": 720, "UR": 1500 }
+    },
+    "shop x10": {
+      "shop": { "C": 100, "R": 200, "SR": 500, "SSR": 1200, "UR": 2500 }
+    }
+  }
+}

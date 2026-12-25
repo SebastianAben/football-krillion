@@ -1,7 +1,9 @@
 import type { MatchSoundEvent } from "@/components/match/useMatchFlow";
 import type { GoalAnimationId, GoalOutcome, GoalTier, ThemeId } from "@/contracts/game";
+import type { SkinRarity } from "@/contracts/skins";
 import type { StageCueId } from "@/contracts/stage";
 import { createSeededRng } from "@/engine/stage/stageState";
+import type { TunnelCue } from "@/engine/tunnel/player";
 
 const BUS_LEVELS = { ui: 0.55, sfx: 0.85, crowd: 0.6, music: 0.7 };
 const MASTER_LEVEL = 0.7;
@@ -53,6 +55,11 @@ const SOUND_SETTINGS = {
   turf_slide:      { bus: "sfx",   priority: 2, cooldownMs: 600,  maxInstances: 1 },
   cheer_swell:     { bus: "crowd", priority: 3, cooldownMs: 1200, maxInstances: 1 },
   cat_chirp:       { bus: "sfx",   priority: 1, cooldownMs: 2000, maxInstances: 1 },
+  tunnel_lamp:     { bus: "sfx",   priority: 2, cooldownMs: 300,  maxInstances: 1 },
+  tunnel_step:     { bus: "sfx",   priority: 1, cooldownMs: 120,  maxInstances: 2 },
+  board_click:     { bus: "sfx",   priority: 2, cooldownMs: 150,  maxInstances: 1 },
+  rarity_note:     { bus: "music", priority: 4, cooldownMs: 200,  maxInstances: 1 },
+  shard_chime:     { bus: "music", priority: 3, cooldownMs: 200,  maxInstances: 1 },
 } as const satisfies Record<string, SoundSettings>;
 
 export type SoundId = keyof typeof SOUND_SETTINGS;
@@ -77,6 +84,7 @@ export interface SoundPlayOptions {
   readonly tier?: GoalTier;
   readonly theme?: ThemeId;
   readonly secondsLeft?: 1 | 2 | 3;
+  readonly rarity?: SkinRarity;
   readonly delayMs?: number;
 }
 
@@ -720,6 +728,50 @@ function catChirp(voice: Voice, at: number) {
   second.frequency.exponentialRampToValueAtTime(1300, secondAt + 0.07);
 }
 
+/** Three fluorescent tubes catching, far away first. */
+function tunnelLamp(voice: Voice, at: number) {
+  const hum = voice.filter(voice.output(), "lowpass", 900);
+  [0, 0.13, 0.26].forEach((offset, index) => {
+    voice.noiseBurst(voice.filter(voice.output(), "bandpass", 2600, 2), at + offset, 0.018, 0.05 + index * 0.03);
+    voice.tone(hum, at + offset, 0.11, "square", 120, 0.03 + index * 0.012, 0.002);
+  });
+}
+
+function tunnelStep(voice: Voice, at: number) {
+  const dest = voice.gain(voice.output(), 0.13);
+  const body = voice.tone(dest, at, 0.05, "sine", 150, 1, 0.001);
+  sweep(body.frequency, at, 150, 80, 0.045);
+  voice.noiseBurst(voice.filter(dest, "highpass", 1800), at, 0.012, 0.35);
+}
+
+function boardClick(voice: Voice, at: number) {
+  const filter = voice.filter(voice.output(), "lowpass", 3200);
+  voice.noiseBurst(filter, at, 0.01, 0.12);
+  voice.tone(filter, at + 0.012, 0.03, "square", 640, 0.07, 0.001);
+}
+
+/** One more note of the same chord per rarity, so the ear can tell them apart too. */
+const RARITY_NOTES = [523.25, 659.25, 783.99, 1046.5, 1318.51];
+const RARITY_NOTE_COUNT: Readonly<Record<SkinRarity, number>> = { C: 1, R: 2, SR: 3, SSR: 4, UR: 5 };
+
+function rarityNote(voice: Voice, at: number, { rarity = "C" }: SoundPlayOptions) {
+  const count = RARITY_NOTE_COUNT[rarity];
+  const filter = voice.filter(voice.output(), "lowpass", 5200);
+  RARITY_NOTES.slice(0, count).forEach((hz, index) => {
+    const last = index === count - 1;
+    voice.tone(filter, at + index * 0.06, last ? 0.16 + count * 0.07 : 0.09, "triangle", hz, 0.13, 0.002);
+    if (last && count >= 3) voice.tone(filter, at + index * 0.06, 0.16 + count * 0.07, "square", hz / 2, 0.035, 0.004);
+  });
+}
+
+function shardChime(voice: Voice, at: number) {
+  const dest = voice.output();
+  [1567.98, 2093, 2637.02].forEach((hz, index) => {
+    voice.tone(dest, at + index * 0.045, 0.16, "sine", hz, 0.06, 0.001);
+    voice.tone(dest, at + index * 0.045, 0.07, "sine", hz * 2.76, 0.018, 0.001);
+  });
+}
+
 type Recipe = (voice: Voice, at: number, options: SoundPlayOptions, rng: () => number) => void;
 
 const RECIPES: Record<SoundId, Recipe> = {
@@ -758,6 +810,11 @@ const RECIPES: Record<SoundId, Recipe> = {
   turf_slide: turfSlide,
   cheer_swell: cheerSwell,
   cat_chirp: catChirp,
+  tunnel_lamp: tunnelLamp,
+  tunnel_step: tunnelStep,
+  board_click: boardClick,
+  rarity_note: rarityNote,
+  shard_chime: shardChime,
 };
 
 const UNLOCK_GESTURES = ["pointerdown", "touchstart", "touchend", "keydown", "click"] as const;
@@ -1013,6 +1070,24 @@ export function playStageCueSound(
   context?: Pick<SoundPlayOptions, "theme" | "tier">,
 ): boolean {
   return engine.play(STAGE_CUE_SOUND[cueId], context);
+}
+
+const RARITY_CROWD: Readonly<Record<SkinRarity, GoalTier>> = {
+  C: "tap_in", R: "inside_box", SR: "outside_box", SSR: "screamer", UR: "half_field",
+};
+
+/** Sounds of the tunnel, in time with what the player sees. */
+export function playTunnelCue(engine: SoundEngine, cue: TunnelCue): void {
+  switch (cue.type) {
+    case "lamp": engine.play("tunnel_lamp"); break;
+    case "step": engine.play("tunnel_step"); break;
+    case "board": engine.play("board_click"); break;
+    // Only the board turns over here. The melody belongs to the player, who is still a dark shape.
+    case "rarity": engine.play("board_click"); break;
+    // No cheer yet: it would use up the one that the celebration has at its best moment.
+    case "out": engine.play("rarity_note", { rarity: cue.rarity }); break;
+    case "stage": playStageCueSound(engine, cue.cueId, { tier: RARITY_CROWD[cue.rarity] }); break;
+  }
 }
 
 export function playMatchSoundEvent(

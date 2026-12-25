@@ -623,10 +623,17 @@ export function matchReducer(
       }
 
       const completedAtIso = new Date(action.nowMs).toISOString();
+      const hasSubmittedAnswer =
+        state.playerSubmittedAnswer ||
+        state.results.some((result) => !result.timedOut);
       const krillCoins = calculateKrillCoinsReward(
         state.mode,
         state.baseScore,
-        state.equippedSkin
+        state.equippedSkin,
+        {
+          completedAllPrompts: state.results.length === state.totalPrompts,
+          hasSubmittedAnswer,
+        }
       );
 
       const summary: MatchSummary = {
@@ -641,6 +648,9 @@ export function matchReducer(
         skinBonusActive: state.skinBonusActive,
         equippedSkinId: state.equippedSkin?.id ?? null,
         krillCoinsEarned: krillCoins.totalCoins,
+        ...(krillCoins.dailyBonusCoins > 0
+          ? { krillCoinsDailyBonus: krillCoins.dailyBonusCoins }
+          : {}),
         gachaTicketsEarned: 0,
         results: state.results,
         dailyDateUtc: state.dailyDateUtc,
