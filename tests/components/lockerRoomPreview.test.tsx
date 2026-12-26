@@ -1,7 +1,7 @@
 import { StrictMode, useState } from "react";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { LockerRoomPreview } from "@/components/tabs/LockerRoomPreview";
+import { LockerRoomPreview, type LockerFilter } from "@/components/tabs/LockerRoomPreview";
 import type { SkinDefinition } from "@/contracts/skins";
 import { SKIN_ROSTER as skins } from "@/repositories/local";
 
@@ -33,6 +33,7 @@ function Harness({ theme = "matchday", reduced = false, owned = null }: {
   readonly owned?: readonly SkinDefinition[] | null;
 }) {
   const [skin, setSkin] = useState<SkinDefinition>(playmaker);
+  const [filter, setFilter] = useState<LockerFilter>("all");
   return (
     <>
       <button type="button" onClick={() => setSkin(imp)}>Imp from elsewhere</button>
@@ -42,6 +43,8 @@ function Harness({ theme = "matchday", reduced = false, owned = null }: {
         ownedSkinIds={owned && owned.map((s) => s.id)}
         onCelebrate={onCelebrate}
         onOpenGacha={onOpenGacha}
+        filter={filter}
+        onFilterChange={setFilter}
         onSelectSkin={(next) => { onSelect(next.id); setSkin(next); }}
         onBack={onBack}
         theme={theme}

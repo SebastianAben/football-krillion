@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent, type RefObject } from "react";
 import { FastForward } from "lucide-react";
 import { KrillIcon } from "@/components/shell/KrillIcon";
 import { SKIN_RARITIES, type GachaPullItem, type SkinDefinition } from "@/contracts/skins";
@@ -28,6 +28,8 @@ export interface GachaRevealProps {
   readonly again: { readonly label: string; readonly price: string; readonly disabled: boolean; readonly onPress: () => void } | null;
   readonly onEquip: (skin: SkinDefinition) => void;
   readonly onClose: () => void;
+  /** Its selected tab gets the focus when the pressed button is gone or disabled. */
+  readonly returnFocusRef: RefObject<HTMLElement | null>;
   readonly onCue: (cue: TunnelCue) => void;
   /** The card of a duplicate has come up. */
   readonly onShards: () => void;
@@ -43,7 +45,7 @@ const bestOf = (items: readonly RevealItem[]) =>
   items.reduce((best, item, i) => (rank(item) > rank(items[best]!) ? i : best), 0);
 
 export function GachaReveal({
-  items, winter, reducedMotion, quick, dpr, equippedSkinId, goal, again, onEquip, onClose, onCue, onShards,
+  items, winter, reducedMotion, quick, dpr, equippedSkinId, goal, again, onEquip, onClose, returnFocusRef, onCue, onShards,
 }: GachaRevealProps) {
   const single = items.length === 1;
   const rootRef = useRef<HTMLDivElement | null>(null);
@@ -84,7 +86,13 @@ export function GachaReveal({
   }, [single, step]);
   useEffect(() => () => window.clearTimeout(holdRef.current), []);
 
+  const openedAtRef = useRef(0);
+  useEffect(() => {
+    openedAtRef.current = performance.now();
+  }, []);
   const skip = useCallback(() => {
+    // The second tap of a double tap on Pull.
+    if (performance.now() - openedAtRef.current < ARM_MS) return;
     if (single) {
       tunnelRef.current?.skip();
     } else {
@@ -101,19 +109,25 @@ export function GachaReveal({
   useEffect(() => {
     if (!showResult) return;
     if (shards > 0) onShardsRef.current();
-    const timer = window.setTimeout(() => {
-      setArmed(true);
-      panelRef.current?.querySelector<HTMLElement>("[data-first]")?.focus({ preventScroll: true });
-    }, ARM_MS);
+    const timer = window.setTimeout(() => setArmed(true), ARM_MS);
     return () => window.clearTimeout(timer);
   }, [showResult, shards]);
+  // Only now: until it is armed the panel is inert and takes no focus.
+  useEffect(() => {
+    if (armed) panelRef.current?.querySelector<HTMLElement>("[data-first]")?.focus({ preventScroll: true });
+  }, [armed]);
 
   // The page behind is out of reach while this is open.
   useEffect(() => {
+    const page = returnFocusRef.current;
     const before = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     rootRef.current?.focus({ preventScroll: true });
-    return () => before?.focus({ preventScroll: true });
-  }, []);
+    return () => {
+      const usable = before?.isConnected && before !== document.body && !before.matches(":disabled");
+      const target = usable ? before : page?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]');
+      target?.focus({ preventScroll: true });
+    };
+  }, [returnFocusRef]);
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape" || (!showResult && (event.key === " " || event.key === "Enter"))) {

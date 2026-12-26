@@ -24,7 +24,7 @@ import {
   type WalletStore,
 } from "./walletStore";
 
-const WALLET_SERVICE_VERSION = 2;
+const WALLET_SERVICE_VERSION = 3;
 const DEV_ADD_COINS_AMOUNT = 1_000;
 const DEV_ADD_SHARDS_AMOUNT = 500;
 
@@ -37,6 +37,8 @@ const EMPTY_PITY: PityState = {
 export interface PendingCoinMatch {
   readonly matchId: string;
   readonly coins: number;
+  /** What the wallet remembers as paid. */
+  readonly payKey: string;
 }
 
 export interface PendingCoinsSource {
@@ -66,7 +68,7 @@ export interface WalletService {
   ): WalletResponse;
   creditMatchCoins(
     deviceId: string,
-    matchId: string,
+    payKey: string,
     amount: number
   ): { readonly credited: boolean; readonly wallet: WalletView };
   runDevAction(deviceId: string, action: WalletDevAction): WalletView;
@@ -144,7 +146,7 @@ export function createWalletService(
 
   function creditMatchCoins(
     rawDeviceId: string,
-    matchId: string,
+    payKey: string,
     amount: number
   ): { readonly credited: boolean; readonly wallet: WalletView } {
     const deviceId = normalizeDeviceId(rawDeviceId);
@@ -158,7 +160,7 @@ export function createWalletService(
       readonly wallet: WalletView;
     }>(deviceId, (existing) => {
       const wallet = existing ?? createDefaultWallet();
-      if (wallet.paidMatchIds.includes(matchId)) {
+      if (wallet.paidMatchIds.includes(payKey)) {
         return {
           wallet,
           value: { credited: false, wallet: toWalletView(wallet) },
@@ -168,7 +170,7 @@ export function createWalletService(
       const nextWallet: StoredWallet = {
         ...wallet,
         krillCoins: wallet.krillCoins + amount,
-        paidMatchIds: [...wallet.paidMatchIds, matchId].slice(
+        paidMatchIds: [...wallet.paidMatchIds, payKey].slice(
           -MAX_PAID_MATCH_IDS
         ),
       };
@@ -185,7 +187,7 @@ export function createWalletService(
       const pending = source.listPendingCoinMatches(deviceId);
       for (const item of pending) {
         try {
-          creditMatchCoins(deviceId, item.matchId, item.coins);
+          creditMatchCoins(deviceId, item.payKey, item.coins);
           source.clearMatchCoinsPending(item.matchId);
         } catch (error) {
           if (isTriviaServiceError(error) && error.code === "WALLET_BUSY") {
@@ -364,6 +366,15 @@ export function createWalletService(
           404,
           "BANNER_NOT_FOUND",
           `Banner "${request.bannerId}" was not found.`
+        );
+      }
+
+      // A pull from another tab may have found the last skin. Its coins are kept for the next ones (PB08 D8).
+      if (banner.poolSkinIds.every((id) => wallet.ownedSkinIds.includes(id))) {
+        throw new TriviaServiceError(
+          409,
+          "COLLECTION_COMPLETE",
+          "Every skin of this banner is already owned."
         );
       }
 

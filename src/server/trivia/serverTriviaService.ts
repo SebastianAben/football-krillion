@@ -95,7 +95,7 @@ const ABANDONED_MATCH_INACTIVITY_MS = 2 * 60 * 60 * 1000;
 const MAX_PRUNED_MATCH_IDS = 1_000;
 const PREVIEW_CLOCK_TOLERANCE_MS = 500;
 // Bump when the public shape or on-disk data changes across dev hot reloads.
-const SERVICE_VERSION = 10;
+const SERVICE_VERSION = 11;
 
 export interface StoredServerMatch {
   readonly matchId: string;
@@ -123,6 +123,9 @@ export interface StoredServerMatch {
   readonly completedAtIso: string | null;
   readonly summary: MatchSummary | null;
   readonly coinsPending?: boolean;
+  readonly spentHint?: { readonly promptId: string; readonly text: string };
+  /** Quit before the last prompt: paid for its points, but not shown among the played matches. */
+  readonly leftEarly?: boolean;
 }
 
 export interface StoredServerMissingAnswerReport {
@@ -158,6 +161,8 @@ export interface ServerTriviaStore {
   listMissingAnswerReports(): readonly StoredServerMissingAnswerReport[];
   listPendingCoinMatches(clientId: string): readonly PendingCoinMatch[];
   clearMatchCoinsPending(matchId: string): void;
+  /** Matches with every prompt answered whose completion request never arrived. */
+  listPlayedUnfinishedMatchIds(clientId: string): readonly string[];
 }
 
 interface LocalPersistedState {
@@ -206,6 +211,11 @@ function getMatchLastActivityMs(match: StoredServerMatch): number {
     if (Number.isFinite(completedMs)) latest = Math.max(latest, completedMs);
   }
   return latest;
+}
+
+/** A Daily is paid once per day, even if the file with the matches is lost; any other match once per match. */
+function getMatchPayKey(match: StoredServerMatch): string {
+  return match.mode === "daily" && match.dailyDateUtc ? `daily:${match.dailyDateUtc}` : match.matchId;
 }
 
 function isMoreAdvancedMatch(
@@ -527,7 +537,7 @@ export function createLocalServerStore(
       }
       const completed: MatchSummary[] = [];
       for (const match of matchesMap.values()) {
-        if (match.clientId === clientId && match.summary) {
+        if (match.clientId === clientId && match.summary && !match.leftEarly) {
           completed.push(match.summary);
         }
       }
@@ -587,6 +597,7 @@ export function createLocalServerStore(
           pending.push({
             matchId: match.matchId,
             coins: match.summary.krillCoinsEarned,
+            payKey: getMatchPayKey(match),
           });
         }
       }
@@ -599,6 +610,19 @@ export function createLocalServerStore(
         if (!match || !match.coinsPending) return;
         matchesMap.set(matchId, { ...match, coinsPending: false });
       });
+    },
+
+    listPlayedUnfinishedMatchIds(clientId: string): readonly string[] {
+      syncFromDisk();
+      const normalized = clientId.toLowerCase();
+      return [...matchesMap.values()]
+        .filter(
+          (match) =>
+            match.clientId === normalized &&
+            !match.summary &&
+            match.results.length === match.promptIds.length
+        )
+        .map((match) => match.matchId);
     },
   };
 }
@@ -771,6 +795,8 @@ export interface ServerTriviaService {
     promptIds: readonly string[]
   ): Readonly<Record<string, PostMatchRareExample>>;
   completeMatch(matchId: string, options?: CompleteMatchOptions, clientId?: string): CompleteServerMatchResponse;
+  /** Completes and pays matches whose last request was lost on the way. */
+  settlePlayedMatches(clientId: string): void;
   reportMissingAnswer(input: MissingAnswerReportInput, clientId?: string): {
     readonly ok: true;
     readonly id: string;
@@ -1725,6 +1751,10 @@ export function createServerTriviaService(
         );
       }
 
+      // The answer to the first request may have been lost: the same question gets the same hint.
+      if (match.spentHint?.promptId === promptId) {
+        return { text: match.spentHint.text };
+      }
       const equippedSkin = resolveSkin(match.equippedSkinId);
       if (!hasAvailableMatchHint(match.mode, equippedSkin, match.hintUsed)) {
         return null;
@@ -1754,6 +1784,7 @@ export function createServerTriviaService(
       store.saveMatch({
         ...match,
         hintUsed: true,
+        spentHint: { promptId, text },
       });
 
       return { text };
@@ -1764,12 +1795,14 @@ export function createServerTriviaService(
     completeMatch(matchId, options = {}, clientId): CompleteServerMatchResponse {
       let match = requireMatch(matchId);
       assertMatchAccess(match, clientId);
+      // Nothing is left to give up once every prompt is answered: that is a finished match.
+      const forfeit = options.forfeit === true && match.results.length < match.promptIds.length;
       const nowMs = now();
 
       // Auto-record the final prompt's timeout miss if its authoritative deadline + tolerance elapsed.
       if (
         !match.summary &&
-        !options.forfeit &&
+        !forfeit &&
         match.results.length === match.promptIds.length - 1 &&
         match.currentPromptIndex === match.promptIds.length - 1 &&
         nowMs > match.answerDeadlineMs + MATCH_CONFIG.serverLatencyToleranceMs
@@ -1792,7 +1825,7 @@ export function createServerTriviaService(
         }
       }
 
-      if (!match.summary && !options.forfeit && match.results.length !== match.promptIds.length) {
+      if (!match.summary && !forfeit && match.results.length !== match.promptIds.length) {
         throw new TriviaServiceError(
           409, "MATCH_INCOMPLETE", "Complete all 7 prompts before finishing the match."
         );
@@ -1809,7 +1842,7 @@ export function createServerTriviaService(
           try {
             wallet.creditMatchCoins(
               match.clientId,
-              match.matchId,
+              getMatchPayKey(match),
               match.summary.krillCoinsEarned
             );
             store.clearMatchCoinsPending(match.matchId);
@@ -1827,9 +1860,9 @@ export function createServerTriviaService(
       const hasSubmittedAnswer =
         match.playerSubmittedAnswer ?? match.results.some((r) => !r.timedOut);
       const forfeitedWithoutAnswers =
-        options.forfeit === true && !hasSubmittedAnswer;
+        forfeit && !hasSubmittedAnswer;
       const completedAllPrompts =
-        options.forfeit !== true && match.results.length === match.promptIds.length;
+        !forfeit && match.results.length === match.promptIds.length;
       const coinReward = forfeitedWithoutAnswers
         ? { baseCoins: 0, dailyBonusCoins: 0, skinBonusCoins: 0, totalCoins: 0, bonusPercent: 0 }
         : calculateKrillCoinsReward(
@@ -1845,7 +1878,7 @@ export function createServerTriviaService(
       const completedAtIso = new Date(nowMs).toISOString();
       const results = [...match.results];
       let animationSelector = match.animationSelector;
-      if (options.forfeit) {
+      if (forfeit) {
         for (const promptId of match.promptIds.slice(results.length)) {
           const { result, nextState } = buildMiss(
             promptId, results.length, animationSelector, completedAtIso
@@ -1877,29 +1910,36 @@ export function createServerTriviaService(
         completedAtIso,
       };
 
-      // Pay before saving the completed match; if payment fails, complete anyway and mark coinsPending.
-      let coinsPending = false;
-      if (wallet && match.clientId && krillCoinsEarned > 0) {
-        try {
-          wallet.creditMatchCoins(match.clientId, match.matchId, krillCoinsEarned);
-        } catch {
-          coinsPending = true;
-        }
-      }
-
+      // Save first with the coins still owed: if anything stops here, the next wallet read pays them.
+      const owesCoins = Boolean(wallet && match.clientId && krillCoinsEarned > 0);
       store.saveMatch({
         ...match,
         results,
         animationSelector,
         completedAtIso,
         summary,
-        ...(coinsPending ? { coinsPending: true } : {}),
+        ...(forfeit && match.mode !== "daily" ? { leftEarly: true } : {}),
+        ...(owesCoins ? { coinsPending: true } : {}),
       });
+      if (owesCoins) {
+        try {
+          wallet!.creditMatchCoins(match.clientId!, getMatchPayKey(match), krillCoinsEarned);
+          store.clearMatchCoinsPending(match.matchId);
+        } catch {
+          // Leave coinsPending set so a later retry or wallet read settles it.
+        }
+      }
 
       return {
         summary,
         rareExamples,
       };
+    },
+
+    settlePlayedMatches(clientId): void {
+      for (const matchId of store.listPlayedUnfinishedMatchIds(clientId)) {
+        this.completeMatch(matchId, {}, clientId);
+      }
     },
 
     reportMissingAnswer(
@@ -1973,7 +2013,7 @@ const globalForService = globalThis as unknown as GlobalTriviaServiceContainer;
 
 export function getSharedLocalTriviaStore(): ServerTriviaStore {
   // A store from before a dev hot reload may miss newer methods.
-  if (typeof globalForService.__fkServerTriviaStore?.listPendingCoinMatches !== "function") {
+  if (typeof globalForService.__fkServerTriviaStore?.listPlayedUnfinishedMatchIds !== "function") {
     globalForService.__fkServerTriviaStore = createLocalServerStore();
   }
   return globalForService.__fkServerTriviaStore;

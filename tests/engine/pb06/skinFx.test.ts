@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { GOAL_ANIMATIONS } from "@/contracts/game";
 import { PixelBuffer } from "@/engine/stage/pixelArtFactory";
-import { SKIN_FX, createMythicPrism, type SkinFxMoment, type SkinFxPainter } from "@/engine/stage/skinFx";
+import { createMythicPrism, createSkinFx, type SkinFxMoment, type SkinFxPainter } from "@/engine/stage/skinFx";
 import { StadiumStageController } from "@/engine/stage/stadiumStageController";
 import { SKIN_ROSTER as skins } from "@/repositories/local/skinRoster";
 
@@ -73,7 +73,7 @@ describe("the Mythic rainbow tail", () => {
 });
 
 describe("PB06 skin effect hook", () => {
-  it("ships the approved Mythic tail only", () => expect(Object.keys(SKIN_FX)).toEqual(["mythic_prism"]));
+  it("ships the approved Mythic tail only", () => expect(Object.keys(createSkinFx())).toEqual(["mythic_prism"]));
 
   it("runs the painter of the equipped skin, behind the striker", async () => {
     const { moments, drawn, behindStriker } = await run("fx_mythic_prism");

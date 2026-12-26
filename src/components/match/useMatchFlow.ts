@@ -46,6 +46,7 @@ import {
 } from "@/engine/match";
 import { getBackViewTimeline } from "@/engine/stage/backViewTimeline";
 import { isBearRig } from "@/engine/stage/skinAppearance";
+import { SKIN_ROSTER } from "@/repositories/local/skinRoster";
 import type {
   StageAnimationEvent,
   StageContactEvent,
@@ -272,6 +273,8 @@ export interface UseMatchFlowOptions {
   readonly onSelectMode: (mode: GameMode) => void;
   readonly onToast: (message: string) => void;
   readonly onSoundEvent?: (event: MatchSoundEvent) => void;
+  /** The server paid a match the player left early, so the balance changed. */
+  readonly onCoinsPaid?: () => void;
   readonly onMatchCompleted?: (
     summary: MatchSummary,
     promptIds: readonly string[]
@@ -351,6 +354,7 @@ export function useMatchFlow({
   onToast,
   onSoundEvent,
   onMatchCompleted,
+  onCoinsPaid,
   dailyDateUtc,
   recentCasualPromptIds,
   onDailyAlreadyPlayed,
@@ -433,6 +437,7 @@ export function useMatchFlow({
   const onToastRef = useRef(onToast);
   const onSoundEventRef = useRef(onSoundEvent);
   const onMatchCompletedRef = useRef(onMatchCompleted);
+  const onCoinsPaidRef = useRef(onCoinsPaid);
   const onDailyAlreadyPlayedRef = useRef(onDailyAlreadyPlayed);
   const onDailyDateRolledRef = useRef(onDailyDateRolled);
   const dailyDateUtcRef = useRef(dailyDateUtc);
@@ -449,6 +454,7 @@ export function useMatchFlow({
     onToastRef.current = onToast;
     onSoundEventRef.current = onSoundEvent;
     onMatchCompletedRef.current = onMatchCompleted;
+    onCoinsPaidRef.current = onCoinsPaid;
     onDailyAlreadyPlayedRef.current = onDailyAlreadyPlayed;
     onDailyDateRolledRef.current = onDailyDateRolled;
     dailyDateUtcRef.current = dailyDateUtc;
@@ -1270,6 +1276,9 @@ export function useMatchFlow({
   const enterMatch = useCallback(
     (match: MatchState) => {
       const isResync = isMatchUiInActiveMatch(uiRef.current.beat);
+      // The server puts another skin on when the player does not own the one he asked for.
+      const matchSkin = equippedSkin?.id === match.equippedSkinId ? equippedSkin
+        : SKIN_ROSTER.find((skin) => skin.id === match.equippedSkinId) ?? equippedSkin;
       const nowEpoch = Date.now();
       const serverTiming =
         hasServerTiming && timedMatchRepo.getMatchTiming
@@ -1277,7 +1286,7 @@ export function useMatchFlow({
           : null;
       const deadlines = resolvePerfDeadlines(
         serverTiming,
-        getEffectiveAnswerDurationMs(match.mode, equippedSkin)
+        getEffectiveAnswerDurationMs(match.mode, matchSkin)
       );
 
       firedTicksRef.current.clear();
@@ -1313,7 +1322,7 @@ export function useMatchFlow({
         mode: match.mode,
         theme,
         prompts: match.prompts,
-        equippedSkin,
+        equippedSkin: matchSkin,
         nowMs: nowEpoch,
         dailyDateUtc: match.dailyDateUtc,
         answerDurationMs: serverTiming?.answerDurationMs,
@@ -1729,6 +1738,8 @@ export function useMatchFlow({
         return;
       }
       if (!hint) {
+        // Spent earlier, by a request whose answer got lost.
+        dispatchEngine({ type: "HINT_SPENT" });
         if (isCurrentPrompt()) onToastRef.current("Hint unavailable for this prompt.");
         return;
       }
@@ -1762,6 +1773,10 @@ export function useMatchFlow({
       activeEngine.mode === "daily" &&
       activeEngine.matchId !== null &&
       isMatchUiInActiveMatch(activeUi.beat);
+    const leftWithAnswers =
+      activeEngine.mode !== "daily" &&
+      activeEngine.results.length > 0 &&
+      isMatchUiInActiveMatch(activeUi.beat);
 
     leaveMatch();
 
@@ -1777,6 +1792,14 @@ export function useMatchFlow({
         .catch(() => {
           onMatchCompletedRef.current?.(fallbackSummary, promptIds);
         });
+    } else if (leftWithAnswers && activeEngine.matchId) {
+      // The server pays the points of the answered prompts. Without a connection only those few coins are lost.
+      void matchRepo
+        .completeMatch(activeEngine.matchId, { forfeit: true })
+        .then((summary) => {
+          if (summary.krillCoinsEarned > 0) onCoinsPaidRef.current?.();
+        })
+        .catch(() => {});
     }
   }, [leaveMatch, matchRepo]);
 

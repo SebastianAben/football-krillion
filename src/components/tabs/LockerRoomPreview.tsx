@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, Lock, Play } from "lucide-react";
 import type { ThemeId } from "@/contracts/game";
 import { GACHA_ECONOMY } from "@/contracts/gacha";
@@ -30,14 +30,16 @@ export interface LockerRoomPreviewProps {
   readonly onOpenGacha: () => void;
   /** A skin that was tried on before a look at its celebration. */
   readonly initialTrySkinId?: string | null;
+  readonly filter: LockerFilter;
+  readonly onFilterChange: (filter: LockerFilter) => void;
   readonly onBack: () => void;
   readonly theme: ThemeId;
   /** System or in-app setting, already resolved by the shell. */
   readonly reducedMotion: boolean;
 }
 
-type Filter = "all" | SkinCategory;
-const FILTER_LABELS: Readonly<Record<Filter, string>> = {
+export type LockerFilter = "all" | SkinCategory;
+const FILTER_LABELS: Readonly<Record<LockerFilter, string>> = {
   all: "All",
   direct_player: "Players",
   animal_jersey: "Animals",
@@ -53,13 +55,20 @@ export function LockerRoomPreview({
   onCelebrate,
   onOpenGacha,
   initialTrySkinId = null,
+  filter,
+  onFilterChange,
   onBack,
   theme,
   reducedMotion,
 }: LockerRoomPreviewProps) {
   const roomRef = useRef<LockerRoomCanvasHandle | null>(null);
   const dpr = useDevicePixelRatio();
-  const [filter, setFilter] = useState<Filter>("all");
+  const celebrateRef = useRef<HTMLButtonElement | null>(null);
+  // Back from a celebration: the focus returns to the button that started it.
+  const [cameBack] = useState(initialTrySkinId !== null);
+  useEffect(() => {
+    if (cameBack) celebrateRef.current?.focus({ preventScroll: true });
+  }, [cameBack]);
   const [tryId, setTryId] = useState(initialTrySkinId);
   const owns = (skin: SkinDefinition) => ownedSkinIds === null || ownedSkinIds.includes(skin.id);
   /** A locked skin he wears in the room only. It stops being one the moment it is owned. */
@@ -67,7 +76,7 @@ export function LockerRoomPreview({
   const worn = trying ?? equippedSkin;
   const casualBonuses = resolveEffectiveSkinBonuses("casual", worn);
   const celebration = celebrationName(worn);
-  const inFilter = (id: Filter) => (id === "all" ? skins : skins.filter((skin) => skin.category === id));
+  const inFilter = (id: LockerFilter) => (id === "all" ? skins : skins.filter((skin) => skin.category === id));
 
   // Say the new skin once per change, wherever the change came from, and nothing on arrival.
   const [announcedId, setAnnouncedId] = useState(equippedSkin.id);
@@ -135,7 +144,7 @@ export function LockerRoomPreview({
                 aria-label={ownedSkinIds ? `${FILTER_LABELS[id]}, ${group.filter(owns).length} of ${group.length} owned` : undefined}
                 data-sfx="tap"
                 onClick={(event) => {
-                  setFilter(id);
+                  onFilterChange(id);
                   event.currentTarget.scrollIntoView?.({ block: "nearest", inline: "nearest" });
                 }}
                 className="tactile-press"
@@ -182,6 +191,7 @@ export function LockerRoomPreview({
             <div className="locker__actions">
               {celebration ? (
                 <button
+                  ref={celebrateRef}
                   type="button"
                   onClick={() => onCelebrate(worn)}
                   aria-label={`Watch the celebration: ${celebration}`}

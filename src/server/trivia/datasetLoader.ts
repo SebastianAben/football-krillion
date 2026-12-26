@@ -394,6 +394,20 @@ function buildSyntheticFallbackDataset(): LoadedTriviaDataset {
  * Loads curated prompts & entities from disk on the server.
  * Falls back to SYNTHETIC_FIXTURE_PROMPTS only when JSON files do not exist yet.
  */
+/** Some questions leave out the continent of a country that another question gives. The hint needs it. */
+function withKnownContinents(prompts: readonly CuratedPromptRecord[]): readonly CuratedPromptRecord[] {
+  const isCountry = (p: CuratedPromptRecord) => p.answerEntityType === "country";
+  const continents = new Map(
+    prompts.filter(isCountry).flatMap((p) => p.answers)
+      .filter((a) => a.hintCountry)
+      .map((a) => [a.canonicalName, a.hintCountry] as const)
+  );
+  return prompts.map((p) => !isCountry(p) ? p : {
+    ...p,
+    answers: p.answers.map((a) => a.hintCountry ? a : { ...a, hintCountry: continents.get(a.canonicalName) }),
+  });
+}
+
 export function loadCuratedDataset(
   options: LoadCuratedDatasetOptions = {}
 ): LoadedTriviaDataset {
@@ -425,7 +439,7 @@ export function loadCuratedDataset(
   );
 
   const loaded: LoadedTriviaDataset = {
-    prompts,
+    prompts: withKnownContinents(prompts),
     entities,
     isSyntheticFallback: false,
   };

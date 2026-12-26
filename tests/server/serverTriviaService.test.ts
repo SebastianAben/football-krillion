@@ -311,12 +311,15 @@ describe("serverTriviaService", () => {
       ssrMatch.prompts[0]!.id
     );
     expect(firstHint).toEqual({ text: expect.stringMatching(/^Initials /) });
-    // Second hint call returns null because 1x charge is consumed
+    // The same question repeats its hint, in case the answer got lost. The next question has none left.
     const secondHint = service.requestHint(
       ssrMatch.matchId,
       ssrMatch.prompts[0]!.id
     );
-    expect(secondHint).toBeNull();
+    expect(secondHint).toEqual(firstHint);
+    service.evaluateAnswer(ssrMatch.matchId, { promptId: ssrMatch.prompts[0]!.id, rawInput: "no such answer" });
+    clockMs = Date.parse(service.advancePrompt(ssrMatch.matchId).previewEndsAtIso);
+    expect(service.requestHint(ssrMatch.matchId, ssrMatch.prompts[1]!.id)).toBeNull();
 
     // 3. UR automatic 1x rarity_upgrade_once + 20% score_percent
     const urMatch = service.createMatch({

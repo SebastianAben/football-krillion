@@ -82,9 +82,9 @@ Tests that state the old rules change with D2 and D4 (`serverTriviaService.test.
 | Hint (G1, G2, G3, G9) | Shown next to the question category, in place of the Hint button. Checked at all six sizes. The cursor stays in the answer box |
 | Upgrade (G5, D4, D6) | A Tap In shows +10 Base and +20 bonus. The banner says "RARITY UPGRADE"; the result panel says "Up from TAP IN" |
 | Coins (G6, G7, D5) | Legendary and Mythic also pay +10%. Full Time says "+54 Krill Coins (5 from your skin)" |
-| Lobby on phones (G8) | All bonuses in one line above the Play button. Hidden on screens lower than 560 px, where it would cover the mode cards |
+| Lobby on phones (G8) | All bonuses in one line above the Play button. Hidden on screens lower than 600 px, where it would cover the mode cards |
 | Cool Blue (G10, D1) | +3% and +2 seconds |
-| Rainbow trail (D6) | On for Wildcat in every mode: `SKIN_FX` in `src/engine/stage/skinFx.ts`. Not drawn with reduced motion |
+| Rainbow trail (D6) | On for Wildcat in every mode: `createSkinFx` in `src/engine/stage/skinFx.ts`. Not drawn with reduced motion |
 
 Full Mythic matches in Chrome at 390×844, 844×390, 768×1024 and 1280×800 gave the same numbers: 295 + 77 = 372 points and 54 coins. At 320×568 and 390×520 only the lobby, the first question and the first result were checked. Tests play a full match per rarity in Casual, Daily and Ranked; Daily and Ranked give no bonus.
 
@@ -92,4 +92,4 @@ Pictures: `docs/pb09-proof/ui-phone.png` (new screens), `rainbow-desktop.png` an
 
 Not tested: Safari and a physical phone.
 
-Known limit, older than PB09: at 390×520 the lobby has room for the Play button and only about 20 px of the mode cards.
+The Phase 2 bug hunt changed two hint rules: an answer whose initials are accepted as an answer (P.S.G., M.U.) is never the hint, and the continent is only named when the answers come from several continents. A hint asked again for the same question returns the same text.

@@ -565,6 +565,11 @@ body {
 
 .striker-plate--stage-left { display: none; }
 
+/* On a low phone the plate would push the Play button out of the panel. */
+@media (max-height: 599px) and (orientation: portrait) {
+  .lobby-striker { display: none; }
+}
+
 @media (min-width: 1024px) and (orientation: landscape) {
   .lobby-striker--hide-on-landscape { display: none; }
   .striker-plate--stage-left {

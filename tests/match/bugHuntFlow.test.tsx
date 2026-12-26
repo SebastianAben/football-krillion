@@ -178,6 +178,41 @@ describe("smaller seams", () => {
     expect(m.onToast).not.toHaveBeenCalled();
   });
 
+  it("a hint whose answer got lost is given again on that question, and leaves no dead button on the next", async () => {
+    const skin = SKIN_ROSTER.find((s) => s.casualBonuses.some((b) => b.type === "match_hint"))!;
+    const m = setup({ equippedSkin: skin });
+    await m.start();
+    const { matchId, prompts } = m.flow().engine;
+    const lost = m.server.requestHint(matchId!, prompts[0]!.id, DEVICE);
+    act(() => { void m.flow().requestHint(); });
+    await step(1100);
+    expect(m.flow().engine.activeHint?.hintText).toBe(lost!.text);
+    await act(async () => { m.flow().quitToLobby(); });
+
+    const n = setup({ equippedSkin: skin });
+    await n.start();
+    n.server.requestHint(n.flow().engine.matchId!, n.flow().engine.prompts[0]!.id, DEVICE);
+    await n.submit();
+    n.finishClip();
+    await n.advance();
+    await step(3000);
+    expect(n.flow().hintVisible).toBe(true);
+    act(() => { void n.flow().requestHint(); });
+    await step(1100);
+    expect(n.flow().hintVisible).toBe(false);
+    expect(n.onToast).toHaveBeenCalledWith("Hint unavailable for this prompt.");
+  });
+
+  it("plays with the skin the server put on, not with one the player does not own", async () => {
+    const wanted = SKIN_ROSTER.find((s) => s.casualBonuses.some((b) => b.type === "match_hint"))!;
+    const m = setup({ equippedSkin: wanted });
+    const create = m.matchRepo.createMatch;
+    m.matchRepo.createMatch = async (input) => create({ ...input, equippedSkinId: "skin-penguin" });
+    await m.start();
+    expect(m.flow().engine.equippedSkin?.id).toBe("skin-penguin");
+    expect(m.flow().hintVisible).toBe(false);
+  });
+
   it("a hint that arrives after the answer is still spent", async () => {
     const skin = SKIN_ROSTER.find((s) => s.casualBonuses.some((b) => b.type === "match_hint"))!;
     const m = setup({ equippedSkin: skin });
@@ -348,5 +383,22 @@ describe("an interrupted Daily", () => {
     await act(() => after.flow().startMatch());
     expect(after.flow().ui.beat).toBe("lobby");
     expect(after.onToast).toHaveBeenCalledWith("You've already played today's Daily.");
+  });
+});
+
+describe("leaving a Casual match", () => {
+  it("collects the coins for the answers so far, and asks nothing when there are none", async () => {
+    const onCoinsPaid = vi.fn();
+    const m = setup({ onCoinsPaid });
+    await m.start();
+    await m.submit(m.rightAnswer());
+    const matchId = m.flow().engine.matchId!;
+    await act(async () => { m.flow().quitToLobby(); });
+    expect(m.matchRepo.completeMatch).toHaveBeenCalledWith(matchId, { forfeit: true });
+    expect(onCoinsPaid).toHaveBeenCalledTimes(1);
+
+    await m.start();
+    await act(async () => { m.flow().quitToLobby(); });
+    expect(m.matchRepo.completeMatch).toHaveBeenCalledTimes(1);
   });
 });

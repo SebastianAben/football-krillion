@@ -26,6 +26,8 @@ vi.mock("@/engine/tunnel/player", () => ({
 
 const item = (skinId: string, rarity: SkinRarity, isNew: boolean, shardsAwarded = 0): GachaPullItem =>
   ({ skinId, rarity, isNew, isDuplicate: !isNew, shardsAwarded, triggeredPity: "none" });
+/** Longer than a double tap. */
+const pause = () => act(() => new Promise<void>((resolve) => setTimeout(resolve, 370)));
 const settle = () => act(() => tunnel.settle.splice(0).forEach((done) => done()));
 const pullButton = (count: 1 | 10) => screen.getByRole("button", { name: new RegExp(`^Pull ×${count} for`) }) as HTMLButtonElement;
 
@@ -50,6 +52,7 @@ function setup(start: Partial<WalletView> = {}, props: Partial<Parameters<typeof
 }
 
 beforeEach(() => {
+  window.sessionStorage.clear();
   tunnel.scenes.length = 0;
   tunnel.settle.length = 0;
   tunnel.skip.mockClear();
@@ -87,7 +90,10 @@ it("reveals one new skin and equips it from the card", async () => {
   const dialog = await screen.findByTestId("gacha-reveal");
   expect(tunnel.scenes.at(-1)).toMatchObject({ kind: "reveal", pace: "full" });
   expect(within(dialog).getByRole("status").textContent).toBe("");
-  // A tap before the end skips; it does not press anything.
+  // The second tap of a double tap on Pull does nothing. A later tap skips; it does not press anything.
+  fireEvent.click(dialog);
+  expect(tunnel.skip).not.toHaveBeenCalled();
+  await pause();
   fireEvent.click(dialog);
   expect(tunnel.skip).toHaveBeenCalledTimes(1);
   settle();
@@ -105,6 +111,7 @@ it("shows all ten in one picture and adds up the shards", async () => {
   fireEvent.click(pullButton(10));
   const dialog = await screen.findByTestId("gacha-reveal");
   expect(tunnel.scenes.at(-1)).toMatchObject({ kind: "reveal", skin: { id: "skin-boxer-imp" } });
+  await pause();
   fireEvent.click(within(dialog).getByRole("button", { name: /Skip/ }));
   expect(tunnel.scenes.at(-1)).toMatchObject({ kind: "photo", star: 0 });
   settle();
@@ -131,6 +138,40 @@ it("repeats a pull without an answer under the same id, and a refused one under 
   expect(ids()[2]).not.toBe(ids()[1]);
 });
 
+it("tries a lost ticket pull again as the same pull, though the ticket is gone and there are no coins", async () => {
+  const { repo, change } = setup({ gachaTickets: 1, krillCoins: 0 });
+  repo.pull.mockImplementationOnce(async () => {
+    change({ gachaTickets: 0, jerseyShards: 10 });
+    throw new ApiRequestError(0, "NETWORK", "lost");
+  });
+  repo.pull.mockImplementationOnce(async () => ({ items: [item("skin-penguin", "C", false, 10)], wallet: change({}) }));
+  fireEvent.click(pullButton(1));
+  await screen.findByRole("alert");
+  await waitFor(() => expect(pullButton(1).disabled).toBe(false));
+  expect(pullButton(1).textContent).toContain("1 ticket");
+  fireEvent.click(pullButton(1));
+  await screen.findByTestId("gacha-reveal");
+  expect(repo.pull.mock.calls[1]).toEqual(repo.pull.mock.calls[0]);
+  expect(pullButton(1).disabled).toBe(true);
+});
+
+it("shows a pull that was answered after the player left the page", async () => {
+  const first = setup();
+  let answer = () => {};
+  const response = { items: [item("skin-red-heron", "SSR", true)], wallet: first.current() };
+  first.repo.pull.mockImplementation(() => new Promise((resolve) => { answer = () => resolve(response); }));
+  fireEvent.click(pullButton(1));
+  cleanup();
+  await act(async () => answer());
+  first.repo.pull.mockResolvedValue(response);
+  setup({}, { walletRepo: first.repo });
+  await screen.findByTestId("gacha-reveal");
+  expect(first.repo.pull.mock.calls[1]).toEqual(first.repo.pull.mock.calls[0]);
+  cleanup();
+  const later = setup();
+  expect(later.repo.pull).not.toHaveBeenCalled();
+});
+
 it("asks before it spends shards, and keeps the goal the player picks", async () => {
   const { repo, change } = setup({ jerseyShards: 100 });
   repo.buyWithShards.mockImplementation(async ({ skinId }) => change({ jerseyShards: 20, ownedSkinIds: ["skin-penguin", skinId] }));
@@ -138,7 +179,10 @@ it("asks before it spends shards, and keeps the goal the player picks", async ()
   fireEvent.click(screen.getByRole("button", { name: "Save for Samba Star #10" }));
   expect((screen.getByRole("button", { name: "Buy Samba Star #10 for 400 shards" }) as HTMLButtonElement).disabled).toBe(true);
   fireEvent.click(screen.getByRole("button", { name: "Buy Gorilla #9 for 80 shards" }));
+  // A double tap does not confirm.
+  fireEvent.click(screen.getByRole("button", { name: "Confirm: buy Gorilla #9 for 80 shards" }));
   expect(repo.buyWithShards).not.toHaveBeenCalled();
+  await pause();
   fireEvent.click(screen.getByRole("button", { name: "Confirm: buy Gorilla #9 for 80 shards" }));
   await screen.findByTestId("gacha-reveal");
   expect(repo.buyWithShards).toHaveBeenCalledTimes(1);

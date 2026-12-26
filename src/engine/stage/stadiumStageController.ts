@@ -33,7 +33,7 @@ import {
   type CelebrationSample,
 } from "./celebrationPlan";
 import { SIGNATURE_REGISTRY } from "./signatureRegistry";
-import { SKIN_FX, type ScreenPixelParticle, type SkinFxTable } from "./skinFx";
+import { createSkinFx, type ScreenPixelParticle, type SkinFxTable } from "./skinFx";
 import { isBearRig, resolveSkinAppearance } from "./skinAppearance";
 import {
   MAX_GIMMICK_ACTORS,
@@ -527,7 +527,7 @@ export class StadiumStageController {
     this.hybridDebugOverlay = options.hybridDebugOverlay ?? false;
     this.signatureRegistry = options.signatureRegistry ?? SIGNATURE_REGISTRY;
     validateSignatureRegistry(this.signatureRegistry);
-    this.skinFx = options.skinFx ?? SKIN_FX;
+    this.skinFx = options.skinFx ?? createSkinFx();
 
     this.handleVisibilityChangeBound = () => this.onVisibilityChange();
     this.handleTickBound = (ticker: Ticker) => this.onTick(ticker);
@@ -774,8 +774,12 @@ export class StadiumStageController {
       this.dressSceneLibrary();
       this.optionAStrikerCache.setSources(this.optionAAtlas);
     }
-    if (!head) this.skinArtLoading = null;
-    if (!head || this.skinArt || this.skinArtLoading === head || this.missingHeads.has(head)) return;
+    if (!head || this.skinArt || this.missingHeads.has(head)) {
+      // Nothing to load: art still on its way belongs to a skin that is no longer equipped.
+      this.skinArtLoading = null;
+      return;
+    }
+    if (this.skinArtLoading === head) return;
     this.skinArtLoading = head;
     void loadSkinArt(head, loadImageToPixelBufferRaw).then((art) => {
       if (this.skinArtLoading !== head) return;
@@ -783,9 +787,20 @@ export class StadiumStageController {
       if (this.isDestroyed || !this.isInitialized) return;
       if (!art) this.missingHeads.add(head);
       this.skinArt = art;
-      if (art && !this.activeAnimation && !this.epilogue) this.rebuildStrikerAssets();
+      if (art && !this.activeAnimation && !this.epilogue) {
+        this.rebuildStrikerAssets();
+        this.renderIfPaused();
+      }
       this.playPendingAnimation();
     });
+  }
+
+  /** The ticker is stopped while paused, so a change has to be drawn right away. */
+  private renderIfPaused(): void {
+    if (!this.state.isPaused || !this.app || this.isContextLost) return;
+    this.renderPresentPass();
+    this.presentDirty = false;
+    this.app.render();
   }
 
   private dressSceneLibrary(): void {
@@ -810,6 +825,11 @@ export class StadiumStageController {
       return;
     }
     if (command.type === "PLAY_ANIMATION") {
+      if (this.isInitialized && (this.pendingTheme !== null || this.pendingSkin !== null)) {
+        // The running clip gives way: its waiting skin goes on first, so this clip waits for that art.
+        this.cutEpilogueIfActive();
+        this.resetActorsToRest();
+      }
       this.pendingAnimation = this.isWaitingForArt(command.animationId) ? command : null;
       if (this.pendingAnimation) return;
     } else if (command.type === "RESET_STAGE" || command.type === "SET_PHASE") {
@@ -851,6 +871,10 @@ export class StadiumStageController {
             : {}),
         };
         this.syncReducedMotionVisuals();
+        if (this.activeAnimation && this.clipDirector) {
+          // The restarted director dropped the textures on screen: put this moment back at once.
+          this.applyClipVisuals(this.clipDirector.sample(this.activeAnimation.elapsedMs), this.activeAnimation);
+        }
       } else if (command.type === "SET_PHASE") {
         if (
           command.phase === "preview" ||
@@ -862,9 +886,6 @@ export class StadiumStageController {
         }
       } else if (command.type === "PLAY_ANIMATION") {
         this.cutEpilogueIfActive();
-        if (this.pendingTheme !== null || this.pendingSkin !== null) {
-          this.resetActorsToRest();
-        }
         this.startGoalAnimation(command.animationId, command.outcome, {
           cosmeticSeed: command.cosmeticSeed,
           forceCatCameo: command.forceCatCameo,
@@ -875,11 +896,9 @@ export class StadiumStageController {
         this.resetActorsToRest();
       }
 
-      if (this.state.isPaused && this.app && !this.isContextLost) {
-        this.renderPresentPass();
-        this.presentDirty = false;
-        this.app.render();
-      }
+      this.renderIfPaused();
+      // A clip that waited for the previous skin's art may start now.
+      if (command.type === "SET_SKIN" && this.playPendingAnimation()) return;
     }
 
     this.emitState();
@@ -1947,8 +1966,9 @@ export class StadiumStageController {
     const hook = celebrationFamily === null ? undefined : this.signatureRegistry.get(celebrationFamily);
     // Without its own poses in memory a skin plays the ordinary celebrations.
     const signature = hook && hasSignaturePoses(hook, this.skinArt?.signature) ? hook : undefined;
-    const skinFamily = signature ? celebrationFamily : null;
     director.begin(animationId, rigKind, cosmeticSeed, this.state.reducedMotion, signature);
+    // #15 has no place for a signature: its selfie is the celebration, sounds and length included.
+    const skinFamily = signature && !(director.sceneActive && director.sceneSignatureStartMs() === null) ? celebrationFamily : null;
     const initialSample = director.sample(0);
 
     this.epilogue = null;
@@ -2605,6 +2625,7 @@ export class StadiumStageController {
           this.fireworkRings.splice(i, 1);
         }
       }
+      this.stepSpriteFx();
       this.presentDirty = true;
       if (ep.elapsedMs >= ep.endMs) {
         this.epilogue = null;
@@ -4400,18 +4421,7 @@ export class StadiumStageController {
     }
 
     // 4. Step sprite FX instances (snow_puff, post_spark)
-    for (let i = this.spriteFxInstances.length - 1; i >= 0; i -= 1) {
-      const fx = this.spriteFxInstances[i]!;
-      fx.elapsedMs += FIXED_TICK_MS;
-      const frameIdx = Math.floor(fx.elapsedMs / fx.frameDurationMs);
-      if (frameIdx >= fx.frames.length) {
-        fx.sprite.parent?.removeChild(fx.sprite);
-        fx.sprite.destroy();
-        this.spriteFxInstances.splice(i, 1);
-      } else {
-        fx.sprite.texture = fx.frames[frameIdx]!;
-      }
-    }
+    this.stepSpriteFx();
 
     // 5. Step kick swoosh arcs & boot-ball impact spark lifetimes
     for (let i = anim.swooshes.length - 1; i >= 0; i -= 1) {
@@ -4660,6 +4670,21 @@ export class StadiumStageController {
       const px = Math.round(x0 + (x1 - x0) * t);
       const py = Math.round(y0 + (y1 - y0) * t);
       g.rect(px, py, size, size).fill(color);
+    }
+  }
+
+  private stepSpriteFx(): void {
+    for (let i = this.spriteFxInstances.length - 1; i >= 0; i -= 1) {
+      const fx = this.spriteFxInstances[i]!;
+      fx.elapsedMs += FIXED_TICK_MS;
+      const frameIdx = Math.floor(fx.elapsedMs / fx.frameDurationMs);
+      if (frameIdx >= fx.frames.length) {
+        fx.sprite.parent?.removeChild(fx.sprite);
+        fx.sprite.destroy();
+        this.spriteFxInstances.splice(i, 1);
+      } else {
+        fx.sprite.texture = fx.frames[frameIdx]!;
+      }
     }
   }
 

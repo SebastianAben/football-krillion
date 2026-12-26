@@ -46,7 +46,8 @@ describe("a full Casual match", () => {
     const upgrades = id === "fixture-skin-mascot-crossover";
     const bonus = bonuses.reduce((a, b) => a + b, 0);
     expect(match.answerDurationMs).toBe(ms);
-    expect(hints).toEqual([hint ? { text: expect.any(String) } : null, null]);
+    // Asked again on the same question, for an answer that got lost, it says the same.
+    expect(hints).toEqual(hint ? [{ text: expect.any(String) }, hints[0]] : [null, null]);
     expect(results.map((r) => r.basePoints)).toEqual([10, 10, 25, 50, 75, 100, 0]);
     expect(results.map((r) => r.skinBonusPoints)).toEqual(bonuses);
     expect(results.map((r) => r.upgradedFromTier)).toEqual([upgrades ? "tap_in" : undefined, ...Array(6).fill(undefined)]);

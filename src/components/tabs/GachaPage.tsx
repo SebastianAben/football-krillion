@@ -8,6 +8,7 @@ import {
   EFFECTIVE_DROP_RATES,
   GACHA_ECONOMY,
   type GachaPayment,
+  type GachaPullRequest,
   type GachaPullResponse,
   type WalletRepository,
   type WalletView,
@@ -28,6 +29,7 @@ import { MeterBar, ShardGoal, ShardIcon } from "./GachaParts";
 import { GachaReveal, type RevealItem } from "./GachaReveal";
 import { NO_PULLS, amount, celebrationName, createRequestId, pullsLeft } from "./gachaText";
 import { ShirtThumbnail, useDevicePixelRatio } from "./LockerRoomCanvas";
+import { readOpenPull, writeOpenPull, type OpenPull } from "./openPull";
 import { TunnelCanvas } from "./TunnelCanvas";
 
 export interface GachaPageProps {
@@ -57,6 +59,8 @@ const TABS: readonly { readonly id: TabId; readonly label: string }[] = [
 ];
 /** A trio stays long enough to watch the middle one celebrate and to read the name. */
 const TRIO_MS = 6500;
+
+const DOUBLE_TAP_MS = 350;
 
 const priceOf = (skin: SkinDefinition) => GACHA_ECONOMY.shopPrices[skin.rarity];
 const plural = (n: number, one: string) => `${amount(n)} ${one}${n === 1 ? "" : "s"}`;
@@ -91,8 +95,12 @@ export function GachaPage({
     readonly host: Element;
   } | null>(null);
   const [confirmId, setConfirmId] = useState<string | null>(null);
-  /** A request without an answer keeps its id, so trying again cannot be paid twice. */
-  const openRequest = useRef<{ readonly what: string; readonly id: string } | null>(null);
+  /** A purchase without an answer keeps its id, so trying again cannot be paid twice. */
+  const openPurchase = useRef<{ readonly skinId: string; readonly id: string } | null>(null);
+  const [openPull, setOpenPull] = useState(readOpenPull);
+  const sendingRef = useRef(false);
+  const mountedRef = useRef(false);
+  const confirmAtRef = useRef(0);
 
   const byId = useMemo(() => new Map(skins.map((skin) => [skin.id, skin])), [skins]);
   const owned = useMemo(() => new Set(wallet?.ownedSkinIds), [wallet]);
@@ -105,29 +113,31 @@ export function GachaPage({
 
   const payFor = useCallback((count: 1 | 10): { readonly payWith: GachaPayment; readonly price: string; readonly short: number } => {
     const tickets = banner.costGachaTickets * count;
-    if (wallet && wallet.gachaTickets >= tickets) return { payWith: "gacha_tickets", price: plural(tickets, "ticket"), short: 0 };
+    // Trying again costs what the open pull cost, and may have been paid already.
+    const open = openPull?.failed && openPull.request.count === count ? openPull.request.payWith : null;
+    if (open === "krill_coins") return { payWith: open, price: `${amount(banner.costKrillCoins * count)} coins`, short: 0 };
+    if (open || (wallet && wallet.gachaTickets >= tickets)) return { payWith: "gacha_tickets", price: plural(tickets, "ticket"), short: 0 };
     const coins = banner.costKrillCoins * count;
     return { payWith: "krill_coins", price: `${amount(coins)} coins`, short: Math.max(0, coins - (wallet?.krillCoins ?? 0)) };
-  }, [banner, wallet]);
+  }, [banner, wallet, openPull]);
 
-  async function send<T>(what: string, call: (requestId: string) => Promise<T>): Promise<T | null> {
-    if (busy) return null;
+  async function send<T>(call: () => Promise<T>, onFailure: (keepRequest: boolean) => void): Promise<T | null> {
+    if (sendingRef.current) return null;
+    sendingRef.current = true;
     setBusy(true);
     setNotice(null);
-    if (openRequest.current?.what !== what) openRequest.current = { what, id: createRequestId() };
     try {
-      const answer = await call(openRequest.current.id);
-      openRequest.current = null;
-      return answer;
+      return await call();
     } catch (error) {
       const { text, keepRequest } = describeFailure(error);
-      if (!keepRequest) openRequest.current = null;
+      onFailure(keepRequest);
       setReveal(null);
       setNotice(text);
       // The balance on screen may be older than the server's.
       void onReloadWallet().catch(() => {});
       return null;
     } finally {
+      sendingRef.current = false;
       setBusy(false);
     }
   }
@@ -141,27 +151,64 @@ export function GachaPage({
       host: pageRef.current?.closest("[data-shell-mode]") ?? document.body,
     }));
 
-  const pull = async (count: 1 | 10) => {
-    const { payWith } = payFor(count);
-    const answer: GachaPullResponse | null = await send(`pull:${count}:${payWith}`, (requestId) =>
-      walletRepo.pull({ bannerId: banner.id, count, payWith, requestId }));
+  const keepOpen = (next: OpenPull | null) => {
+    writeOpenPull(next);
+    setOpenPull(next);
+  };
+  const sendPull = async (request: GachaPullRequest) => {
+    if (sendingRef.current) return;
+    // The page may have opened again and had this answer already.
+    const settle = (next: OpenPull | null) => {
+      if (readOpenPull()?.request.requestId === request.requestId) keepOpen(next);
+    };
+    keepOpen({ request, failed: false });
+    const answer: GachaPullResponse | null = await send(
+      () => walletRepo.pull(request),
+      (keepRequest) => settle(keepRequest ? { request, failed: true } : null)
+    );
     if (!answer) return;
     onWalletChange(answer.wallet);
+    // Nobody saw it: the page asks for the same answer when it opens again.
+    if (!mountedRef.current) return;
+    settle(null);
     const items = answer.items.flatMap(({ skinId, isNew, shardsAwarded }) => {
       const skin = byId.get(skinId);
       return skin ? [{ skin, isNew, shardsAwarded }] : [];
     });
-    show(items, count);
+    show(items, request.count);
   };
+  // A pull that may have been paid goes first, whichever button is pressed.
+  const pull = (count: 1 | 10) => sendPull(readOpenPull()?.request
+    ?? { bannerId: banner.id, count, payWith: payFor(count).payWith, requestId: createRequestId() });
+  const sendPullRef = useRef(sendPull);
+  useEffect(() => {
+    sendPullRef.current = sendPull;
+  });
+  useEffect(() => {
+    mountedRef.current = true;
+    const open = readOpenPull();
+    if (open && !open.failed) void sendPullRef.current(open.request);
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   const buy = async (skin: SkinDefinition) => {
     if (confirmId !== skin.id) {
       setConfirmId(skin.id);
+      confirmAtRef.current = performance.now();
       return;
     }
+    // The second tap of a double tap has not read "Buy?".
+    if (performance.now() - confirmAtRef.current < DOUBLE_TAP_MS) return;
     setConfirmId(null);
-    const next = await send(`shop:${skin.id}`, (requestId) => walletRepo.buyWithShards({ skinId: skin.id, requestId }));
+    if (openPurchase.current?.skinId !== skin.id) openPurchase.current = { skinId: skin.id, id: createRequestId() };
+    const requestId = openPurchase.current.id;
+    const next = await send(() => walletRepo.buyWithShards({ skinId: skin.id, requestId }), (keepRequest) => {
+      if (!keepRequest) openPurchase.current = null;
+    });
     if (!next) return;
+    openPurchase.current = null;
     onWalletChange(next);
     show([{ skin, isNew: true, shardsAwarded: 0 }], null);
   };
@@ -423,6 +470,7 @@ export function GachaPage({
           } : null}
           onEquip={onEquip}
           onClose={() => setReveal(null)}
+          returnFocusRef={sideRef}
           onCue={onCue}
           onShards={onShards}
         />,

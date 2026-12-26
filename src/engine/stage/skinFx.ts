@@ -85,4 +85,5 @@ export function createMythicPrism(): SkinFxPainter {
   };
 }
 
-export const SKIN_FX: SkinFxTable = { mythic_prism: createMythicPrism() };
+/** A painter remembers the striker's speed, so every stage needs its own. */
+export const createSkinFx = (): SkinFxTable => ({ mythic_prism: createMythicPrism() });

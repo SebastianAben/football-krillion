@@ -3,6 +3,7 @@ import { projectPitch } from "../../pitchProjection";
 import { PixelBuffer } from "../../pixelArtFactory";
 import { ballAt, CONTACT, FLASH, FLIGHT, IMPACT, PHOTO } from "../../hybrid/scenes/scene15";
 import { pitchPoint, sceneDepth, type Face } from "../../hybrid/scenes/types";
+import { hasBeak } from "../../skinAppearance";
 import type { HybridRigKind } from "../../hybrid/types";
 import type { SceneFxContext, SceneFxFactory } from "./types";
 
@@ -20,17 +21,18 @@ type Pixels = readonly [x: number, y: number, w: number, h: number, hex: string]
 type Features = readonly [eyeL: number, eyeR: number, eyeY: number, mouthX: number, mouthY: number];
 const FRONT: Record<HybridRigKind, Features> = { striker: [-4, 2, 0, -2, 4], bear: [-5, 3, -3, -2, 5] };
 const SIDE: Record<HybridRigKind, Features> = { striker: [-5, 0, 0, -3, 4], bear: [-5, 1, -3, -2, 5] };
-/** Eyes and mouth of a 92 px frame, relative to its head probe. */
-export function scene15Face(frame: string, rig: HybridRigKind, face: Face, look: number): Pixels[] {
+const MOUTH = "#54161F";
+/** Eyes and mouth of a 92 px frame, relative to its head probe. A beak is the mouth: only the eyes then. */
+export function scene15Face(frame: string, rig: HybridRigKind, face: Face, look: number, beak = false): Pixels[] {
   if (face === "none") return [];
   const [eyeL, eyeR, y, mx, my] = (frame === "n_side" ? SIDE : FRONT)[rig];
   // The turn passes through a profile: one eye, and for the human the corner of his mouth.
   if (frame === "n_cross")
     return rig === "bear"
       ? [[-1, -4, 2, 3, "#0E1528"], [0, -4, 1, 1, "#F4F8FF"]]
-      : [[-4, 1, 2, 2, "#F4F8FF"], [-3, 1, 1, 2, "#0E1528"], [-4, 0, 2, 1, "#33201C"], [-3, 5, 2, 1, "#54161F"]];
+      : [[-4, 1, 2, 2, "#F4F8FF"], [-3, 1, 1, 2, "#0E1528"], [-4, 0, 2, 1, "#33201C"], ...(beak ? [] : [[-3, 5, 2, 1, MOUTH] as const])];
   const ink = "#0E1528",
-    mouth = "#54161F",
+    mouth = MOUTH,
     teeth = "#FAFAE0",
     bear = rig === "bear",
     out: Pixels[] = [];
@@ -43,6 +45,7 @@ export function scene15Face(frame: string, rig: HybridRigKind, face: Face, look:
     else out.push([x, y, 2, 2, "#F4F8FF"], [look > 0 ? x + 1 : look < 0 ? x : x + 1 - right, y, 1, 2, ink]);
     out.push([x, y - 1, 2, 1, bear ? "#2A1A1C" : "#33201C"]);
   });
+  if (beak) return out;
   if (face === "focus") out.push([mx, my, 3, 1, mouth]);
   else if (face === "grin") out.push([mx, my, 4, 1, teeth], [mx + 4, my - 1, 1, 1, mouth], [mx - 1, my, 1, 1, mouth]);
   else out.push([mx - 1, my - 1, 6, 1, mouth], [mx, my, 4, 1, teeth]);
@@ -160,12 +163,12 @@ export const createScene15Fx: SceneFxFactory = (tools) => {
   screenOverlay.addChild(card);
   let faceSprite: Sprite | null = null;
 
-  function drawFace({ striker, frame, rig }: SceneFxContext): void {
+  function drawFace({ striker, frame, rig, rigSpec }: SceneFxContext): void {
     const { face, frame: pose, lookDir = 0, z } = frame.striker;
     faceSprite = null;
     if (!striker || face === "none") return;
     const texture = tools.texture(["face", pose, face, lookDir].join(":"), () =>
-      faceArt(scene15Face(pose, rig, face, lookDir)),
+      faceArt(scene15Face(pose, rig, face, lookDir, hasBeak(rigSpec))),
     );
     const { x, y } = striker.head;
     faceSprite = tools.sprite(onPitch, texture, x - FACE_X, y - FACE_Y, sceneDepth(z) + 1);

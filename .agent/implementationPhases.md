@@ -165,7 +165,7 @@ Syarat sebuah PBI berstatus `done`:
 - **Deliverable:** Halaman Locker Room (filter 4 kategori, equip, preview animasi), sistem Gacha server-side (Single/10x pull, Epic+ guarantee per 10 pull, Hard Pity Legendary 50 pull, konversi duplikat → *Jersey Shards* + *Shard Shop*), dan animasi reveal gacha.
 
 ### `PB09` — Casual Mode Rarity Skin Bonuses
-- **Status:** `done` — 26 Desember 2026: D1–D7 diputuskan pemilik dan semuanya dibangun (spec dan hasil: `docs/pb09-casual-bonus-spec.md` §6, bukti `docs/pb09-proof/`). Jejak pelangi Mythic disetujui pemilik dan dinyalakan. Verifikasi: 2.028 tes, typecheck, lint, build di salinan, cek di Chrome. Berikutnya: bug search 3 agent Phase 2. Belum diuji: Safari dan HP fisik.
+- **Status:** `done` — 26 Desember 2026: D1–D7 diputuskan pemilik dan semuanya dibangun (spec dan hasil: `docs/pb09-casual-bonus-spec.md` §6, bukti `docs/pb09-proof/`). Jejak pelangi Mythic disetujui pemilik dan dinyalakan. Verifikasi: 2.028 tes, typecheck, lint, build di salinan, cek di Chrome. Bug search 3 agent Phase 2 selesai: 31 temuan, 30 diperbaiki (`.agent/sessionHandoff.md` §0y). Belum diuji: Safari dan HP fisik.
 - **Dependency:** `PB05`, `PB08`
 - **Skill Prioritas:** `game-balance-analysis`, `game-ui-ux`, `test-driven-development`.
 - **Deliverable:** Aktivasi bonus skin sesuai rarity (C/R/SR/SSR/UR) **khusus di Casual Mode** (`+score%`, `+extra time`, `1x Hint`, `1x Rarity Upgrade`, `+Krill Coins`) dengan tampilan skor transparan (`Base + Skin Bonus`).

@@ -142,3 +142,20 @@ it("the lobby offers to resume a Daily that was interrupted", async () => {
   await waitFor(() => expect(screen.getByTestId("kick-off-button").textContent).toBe("Resume Daily"));
   expect(screen.getByTestId("mode-card-daily").textContent).toContain("Match in progress. The clock is still running.");
 });
+
+it("a wallet answer from before an equip does not take the new skin off", async () => {
+  vi.stubGlobal("fetch", vi.fn(async () => Response.json({ error: "offline" }, { status: 503 })));
+  const { repo, current } = createMemoryWallet({ ownedSkinIds: ["skin-penguin", "skin-samba-star"] });
+  const { container } = render(<FootballKrillionShell initialTheme="matchday" initialMotionPreference="reduce" walletRepo={repo} />);
+  await waitFor(() => expect(repo.getWallet).toHaveBeenCalled());
+  await act(async () => {});
+  const old = current();
+  let answer = () => {};
+  repo.getWallet.mockImplementationOnce(() => new Promise((resolve) => { answer = () => resolve(old); }));
+  fireEvent.click(within(container).getAllByRole("button", { name: "Locker Room" })[0]!);
+  fireEvent.click(screen.getByTestId("skin-card-skin-samba-star"));
+  await act(async () => {});
+  await act(async () => answer());
+  expect(screen.getByTestId("skin-card-skin-samba-star").getAttribute("aria-pressed")).toBe("true");
+  expect(repo.getWallet.mock.calls.length).toBeGreaterThanOrEqual(3);
+});

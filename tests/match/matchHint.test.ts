@@ -48,6 +48,18 @@ describe("buildMatchHint", () => {
     expect(hint("N'Golo Kanté")).toBe("Initials N.K.");
   });
 
+  it("skips an answer whose initials are an accepted answer, unless every answer is like that", () => {
+    const psg = { ...answer("Paris Saint-Germain", "inside_box", 9), aliases: ["PSG"] };
+    expect(ask("club", "Name a club", [psg, answer("Real Betis", "inside_box", 1)])).toBe("Initials R.B.");
+    expect(ask("club", "Name a club", [psg])).toBe("Initials P.S.G.");
+  });
+
+  it("gives the continent of a country when the answers come from several, also where the question's data leaves it out", () => {
+    const hint = (id: string) => buildMatchHint(loadCuratedDataset().prompts.find((p) => p.id === id)!);
+    expect(hint("prompt-2014-world-cup-quarter-finals")).toBe("9 letters · South America");
+    expect(hint("prompt-euro-2024-round-of-16")).toBe("7 letters");
+  });
+
   it("falls back to the easiest answer, and to nothing without answers", () => {
     expect(ask("player", "Name one", [answer("Lionel Messi", "tap_in", 1), answer("Rare Man", "screamer", 5)])).toBe("Initials L.M.");
     expect(ask("player", "Name one", [])).toBeNull();

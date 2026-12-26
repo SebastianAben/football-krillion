@@ -1,6 +1,7 @@
 import type { NextRequest } from "next/server";
 import { DEVICE_ID_COOKIE } from "@/contracts/gacha";
 import {
+  getServerTriviaService,
   getSharedLocalTriviaStore,
   handleRouteError,
   jsonNoStore,
@@ -31,6 +32,7 @@ export async function GET(request: NextRequest) {
     const walletService = getServerWalletService();
     if (isDefaultServerWalletService(walletService)) {
       walletService.attachPendingCoinsSource(getSharedLocalTriviaStore());
+      getServerTriviaService().settlePlayedMatches(deviceId);
     }
 
     const response = jsonNoStore(walletService.getWalletResponse(deviceId), 200);

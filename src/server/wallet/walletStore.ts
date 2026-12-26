@@ -22,7 +22,7 @@ import { acquireFileLock, releaseFileLock } from "./fileLock";
 import { TriviaServiceError } from "./serviceError";
 
 export const MAX_PAID_MATCH_IDS = 1_000;
-export const MAX_RECENT_REQUESTS = 20;
+export const MAX_RECENT_REQUESTS = 100;
 
 const RARITY_SET = new Set<string>(SKIN_RARITIES);
 const TRIGGERED_PITY_SET = new Set<string>(["none", "epic_10", "legendary_50"]);

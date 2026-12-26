@@ -311,7 +311,19 @@ export function mountTunnel(
 
   const skipMs = () => (scene.kind === "reveal" ? revealTimeline(scene.skin.rarity, scene.pace).cardAt : 0);
 
-  document.addEventListener("visibilitychange", refresh);
+  // The entrance waits while nobody can see it.
+  let hiddenAt: number | null = document.hidden ? performance.now() : null;
+  function onVisibility() {
+    const now = performance.now();
+    if (document.hidden) {
+      hiddenAt ??= now;
+    } else if (hiddenAt !== null) {
+      if (startedAt !== null) startedAt += now - Math.max(hiddenAt, startedAt);
+      hiddenAt = null;
+    }
+    refresh();
+  }
+  document.addEventListener("visibilitychange", onVisibility);
   enter(first);
 
   return {
@@ -332,7 +344,7 @@ export function mountTunnel(
     dispose() {
       disposed = true;
       cancelAnimationFrame(raf);
-      document.removeEventListener("visibilitychange", refresh);
+      document.removeEventListener("visibilitychange", onVisibility);
     },
   };
 }
