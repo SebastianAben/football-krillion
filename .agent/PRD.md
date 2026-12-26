@@ -154,10 +154,10 @@ Semua skin dibangun di atas **Modular Layered 64-Bit Sprite Rig** (layer tubuh/a
 | Rarity Skin | Drop Rate Awal (Target) | Warna Frame | Efek Bonus (HANYA Aktif di Casual Mode) | Status di Ranked Mode |
 | :--- | :---: | :--- | :--- | :--- |
 | **Common (C)** | 55% | Putih / Abu | `+3% Bonus Skor Casual` | Kosmetik saja (0 bonus) |
-| **Rare (R)** | 27% | Biru | `+6% Bonus Skor Casual` **atau** `+2 detik waktu ekstra` | Kosmetik saja (0 bonus) |
+| **Rare (R)** | 27% | Biru | `+6% Bonus Skor Casual` (Bear, Royal Guard) **atau** `+3% Bonus Skor Casual` + `+2 detik waktu ekstra` (Cool Blue) | Kosmetik saja (0 bonus) |
 | **Epic (SR)** | 12% | Ungu | `+10% Bonus Skor Casual` + `+10% Krill Coins` | Kosmetik saja (0 bonus) |
-| **Legendary (SSR)** | 5% | Emas | `+15% Bonus Skor Casual` + `1x Hint (Negara/Era)` per match | Kosmetik saja (0 bonus) |
-| **Mythic / Seasonal (UR)** | 1% | Pelangi / Festive | `+20% Bonus Skor Casual` + `1x Rarity Upgrade` (naik 1 tier gol sekali/match) + FX spesial | Kosmetik saja (0 bonus) |
+| **Legendary (SSR)** | 5% | Emas | `+15% Bonus Skor Casual` + `+10% Krill Coins` + `1x Hint` per match | Kosmetik saja (0 bonus) |
+| **Mythic / Seasonal (UR)** | 1% | Pelangi / Festive | `+20% Bonus Skor Casual` + `+10% Krill Coins` + `1x Rarity Upgrade` (naik 1 tier gol sekali/match) + FX spesial | Kosmetik saja (0 bonus) |
 
 ### 5.3 Mekanisme Gacha (Non-Monetized / F2P)
 - **Currency (Earned Only):** *Krill Coins* (dari Daily/Casual match, misi harian, streak) dan *Gacha Tickets* (hadiah akhir minggu Ranked & event Natal).
@@ -233,6 +233,7 @@ Daftar keputusan/aset yang belum dikunci dan memerlukan konfirmasi pemilik produ
 
 *Keputusan yang sudah dikunci (10–12 Desember 2026):*
 - **Ekonomi gacha (25 Desember 2026):** satu pull 100 *Krill Coins* atau 1 tiket, ×10 tanpa diskon; match yang selesai 20 + poin ÷ 10, Daily yang selesai +80; pemain baru 300 koin, 1 tiket, dan Penguin. Shard dari duplikat C10/R20/SR50/SSR120/UR250, harga *Shard Shop* C80/R160/SR400/SSR1.000/UR2.000. Pull ke-50 yang dijamin memberi Legendary yang belum dimiliki. Hasil simulasi: `docs/pb08-gacha-spec.md` §6.
+- **Bonus skin Casual (26 Desember 2026):** hint berisi inisial satu jawaban *Inside the Box*, atau jumlah huruf dan benua kalau jawabannya negara (tanpa inisial), ditambah negara asal kalau mempersempit jawaban; memakai hint tidak mengurangi skor. Poin tambahan dari *Rarity Upgrade* dihitung sebagai Skin Bonus, sedangkan Base tetap nilai jawabannya sendiri. *Common* tetap +0 untuk *Tap In* karena pembulatan. Rumus koin 20 + poin ÷ 10 final. Rincian: `docs/pb09-casual-bonus-spec.md`.
 - **Koleksi pemain (25 Desember 2026):** koin, tiket, shard, skin, dan pity disimpan di server per id perangkat sampai akun ada di `PB10`. Skin yang belum dimiliki terkunci, tetapi bisa dicoba di Locker Room. Banner pertama hanya *All-Star Mix*.
 - **Roster awal skin (25 Desember 2026):** 14 skin di 4 kategori, dengan nama samaran, rarity, nomor, dan Signature Celebration masing-masing: `docs/pb07-roster-signature-spec.md`.
 - **Bahasa UI & Soal Trivia:** English penuh.

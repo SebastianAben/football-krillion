@@ -339,10 +339,7 @@ describe("Phase 1 bug fixes — server & persistence", () => {
     const adv2 = service.advancePrompt(match.matchId, DEVICE_A);
     const p2Id = match.prompts[2]!.id;
     nowMs = Date.parse(adv2.previewEndsAtIso);
-    expect(service.requestHint(match.matchId, p2Id, DEVICE_A)).toEqual({
-      kind: "country",
-      value: "England",
-    });
+    expect(service.requestHint(match.matchId, p2Id, DEVICE_A)).toEqual({ text: expect.stringMatching(/^Initials /) });
     expect(store.getMatch(match.matchId)?.hintUsed).toBe(true);
   });
 

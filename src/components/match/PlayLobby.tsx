@@ -189,6 +189,11 @@ export function PlayLobby({
 
       {/* Sticky Mode-Aware CTA bar */}
       <div className="sticky -bottom-3 z-10 -mx-3 -mb-3 mt-1 border-t border-line bg-surface px-3 pt-2 pb-3">
+        {selectedMode === "casual" && casualPerks.length > 0 ? (
+          <p data-testid="lobby-casual-perks" className="-mx-2 mb-1.5 text-center text-xs font-semibold text-emerald [text-wrap:balance] lg:hidden [@media(max-height:559px)]:hidden">
+            {casualPerks.map((perk) => perk.description).join(" · ")}
+          </p>
+        ) : null}
         {isSelectedDailyComplete ? (
           <div className="grid grid-cols-2 gap-2">
             <button

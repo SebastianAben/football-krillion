@@ -449,6 +449,7 @@ export class StadiumStageController {
   private ballShadowSprite: Sprite | null = null;
   private keeperSprite: Sprite | null = null;
   private strikerSprite: Sprite | null = null;
+  private skinFxGraphics: Graphics | null = null;
   private strikerWrapTailSprite: Sprite | null = null;
   private ballSprite: Sprite | null = null;
   /** PB05c hybrid far-ball art (buckets 5 / 7), built on first hybrid use per theme. */
@@ -2104,19 +2105,23 @@ export class StadiumStageController {
       windowBottom: (win.y + win.height - (world?.y ?? 0)) / (world?.scale.y ?? 1),
       worldOffset: { x: world?.x ?? 0, y: world?.y ?? 0 },
     });
-    this.emitSkinFx(elapsedMs);
+    this.paintSkinFx(elapsedMs);
   }
 
-  /** The equipped skin's own effect. #13-#15 draw the striker themselves and keep their own effects. */
-  private emitSkinFx(elapsedMs: number): void {
+  /** The equipped skin's own effect, behind the striker. #13-#15 draw the striker themselves and have none. */
+  private paintSkinFx(elapsedMs: number): void {
     const { fx } = resolveSkinAppearance(this.state.equippedRig);
-    const emit = fx && this.skinFx[fx];
+    const paint = fx && this.skinFx[fx];
     const striker = this.strikerSprite;
-    if (!emit || !striker?.visible) return;
-    const born = emit({
-      xPx: striker.x, yPx: striker.y, elapsedMs, reducedMotion: this.state.reducedMotion, rng: () => this.rng(),
-    });
-    this.fxParticles.push(...born.slice(0, Math.max(0, 160 - this.fxParticles.length)));
+    this.skinFxGraphics?.clear();
+    if (!paint || !striker?.visible) return;
+    if (!this.skinFxGraphics) {
+      this.skinFxGraphics = new Graphics();
+      this.strikerLayer?.addChildAt(this.skinFxGraphics, 0);
+    }
+    for (const p of paint({ xPx: striker.x, yPx: striker.y, elapsedMs, reducedMotion: this.state.reducedMotion })) {
+      this.skinFxGraphics.rect(p.x, p.y, p.size, p.size).fill(p.color);
+    }
   }
 
   /** PB05c lab / debug: overlay, phone crop and director settings. */
@@ -2232,6 +2237,7 @@ export class StadiumStageController {
   }
 
   private renderIdleFrame(idleFrameIdx: number): void {
+    this.skinFxGraphics?.clear();
     const cam = this.cameraState;
     if (this.backdropSprite) {
       this.backdropSprite.position.set(0, cam.backdropOffsetY);

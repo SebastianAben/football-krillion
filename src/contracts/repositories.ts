@@ -39,8 +39,8 @@ export interface UserPreferencesRepository {
 }
 
 export interface MatchHintPayload {
-  readonly kind: "country" | "era";
-  readonly value: string;
+  /** Ready to show, for example "Initials J.K. · Germany". */
+  readonly text: string;
 }
 
 export interface MissingAnswerReportInput {

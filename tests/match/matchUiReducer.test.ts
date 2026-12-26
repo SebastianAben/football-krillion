@@ -372,9 +372,9 @@ describe("PB02 Check 6 & 7 — bannerFit, miss titles, ceil clock, hint & rare-e
     const repo = createLocalTriviaRepository();
     const promptIds = SYNTHETIC_FIXTURE_PROMPTS.map((p) => p.id);
 
-    // 1. Real per-prompt hint from highest pickCount answer
+    // 1. Real per-prompt hint from the most picked Inside the Box answer
     const hint = await repo.requestHint("m-1", promptIds[0]!);
-    expect(hint).toEqual({ kind: "country", value: "France" });
+    expect(hint).toEqual({ text: "Initials C.R. · Portugal" });
 
     // 2. Report persisted to localStorage under fk_reports
     await repo.reportMissingAnswer({

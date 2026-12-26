@@ -21,6 +21,7 @@ import type {
   TriviaPromptPublic,
   TriviaPromptServerRecord,
 } from "@/contracts/trivia";
+import { buildMatchHint } from "@/engine/match/matchHint";
 import { normalizeFootballText } from "@/engine/match/normalize";
 import { createSafeLocalStorage, type KeyValueStore } from "./storage";
 import { SKIN_ROSTER } from "./skinRoster";
@@ -196,26 +197,8 @@ export function createLocalTriviaRepository(
         return null;
       }
 
-      // Pick the highest pickCount answer so the hint narrows the field without pointing at a rare answer.
-      let mostPicked = prompt.answers[0]!;
-      for (let i = 1; i < prompt.answers.length; i += 1) {
-        const candidate = prompt.answers[i]!;
-        if (candidate.pickCount > mostPicked.pickCount) {
-          mostPicked = candidate;
-        }
-      }
-
-      const country = mostPicked.hintCountry?.trim();
-      if (country && country.length > 0) {
-        return { kind: "country", value: country };
-      }
-
-      const era = mostPicked.hintEra?.trim();
-      if (era && era.length > 0) {
-        return { kind: "era", value: era };
-      }
-
-      return null;
+      const text = buildMatchHint(prompt);
+      return text ? { text } : null;
     },
 
     async reportMissingAnswer(input: MissingAnswerReportInput): Promise<void> {

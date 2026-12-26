@@ -159,7 +159,20 @@ export function PromptCard({
               </span>
             ) : (
               <>
-                {hintSlot}
+                {/* The hint takes the place of its button: always in view, also above a phone keyboard. */}
+                {hintText ? (
+                  <span
+                    role="status"
+                    data-testid="active-hint-badge"
+                    className="rounded-[2px] border px-2 py-0.5 text-sm font-semibold text-fg"
+                    style={{
+                      borderColor: "var(--fk-emerald)",
+                      backgroundColor: tintedChipBackground("var(--fk-emerald)"),
+                    }}
+                  >
+                    Hint · {hintText}
+                  </span>
+                ) : hintSlot}
                 {phase === "answering" && extraTimeSeconds > 0 ? (
                   <span
                     data-testid="extra-time-chip"
@@ -194,27 +207,6 @@ export function PromptCard({
           <div className="flex items-center gap-2 rounded-[2px] border border-line border-l-[3px] border-l-gold bg-raised px-2 py-0.5 text-sm font-semibold text-fg">
             <span className="shrink-0 whitespace-nowrap text-fg-secondary">Rules</span>
             <span>{ruleNote}</span>
-          </div>
-        ) : null}
-
-        {/* Active Casual Hint Badge */}
-        {hintText ? (
-          <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-            <span
-              data-testid="active-hint-badge"
-              className="inline-flex items-center gap-1.5 rounded-[2px] border px-2 py-0.5 text-sm font-semibold text-fg"
-              style={{
-                borderColor: "var(--fk-emerald)",
-                backgroundColor: tintedChipBackground("var(--fk-emerald)"),
-              }}
-            >
-              <span>Hint · {hintText}</span>
-              {prompt.isSyntheticFixture ? (
-                <span className="notch-chip border border-line-strong bg-raised px-1 text-[10px] font-semibold text-fg-secondary uppercase">
-                  Sample
-                </span>
-              ) : null}
-            </span>
           </div>
         ) : null}
       </div>

@@ -233,6 +233,9 @@ export function createLocalMatchRepository(
         equippedSkinId: existing.equippedSkinId,
         krillCoinsEarned,
         ...(krillCoinsDailyBonus !== undefined ? { krillCoinsDailyBonus } : {}),
+        ...(!forfeitedWithoutAnswers && krillCoins.skinBonusCoins > 0
+          ? { krillCoinsSkinBonus: krillCoins.skinBonusCoins }
+          : {}),
         ...(forfeitedWithoutAnswers ? { forfeitedWithoutAnswers } : {}),
         gachaTicketsEarned: 0,
         results,

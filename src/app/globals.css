@@ -544,6 +544,21 @@ body {
   .stage-banner[data-visible="true"] { opacity: 0; transform: var(--fk-banner-shift); }
 }
 
+.stage-banner__upgrade {
+  color: var(--fk-rarity-ur);
+  animation: stage-banner-upgrade 420ms var(--ease-out) 160ms backwards;
+}
+
+@keyframes stage-banner-upgrade {
+  from { opacity: 0; transform: scale(1.8); }
+}
+
+:root[data-motion="reduce"] .stage-banner__upgrade { animation: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion="full"]) .stage-banner__upgrade { animation: none; }
+}
+
 .kickoff-plate {
   top: calc(var(--fk-hud-bottom) + 8px);
 }

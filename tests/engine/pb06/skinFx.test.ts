@@ -1,11 +1,11 @@
-/** PB06 effect hook: the shipped table is empty, and an emitter follows the striker of its own skin only. */
+/** Skin effects: a painter follows the striker of its own skin only, and draws behind the striker. */
 import { bootMocks, pixi } from "../pb05c/controllerHarness";
 import { decodeShippedRgbaPng } from "../decodeTestPng";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { GOAL_ANIMATIONS } from "@/contracts/game";
 import { PixelBuffer } from "@/engine/stage/pixelArtFactory";
-import { SKIN_FX, type SkinFxMoment } from "@/engine/stage/skinFx";
+import { SKIN_FX, createMythicPrism, type SkinFxMoment, type SkinFxPainter } from "@/engine/stage/skinFx";
 import { StadiumStageController } from "@/engine/stage/stadiumStageController";
 import { SKIN_ROSTER as skins } from "@/repositories/local/skinRoster";
 
@@ -27,9 +27,7 @@ async function run(fxLayer: string | null) {
     skinFx: {
       mythic_prism: (m) => {
         moments.push(m);
-        return Array.from({ length: 9 }, () => ({
-          x: m.xPx, y: m.yPx, vx: 0, vy: 0, gravity: 0, size: 1, color: MARK, lifeMs: 9000, maxLifeMs: 9000,
-        }));
+        return [{ x: m.xPx, y: m.yPx, size: 1, color: MARK }];
       },
     },
   });
@@ -40,28 +38,51 @@ async function run(fxLayer: string | null) {
     type: "PLAY_ANIMATION", animationId: clip, outcome: GOAL_ANIMATIONS[clip].outcome,
     pointsAwarded: 0, skinBonusPoints: 0, cosmeticSeed: 42,
   });
-  let marked = 0;
-  let most = 0;
+  let behindStriker = true;
   for (let i = 0; i < 60; i += 1) {
     pixi.tick({ deltaMS: 1000 / 60, FPS: 60 });
-    marked = Math.max(marked, stage["fxParticles"].filter((p) => p.color === MARK).length);
-    most = Math.max(most, stage["fxParticles"].length);
+    const layer = stage["strikerLayer"]!.children;
+    if (stage["skinFxGraphics"]) behindStriker &&= layer.indexOf(stage["skinFxGraphics"]) < layer.indexOf(stage["strikerSprite"]!);
   }
+  const drawn = stage["skinFxGraphics"] !== null;
   stage.destroy();
-  return { moments, marked, most };
+  return { moments, drawn, behindStriker };
 }
 
-describe("PB06 skin effect hook", () => {
-  it("ships no effect", () => expect(Object.keys(SKIN_FX)).toEqual([]));
+const at = (elapsedMs: number, xPx: number, reducedMotion = false): SkinFxMoment => ({ elapsedMs, xPx, yPx: 300, reducedMotion });
+/** 30 frames at 120 pixels a second to the right. */
+const run30 = (paint: SkinFxPainter, reducedMotion = false) =>
+  Array.from({ length: 30 }, (_, i) => paint(at(i * 16, 100 + i * 2, reducedMotion))).at(-1)!;
 
-  it("runs the emitter of the equipped skin and respects the particle cap", async () => {
-    const { moments, marked, most } = await run("fx_mythic_prism");
+describe("the Mythic rainbow tail", () => {
+  it("follows behind a moving striker in six colours", () => {
+    const pixels = run30(createMythicPrism());
+    expect(new Set(pixels.map((p) => p.color)).size).toBe(6);
+    expect(Math.max(...pixels.map((p) => p.x))).toBeLessThanOrEqual(158);
+    expect(Math.min(...pixels.map((p) => p.x))).toBeLessThan(120);
+    expect(pixels.length).toBeLessThanOrEqual(170);
+  });
+  it("disappears when the striker stands still, after a cut and with reduced motion", () => {
+    const paint = createMythicPrism();
+    run30(paint);
+    expect(paint(at(480, 400))).toEqual([]);
+    run30(paint);
+    expect(Array.from({ length: 40 }, (_, i) => paint(at(480 + i * 16, 158))).at(-1)).toEqual([]);
+    expect(run30(createMythicPrism(), true)).toEqual([]);
+  });
+});
+
+describe("PB06 skin effect hook", () => {
+  it("ships the approved Mythic tail only", () => expect(Object.keys(SKIN_FX)).toEqual(["mythic_prism"]));
+
+  it("runs the painter of the equipped skin, behind the striker", async () => {
+    const { moments, drawn, behindStriker } = await run("fx_mythic_prism");
     expect(moments.length).toBeGreaterThan(30);
-    expect(marked).toBeGreaterThan(0);
-    expect(most).toBeLessThanOrEqual(160);
+    expect(drawn).toBe(true);
+    expect(behindStriker).toBe(true);
   }, 30_000);
 
   it.each([null, "fx_epic_spark"])("stays silent for a skin with fx %s", async (fx) => {
-    expect((await run(fx)).moments).toEqual([]);
+    expect(await run(fx)).toMatchObject({ moments: [], drawn: false });
   }, 30_000);
 });

@@ -310,7 +310,7 @@ describe("serverTriviaService", () => {
       ssrMatch.matchId,
       ssrMatch.prompts[0]!.id
     );
-    expect(firstHint).toEqual({ kind: "country", value: "England" });
+    expect(firstHint).toEqual({ text: expect.stringMatching(/^Initials /) });
     // Second hint call returns null because 1x charge is consumed
     const secondHint = service.requestHint(
       ssrMatch.matchId,
@@ -332,11 +332,11 @@ describe("serverTriviaService", () => {
       promptId: prompt1.id,
       rawInput: tapIn1.canonicalName,
     });
-    // tap_in upgraded automatically to inside_box (25 base) + 20% bonus (5) = 30
+    // The answer is worth 10. The skin adds the upgrade to inside_box (15) and 20% of 25 (5).
     expect(eval1.outcome).toBe("inside_box");
     expect(eval1.upgradedFromTier).toBe("tap_in");
-    expect(eval1.basePoints).toBe(25);
-    expect(eval1.skinBonusPoints).toBe(5);
+    expect(eval1.basePoints).toBe(10);
+    expect(eval1.skinBonusPoints).toBe(20);
     expect(eval1.totalPoints).toBe(30);
 
     // Next prompt does NOT upgrade again (charge consumed), still gets +20% score bonus

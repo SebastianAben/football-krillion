@@ -132,7 +132,7 @@ export function RevealPill({
       ? "Time’s up"
       : `“${rawInput || result.normalizedInput}” — not on the list`;
   const upgrade = skinBonusActive && upgradedFromLabel
-    ? `✦ Upgraded from ${upgradedFromLabel}`
+    ? `✦ Up from ${upgradedFromLabel}`
     : null;
   const detail = [answer, pickRate].filter(Boolean).join(" · ");
   const borderColor = result.outcome === "miss"
@@ -175,12 +175,7 @@ export function RevealPill({
                   }`}
                   style={{ backgroundColor: tintedChipBackground("var(--fk-emerald)") }}
                 >
-                  +{result.skinBonusPoints}<span className="hidden min-[500px]:inline"> skin bonus</span>
-                </span>
-              ) : null}
-              {upgrade ? (
-                <span data-testid="rarity-upgrade-chip" title={upgrade} className="hidden truncate text-xs font-semibold md:inline" style={{ color: "var(--fk-rarity-ur)" }}>
-                  {upgrade}
+                  +{result.skinBonusPoints}<span className="hidden min-[500px]:inline">&nbsp;skin bonus</span>
                 </span>
               ) : null}
             </div>
@@ -188,8 +183,8 @@ export function RevealPill({
               {skinBonusActive && result.skinBonusPoints > 0 ? (
                 <span className="text-emerald min-[412px]:hidden">+{result.skinBonusPoints} skin bonus · </span>
               ) : null}
-              {upgrade ? <span className="md:hidden">{upgrade} · </span> : null}
               {answer}
+              {upgrade ? <> · <span data-testid="rarity-upgrade-chip" className="font-semibold" style={{ color: "var(--fk-rarity-ur)" }}>{upgrade}</span></> : null}
               {pickRate ? <> · <span data-testid="reveal-pick-rate">{pickRate}</span></> : null}
             </p>
           </div>

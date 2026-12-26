@@ -82,6 +82,7 @@ export interface AnswerEvaluationResult {
   readonly normalizedInput: string;
   readonly matchedCanonicalName: string | null;
   readonly outcome: GoalOutcome;
+  /** What the answer itself is worth, also after a rarity upgrade. */
   readonly basePoints: number;
   readonly skinBonusPoints: number;
   readonly totalPoints: number;
@@ -134,6 +135,8 @@ export interface MatchSummary {
   readonly equippedSkinId: string | null;
   readonly krillCoinsEarned: number;
   readonly krillCoinsDailyBonus?: number;
+  /** Part of krillCoinsEarned that the equipped skin added (Casual only). */
+  readonly krillCoinsSkinBonus?: number;
   readonly gachaTicketsEarned: number;
   readonly results: readonly AnswerEvaluationResult[];
   readonly dailyDateUtc: string | null;

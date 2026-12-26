@@ -469,15 +469,14 @@ export function matchReducer(
           };
 
       const effectiveOutcome = upgrade.outcome;
-      const effectiveBasePoints =
-        rawEval.isCorrect && effectiveOutcome !== "miss"
-          ? GOAL_OUTCOME_BASE_POINTS[effectiveOutcome]
-          : 0;
+      const isGoal = rawEval.isCorrect && effectiveOutcome !== "miss";
+      const answerOutcome = upgrade.upgradedFromTier ?? rawEval.outcome;
 
       const score = calculateScoreBreakdown(
         state.mode,
-        effectiveBasePoints,
-        state.equippedSkin
+        isGoal ? GOAL_OUTCOME_BASE_POINTS[answerOutcome] : 0,
+        state.equippedSkin,
+        isGoal ? GOAL_OUTCOME_BASE_POINTS[effectiveOutcome] : 0
       );
 
       const { animation, nextState: nextAnimationSelector } =
@@ -650,6 +649,9 @@ export function matchReducer(
         krillCoinsEarned: krillCoins.totalCoins,
         ...(krillCoins.dailyBonusCoins > 0
           ? { krillCoinsDailyBonus: krillCoins.dailyBonusCoins }
+          : {}),
+        ...(krillCoins.skinBonusCoins > 0
+          ? { krillCoinsSkinBonus: krillCoins.skinBonusCoins }
           : {}),
         gachaTicketsEarned: 0,
         results: state.results,

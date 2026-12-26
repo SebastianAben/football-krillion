@@ -13,11 +13,8 @@ import {
   type SkinDefinition,
 } from "@/contracts/skins";
 
-/**
- * Provisional F2P Krill Coins match reward parameters (PRD §11 TBD #3).
- * Final balance values will be tuned after economy simulation in PB08/PB09.
- */
-export const PROVISIONAL_KRILL_COINS_CONFIG = {
+/** Krill Coins of a match, approved by the owner in PB08 (docs/pb08-gacha-spec.md §6). */
+export const KRILL_COINS_CONFIG = {
   matchCompletionBase: 20,
   basePointsPerCoin: 10,
 } as const;
@@ -85,11 +82,13 @@ export function getEffectiveAnswerDurationMs(
 /**
  * Computes transparent score breakdown (`Base + Skin Bonus`).
  * Ranked & Daily always yield 0 skinBonusPoints even with SSR/UR skins.
+ * `scoredPoints` is the goal after a rarity upgrade: the points above the answer's own are skin bonus.
  */
 export function calculateScoreBreakdown(
   mode: GameMode,
   basePoints: number,
-  skin: SkinDefinition | null
+  skin: SkinDefinition | null,
+  scoredPoints: number = basePoints
 ): ScoreBreakdown {
   const safeBasePoints =
     Number.isFinite(basePoints) && basePoints > 0 ? Math.round(basePoints) : 0;
@@ -106,9 +105,9 @@ export function calculateScoreBreakdown(
   }
 
   const scoreBonusPercent = sumBonusEffectValue(mode, skin, "score_percent");
-  const skinBonusPoints = Math.round(
-    (safeBasePoints * scoreBonusPercent) / 100
-  );
+  const scored = Math.max(safeBasePoints, scoredPoints);
+  const skinBonusPoints =
+    scored - safeBasePoints + Math.round((scored * scoreBonusPercent) / 100);
 
   return {
     basePoints: safeBasePoints,
@@ -203,11 +202,11 @@ export function calculateKrillCoinsReward(
   const qualifiedForCompletion = completedAllPrompts && hasSubmittedAnswer;
 
   const completionBase = qualifiedForCompletion
-    ? PROVISIONAL_KRILL_COINS_CONFIG.matchCompletionBase
+    ? KRILL_COINS_CONFIG.matchCompletionBase
     : 0;
   const baseCoins =
     completionBase +
-    Math.floor(safePoints / PROVISIONAL_KRILL_COINS_CONFIG.basePointsPerCoin);
+    Math.floor(safePoints / KRILL_COINS_CONFIG.basePointsPerCoin);
   const dailyBonusCoins =
     mode === "daily" && qualifiedForCompletion
       ? GACHA_ECONOMY.dailyFinishedBonusCoins

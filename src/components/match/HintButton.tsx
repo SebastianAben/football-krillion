@@ -19,6 +19,8 @@ export function HintButton({ state, onRequest }: HintButtonProps) {
     <button
       type="button"
       disabled={isLoading}
+      // Keeps the cursor in the answer box, and the phone keyboard open.
+      onMouseDown={(event) => event.preventDefault()}
       onClick={onRequest}
       data-testid="hint-button"
       className="tactile-press notch-chip relative inline-flex h-7 items-center gap-1 border border-line-strong bg-raised px-2.5 text-xs font-semibold text-fg hover:bg-overlay disabled:cursor-wait disabled:opacity-80 before:absolute before:-inset-y-2 before:-inset-x-1.5 before:content-['']"

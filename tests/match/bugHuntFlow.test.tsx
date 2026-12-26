@@ -164,6 +164,20 @@ describe("the match never gets stuck", () => {
 });
 
 describe("smaller seams", () => {
+  it("shows the hint it spent, and only once per match", async () => {
+    const skin = SKIN_ROSTER.find((s) => s.casualBonuses.some((b) => b.type === "match_hint"))!;
+    const m = setup({ equippedSkin: skin });
+    await m.start();
+    act(() => { void m.flow().requestHint(); });
+    await step(1100);
+    expect(m.flow().engine.activeHint).toEqual({
+      promptId: m.flow().currentPrompt!.id,
+      hintText: expect.stringMatching(/^(Initials|Starts with|\d+ letters)/),
+    });
+    expect(m.flow().hintVisible).toBe(false);
+    expect(m.onToast).not.toHaveBeenCalled();
+  });
+
   it("a hint that arrives after the answer is still spent", async () => {
     const skin = SKIN_ROSTER.find((s) => s.casualBonuses.some((b) => b.type === "match_hint"))!;
     const m = setup({ equippedSkin: skin });

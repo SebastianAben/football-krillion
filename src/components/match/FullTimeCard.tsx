@@ -251,6 +251,7 @@ export function FullTimeCard({
             <span>
               +{summary.krillCoinsEarned} Krill Coins
               {summary.krillCoinsDailyBonus ? ` (${summary.krillCoinsDailyBonus} for the Daily)` : ""}
+              {summary.krillCoinsSkinBonus ? ` (${summary.krillCoinsSkinBonus} from your skin)` : ""}
             </span>
           </span>
 

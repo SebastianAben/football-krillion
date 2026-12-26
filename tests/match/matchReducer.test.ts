@@ -223,7 +223,7 @@ describe("matchReducer — full 7-prompt lifecycle", () => {
     expect(state.rarityUpgradeUsed).toBe(false);
     expect(state.totalScore).toBe(0);
 
-    // Prompt 2: tap_in upgrades to inside_box (25 base + 20% = 5 bonus -> 30 total)
+    // Prompt 2: tap_in upgrades to inside_box (10 base + 15 upgrade + 20% of 25 = 20 bonus -> 30 total)
     state = matchReducer(state, { type: "ADVANCE_PROMPT", nowMs: 40_000 });
     state = matchReducer(state, { type: "BEGIN_ANSWERING", nowMs: 43_000 });
     state = matchReducer(state, {
@@ -235,8 +235,8 @@ describe("matchReducer — full 7-prompt lifecycle", () => {
     expect(state.rarityUpgradeUsed).toBe(true);
     expect(state.lastResult?.upgradedFromTier).toBe("tap_in");
     expect(state.lastResult?.outcome).toBe("inside_box");
-    expect(state.lastResult?.basePoints).toBe(25);
-    expect(state.lastResult?.skinBonusPoints).toBe(5);
+    expect(state.lastResult?.basePoints).toBe(10);
+    expect(state.lastResult?.skinBonusPoints).toBe(20);
     expect(state.lastResult?.totalPoints).toBe(30);
 
     // Prompt 3: tap_in does NOT upgrade again (already used), gets 10 base + 2 bonus = 12
@@ -253,8 +253,8 @@ describe("matchReducer — full 7-prompt lifecycle", () => {
     expect(state.lastResult?.basePoints).toBe(10);
     expect(state.lastResult?.skinBonusPoints).toBe(2);
     expect(state.lastResult?.totalPoints).toBe(12);
-    expect(state.baseScore).toBe(35);
-    expect(state.skinBonusScore).toBe(7);
+    expect(state.baseScore).toBe(20);
+    expect(state.skinBonusScore).toBe(22);
     expect(state.totalScore).toBe(42);
   });
 

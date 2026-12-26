@@ -1733,7 +1733,7 @@ describe("Phase 1 match race regressions", () => {
 
     await act(async () => { await result.current.startMatch(); });
     act(() => vi.advanceTimersByTime(3100));
-    await act(async () => pending.resolve({ kind: "country", value: "SYNTHETIC_FIXTURE" }));
+    await act(async () => pending.resolve({ text: "SYNTHETIC_FIXTURE" }));
     expect(result.current.ui.beat).toBe("answering_typing");
     expect(result.current.engine.hintUsed).toBe(false);
     expect(result.current.engine.activeHint).toBeNull();

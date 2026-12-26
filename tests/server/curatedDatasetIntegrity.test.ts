@@ -499,11 +499,11 @@ describe("PB03 Real Curated Dataset Integrity & End-to-End API Routes", () => {
       const evaluation = (await answerRes.json()) as AnswerEvaluationResult;
 
       if (i === 0) {
-        // First non-half_field goal automatically upgrades tap_in -> inside_box (25 + 20% = 30)
+        // First non-half_field goal automatically upgrades tap_in -> inside_box (10 + 15 for the upgrade + 20% of 25 = 30)
         expect(evaluation.outcome).toBe("inside_box");
         expect(evaluation.upgradedFromTier).toBe("tap_in");
-        expect(evaluation.basePoints).toBe(25);
-        expect(evaluation.skinBonusPoints).toBe(5);
+        expect(evaluation.basePoints).toBe(10);
+        expect(evaluation.skinBonusPoints).toBe(20);
       } else {
         // Subsequent goals keep tap_in (10 + 20% = 12)
         expect(evaluation.outcome).toBe("tap_in");

@@ -29,15 +29,15 @@ Syarat sebuah PBI berstatus `done`:
 - Skill yang relevan dari `.agent/rules.md` §3 telah diterapkan.
 - Status pada dokumen ini dan `.agent/sessionHandoff.md` diperbarui.
 
-### Rekap Progres — 18 Desember 2026 (baris Phase 2 dan total diperbarui 25 Desember 2026)
+### Rekap Progres — 18 Desember 2026 (baris Phase 2 dan total diperbarui 26 Desember 2026)
 
 | Fase | `done` | `in_progress` | `planned` | `blocked` | Total |
 | --- | :---: | :---: | :---: | :---: | :---: |
 | Phase 1 — MVP Web Core & Pixel Goal Stage (`PB01`–`PB05b`, termasuk `PB03a`) | 6 | 2 | 0 | 0 | 8 |
-| Phase 2 — 4-Category Skins, Modular Rig & Gacha (`PB06`–`PB09`) | 3 | 0 | 1 | 0 | 4 |
+| Phase 2 — 4-Category Skins, Modular Rig & Gacha (`PB06`–`PB09`) | 4 | 0 | 0 | 0 | 4 |
 | Phase 3 — Ranked Mode, Anti-Cheat & Leaderboards (`PB10`–`PB13`) | 0 | 0 | 4 | 0 | 4 |
 | Phase 4 — Christmas Seasonal Event & Launch Polish (`PB14`–`PB16`) | 0 | 0 | 3 | 0 | 3 |
-| **Total PBI** | **9** | **2** | **8** | **0** | **19** |
+| **Total PBI** | **10** | **2** | **7** | **0** | **19** |
 
 ---
 
@@ -165,7 +165,7 @@ Syarat sebuah PBI berstatus `done`:
 - **Deliverable:** Halaman Locker Room (filter 4 kategori, equip, preview animasi), sistem Gacha server-side (Single/10x pull, Epic+ guarantee per 10 pull, Hard Pity Legendary 50 pull, konversi duplikat → *Jersey Shards* + *Shard Shop*), dan animasi reveal gacha.
 
 ### `PB09` — Casual Mode Rarity Skin Bonuses
-- **Status:** `planned`
+- **Status:** `done` — 26 Desember 2026: D1–D7 diputuskan pemilik dan semuanya dibangun (spec dan hasil: `docs/pb09-casual-bonus-spec.md` §6, bukti `docs/pb09-proof/`). Jejak pelangi Mythic disetujui pemilik dan dinyalakan. Verifikasi: 2.028 tes, typecheck, lint, build di salinan, cek di Chrome. Berikutnya: bug search 3 agent Phase 2. Belum diuji: Safari dan HP fisik.
 - **Dependency:** `PB05`, `PB08`
 - **Skill Prioritas:** `game-balance-analysis`, `game-ui-ux`, `test-driven-development`.
 - **Deliverable:** Aktivasi bonus skin sesuai rarity (C/R/SR/SSR/UR) **khusus di Casual Mode** (`+score%`, `+extra time`, `1x Hint`, `1x Rarity Upgrade`, `+Krill Coins`) dengan tampilan skor transparan (`Base + Skin Bonus`).

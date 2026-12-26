@@ -1,36 +1,46 @@
 import type { CasualSkinBonusEffect, ModularSpriteRigSpec, SkinDefinition, SkinRarity } from "@/contracts/skins";
 
-/** Casual bonus of each rarity (PRD §5.2). */
+const MORE_COINS: CasualSkinBonusEffect = { type: "krill_coins_percent", value: 10, description: "+10% Krill Coins" };
+
+/** Casual bonus of each rarity (PRD §5.2). The texts follow "In Casual:". */
 const BONUSES: Readonly<Record<SkinRarity, readonly CasualSkinBonusEffect[]>> = {
-  C: [{ type: "score_percent", value: 3, description: "+3% Casual Score Bonus" }],
-  R: [{ type: "score_percent", value: 6, description: "+6% Casual Score Bonus" }],
+  C: [{ type: "score_percent", value: 3, description: "+3% score" }],
+  R: [{ type: "score_percent", value: 6, description: "+6% score" }],
   SR: [
-    { type: "score_percent", value: 10, description: "+10% Casual Score Bonus" },
-    { type: "krill_coins_percent", value: 10, description: "+10% Krill Coins in Casual Mode" },
+    { type: "score_percent", value: 10, description: "+10% score" },
+    MORE_COINS,
   ],
   SSR: [
-    { type: "score_percent", value: 15, description: "+15% Casual Score Bonus" },
-    { type: "match_hint", value: 1, description: "1x Country/Era Hint per Casual match" },
+    { type: "score_percent", value: 15, description: "+15% score" },
+    MORE_COINS,
+    { type: "match_hint", value: 1, description: "1 hint per match" },
   ],
   UR: [
-    { type: "score_percent", value: 20, description: "+20% Casual Score Bonus" },
-    { type: "rarity_upgrade_once", value: 1, description: "1x Rarity Upgrade per Casual match" },
+    { type: "score_percent", value: 20, description: "+20% score" },
+    MORE_COINS,
+    { type: "rarity_upgrade_once", value: 1, description: "1 rarity upgrade per match" },
   ],
 };
+/** The Rare skin that trades half of its score for time to think. */
+const TIME_BONUS: readonly CasualSkinBonusEffect[] = [
+  { type: "score_percent", value: 3, description: "+3% score" },
+  { type: "extra_time_seconds", value: 2, description: "+2 seconds to answer" },
+];
 const SHARDS: Readonly<Record<SkinRarity, number>> = { C: 10, R: 20, SR: 50, SSR: 120, UR: 250 };
 const FX: Readonly<Record<SkinRarity, string | null>> = {
   C: null, R: null, SR: "fx_epic_spark", SSR: "fx_legendary_gold_trail", UR: "fx_mythic_prism",
 };
 
 const skin = (
-  { alias, ...rest }: Pick<SkinDefinition, "id" | "category" | "rarity" | "homageTag" | "description"> & { readonly alias: string },
+  { alias, casualBonuses, ...rest }: Pick<SkinDefinition, "id" | "category" | "rarity" | "homageTag" | "description">
+    & Partial<Pick<SkinDefinition, "casualBonuses">> & { readonly alias: string },
   rig: Pick<ModularSpriteRigSpec, "bodyLayer" | "headMascotLayer" | "jerseyPrimaryHex" | "jerseySecondaryHex" | "celebrationFamily"> &
     { readonly jerseyNumber: number; readonly jerseyLayer?: string },
 ): SkinDefinition => ({
   ...rest,
   name: `${alias} #${rig.jerseyNumber}`,
   isSeasonalChristmas: false,
-  casualBonuses: BONUSES[rest.rarity],
+  casualBonuses: casualBonuses ?? BONUSES[rest.rarity],
   shardConversionValue: SHARDS[rest.rarity],
   rig: {
     rigVersion: "1.0", frameWidth: 64, frameHeight: 128,
@@ -94,7 +104,7 @@ export const SKIN_ROSTER: readonly SkinDefinition[] = [
   }),
   skin({
     id: "skin-cool-blue", alias: "Cool Blue", category: "direct_player", rarity: "R", homageTag: "homage_palmer",
-    description: "Scores, shivers and shrugs as if it was nothing.",
+    description: "Scores, shivers and shrugs as if it was nothing.", casualBonuses: TIME_BONUS,
   }, {
     bodyLayer: "body_human_striker", headMascotLayer: "head_human_cool_blue",
     jerseyPrimaryHex: "#1746A2", jerseySecondaryHex: "#FFFFFF", jerseyNumber: 20, celebrationFamily: "homage_palmer",

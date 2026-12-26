@@ -54,6 +54,7 @@ import {
   getEffectiveAnswerDurationMs,
   hasAvailableMatchHint,
 } from "@/engine/match/casualBonus";
+import { buildMatchHint } from "@/engine/match/matchHint";
 import {
   normalizeFootballText,
   type AutocompleteEntity,
@@ -94,7 +95,7 @@ const ABANDONED_MATCH_INACTIVITY_MS = 2 * 60 * 60 * 1000;
 const MAX_PRUNED_MATCH_IDS = 1_000;
 const PREVIEW_CLOCK_TOLERANCE_MS = 500;
 // Bump when the public shape or on-disk data changes across dev hot reloads.
-const SERVICE_VERSION = 9;
+const SERVICE_VERSION = 10;
 
 export interface StoredServerMatch {
   readonly matchId: string;
@@ -1624,13 +1625,13 @@ export function createServerTriviaService(
         match.rarityUpgradeUsed
       );
       const effectiveOutcome = upgrade.outcome;
-      const effectiveBasePoints = GOAL_OUTCOME_BASE_POINTS[effectiveOutcome];
 
       // Strict Casual-only score bonus (0 in Daily & Ranked).
       const score = calculateScoreBreakdown(
         match.mode,
-        effectiveBasePoints,
-        equippedSkin
+        GOAL_OUTCOME_BASE_POINTS[matched.rarityTier],
+        equippedSkin,
+        GOAL_OUTCOME_BASE_POINTS[effectiveOutcome]
       );
 
       const { animation, nextState: nextAnimationSelector } =
@@ -1729,7 +1730,7 @@ export function createServerTriviaService(
         return null;
       }
 
-      // Second anti-spoiler guard: never leak country/era for a prompt in today's Daily pack.
+      // Second anti-spoiler guard: never give a hint for a prompt in today's Daily pack.
       if (getTodayDailyPromptIds(nowMs).has(promptId)) {
         return null;
       }
@@ -1739,36 +1740,14 @@ export function createServerTriviaService(
         return null;
       }
 
-      // Select highest pick-count answer so the hint narrows the field without spoiling rare answers.
-      let mostPicked = prompt.answers[0]!;
-      let mostPickedCount = store.getPickCount(
-        prompt.id,
-        mostPicked.normalizedCanonical,
-        mostPicked.pickCount
-      );
-      for (let i = 1; i < prompt.answers.length; i += 1) {
-        const candidate = prompt.answers[i]!;
-        const candidateCount = store.getPickCount(
-          prompt.id,
-          candidate.normalizedCanonical,
-          candidate.pickCount
-        );
-        if (candidateCount > mostPickedCount) {
-          mostPicked = candidate;
-          mostPickedCount = candidateCount;
-        }
-      }
-
-      const country = mostPicked.hintCountry?.trim();
-      const era = mostPicked.hintEra?.trim();
-      const hintPayload: MatchHintPayload | null =
-        country && country.length > 0
-          ? { kind: "country", value: country }
-          : era && era.length > 0
-            ? { kind: "era", value: era }
-            : null;
-
-      if (!hintPayload) {
+      const text = buildMatchHint({
+        ...prompt,
+        answers: prompt.answers.map((answer) => ({
+          ...answer,
+          pickCount: store.getPickCount(prompt.id, answer.normalizedCanonical, answer.pickCount),
+        })),
+      });
+      if (!text) {
         return null;
       }
 
@@ -1777,7 +1756,7 @@ export function createServerTriviaService(
         hintUsed: true,
       });
 
-      return hintPayload;
+      return { text };
     },
 
     getPostMatchRareExamples,
@@ -1862,6 +1841,7 @@ export function createServerTriviaService(
       const krillCoinsEarned = coinReward.totalCoins;
       const krillCoinsDailyBonus =
         coinReward.dailyBonusCoins > 0 ? coinReward.dailyBonusCoins : undefined;
+      const krillCoinsSkinBonus = coinReward.skinBonusCoins || undefined;
       const completedAtIso = new Date(nowMs).toISOString();
       const results = [...match.results];
       let animationSelector = match.animationSelector;
@@ -1889,6 +1869,7 @@ export function createServerTriviaService(
         equippedSkinId: match.equippedSkinId,
         krillCoinsEarned,
         ...(krillCoinsDailyBonus !== undefined ? { krillCoinsDailyBonus } : {}),
+        ...(krillCoinsSkinBonus !== undefined ? { krillCoinsSkinBonus } : {}),
         ...(forfeitedWithoutAnswers ? { forfeitedWithoutAnswers } : {}),
         gachaTicketsEarned: 0,
         results,

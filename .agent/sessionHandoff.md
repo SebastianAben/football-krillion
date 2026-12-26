@@ -2,10 +2,24 @@
 
 | Atribut | Nilai |
 | --- | --- |
-| Terakhir diperbarui | 25 Desember 2026 |
+| Terakhir diperbarui | 26 Desember 2026 |
 | Branch aktif | `main` |
 | Fase saat ini | Phase 1 — `PB05c` S0–S12 selesai; bug hunt selesai, diperbaiki, dan di-commit (§0t); temuan visual A3–A5, A10–A12 sudah diperbaiki dan di-commit |
-| PBI berikutnya | Phase 2: `PB06` selesai, `PB07` selesai (§0v), `PB08` selesai (§0w), berikutnya `PB09`. Uji perangkat fisik `PB05` ditunda pemilik (24 Desember 2026), belum dijalankan |
+| PBI berikutnya | Phase 2: `PB06` selesai, `PB07` selesai (§0v), `PB08` selesai (§0w), `PB09` selesai (§0x); berikutnya bug search 3 agent Phase 2. Uji perangkat fisik `PB05` ditunda pemilik (24 Desember 2026), belum dijalankan |
+
+---
+
+## 0x. PB09 selesai: bonus skin Casual dan jejak pelangi Mythic (26 Desember 2026)
+
+- **Keputusan pemilik:** D1, D2, D4, D5, D6, D7 disetujui; D3 ditolak (Common tetap +0 untuk Tap In). Hint tanpa penalti dan tanpa inisial negara. Rincian dan hasil: `docs/pb09-casual-bonus-spec.md` §3 dan §6.
+- **Dibangun:** hint baru (`src/engine/match/matchHint.ts`), poin upgrade sebagai Skin bonus, +10% koin untuk Legendary dan Mythic, Cool Blue +3% dan +2 detik, banner "RARITY UPGRADE", keterangan koin dari skin di Full Time, baris bonus di lobby HP. `SERVICE_VERSION` naik ke 10.
+- **Bug yang diperbaiki:** hint Legendary terpakai tetapi tidak pernah tampil (ada sejak `27a0d34`).
+- **Jejak pelangi Wildcat:** disetujui pemilik (26 Desember 2026) dan dinyalakan di `SKIN_FX` (`src/engine/stage/skinFx.ts`), di semua mode. Bukti: `docs/pb09-proof/rainbow-desktop.png` dan `rainbow-phone.png`.
+- **Pemeriksaan:** 102 file, 2.028 tes lulus; typecheck dan lint bersih; build lulus di salinan. Di Chrome: match penuh Mythic di 390×844, 844×390, 768×1024, 1280×800; lobby, soal pertama, dan hasil pertama di 320×568 dan 390×520; hint di enam ukuran. Tidak ada golden yang berubah.
+- **Belum dijalankan:** Safari dan HP fisik.
+- **Batas lama:** di 390×520 lobby hanya memuat tombol Play dan sedikit kartu mode.
+- **Git:** di-commit di branch `feat/pb09-casual-skin-bonuses` atas permintaan pemilik. Belum di-push atau di-merge.
+- **Berikutnya:** bug search 3 agent Phase 2 (`.agent/rules.md` §9.7).
 
 ---
 

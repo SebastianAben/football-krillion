@@ -302,7 +302,11 @@ export function MatchScreen({
                     ) : flow.hintVisible ? (
                       <HintButton
                         state={ui.hintLoading ? "loading" : "available"}
-                        onRequest={() => void flow.requestHint()}
+                        onRequest={() => {
+                          // Pressed from the keyboard: the button is about to go away.
+                          if (document.activeElement !== document.body) inputRef.current?.focus({ preventScroll: true });
+                          void flow.requestHint();
+                        }}
                       />
                     ) : null
                   }

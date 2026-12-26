@@ -82,7 +82,7 @@ it("equips on tap, plays the change once and announces it once", () => {
   expect(card(playmaker).getAttribute("aria-pressed")).toBe("false");
   expect(screen.getAllByText("Equipped")).toHaveLength(1);
   expect(status.textContent).toBe("Bear #10 equipped");
-  expect(screen.getByText(/In Casual: \+6% Casual Score Bonus/)).toBeTruthy();
+  expect(screen.getByText(/In Casual: \+6% score/)).toBeTruthy();
 
   for (const skin of [imp, wildcat, bear, wildcat]) fireEvent.click(card(skin));
   expect(live().equip.mock.calls.flat()).toEqual([bear, imp, wildcat, bear, wildcat].map((s) => s.id));

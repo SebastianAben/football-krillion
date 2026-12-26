@@ -38,7 +38,7 @@ import {
   type WalletRepository,
   type WalletView,
 } from "@/contracts/gacha";
-import { isSkinBonusActive, type SkinDefinition } from "@/contracts/skins";
+import type { SkinDefinition } from "@/contracts/skins";
 import {
   INITIAL_STAGE_STATE,
   type StageCommand,
@@ -82,6 +82,7 @@ import {
   type SoundEngine,
 } from "@/engine/audio";
 import {
+  calculateScoreBreakdown,
   SYNTHETIC_ENTITY_CATALOG,
   type AutocompleteEntity,
 } from "@/engine/match";
@@ -875,13 +876,7 @@ export function FootballKrillionShell({
       const meta = GOAL_ANIMATIONS[animationId];
       const outcome = meta.outcome;
       const basePoints = GOAL_OUTCOME_TOKENS[outcome].points;
-      const bonusPct =
-        equippedSkin.casualBonuses.find((b) => b.type === "score_percent")
-          ?.value ?? 0;
-      const skinBonusPoints =
-        outcome !== "miss" && isSkinBonusActive(mode)
-          ? Math.round((basePoints * bonusPct) / 100)
-          : 0;
+      const { skinBonusPoints } = calculateScoreBreakdown(mode, basePoints, equippedSkin);
 
       pendingDebugAnimRef.current = { outcome, animationId };
       setDebugBanner(null);
@@ -1048,6 +1043,7 @@ export function FootballKrillionShell({
             animationId={banner.animationId}
             bannerK={fitResult.bannerK}
             visible={visibleBanner !== null}
+            upgraded={"upgradedFromTier" in banner && banner.upgradedFromTier !== undefined}
           />
         ) : null}
         {shellMode === "match" && flow.ui.kickoffPlateVisible ? <KickOffPlate visible /> : null}

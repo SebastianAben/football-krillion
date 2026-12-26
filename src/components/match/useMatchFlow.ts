@@ -1728,21 +1728,13 @@ export function useMatchFlow({
       if (sessionRef.current !== session) {
         return;
       }
-      if (hint) {
-        dispatchEngine({ type: "HINT_SPENT" });
-      }
-      if (!isCurrentPrompt()) {
+      if (!hint) {
+        if (isCurrentPrompt()) onToastRef.current("Hint unavailable for this prompt.");
         return;
       }
-      if (!hint || hint.value.trim().length === 0) {
-        onToastRef.current("Hint unavailable for this prompt.");
-        return;
-      }
-      const formatted =
-        hint.kind === "country"
-          ? `Country: ${hint.value}`
-          : `Era: ${hint.value}`;
-      dispatchEngine({ type: "USE_HINT", hintText: formatted });
+      // Show it first: once it is spent, the engine shows no other hint.
+      if (isCurrentPrompt()) dispatchEngine({ type: "USE_HINT", hintText: hint.text });
+      dispatchEngine({ type: "HINT_SPENT" });
     } catch {
       if (isCurrentPrompt() && uiRef.current.beat === "answering_typing") {
         onToastRef.current("Hint unavailable for this prompt.");

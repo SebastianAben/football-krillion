@@ -13,6 +13,8 @@ export interface StageBannerProps {
   readonly animationId: GoalAnimationId;
   readonly bannerK: 2 | 3 | 4;
   readonly visible: boolean;
+  /** The Mythic skin lifted this goal one tier (Casual only). */
+  readonly upgraded?: boolean;
 }
 
 /**
@@ -25,6 +27,7 @@ export function StageBanner({
   animationId,
   bannerK,
   visible,
+  upgraded = false,
 }: StageBannerProps) {
   const token = GOAL_OUTCOME_TOKENS[outcome];
   const title = resolveBannerTitle(outcome, animationId);
@@ -45,10 +48,18 @@ export function StageBanner({
         className="notch-panel border px-3 py-1 text-center"
         style={{
           backgroundColor: "var(--fk-scrim)",
-          borderColor: token.colorVar,
+          borderColor: upgraded ? "var(--fk-rarity-ur)" : token.colorVar,
         }}
       >
-        <div className="flex justify-center">
+        <div className="flex items-center justify-center gap-2">
+          {upgraded ? (
+            <span
+              data-testid="stage-banner-upgrade"
+              className="stage-banner__upgrade font-display text-display-1 leading-none whitespace-nowrap uppercase"
+            >
+              ✦ Rarity upgrade
+            </span>
+          ) : null}
           <GoalPips outcome={outcome} size={k === 3 ? "md" : "sm"} />
         </div>
         <p
